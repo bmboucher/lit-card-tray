@@ -1,0 +1,1593 @@
+# Lit card tray insert for board games
+
+A 3D-printed insert that holds piles of cards in a board game box and lights each pile from below.
+
+**What it fits.** Every dimension is chosen to fit exactly the Dominion big box (interior 289 x 473 x 93.6 mm) and
+stacks of ten Dominion kingdom cards. For another game, the dimensions in `lit_card_tray/constants.py` have to be changed
+and the files generated again. This is an unofficial, fan-made project. It is not affiliated with, endorsed by or
+sponsored by the publisher or the designer of Dominion. The name belongs to its owner and is used here only to say what
+the insert fits.
+
+The box is divided into seven rows. Each row holds 24 slots of cards that lean back at 30 degrees, and every slot has
+its own light under a translucent light tile. The row uses the whole 289 mm length of the box.
+
+**To build one**, download the latest
+[release](https://github.com/bmboucher/lit-card-tray/releases): it has the STL files, the files for ordering the boards
+and the compiled firmware. The STL files are not in this repository; [Regenerating the files](#regenerating-the-files)
+makes them.
+
+This project contains everything for **one row**:
+
+- a 3D-printed tray (the row is 288.4 mm long, longer than the 256 mm print bed), made of four STL
+  files and printed as two halves that are glued together: each half is one body, rails included,
+  with its light pipes,
+- an LED board (KiCad), two per row, with 36 LEDs and 36 resistors each,
+- a driver board (KiCad), one per row, with an I2C microcontroller, eight tri-state line
+  drivers and two connectors (a socket and a pin header) that join the driver boards of
+  neighbouring rows,
+- an OpenSCAD model of the whole row inside the box, with a generated fit report and pictures,
+- firmware for the driver board in `firmware/`, with its own [README](firmware/README.md),
+- test software for the Raspberry Pi Pico 2 W of the test jig in `firmware/test_jig/`, with its own
+  [README](firmware/test_jig/README.md).
+
+The firmware has not run on hardware, and the controller that talks to the rows over I2C does not
+exist. It is meant to sit in the seventh row. [Firmware notes](#firmware-notes) lists what the
+hardware fixes for the firmware.
+
+![One row in the box](renders/row_assembly.png)
+
+*The whole row with cards, standing on the box floor, seen from the front and above (box walls and
+lid are left out). Slots 3, 4 and 17 are drawn without cards on purpose. The pins of the chain
+connector stand out of the side wall at the back end, at the left of the picture.*
+
+## Contents
+
+- [Status](#status)
+- [Design decisions to review](#design-decisions-to-review)
+- [What is where](#what-is-where)
+- [Design](#design)
+- [Electrical overview](#electrical-overview)
+- [The boards](#the-boards)
+- [Test jig](#test-jig)
+- [Parts list for one row](#parts-list-for-one-row)
+- [Printing](#printing)
+- [Tolerances to check on the first print](#tolerances-to-check-on-the-first-print)
+- [Before ordering the boards](#before-ordering-the-boards)
+- [Assembly](#assembly)
+- [Firmware notes](#firmware-notes)
+- [Regenerating the files](#regenerating-the-files)
+- [Making a release](#making-a-release)
+- [Checks](#checks)
+- [License](#license)
+
+## Status
+
+This is revision A of the whole design: the LED board (1.6 mm thick), the driver board, a tray of
+four STL files, and a test jig for the driver board (a jig PCB and a printed spacer).
+**The LED boards have been ordered by the owner, at 1.6 mm. Nothing has been printed, assembled or
+powered, and neither the driver board nor the test jig has been ordered.** Everything below that
+is called checked was checked by software on the generated files. No check was made on a physical
+part.
+
+What exists:
+
+| Part | Files | State |
+| --- | --- | --- |
+| Tray, four STL files | `stl/` | Generated. Fit checks on these exact files pass. Not printed. |
+| LED board, revision A | `pcb/led_board/` | Generated. KiCad ERC and DRC report no violations. Ordered by the owner, at 1.6 mm thickness. Not tested. |
+| Driver board, revision A | `pcb/driver_board/` | Generated. KiCad ERC and DRC report no violations. Not ordered. The two chain connectors are not part of the factory assembly. |
+| Test jig PCB, revision A | `pcb/test_jig/` | Generated. KiCad ERC and DRC report no violations. Not ordered. Every part is through-hole: the board is ordered bare and soldered by hand. The Digi-Key parts list is `bom_digikey.csv`. |
+| Test jig spacer | `jig/` | Generated: `test_jig_spacer.stl` and its OpenSCAD source. Its checks pass. Not printed. |
+| Fit model, report and pictures | `cad/`, `renders/` | Generated. |
+| Firmware for the driver board | `firmware/` | Written and built. Has not run on hardware. See `firmware/README.md`. |
+| Test software of the test jig | `firmware/test_jig/` | Written; tested against a simulated board. Has not run on hardware. See `firmware/test_jig/README.md`. |
+
+What was checked, and by what:
+
+- **Fit checks** (`cad/fit_report.txt`): 282 lines marked `[PASS]`, no line marked `[FAIL]` or
+  `[WARN]`. They are measured on the four exported STL files, on the assembly parts exported from
+  OpenSCAD and on the built KiCad files. [Checks](#checks) lists what they cover.
+- **KiCad ERC and DRC** on the three boards (KiCad 10.0.9): the reports in `pcb/*/reports/` list no
+  violations and no unconnected items. For the driver board and the test jig the DRC also reports no
+  schematic parity problems and the ERC has no exclusions.
+- **The project's own board checks**, run by every board build: outline, part positions, pads,
+  vias, silkscreen, keep-outs around the mounting holes, and for the driver board and the test jig
+  the stored copper routes.
+- **Spacer checks**, run by `python -m lit_card_tray.jig.build`: see [Checks](#checks).
+- **A test suite** in `tests/` for the layout rules, the mechanical model, the board generators and the
+  test jig software.
+  Run it with `python -m pytest`. On the last run 628 tests passed and 2 were skipped: the full
+  routing of the driver board (it runs only when the environment variable `LIT_CARD_TRAY_ROUTER_FULL`
+  is set to 1) and a test that applies only to an unrouted board. `python -m pyright` reports 0
+  errors.
+- **Pin tables of the firmware:** `firmware/tools/check_pin_map.py` compares them with the board
+  design and reports "board.h agrees with the board design: 8 lines, 10 signals". Run it again
+  after any pin change.
+- **OpenSCAD:** `cad/row_assembly.scad` evaluates, also with `-D show_neighbours=true`.
+
+What is not done:
+
+- Nothing has been printed, glued, soldered or put in a box. The driver board and the test jig have
+  not been ordered; the LED boards have been ordered by the owner, at 1.6 mm. No firmware has run on
+  hardware.
+- The test software of the test jig (`firmware/test_jig/`) has not run on a Pico, a jig or a driver
+  board, and several of its limits are estimates.
+- There is no controller. It is meant to sit in the seventh row. It is not part of this folder, and
+  neither is the cable that would join it to the sixth row (see
+  [Design decisions](#design-decisions-to-review), item 9).
+- Only one row is designed. The other rows are copies of it; their driver boards need different
+  I2C addresses (see [Electrical overview](#electrical-overview)).
+- [What has not been verified](#what-has-not-been-verified) lists the properties that only a
+  real print or a real board can show.
+
+## Design decisions to review
+
+These choices were made on the owner's behalf. Each has a reason; change the design if the reason
+does not hold. **Items 4 and 9 need a confirmation from the owner.**
+
+1. **The two LED boards are identical and lie the same way round.** The second board is the first
+   one moved along the row, not turned around. Because of this, eight wires run from the driver
+   board to the first LED board and four short solder links join the two boards (a board that is
+   turned around could be joined by facing pads directly, but then the slot pattern of the row
+   would have to be symmetric).
+2. **A half of the tray and its light pipes are one print job in two filaments** (opaque body,
+   translucent pipes). The pipes are enclosed by the body and cannot be printed separately and
+   fitted afterwards. The rails are part of the body.
+3. **The chain connectors are through-hole parts.** Both connectors that join the driver boards (a
+   socket and a pin header) are through-hole and are soldered by hand. The reason: JLCPCB lists
+   surface-mount right-angle 1x6 pin headers (male), but no surface-mount right-angle 1x6 socket
+   (female) with 2.54 mm pitch was found, so both are through-hole, which the owner allowed. That
+   was a catalogue search on one day and no guarantee. If a surface-mount socket exists or
+   appears, it needs a new footprint and the board has to be placed and routed again.
+4. **Which edge carries which connector (an assumption to confirm).** The owner asked for a socket
+   on the left edge and a pin header on the right edge. "Left" and "right" are taken as seen
+   looking at the component side of the driver board, the side that faces the box wall. In the row,
+   the socket is then on the +Y side and the pin header on the -Y side. The two ways of looking:
+   - Standing at the front of the box and looking along the rows toward the driver boards, +Y is to
+     the right. The pin header of each row is on the left, and the pins of the leftmost row point
+     at the box wall.
+   - Seen from outside the box wall at the driver end, looking at the component sides, it is the
+     other way round: the socket is on the left and the pin header on the right.
+
+   If the owner meant the opposite, the connectors have to swap sides. That is possible but not
+   small: `CHAIN_SOCKET_ROW_X` and `CHAIN_HEADER_ROW_X` in `lit_card_tray/constants.py` change, the
+   notches and the solder reliefs follow them, and the driver board has to be placed and routed
+   again and every output rebuilt and checked.
+5. **Pin order.** Both connectors have six pins. From pin 1 (the top pin, seen from the component
+   side) to pin 6: GND, 5V, SDA, SCL, 5V, GND. Pin k of the pin header enters pin k of the socket of
+   the next board. The power pins are symmetric about the middle (GND on the outer pins, 5 V next to
+   them), so two boards plugged together with one of them turned over would swap SDA and SCL but
+   not short the supply. **The 5 V pins carry 5 V, not 3.3 V.**
+6. **Connector dimensions assumed.** The footprints are the KiCad stock footprints
+   `PinSocket_1x06_P2.54mm_Horizontal` and `PinHeader_1x06_P2.54mm_Horizontal`. The model and the
+   checks use these dimensions: body 2.54 high, pin axis 1.27 above the board, pins of the header
+   6.0 beyond the body, body of the socket 8.51 deep. No real part was measured against them. One
+   supplier drawing was compared, that of a common through-hole pin header (XFCN PZ254R-11 series,
+   JLCPCB part C492414): pins 0.64 square, 6.0 of pin beyond a body 2.5 high and 2.5 deep, the far
+   face of the body 4.08 from the axis of the tail (the drawing gives 4.4 to the outside of the
+   0.64 tail; the model has 4.04 from the axis of the holes), and a tail 3.0 long from the board
+   face, which leaves 1.4 behind a 1.6 mm board. These agree with the assumed dimensions to within
+   0.05. For the socket only catalogue entries were found (body 8.5), no drawing. The parts to buy
+   are a "1x6 right-angle pin header, 2.54 mm, through-hole" and a "1x6 right-angle socket (female
+   header), 2.54 mm, through-hole, 8.5 mm body". A part with other dimensions changes how the pins
+   mate, and the constants in the section `CHAIN CONNECTORS` of `lit_card_tray/constants.py` and
+   with them the notches and reliefs of the tray have to change.
+7. **The connector bodies hang over the board edges.** The body of the socket projects 2.13 mm past
+   the left edge of the board, and the body of the pin header 2.04 mm past the right edge (both
+   from the layout dimensions and the fit report). Only 0.5 mm of the pin header body rests on the
+   board. Advice for soldering: solder the socket first. To solder a pin header, plug it into the
+   socket of another board so that it stays at the right height, keep it square, solder one pin,
+   check it, then solder the rest.
+8. **Engagement.** With the rows at the row pitch the header pins are 4.999 mm inside the next
+   socket (of 6.0 mm of pin). With the trays touching it is 5.300 mm. If all the side slack of the
+   box (2.11 mm for seven rows) opened in one gap between two trays, it would be 3.190 mm, which is
+   less than the 4.0 mm the checks require at the row pitch. Push the rows together. If they drift
+   apart, fill the slack at one box wall with a strip of card.
+9. **Joining the rows, and the last row (to confirm).** Joining two rows takes a sideways travel:
+   the pins stand 5.605 mm out of the side face of the tray, so a row is set down about 6 mm from
+   its neighbour and slid toward it. In the box this works for every row except the last one put
+   in, because seven trays leave only 2.11 mm of spare width. **No order of putting in the rows
+   avoids this.** Either join the rows outside the box and lower them in together, or give the
+   last row a connection that needs no sideways travel. The practical order proposed:
+   - The row at the pin-header end goes in first, against the box wall, with its pin header left
+     off or its pins cut (the pins would touch the wall).
+   - Each following row is set down beside the previous one and slid onto the socket of the
+     previous row.
+   - The seventh row, which is meant to hold the controller, goes in last, straight down, beside
+     the socket side of the sixth row, where nothing stands out of the tray. It connects to that
+     socket with a short cable. The seventh row and that cable are not designed yet. This is an
+     open point.
+   - Do not lift a joined block of rows by one tray: the pins would carry the weight.
+
+   Each row has its socket on +Y and its pin header on -Y. For somebody at the front of the box
+   looking toward the driver boards, +Y is to the right, so the pins of every row point left and
+   the seventh row sits at the right end. Seen from outside the box wall, looking at the component
+   sides, it is the other way round.
+10. **The end of the chain.** On the last board of the chain (the row whose pin header points at the
+    box wall) the pin header can be left off or its pins cut flush with the side of the tray.
+11. **The solder joints have windows.** The back face of the driver board is 1.5 mm from the wall
+    of the compartment. In KiCad's 3D models the pin tails stand about 1.4 mm (pin header) and
+    1.7 mm (socket) past a 1.6 mm board. The wall therefore has a window (solder relief) behind
+    each row of holes. The checks allow joints 2.0 mm long and 2.0 mm in diameter. Trim longer
+    tails.
+12. **Two surfaces of the tray are printed on support** (see [Printing](#printing)): the underside
+    of the floor between the rails, and the top of the wire window in the back half. Nothing else is
+    supported, because support inside the cavities, the insert holes and the hollow would be hard
+    to remove. Check the sliced preview before printing.
+13. **The front block is solid in the model.** How much plastic it takes depends on the slicer's
+    infill; the masses in this file are for solid plastic.
+14. **Cards lean 30 degrees; slots are 6 mm thick** (a pile of ten cards is 3 mm); **the slot
+    pitch is 10 mm; side walls and dividers are 56 mm high** above the box floor.
+15. **The heat-set insert holes are 3.2 mm in diameter** (`INSERT_HOLE_DIAMETER` in
+    `lit_card_tray/constants.py`): twelve in the LED-board ribs and four in the driver-board lugs.
+    The right diameter depends on the brand of insert. Check it against the data sheet of the
+    inserts before printing.
+16. **The trays have 0.15 mm of clearance at each side in the box.** Seven trays 67.27 mm wide
+    stand side by side across the 473 mm of the box (`BOX_INNER_WIDTH`; the row itself runs along
+    the 289 mm). The pitch is 67.571 mm, so each tray has 0.151 mm of clearance at each side, which
+    makes 0.301 mm between two neighbouring trays. Printer error and the widening of the first
+    layers come out of this clearance. **Measure the width of the first printed piece before
+    printing the others.** The width is `TRAY_WIDTH`
+    in `lit_card_tray/constants.py`. It is set by hand to `ROW_PITCH` minus `ROW_SIDE_CLEARANCE`,
+    rounded down; no code derives it. If the first print is too wide, reduce `TRAY_WIDTH` and
+    rebuild everything (`python -m lit_card_tray.mechanical.build`). The pocket between the side
+    walls (60.47 mm) narrows by the same amount; the layout check accepts a pocket 1.0 to 2.0 mm
+    wider than the 59 mm card (it is 1.47 mm), so about 0.47 mm can be taken off the width
+    without changing the wall thickness. The LED boards (59.5 mm) must still fit in the pocket.
+17. **The tray stands on its rails.** The LED boards are screwed up against the underside of the
+    tray (their tops touch the ribs, which is how the screws clamp them) and hang 4 mm above the
+    box floor. They do not support the tray.
+18. **The rails have gaps for the wires, and the back end is open.** There is no rail across the
+    back end. Below the driver board, between the side rails, from the back end to the compartment
+    wall, only the two lower lugs reach the box floor; the rest is open below the floor underside,
+    so the wires can be wrapped around the base and the driver board can be taken out with its wires
+    attached. The two cross rails that the driver wires cross (the wall rail and the board rail)
+    have a gap over their full height. The wire window of the compartment wall, the hollow and both
+    gaps are open toward the box floor. The wires are laid in from below with the tray upside down
+    and are never threaded through a closed opening, and the pads of the first LED board can be
+    reached with a soldering iron.
+19. **Both ends of an LED board are marked on both faces:** "TO DRIVER" at the end with eight pads
+    and "TO FRONT" at the end with four pads. Both boards are mounted with "TO DRIVER" toward the
+    driver end. The assembly steps use these words.
+20. **Two tight choices around the LED boards.**
+    - The LEDs are 2.8 mm below the light tiles, where the check requires at least 2.0. Whether the
+      light spreads evenly over the tile at that distance has not been tested. More distance costs
+      lid clearance: with 0.8 mm more (3.6 mm), the whole tray would be 0.8 mm higher, and a pile of
+      ten cards would have 2.492 mm to the lid instead of 3.292, which is below the 3.0 that the
+      check requires. A full slot of 20 cards would have 0.992 instead of 1.792.
+    - The insert holes are 3.2 deep, only 0.2 deeper than the 3.0 mm inserts. They end 0.2 below
+      the level of the light tiles (the checks require 0.1), so they could be at most 0.1 deeper.
+      If 0.2 mm is too little room for the plastic that an insert pushes ahead of it, a shorter
+      insert leaves more. The M2 x 4 screw ends 2.4 mm into the insert, so an insert at least
+      2.4 mm long keeps the same engagement (`INSERT_LENGTH` is also used for the four inserts of
+      the driver board). Insert depth and screw length matter here (see
+      [Assembly](#assembly), step 2).
+
+## What is where
+
+STL and STEP files are generated and not in the repository. The builds in
+[Regenerating the files](#regenerating-the-files) write them to the paths below, and a release contains the STL files
+to print.
+
+| Path | Contents |
+| --- | --- |
+| `stl/tray_back_body.stl`, `stl/tray_back_light_pipes.stl` | Back half of the tray body (driver end), rails included, and its twelve light pipes. Print as one object with two parts. |
+| `stl/tray_front_body.stl`, `stl/tray_front_light_pipes.stl` | Front half of the tray body, rails included, and its twelve light pipes. Print as one object with two parts. |
+| `cad/tray_piece.scad` | OpenSCAD source of one printable piece. Parameters: `piece` (`"back"` or `"front"`) and `part` (`"body"`, `"light_pipes"` or `"both"`). |
+| `cad/row_assembly.scad` | OpenSCAD model of the whole row in the box: tray, boards, chain connectors, screws, wires, cards, box and lid. |
+| `cad/lib/` | OpenSCAD modules the two files above use (tray, boards, small parts, box). |
+| `cad/dimensions.scad` | Every dimension the OpenSCAD files use. Generated from `lit_card_tray/constants.py`; do not edit by hand. |
+| `cad/fit_report.txt` | Generated fit report: every check with its measured value and limit, printed volumes and masses. |
+| `pcb/led_board/` | KiCad project, Gerbers (`led_board_gerbers.zip`), `bom_jlcpcb.csv`, `cpl_jlcpcb.csv`, `fabrication_notes.txt`, `placement.json`, STEP and STL of the assembled board, ERC and DRC reports in `reports/`, pictures in `renders/`. |
+| `pcb/driver_board/` | The same set of files for the driver board, plus `netlist.txt` and `test_points.csv` (every contact a test jig touches or must clear). The BOM and the placement file for the factory do not list J1 to J5 or the test points. |
+| `pcb/test_jig/` | The test jig PCB: KiCad project, Gerbers (`test_jig_gerbers.zip`), `bom_digikey.csv` (the Digi-Key order), `fabrication_notes.md`, `jig_pinout.md` (the Pico pins and the multiplexer channels, for the test software), `netlist.txt`, `placement.json`, STEP and STL of the assembled board (the pogo pins are in the STL only: their model is VRML, which KiCad cannot put in a STEP file), ERC and DRC reports in `reports/`, pictures in `renders/`. |
+| `jig/` | The printed spacer of the test jig: `test_jig_spacer.stl`, its generated OpenSCAD source `test_jig_spacer.scad` and two pictures in `renders/`. |
+| `pcb/lib/` | The KiCad symbol and footprint libraries the three boards use, and `lit_card_tray.3dshapes/`, the 3D model of the pogo pin that the test jig build writes from its datasheet dimensions. |
+| `firmware/` | Firmware for the driver board and its tools, with its own [README](firmware/README.md). |
+| `firmware/test_jig/` | MicroPython test software for the Pico 2 W of the test jig and its deploy script, with its own [README](firmware/test_jig/README.md). |
+| `renders/` | Pictures of the row, the printed pieces, the chain connectors and dimensioned sections. |
+| `lit_card_tray/` | The Python package that generates all of the above (except the firmware) and packs the release archive. |
+| `tests/` | Tests for the layout rules, the mechanical model, the board generators and the test jig software. |
+
+## Design
+
+All lengths are in millimetres. The **row frame** has X along the row from the inside face of the
+box wall at the driver end (X = 0) to the far wall (X = 289), Y across the row with zero on the
+centreline, and Z up from the box floor (Z = 0) to the underside of the lid (Z = 93.6). The
+**back end** (also called the **driver end**) of the row is at X = 0; the **front end** is at
+X = 289. Cards lean with their tops toward the back and their faces toward the front.
+
+**Slot numbering.** The code, the fit report and the part names of the CAD model count the slots of
+a row from 0 at the driver end to 23. The silkscreen of an LED board numbers its own twelve slots
+1 to 12, starting at the end marked "TO DRIVER". This file uses the row numbering, **slots 0 to
+23**, everywhere. The silkscreen number of board slot `i` is `i + 1`. Slots 0 to 11 are on LED
+board A (the one at the driver end), slots 12 to 23 on LED board B.
+
+Terms used below:
+
+- **slot**: the space between two neighbouring dividers in which a pile of cards stands.
+- **divider**: a leaning wall between two slots. Dividers are numbered D_0 to D_24; D_k is the
+  wall behind slot k, and D_0 is the leaning face of the back block.
+- **light tile**: the 1 mm thick translucent floor of a slot. A **light pipe** is the tile plus the
+  ramp on top of it.
+- **cavity**: the opening under a light tile that holds the LEDs and resistors.
+- **rib**: the 6 mm of body between two neighbouring cavities. The insert holes for the LED boards
+  are in the ribs.
+- **rail**: the foot of the tray between the box floor (Z = 0) and the underside of the tray's
+  floor (Z = 5.6). It is printed as part of the body. See [Underside](#underside).
+- **deck**: the flat top of the back block or of the front block.
+- **hollow**: the open space under the first divider that the driver wires cross.
+- **driver compartment**: the space at the back end that holds the driver board.
+- **lug**: a block in the compartment that carries a driver-board screw.
+- **wire window**: the opening in the compartment wall through which the eight wires pass.
+- **chain connector**: one of the two connectors on the driver board, the socket J1 or the pin
+  header J2, that join the driver boards of neighbouring rows.
+- **connector notch**: the cut through a side wall of the compartment for the body and the pins of
+  a chain connector.
+- **solder relief**: the window through the compartment wall behind a row of connector holes, for
+  the solder joints.
+- **seam link**: a short solder link that joins the two LED boards.
+
+### Row layout
+
+| Item | Value |
+| --- | --- |
+| Box interior | 289 x 473 x 93.6 |
+| Row pitch | 67.571 (473 / 7) |
+| Tray | 288.4 long (X 0.3 to 288.7), 67.27 wide, 56.0 high above the box floor (rails and body) |
+| Side walls | 3.4 thick. Clear width between them (the pocket) 60.47; a card is 59 wide, so 0.735 each side |
+| Slots | 24, pitch 10.0 along the row. The floor of slot 0 is centred at X = 51.0, that of slot 23 at X = 281.0 |
+| Lean | 30 degrees from vertical |
+| Slot thickness | 6.0 between divider faces, measured across the cards (6.928 along the row) |
+| Dividers | 2.660 thick measured across the faces (3.072 along the row); tops at Z = 56.0, so 46.0 above the card seat |
+| Slot capacity | Up to 20 unsleeved cards (6.0 / 0.3 mm). A pile of ten cards is 3.0 thick |
+| Lid clearance, pile of ten | 3.292 (checked: at least 3.0) |
+| Lid clearance, full slot of 20 cards | 1.792 (a measurement, not a check) |
+| Lid clearance, most upright single card | -0.034, a measurement, not a check: the card leans 23.449 degrees when it rests with its foot on the ramp and its front face on the top edge of the next divider, and its top corner would reach 0.034 above the lid underside |
+| Back card of slot 0 to the box wall | 2.036 |
+
+Sleeved cards do not fit: the pocket is only 1.47 mm wider than a card. Lid clearances are the
+nominal layout values; the fit report also lists the values measured on the drawn card piles (3.264
+for a pile of ten, 0.028 lower because the drawn piles stand 0.02 mm away from the divider and
+the ramp).
+
+The seat of each slot is a ramp at right angles to the dividers. It starts at Z = 10.0 at the foot
+of the divider behind the slot and rises to Z = 13.0 over its 6 mm length. Cards lie flat against
+the divider behind them and do not slide forward.
+
+![Tray seen from above](renders/row_top_view.png)
+
+*The tray from above without cards, with dimension arrows: the back deck (20.68), the 23 divider
+tops at a pitch of 10, the front deck (30.79) and the tray width (67.27). The light pipes lie under
+the leaning dividers and are not visible from above.*
+
+![Longitudinal section of the row](renders/section_longitudinal.png)
+
+*Section of the whole row at Y = 0, in two strips, with its main dimensions: the back end with the
+driver compartment, the hollow and the first slots, and the front end with the joint, the last
+slots, the front block and the front deck.*
+
+![Section through two slots](renders/section_slot.png)
+
+*Section through two neighbouring slots: through the middle LED (Y = 0) and through an LED board
+screw (Y = 20).*
+
+### Back end
+
+The back block fills the first 47.5 mm of the row up to the first divider. Its top is the **back
+deck** (X 0.3 to 20.978 at Z = 56.0); nothing under it can be seen from above. Under it, from the
+back:
+
+- **Driver compartment** (X 0.3 to 6.9, |Y| up to 31.7, so the side walls are 1.935 thick there).
+  It is open at the back face and at the underside, closed above by a ceiling that rises at 45
+  degrees toward the back (Z = 48.0 at X = 6.9, Z = 54.6 at X = 0.3) so that it prints without
+  support. The driver board stands in it with its components toward the box wall.
+- **Four lugs** at the corners of the board, 1.5 mm proud of the compartment wall (X 5.4 to 6.9),
+  with a horizontal insert hole each at |Y| = 27.7 and Z = 9.6 (lower pair) or Z = 42.6 (upper
+  pair). Each lug reaches from its hole to the side wall and is 6.4 high around the hole. The two
+  **lower lugs run down to the box floor** (Z 0 to 12.8), so they carry part of the weight of the
+  tray. They are the only part of the tray below the board between the side rails (there is no rail
+  across the back end). The upper lugs (Z 39.4 to 45.8) have a 45 degree underside so that they
+  print without support.
+- **Connector notches**: one through each side wall of the compartment, open toward the back, with
+  its end wall at X = 4.1, a flat bottom at Z = 20.8 and a roof that is at Z = 37.4 at the end wall
+  and rises at 45 degrees toward the back. The body and the pins of a chain connector lie in them.
+  The pins of the pin header stand out of the side face of the tray.
+- **Compartment wall** (X 6.9 to 8.5, 1.6 thick) between the compartment and the hollow.
+- **Solder reliefs**: two windows through the compartment wall, one behind each row of connector
+  holes, 3.0 wide across the row (half width 1.5) and Z 21.25 to 36.95. The solder joints of the
+  chain connectors reach into them. The part of the relief of the pin header that lies beside the
+  hollow is a pocket in the wall, not an opening into the hollow.
+- **Wire window** in the compartment wall: |Y| up to 10.5 (21.0 wide), up to Z = 10.0, which is 4.4
+  above the floor of the tray (Z 5.6). The gap in the wall rail continues it down to the box floor.
+- **Hollow** under the first divider: X 8.5 to 43.5 at the bottom, open toward the box floor, with
+  a flat roof at Z = 54.0 (2.0 thick; a printed bridge 10.56 long and 60.47 wide). The eight wires
+  run along it.
+
+The driver board is 62.4 x 40.0 x 1.6 mm. Its back face (the side the J4 wires enter from) rests on
+the lugs at X = 5.4 and faces the tray; its component face is at X = 3.8 and faces the box wall.
+Its bottom edge is at Z = 6.1 and its top edge at Z = 46.1, 3.4 below the ceiling at the board's
+back face; it has 0.5 mm free on each side. The fit report measures the tallest part of the layout
+2.050 from the tray's back plane (X = 0.3) and 2.350 from the box wall. For the imported board
+model, whose tallest features are the chain connectors (2.555 above the component face), the
+distances are 0.945 and 1.245.
+
+The chain connectors lie on the component side, in the strips along the two side edges of the
+board. The socket (J1) is at the left edge of the board as seen from the component side, which is
+the +Y side of the row, and the pin header (J2) is at the right edge, the -Y side. The socket body
+projects past the board edge by 2.13, and its open face is 0.305 inside the side face of the tray.
+The body of the pin header is 0.395 inside the side face, and its pins stand 5.605 out of it.
+
+![Driver compartment seen from behind](renders/driver_compartment.png)
+
+*The driver compartment seen from behind without the box wall. Left: the board screwed to the lugs,
+the socket (left) and the pin header (right) in the notches of the side walls, the header pins
+standing out of the side face. Right: the board removed, showing the lugs with their inserts (the
+lower pair reaches the box floor), the wire window, the sloped ceiling, the two connector notches
+and the two solder reliefs.*
+
+![Section through the back end](renders/section_back_end.png)
+
+*Top: section through a driver board screw and the socket of the chain connector at Y = 27.7: the
+compartment, the lugs (the lower lug runs down to the box floor), the notch in the side wall
+(dashed), the connector, the board and the screws. Bottom: section through the wire nearest the
+centreline: the board, the wire window, the hollow and the gaps in the rails.*
+
+![The chain connectors](renders/chain_connectors.png)
+
+*The chain connectors. Top: the back ends of three neighbouring rows at the row pitch (67.57), seen
+from the box wall at the driver end, each driver board with its socket and pin header on the
+component side. Bottom: the junction of two rows, with the pins of the header of one row reaching
+through the notches of both side walls into the socket of the next row.*
+
+![Section through the chain connectors](renders/section_chain.png)
+
+*Four sections of the junction of two rows, from top to bottom. First: a plan cut through pin 3 of
+the pin header (the pins stand 5.6 out of the tray and 5.0 deep in the socket). Second: an enlarged
+detail of the gap between the two trays (the face of the header body 0.395 inside the side face,
+the socket face 0.305 inside, 1.001 between the two faces, 0.301 between the trays). Third: a cut
+across the row at X 2.53 seen from the back: a side wall with its notch, the header body, six pins
+at a pitch of 2.54, clearance 0.68 below the body. Fourth: a cut along the row at Y 23.3 through
+the board, the room for the solder joints (2.0), the solder relief in the compartment wall and the
+1.5 standoff.*
+
+### Front end
+
+There is no bin. The **front block** stands in front of slot 23: solid from Z = 10.0 to 56.0 and
+across the pocket, between the plane that a divider D_24 would have (leaning like the others) and
+the tray end at X = 288.7. Its top is a flat deck from X = 257.906 to 288.7. It exists because the
+cards lean: the wedge in front of the last pile would otherwise be an open space that is not part of
+any slot, and the owner wanted the whole row length used and nothing open at the front. It is solid
+in the model; a slicer fills it with sparse infill.
+
+![Section through the front end](renders/section_front_end.png)
+
+*Section on the centreline at the front end: the last slots, the front block with its deck, the
+front rail of the tray and the end of LED board B.*
+
+### Underside
+
+Seen from below (with the tray upside down), the body has:
+
+- **24 cavities**, one per slot: X 4.0 long (centred under the slot), |Y| up to 29.2, Z 5.6 to 9.0
+  (3.4 high). Each holds the three LEDs and three resistors of its slot. The **ribs** between the
+  cavities are 6.0 long; the dividers above them are 2.66 thick and the walls of the cavities are
+  opaque.
+- **Twelve insert holes** for the LED-board screws, vertical, 3.2 in diameter and 3.2 deep (Z 5.6 to
+  8.8), in the ribs at X = 56, 106, 156 (board A) and 176, 226, 276 (board B), at Y = +20 and -20.
+  Each leaves 1.4 mm of plastic to the nearest cavity.
+- **The rails**, which are part of the body. There are five. They are 5.6 high (Z 0 to 5.6) and
+  stand on the box floor. They are:
+  - two **side rails** under the side walls over the whole length (X 0.3 to 288.7);
+  - a **wall rail** under the compartment wall (X 6.9 to 8.5) and a **board rail** (X 43.5 to
+    45.1), the two **cross rails** that the driver wires cross. Each has a gap |Y| up to 10.5 over
+    its full height;
+  - a **front rail** at the front end (X 286.9 to 288.7).
+
+  The tray rests on the box floor on the rails and on the feet of the two lower lugs: the report
+  measures 2212.8 mm2 of contact, the whole underside of the rails and lug feet.
+- **The back end is open below the driver board.** Between the inner faces of the side rails, from
+  the back end to the compartment wall, and below the floor underside, the only tray material is
+  the two lower lugs. The fit report checks this.
+
+Nothing lies under an LED board except the floor of the tray, so each board can be put in and taken
+out straight from below. The LED boards lie between the rails, X 45.1 to 286.9: 1.0 mm clear of
+each board end, 0.485 mm clear at each side. Board A occupies X 46.1 to 165.9 and board B
+X 166.1 to 285.9 (0.2 between them), both with Z 4.0 to 5.6. Each board is screwed to the underside
+of the tray with six M2 x 4 screws; the heads are 2.4 mm above the box floor. A screw engages
+2.4 mm of its 3.0 mm insert (the checks require 2.0), and its tip ends 0.8 mm before the end of
+the hole. The side rails, which lie under the edges of the driver board, are 0.5 mm below its
+lower edge.
+
+![Row from below](renders/row_underside.png)
+
+*The row from below without the box (driver end on the left): the rails of the tray, both LED
+boards with their screw heads, the seam links and the driver wires. Below: the back end from below
+and behind, with the driver compartment, the wires through the hollow and the gaps in the rails to
+the pads of LED board A, and the two chain connectors at the left (the pins of the pin header at
+the top).*
+
+![Cross sections](renders/section_cross.png)
+
+*Cross sections (planes of constant X): at a cavity (rail one solid with the side wall, LED board
+between the rails), at a screw rib, and in the driver compartment seen from behind (lugs dashed,
+the lower pair down to the box floor, the connector notches dashed in the side walls).*
+
+### Printed pieces and joints
+
+The tray is designed as one shape and cut into two printed halves, each a body (rails included)
+with its light pipes: four STL files, one joint.
+
+- **Cut**: at the rear face of divider D_12, which is the front end of slot 11. At and below the
+  card seat it is the vertical plane X = 164.464; above the seat the cut leans with the dividers
+  (X = 137.906 at the top, Z = 56.0). The cut runs over the whole height, through the rails as well
+  as the side walls. The **back half** holds slots 0 to 11 and the **front half** slots 12 to 23.
+- **Keys**: a trapezoid key on the back half in each side wall (0.6 deep, 1.0 wide at the tip, 2.2
+  wide at the base, flanks at 45 degrees, centred in the 3.4 mm wall) enters the front half. The
+  key runs through the rail as well. The halves are 0.1 mm apart in the model, which is the glue
+  gap; the smallest distance between them is 0.065 (at the key flanks).
+- **Light pipes**: cut at the same place; the back light pipes are the twelve pipes of slots 0 to
+  11 and the front light pipes those of slots 12 to 23.
+
+| Piece | X extent | Z extent (row frame) | Solid volume |
+| --- | --- | --- | --- |
+| `tray_back_body` | 0.3 to 164.964 | 0 to 56.0 | 185.984 cm3 |
+| `tray_back_light_pipes` (12 solids) | 47.536 to 164.364 | 9.0 to 13.0 | 12.544 cm3 |
+| `tray_front_body` | 137.906 to 288.7 | 0 to 56.0 | 221.563 cm3 |
+| `tray_front_light_pipes` (12 solids) | 167.536 to 284.464 | 9.0 to 13.0 | 12.568 cm3 |
+
+![The two printed halves from above](renders/tray_pieces_top.png)
+
+*The two printed halves as they are printed, standing on their rails (the front half moved 30 mm
+along X): body with its rails, and light pipes (yellow).*
+
+![The printed pieces from below](renders/tray_pieces_underside.png)
+
+*The halves from below (driver end on the left; the front half moved 30 mm along X): the rails, the
+lugs that reach the box floor and the cut through the rails. The yellow strips are the light pipes
+seen through the cavities. The two labels mark the floor between the rails, which is printed on
+support. Below: the back end of the back half, the joint (key of the back half, socket of the front
+half) and the front end of the front half.*
+
+![The joint](renders/joint_detail.png)
+
+*The keyed joint. Top left: the halves 22 mm apart, seen from the side. Top right: from below and
+outside, the cut and the keys run through the rail and the side wall in one plane. Bottom left: the
+joint face of the front half seen from behind, with the sockets in both side walls. Bottom right:
+the joint face of the back half seen from the front, with the keys in both side walls.*
+
+![Sections of the joint](renders/section_joint.png)
+
+*Plan sections of the joint at the +Y side wall: below the card seat (Z = 7.0), above the seat
+(Z = 22.0, where the cut leans back with the dividers) and through the rail (Z = 1.4). The keys and
+the gap are the same in all three.*
+
+![Exploded row](renders/row_exploded.png)
+
+*Every part kind separated: box, LED screws, LED boards, LED inserts, tray, light pipes, cards, lid
+and, pulled out toward the back, the driver board with its chain connectors and its screws and
+inserts.*
+
+### Height stack
+
+Levels above the box floor, at a slot:
+
+| Level | Z |
+| --- | --- |
+| Box floor | 0 |
+| Underside of an LED-board screw head | 2.4 |
+| LED board underside (the head is 1.6 high, so it ends here) | 4.0 |
+| LED board top, rail top, body underside | 5.6 |
+| Top of an LED (0.6 high) | 6.2 |
+| Cavity roof, underside of the light tile | 9.0 |
+| Light tile top, card seat at the back of the slot | 10.0 |
+| Top of the seat ramp (front of the slot) | 13.0 |
+| Top of the side walls, dividers and decks | 56.0 |
+| Top of a pile of ten cards | 90.308 |
+| Top of a full slot of 20 cards | 91.808 |
+| Underside of the lid | 93.6 |
+
+The LEDs and resistors are 2.8 mm and 2.95 mm below the light tile (the check requires at least
+2.0), and at least 1.6 mm from the cavity wall (it requires 0.5).
+
+### Lighting
+
+Each slot has three white LEDs, each with its own 100 ohm resistor, in a cavity under a translucent
+**light pipe**: the 1 mm tile (X 6.928 long, 60.47 wide) continues as a ramp behind the pile. The
+rest of the tray is opaque, and the dividers and the walls of the cavities are 2.66 mm and 6.0 mm
+thick. The white solder mask of the LED board is the reflector under the tiles. The three LEDs sit
+at the centre of the slot width and 20.5 mm to either side.
+
+**Light bleed from one slot to the next has not been measured.** It depends on the filament.
+
+## Electrical overview
+
+```
+ neighbour at +Y --[J1 socket]--+--[J2 pin header]-- neighbour at -Y   (5 V, SDA, SCL, GND)
+                                |
+          driver board (ATmega4808 + 4 x DRV8833)
+                   |
+        8 wires: L0, P0, L1, P1, L2, P2, L3, P3   (J4 on the driver board)
+                   |
+   LED board A (slots 0-11)  ==4 seam links==  LED board B (slots 12-23)
+```
+
+J1 and J2 are wired pin for pin in parallel, so the 5 V and the I2C bus run through the board from
+the socket to the pin header. The chain is a bus: the supply and the controller can be connected at
+either end of it.
+
+### Charlieplexing
+
+Each LED board has four lines, L0 to L3, and twelve slots. Each slot is one group of three LEDs in
+parallel, each LED in series with its own 100 ohm resistor, connected between two lines: an anode
+line and a cathode line. The twelve slots are the twelve ordered pairs of two different lines. To
+light a slot, drive its anode line high, its cathode line low, and leave the other two lines
+unconnected (high impedance).
+
+For slot `i` of a board (0 to 11; silkscreen number `i + 1`), the anode line is `i // 3` and the
+cathode line is entry `i % 3` of the three other lines in ascending order:
+
+| Board slot | Silkscreen | Anode | Cathode | | Board slot | Silkscreen | Anode | Cathode |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 0 | 1 | L0 | L1 | | 6 | 7 | L2 | L0 |
+| 1 | 2 | L0 | L2 | | 7 | 8 | L2 | L1 |
+| 2 | 3 | L0 | L3 | | 8 | 9 | L2 | L3 |
+| 3 | 4 | L1 | L0 | | 9 | 10 | L3 | L0 |
+| 4 | 5 | L1 | L2 | | 10 | 11 | L3 | L1 |
+| 5 | 6 | L1 | L3 | | 11 | 12 | L3 | L2 |
+
+### The link between the boards and the driver
+
+- The first board (A) uses its own lines **L0 to L3**, which the driver board drives directly.
+- The second board (B) is driven through board A. The driver board has four more lines, **P0 to
+  P3**. They pass along board A on its back copper and reach board B through four seam links; on
+  board B they arrive on the pads named L0 to L3 and are board B's own lines.
+- The **eight pads at the back (driver) end** of an LED board are, from +Y to -Y across the
+  board (in the row frame, 2.54 pitch, Y = +8.89 to -8.89): L0, P0, L1, P1, L2, P2, L3, P3.
+- The **four pads at its front end** are P0 to P3 at the Y positions of the back-end pads L0 to L3
+  (Y = +8.89, +3.81, -1.27, -6.35). Because the second board is not turned, pad P_k at the front
+  end of board A faces pad L_k at the back end of board B across a 0.8 mm gap, and a seam link
+  joins them. Each P line moves over by one pad pitch near the front end of the board to do this.
+- On board B the P pads at the back end and the pads at the front end stay unused.
+
+So driver line Lk drives board A, and driver line Pk drives board B. Row slot `n` from 12 to 23 is
+slot `n - 12` of board B with the line names of the table above read as P0 to P3 on the driver.
+
+### Driver board (revision A)
+
+An ATmega4808 (U1) and four DRV8833 dual H-bridge drivers (U2 to U5). Only output 1 of each bridge
+is used, which gives eight outputs that can drive high, drive low or float. The input pair of an
+output is the "high" pin (drives the output to the driver supply VM) and the "low" pin (drives it
+to ground); both low leaves the output floating.
+
+| Line | Driver output | MCU pin, high side | MCU pin, low side |
+|---|---|---|---|
+| L0 | U4 AOUT1 | PA0 | PA1 |
+| P0 | U4 BOUT1 | PA3 | PA2 |
+| L1 | U5 AOUT1 | PA4 | PA5 |
+| P1 | U5 BOUT1 | PA7 | PA6 |
+| L2 | U3 AOUT1 | PD0 | PD1 |
+| P2 | U3 BOUT1 | PD3 | PD2 |
+| L3 | U2 AOUT1 | PD4 | PD5 |
+| P3 | U2 BOUT1 | PD7 | PD6 |
+
+(Each line also appears at hole J4.1 to J4.8 in the order L0, P0, L1, P1, L2, P2, L3, P3.)
+
+| Microcontroller pin | Function |
+| --- | --- |
+| PC0 | nSLEEP of all four drivers |
+| PC1 | nFAULT of all four drivers (pulled up to 3.3 V by R2) |
+| PC2, PC3 | I2C SDA, SCL |
+| PF0, PF1, PF2 | Address jumpers SJ1, SJ2, SJ3 (a closed jumper connects the pin to ground) |
+| PF3, PF4 | Test pads TP1, TP2 on the back (debug signals of the firmware) |
+| PF5 | Status LED D2 through R1 (high = on) |
+| UPDI | Programming header holes J3 and pogo pads J5 (UPDI, GND, 3V3) |
+
+R1 is 1 kohm and R2 is 10 kohm. PF6 (reset) is not connected.
+
+**Chain connectors J1 and J2** are 1x6 right-angle connectors with a pitch of 2.54 mm, wired in
+parallel pin for pin. J1 is a socket on the left edge and J2 a pin header on the right edge of the
+board, as seen from the component side (see [Design decisions](#design-decisions-to-review), item
+4). The pins of J1 and J2 are:
+
+| Pin (1 is at the top) | Signal on both J1 and J2 |
+| --- | --- |
+| 1 | GND |
+| 2 | VBUS, **5 V** |
+| 3 | SDA (3.3 V logic) |
+| 4 | SCL (3.3 V logic) |
+| 5 | VBUS, **5 V** |
+| 6 | GND |
+
+**The power pins carry 5 V. Do not plug 3.3 V-only devices into this bus.** A series diode D1
+lowers the supply of the drivers (VM) below the bus voltage, and a 3.3 V regulator (U6) supplies
+the microcontroller from VBUS. SDA and SCL must be pulled up to 3.3 V, not to 5 V. The driver board
+has no pull-ups assembled: R3 and R4 (4.7 kohm, to 3.3 V) are footprints that are not populated;
+populate them on one driver board only, and only if nothing else on the bus supplies pull-ups.
+
+**I2C address:** 0x20 plus the value of the closed solder jumpers SJ1, SJ2 and SJ3 on the back of
+the board, labelled A0, A1 and A2 (values 1, 2 and 4). That gives 0x20 to 0x27. The firmware in
+`firmware/` reads the jumpers; see `firmware/README.md`.
+
+**SJ4** (back of the board, labelled VM BYPASS) joins VBUS to VM, bypassing D1. It is open as
+delivered. Leave it open on a 5 V bus. The reason: charlieplexed LEDs that are not lit can see the
+whole supply voltage in the reverse direction, and VM bypassing D1 raises it by the diode drop.
+Check the reverse rating of the LED in its data sheet before closing it.
+
+**Current.** Each lit LED draws about (VM - V_F) / 100 ohm, where V_F is the forward voltage of the
+LED and VM is the bus voltage less the drop of D1. Neither value is recorded in this folder (they
+come from the data sheets of C2290 and C64898). When a board lights the three slots that share one
+anode line, nine LEDs conduct together.
+
+**Power through the chain (estimates, not measurements).** The 5 V of a row passes through each
+board from J1 to J2 in the copper pour on the front layer; ground passes through the pour on the back
+layer.
+
+- From a resistor-grid calculation on the copper of the board at 1 oz: about 12 milliohm per board
+  for 5 V and about 3.5 milliohm for ground. Two connector pins carry each rail.
+- An example of the largest load the hardware allows, with values that are assumptions and not from
+  data sheets: a 5.0 V bus, 0.35 V across D1 and V_F of 3.0 V give about 16 mA per LED, about
+  0.15 A per LED board when it lights nine LEDs and about 0.3 A per row with both boards doing so.
+  For the six rows that carry a driver board (the seventh row holds the controller) that is about
+  1.8 A, and the first board of a chain fed at one end passes up to 1.8 A. The 5 V at the last row
+  is then lower by 0.05 to 0.08 V in the boards (15 to 21 x 0.3 A x 0.012 ohm, depending on where
+  along its pass-through each board takes its own supply), plus the contact resistance of the six
+  mated connections (unknown; 10 to 20 milliohm per rail and junction would add 0.1 to 0.25 V for
+  the 5 V and the ground pins together). Feeding the chain in the middle halves the largest
+  current and cuts the drop in the boards to a third or less.
+- The firmware in `firmware/` lights one slot of a row at a time (three LEDs). With the values of
+  the example that is about 0.05 A per row and 0.3 A for six rows, plus the supply current of the
+  chips, and the drops are a sixth of the figures above.
+
+J3 (UPDI programming holes) is three plated holes for a 1x3 vertical pin header, on the component
+face, not assembled. The labels on the front read UPDI, GND, 3V3 from left to right; seen from the
+back they read 3V3, GND, UPDI. J5 is three bare round pads of 2.0 mm on the back, for the
+pogo pins of a programming jig, also not assembled. They carry the same nets as J3, UPDI, GND and
+3V3 from left to right as seen from the front, and each name is printed below its pad on the back.
+With the board mounted only J3 can be reached, from the component face.
+
+#### Test contacts on the back
+
+Every test point is a round bare copper pad of 1.5 mm on the back (copper and mask opening, no paste),
+not assembled; J5 is three pads of 2.0 mm. Positions are in the board frame seen from the front
+(origin at the lower-left corner, y up); seen from the back, x is 62.4 - x. `pcb/driver_board/test_points.csv`
+lists the same contacts, computed from the built board.
+
+| Reference | Net | Printed name | x (mm) | y (mm) | Use |
+| --- | --- | --- | --- | --- | --- |
+| TP1 | PF3 | PF3 | 56.5 | 28 | firmware timing output (toggles at the start of every frame: a 30 Hz square wave at 60 frames per second) |
+| TP2 | PF4 | PF4 | 56.5 | 31.5 | firmware timing output (interrupt handler) |
+| TP3 | VBUS | 5V | 12.6 | 26.9 | 5 V supply input of the board |
+| TP4 | GND | GND | 12.6 | 29.5 | ground |
+| TP5 | SDA | SDA | 12.6 | 24.3 | I2C data (needs a pull-up in the jig) |
+| TP6 | SCL | SCL | 12.6 | 21.7 | I2C clock (needs a pull-up in the jig) |
+| TP7 | STATUS | STATUS | 44.6 | 37.2 | status LED drive (PF5) |
+| TP8 | NSLEEP | NSLEEP | 21.05 | 12.6 | nSLEEP of all four drivers |
+| TP9 | NFAULT | NFAULT | 45.4 | 12.6 | nFAULT of all four drivers |
+| TP10 | VM | VM | 31.05 | 12.6 | driver supply after D1 |
+| TP11 | ADDR0 | (row label A0 to A2) | 48.4 | 22 | address jumper line A0 (PF0) |
+| TP12 | ADDR1 | (row label A0 to A2) | 48.4 | 25 | address jumper line A1 (PF1) |
+| TP13 | ADDR2 | (row label A0 to A2) | 48.4 | 28 | address jumper line A2 (PF2) |
+| TP14 | VINT_U4 | VINT | 14.3 | 12.6 | internal supply of U4 |
+| TP15 | VCP_U4 | VCP | 16.9 | 12.6 | charge pump of U4 |
+| TP16 | VINT_U5 | VINT | 25.2 | 12.6 | internal supply of U5 |
+| TP17 | VCP_U5 | VCP | 27.8 | 12.6 | charge pump of U5 |
+| TP18 | VINT_U3 | VINT | 37.1 | 12.6 | internal supply of U3 |
+| TP19 | VCP_U3 | VCP | 39.7 | 12.6 | charge pump of U3 |
+| TP20 | VINT_U2 | VINT | 51.1 | 12.6 | internal supply of U2 |
+| TP21 | VCP_U2 | VCP | 53.7 | 12.6 | charge pump of U2 |
+| TP22 | L0 | L0 | 10.9 | 9.2 | output L0 (measure here, not at the J4 hole) |
+| TP23 | P0 | P0 | 19.3 | 9.2 | output P0 (measure here, not at the J4 hole) |
+| TP24 | L1 | L1 | 22.8 | 9.2 | output L1 (measure here, not at the J4 hole) |
+| TP25 | P1 | P1 | 30.2 | 9.2 | output P1 (measure here, not at the J4 hole) |
+| TP26 | L2 | L2 | 34.7 | 9.2 | output L2 (measure here, not at the J4 hole) |
+| TP27 | P2 | P2 | 42.6 | 9.2 | output P2 (measure here, not at the J4 hole) |
+| TP28 | L3 | L3 | 48.2 | 9.2 | output L3 (measure here, not at the J4 hole) |
+| TP29 | P3 | P3 | 57 | 9.2 | output P3 (measure here, not at the J4 hole) |
+| J5.1 | UPDI | UPDI | 47.2 | 37.2 | UPDI programming line |
+| J5.2 | GND | GND | 49.74 | 37.2 | ground |
+| J5.3 | +3V3 | 3V3 | 52.28 | 37.2 | output of the 3.3 V regulator U6; UPDI reference |
+
+A test point has its name printed beside it on the back, or below it (above it for NSLEEP, NFAULT and VM).
+TP11 to TP13 sit in the row of the address jumpers and take the names A0 to A2 printed left of SJ1 to SJ3.
+The pairs VINT and VCP lie behind their driver (U4, U5, U3, U2 from the left) and are told apart by position.
+
+#### What the board offers a test jig
+
+The jig made for it is described in [Test jig](#test-jig). These are the properties of the board that a jig relies on:
+
+- **Alignment:** the four mounting holes (2.6 mm) at (3.5, 3.5), (58.9, 3.5), (3.5, 36.5) and (58.9, 36.5). Align the jig on them.
+  In `test_points.csv`, x and y are as seen from the front. A plate under a board that lies back-down on the pins has its pins at
+  (x, y) as seen from above. A plate above a board that lies back-up has its pins at (`x_from_back`, y) as seen from above;
+  `x_from_back` is also the x of the back renders.
+- **Contacts:** 32 contacts at 2.54 mm or more from each other are pogo-pin positions (TP1 to TP29 and the three pads of J5); a jig with
+  100-mil pins fits. Every contact is at least 3.5 mm from the centre of every J1, J2, J3, J4 and mounting hole, and the lowest are at
+  y = 9.2. The plate needs reliefs for the tails and solder joints of J1 and J2 (back face), for the holes of J3 (a header may be fitted),
+  and for the J4 holes and the wires along the bottom edge. The jig can therefore be used with the connectors and the wires fitted.
+- **Power:** put 5 V on TP3 (VBUS) and ground on TP4. The 3.3 V regulator then supplies the board: J5 pad 3 is its output and the UPDI reference
+  of the programmer, and J5 pad 1 is the UPDI line.
+- **I2C:** R3 and R4 (the pull-ups) are not fitted, so the jig must pull SDA (TP5) and SCL (TP6) up to 3.3 V and can talk to the board at
+  0x20 plus the address.
+- **Drivers:** NSLEEP (TP8) and NFAULT (TP9) show whether the drivers are awake and faulted; VM (TP10) is their supply; VINT and VCP of each driver
+  (TP14 to TP21) show that its internal supply and charge pump work. The eight outputs are measured on TP22 to TP29, not on the J4 holes.
+- **Order:** program through J5 first (UPDI, GND, 3V3), then test. The J5 pads are on the back, so this is possible only before the board is
+  mounted; with it mounted, program through J3.
+
+## The boards
+
+Every board carries the name and email address of the author, the date of the design and the open source hardware logo on the
+back silkscreen. The texts are `AUTHOR_NAME`, `AUTHOR_EMAIL` and `BOARD_DATE` in `lit_card_tray/constants.py`; if you make a
+changed version of the boards, put your own there.
+
+### LED board, revision A
+
+![LED board from the LED side](pcb/led_board/renders/front_copper_silk.png)
+
+*Front (LED) face: copper, silkscreen, twelve slots of three LEDs and resistors, six mounting
+holes. The end marked TO DRIVER is at the left.*
+
+![LED board back](pcb/led_board/renders/back_copper.png)
+
+*Back face seen from behind (mirrored, so the text reads): the four charlieplex lines, the pad names,
+the slot numbers 1 to 12, the six holes, TO DRIVER at the right.*
+
+- Outline 119.8 x 59.5 mm, 1.6 mm thick (as ordered), 0.5 mm corner radius, white solder mask,
+  black silkscreen ("rev A").
+- 36 LEDs (LCSC C2290, KENTO KT-0603W) and 36 resistors (C22775, 100 ohm), all on the LED face,
+  and no other part. The LED side faces the tray.
+- **Six mounting holes**, not plated, 2.6 mm: at x = 9.9, 59.9, 109.9 from the back (driver)
+  edge, at 20 mm from the centreline on each side. No copper within 2.5 mm of a hole centre on the
+  back (screw head) and within 1.6 mm on the front.
+- **Connection pads on the back** (the face toward the box floor, reachable from below when the
+  tray is upside down): 1.9 wide and 2.0 long, 0.3 from the board edge, 2.54 pitch. Eight at the
+  TO DRIVER end, four at the TO FRONT end. They are bare copper, with no paste, and are soldered by
+  hand. The pad names are printed beside them.
+- Two boards are ordered per row. They are identical and both lie the same way round.
+
+![Pads at the TO DRIVER end](pcb/led_board/renders/crop_back_end_pads.png)
+
+*Back face, TO DRIVER end: the eight pads L0, P0, L1, P1, L2, P2, L3, P3 and the first slots.*
+
+![Pads at the TO FRONT end](pcb/led_board/renders/crop_front_end_pads.png)
+
+*Back face, TO FRONT end: the four pads P0 to P3, each fed by a line that steps one pad pitch
+sideways at 45 degrees.*
+
+![The boards as exported from KiCad, in place](renders/detailed_boards.png)
+
+*The imported board models in place: both LED boards between the rails, seen from below, the back
+end from below and behind, and the driver board in its compartment from behind, with the socket
+and the pin header of the board model.*
+
+### Driver board, revision A
+
+![Driver board, component face](pcb/driver_board/renders/render_3d_top.png)
+
+*Component face (front): U1 microcontroller, U2 to U5 drivers, the socket J1 on the left edge and
+the pin header J2 on the right edge, with the pin names GND, 5V, SDA, SCL, 5V, GND beside the holes
+of both, the UPDI holes J3 and the silkscreen "J1 SOCKET" and "J2 PIN HEADER". The front pour (5 V) reaches the bottom edge.
+The socket body hangs over the left edge and the pins of the header point past the right edge.*
+
+![Driver board, back](pcb/driver_board/renders/render_3d_bottom.png)
+
+*Back face (seen from the back, so left and right are swapped): the two rows of solder joints of the
+chain connectors, the eight link holes J4 on the lower edge (L0 at the right), the address jumpers
+A0 to A2, the VM bypass jumper, the 29 test pads and the three pogo pads J5 with their names, the UPDI holes J3 (3V3, GND, UPDI) and the
+note that this face faces the tray.*
+
+![Connector J1 on the front silkscreen](pcb/driver_board/renders/crop_front_j1.png)
+
+*Front face, the holes of the socket J1: pad 1 (GND) is square, then 5V, SDA, SCL, 5V, GND, with
+the label "J1 SOCKET".*
+
+![Connector J2 on the front silkscreen](pcb/driver_board/renders/crop_front_j2.png)
+
+*Front face, the holes of the pin header J2: GND (square), 5V, SDA, SCL, 5V, GND, with the label
+"J2 PIN HEADER". The outlines of the stock connector footprints are not printed.*
+
+![Pogo pads J5 and the STATUS pad on the back](pcb/driver_board/renders/crop_back_j5.png)
+
+*Back face (seen from the back), the three pogo pads J5 (3V3, GND, UPDI from the left) and TP7 (STATUS), with their names printed below
+them, and PF4 (TP2).*
+
+![Driver row on the back](pcb/driver_board/renders/crop_back_driver_row.png)
+
+*Back face, the driver row: the VINT and VCP pairs behind each driver, NSLEEP, NFAULT and VM above their pads, and the output pads
+P3 to L0 below them (the mounting holes and the J4 holes are at the lower edge).*
+
+![Test pads at the J1 side on the back](pcb/driver_board/renders/crop_back_j1_side.png)
+
+*Back face, the column of test pads at the side of J1: GND, 5V, SDA and SCL (TP4, TP3, TP5, TP6).*
+
+![Link holes on the back](pcb/driver_board/renders/crop_back_link_pads.png)
+
+*Back face, the eight plated link holes J4 with their names P3 to L0 (seen from the back).*
+
+- Outline 62.4 x 40.0 mm, 1.6 mm thick, green solder mask, white silkscreen ("rev A"). The front pour (5 V) reaches 0.3 mm from the bottom edge; the back pour (ground) stops at 4.5 mm.
+- All 29 assembled parts are on the front (component) face, which faces the box wall once the board
+  is mounted. J1, J2 and J3 are on the same face and are not assembled; J1 and J2 are fitted by
+  hand.
+- **Four mounting holes**, not plated, 2.6 mm, at (x, y) = (3.5, 3.5), (58.9, 3.5), (3.5, 36.5),
+  (58.9, 36.5) measured from the lower-left corner, y from the J4 edge. No copper
+  within 2.5 mm of a hole centre on the front and within 0.5 mm of the hole wall on the back.
+- **J4** (eight plated holes, 1.0 mm drill, round pads of 1.7 mm on both faces, mask open on both
+  faces, no paste, pitch 2.54 mm, centres 1.55 mm above the bottom edge) and the jumpers SJ1 to SJ4, the pogo pads J5
+  and the 29 test pads TP1 to TP29 are on the back. The wires enter the J4 holes from the back face and
+  are soldered on the component face. J4 holes, by increasing board x: L0, P0, L1, P1, L2, P2, L3,
+  P3. In the row, the board is mounted so that J4 is at the bottom, facing the wire window, at the
+  same Y as the pads of LED board A.
+- **J3** (three plated holes for a 1x3 vertical pin header, not assembled) is on the front
+  (component) face; its holes go through the board. **J5** (three round bare copper pads of 2.0 mm,
+  pitch 2.54 mm, on the back copper and mask only, no hole, no paste, not assembled) is on the
+  back face. Pad 1 of J5 is at board (x, y) = (47.2, 37.2) and the pads are at x = 47.2, 49.74 and
+  52.28 (as seen from the front). Both carry UPDI, GND and 3V3 from left to right as seen from the front.
+- **J1** (socket) has its holes at board x = 7.9 and **J2** (pin header) at board x = 60.4. Pads 1
+  to 6 of both are at board y = 29.35, 26.81, 24.27, 21.73, 19.19, 16.65 (nets GND, VBUS, SDA,
+  SCL, VBUS, GND). Each pad is 1.7 mm in diameter with a 1.0 mm hole, plated through, and pad 1 is
+  square. The through-hole pads are also on the back, where the connectors are soldered.
+
+## Test jig
+
+The test jig programs the driver board and tests it before the board goes into the tray. It is a jig PCB
+(`pcb/test_jig/`, revision A) with a Raspberry Pi Pico 2 W and 32 pogo pins, and a printed spacer
+(`jig/test_jig_spacer.stl`) screwed onto it. The driver board lies back-down in the pocket of the spacer, and four M2 x 4
+screws through its mounting holes hold it on the pins. The pins touch TP1 to TP29 and the three pads of J5. The jig needs
+only 5 V and ground, on its screw terminal J1. The test software for the Pico is in `firmware/test_jig/`;
+see its [README](firmware/test_jig/README.md). It has not run on hardware.
+
+![Test jig PCB, component side](pcb/test_jig/renders/render_3d_top.png)
+
+*Jig PCB from above: the Pico 2 W along the top edge with its USB end at the left, the power block (J1, D1, C1, Q1, Q2)
+at the top left with the sense resistor R20 vertical to its right, multiplexer U3 with the VINT and VCP dividers at the
+left, multiplexer U2 at the right edge, the buffer U4 with its bias resistors at the lower right, and START, PASS and
+FAIL. The outline marked SPACER holds only the 32 pogo pins and the six screw holes; the J4 edge of the driver board lies
+along the edge marked J4 EDGE.*
+
+![Spacer from above](jig/renders/test_jig_spacer_top.png)
+
+*Spacer from above: the pocket for the driver board, open at the front for the J4 wires, the 32 guide holes, the four
+corner insert holes, the reliefs under the tails of J1, J2 and J3 and under the solder jumpers, and the engraved name
+on the right rim.*
+
+### How it fits together
+
+- **Jig PCB:** 100 x 100 mm, two layers, 1.6 mm. Every part is through-hole.
+- **Frame:** x and y on the jig PCB from its lower-left corner, seen from above. The spacer covers x 0 to 70.4 and
+  y 0 to 44.0. The driver board lies with its lower-left corner at (4.0, 0.0) and its J4 edge along the front edge of
+  the jig PCB. A test contact at (x, y) in `pcb/driver_board/test_points.csv` (seen from the front) is touched by the
+  pin at (4.0 + x, y). The board lies back-down, so nothing is mirrored.
+- **Pogo pins:** Mill-Max 7939-1-15-20-89-14-11-0, 9.63 mm high without load, 3.0 mm stroke, about 1 N at 1.5 mm. They
+  stand on the jig PCB in 0.8 mm holes, with their flanges in 2.4 mm counterbores under the spacer, and pass through
+  1.8 mm guide holes. The back of the driver board rests on the pocket floor, 8.0 mm above the jig PCB, so each pin is
+  pressed 1.63 mm and the 32 pins push with about 32 N in all.
+- **Spacer:** 70.4 x 44.0 x 9.0 mm. The pocket is 1.0 mm deep, 0.3 mm larger than the board on each side and open at
+  the front. Reliefs: 4.0 mm deep under the tails of J1 and J2 and the holes of J3, 0.8 mm deep under the solder jumpers
+  SJ1 to SJ4, and a slot through the whole spacer under the J4 holes for the wires. The driver board can therefore be
+  tested with its chain connectors and J4 wires fitted. The thinnest wall is 0.74 mm, between the J5 guide holes; the
+  checks require 0.7 mm.
+- **Screws:** ten M2 heat-set inserts (3.0 mm long, as in the tray) and ten M2 x 4 screws. Six screws come up through
+  the jig PCB into inserts in the underside of the spacer: four at the corners and two in the middle. The other four go
+  through the mounting holes of the driver board into inserts pressed into the same corner holes from the pocket side.
+- **Printing:** underside down, no supports, 0.2 mm layers, at least four perimeters and 40 % infill, PETG or PLA. If a
+  pin does not slide freely in its guide hole, ream the hole with a 1.8 mm drill.
+
+### Circuit
+
+- **Power:** 5 V on J1 (pin 1 +5V, pin 2 GND) goes through the Schottky diode D1 to the 5 V rail, which feeds VSYS of
+  the Pico. Q1 (2N3906) switches the rail to the driver board, driven by Q2 (2N3904) from GP16. The supply passes R20
+  (22 ohm, 1 W) on its way to TP3, so the current drawn is the voltage across R20 divided by 22 ohm (0.44 V at 20 mA).
+  Both ends of R20 are measured through 1:2 dividers of 0.1 % resistors: V_SW on multiplexer A, channel 0, and VBUS on
+  GP28.
+- **USB:** with a USB cable in the Pico, the jig also runs without J1. The Pico feeds VSYS, which is the jig's 5 V rail,
+  through its own diode, and D1 keeps that from flowing back into J1. J1 and USB may be connected at the same time.
+- **Programming:** UPDI on J5 pad 1, from GP0 (transmit) and GP1 (receive) through 1 kohm each.
+- **I2C:** SDA and SCL of the driver board go directly to GP4 and GP5 and are pulled up to the board's own 3.3 V (R5 and
+  R6, 4.7 kohm), because R3 and R4 on the driver board are not fitted. The board answers at 0x20 plus its address.
+- **Outputs:** L0 to P3 swing up to the driver supply, at most about 4.6 V. U4 (a 74AHC541 at 3.3 V, whose inputs take up
+  to 5.5 V) passes them to GP6 to GP13. Each line also has 10 kohm to BIAS (GP14): an output that is not driven follows
+  BIAS, a driven one does not.
+- **Analog:** two 74HC4051 multiplexers share the select lines GP17 (S0), GP18 (S1) and GP19 (S2). Multiplexer A (U2)
+  feeds ADC0 (GP26) with V_SW, the 3.3 V and VM of the board (each halved), STATUS, NSLEEP and the three address lines
+  (through 10 kohm). Multiplexer B (U3) feeds ADC1 (GP27) with VINT and VCP of the four drivers, through 390 kohm and
+  100 kohm dividers. `pcb/test_jig/jig_pinout.md` lists every channel with its ratio.
+- **Timing and fault lines:** PF3 and PF4 reach GP2 and GP3 through 1 kohm. NFAULT reaches GP15 through 1 kohm, so the
+  Pico can read it and also pull it low.
+- **Controls:** START (SW1) on GP20, closing to ground; PASS (green) on GP21 and FAIL (red) on GP22.
+
+The multiplexers and the buffer run from the 3.3 V output of the Pico. RUN, ADC_VREF, 3V3_EN and VBUS of the Pico are not
+connected.
+
+### Rules for the test software
+
+- The Pico is powered whenever the jig is, the driver board only while GP16 is high.
+- While the driver board is off, keep GP0, GP1, GP14 and GP15 low or as inputs, and GP4 and GP5 as inputs without
+  pull-ups. Otherwise they feed current into the unpowered board through its pins.
+- After switching a multiplexer channel, wait about 7 ms before reading. The 10 nF capacitor on the common pin charges
+  through the divider, up to 80 kohm, a time constant of 0.8 ms.
+- Use the ADC pins with their digital inputs disabled; the Pico SDK's `adc_gpio_init` does this. Pico 2 W boards with
+  the RP2350 A2 stepping have erratum E9, a leakage on enabled digital inputs.
+- Program the board through J5 (UPDI, GND, 3V3) before testing it.
+
+### Ordering and assembly
+
+- **Jig PCB:** `pcb/test_jig/test_jig_gerbers.zip`, as a bare two-layer board, 1.6 mm, without assembly.
+  `pcb/test_jig/fabrication_notes.md` has the settings.
+- **Parts:** `pcb/test_jig/bom_digikey.csv` loads into Digi-Key's BOM manager. It holds 36 pogo pins (four spare), the
+  sockets for the Pico and the three ICs, two 1x20 male headers for the Pico (not needed for a Pico 2 WH, which has
+  them) and four rubber feet. The part numbers and stock were checked on digikey.ca in December 2026. Not in it: the
+  Pico 2 W, the ten M2 heat-set inserts and the ten M2 x 4 screws.
+- **Order of assembly:**
+  1. Press the ten inserts into the spacer with a soldering iron, flush with the faces: six from the underside (corners
+     and middle), four into the corner holes from the pocket side.
+  2. Put the 32 pogo pins into their holes from the front of the bare board, and screw the spacer on with six screws from
+     the back.
+  3. Lay the board spacer-down on a flat surface, so that the pin tips press the pins onto the board. Prop up the part of
+     the board that overhangs the spacer, and solder the 32 tails from the back.
+  4. Unscrew the spacer. Solder the resistors and diodes, then the capacitors and transistors, then the sockets, the
+     switch, the LEDs, C1 and J1. Observe the polarity of D1 to D3 and C1.
+  5. Fit U2 and U3 (74HC4051) and U4 (74AHC541), pin 1 as marked, and plug in the Pico with its USB end at the left.
+  6. Stick the four feet into the printed circles on the back, and screw the spacer back on.
+- **Ground pads:** every ground pad joins the back pour through a thermal relief (0.5 mm spokes across a 0.3 mm gap),
+  which keeps the pour from drawing heat away from the joint.
+- **Use:** lay the driver board back-down in the pocket with its J4 edge at the edge marked J4 EDGE, and screw it down
+  with four M2 x 4 screws.
+
+## Parts list for one row
+
+| Part | Count | Notes |
+| --- | --- | --- |
+| Printed pieces | 4 | Back body with back light pipes, front body with front light pipes (two prints). Rails are part of the bodies. |
+| LED board, revision A | 2 | Identical. See [Before ordering the boards](#before-ordering-the-boards). |
+| Driver board, revision A | 1 | |
+| Chain connector, pin header | 1 | 1x6 right-angle pin header, 2.54 mm, through-hole. Not fitted by the factory. |
+| Chain connector, socket | 1 | 1x6 right-angle socket (female header), 2.54 mm, through-hole, 8.5 mm body. Not fitted by the factory. |
+| M2 heat-set inserts, 3.0 mm long | 16 | For a 3.2 mm hole: 12 in the ribs, 4 in the lugs. |
+| M2 x 4 mm screws | 16 | Pan or button head at most 1.6 mm high and 4.0 mm across: 6 per LED board, 4 for the driver board. Not longer than 4 mm for the LED boards. |
+| Wires | 8 | About 51 mm long, at most 0.8 mm outside diameter (the fit model uses 0.8). The run is 45 mm. |
+| Solder | | For the four seam links (a solder bridge or a 3 mm piece of wire each), the wire joints and the twelve joints of the chain connectors. |
+| Glue | | For the joint of the two printed halves. |
+
+There are no cables between rows: the rows plug into each other. The seventh row will need a short
+cable to the socket of the sixth row (see [Design decisions](#design-decisions-to-review), item 9).
+
+## Printing
+
+Print jobs:
+
+| Job | Files | Filaments |
+| --- | --- | --- |
+| Back half | `stl/tray_back_body.stl` and `stl/tray_back_light_pipes.stl`, loaded as **one object with two parts** | Body: opaque. Pipes: translucent. |
+| Front half | `stl/tray_front_body.stl` and `stl/tray_front_light_pipes.stl`, loaded as one object with two parts | Body: opaque. Pipes: translucent. |
+
+- Load the two files of one half together so that they keep their common coordinates, and assign
+  one filament to each part. Do not load the body and light pipes of the back and of the front
+  half as one object: they are in row coordinates and overlap in X.
+- **Orientation:** as exported. Each half **stands on its rails**, the same way it stands in the
+  box, so the print Z is the row Z. The floor of the tray, between the rails, is 5.6 mm above the
+  bed.
+- **Support.** Two surfaces are printed on support:
+  - **the underside of the floor between the rails**, at print Z 5.6, on both halves: 4394.2 mm2 on
+    the back half and 4552.4 mm2 on the front half;
+  - **the top of the wire window** on the back half, at print Z 10.0: a bridge 21.0 mm long and
+    1.6 mm wide (33.6 mm2). It is longer than the 12 mm that the checks accept for an unsupported
+    bridge. Below it the tray is open down to the bed, and the support comes out from below or
+    through the open back of the compartment. A printer that is trusted to bridge 21 mm can leave
+    this surface unsupported; if it sags a little, the wires still pass 1.95 mm below the window
+    top.
+
+  **Nothing else is supported.** Everything else that faces down is either a bridge that is accepted
+  without support (the cavity ceilings, the ends of the insert holes, the tops of the two solder
+  reliefs, the hollow roof) or slopes at 45 degrees (the ceiling of the compartment, the roofs of
+  the connector notches). There must be **no support inside the cavities, the insert holes and the
+  hollow**: it would be hard to remove, and automatic support would fill the hollow up to its roof.
+  The simplest way is to switch automatic support off and mark the two surfaces by hand. "Support on
+  build plate only" does not help, because the cavities and the hollow are open down to the plate
+  too. **Check the sliced preview before printing** that only the two surfaces carry support.
+- The widest horizontal bridge without support is the roof of the hollow (10.561 mm span, over 60.47
+  mm width, at print Z 54.0, in the back half); the check allows up to 12 mm. The other bridges are
+  the cavity roofs (4.0 wide, at print Z 9.0, in both halves), the ends of the vertical insert
+  holes (3.2, at print Z 8.8) and the tops of the two solder reliefs (3.0, at print Z 36.95). The
+  tops of the four horizontal insert holes in the lugs are sloped overhangs between 45 degrees and
+  horizontal, at most 2.26 mm wide.
+- **Standing area.** The area standing on the bed, the rails and the feet of the lower lugs, is
+  1261.1 mm2 for the back half and 951.7 mm2 for the front half. Both halves are 56.0 mm tall.
+- **Plate size.** Extents of the pieces as exported (X x Y x Z, bed 256 x 256 x 256):
+
+  | Piece | Extent (mm) |
+  | --- | --- |
+  | Back body with light pipes | 164.664 x 67.270 x 56.000 |
+  | Front body with light pipes | 150.794 x 67.270 x 56.000 |
+
+  Each piece fits the plate alone. Two pieces side by side across Y need 67.27 + 10 + 67.27 =
+  144.54 mm in Y (10 mm is `PRINT_PART_SPACING`) and the longer of the two in X, so they also fit
+  one plate (arrange them in the slicer).
+- **Layers.** The design is tuned for 0.2 mm layers (`PRINT_LAYER_HEIGHT`). The cavity roof is at
+  print Z 9.0, the tile top at 10.0 and the light pipes occupy print Z 9.0 to 13.0, so only those
+  layers contain both filaments.
+- **Material.** The owner prints the tray in PETG with PLA as the support material, so that the
+  supported floor comes off the support smooth; the mass figures use PETG (1.27 g/cm3). Use the
+  same kind of plastic for the body and the pipes so that they fuse where they touch. The body must
+  be opaque: light must not pass through the dividers. The pipes should be translucent.
+- **Solid volumes and masses** (from the fit report; for solid plastic, infill reduces them):
+
+  | Piece | Volume | Mass |
+  | --- | --- | --- |
+  | Back half: body + light pipes | 185.984 + 12.544 cm3 | 236.2 + 15.9 g |
+  | Front half: body + light pipes | 221.563 + 12.568 cm3 | 281.4 + 16.0 g |
+  | All four | 432.660 cm3 | 549.5 g |
+
+  The masses do not include the support.
+
+## Tolerances to check on the first print
+
+The design relies on these clearances. "Design value" is the value in the model; "Result" is the
+measured value from `cad/fit_report.txt` (on the exported meshes). Rows marked **tight** have little
+margin over the limit of their check or leave no margin to spare for printer error.
+
+| Fit | Design value | Result in the fit report | Constant or place |
+| --- | --- | --- | --- |
+| Insert hole diameter | 3.2 | wall around an LED hole at least 1.401 (limit 1.2); around a driver hole 1.601 (limit 1.2) | `INSERT_HOLE_DIAMETER` |
+| Glue gap, joint of the halves | 0.1 along X | 0.100, also in the two side rails; smallest distance 0.065 at the key flanks | `JOINT_GAP`, `JOINT_KEY_DEPTH` |
+| Key flank clearance | 0.1 | engaged: a sideways move of 0.15 overlaps | `JOINT_GAP` |
+| Tray to box wall, each end | 0.3 | 0.300 | `ROW_END_CLEARANCE` |
+| Tray in its row pitch, clearance at each side (**tight**) | 0.15 | 0.151 (limit 0.150) | `TRAY_WIDTH`, `ROW_SIDE_CLEARANCE` |
+| Card in the pocket | 0.735 each side | | `SIDE_WALL_THICKNESS` |
+| LED board between the rails, ends | 1.0 | 1.000 | `BOARD_COMPARTMENT_END_CLEARANCE`, `LED_BOARD_END_INSET` |
+| LED board between the rails, sides | 0.485 | 0.485 | `TRAY_WIDTH`, `LED_BOARD_WIDTH` |
+| Between LED boards A and B | 0.2 | 0.200 | `LED_BOARD_END_INSET` |
+| LED screw head to box floor | 2.4 | 2.400 | `LED_BOARD_BOTTOM_Z`, `SCREW_HEAD_HEIGHT` |
+| LED board underside above the box floor | 4.0 | 4.000 | `LED_BOARD_BOTTOM_Z` |
+| LED screw thread in the insert (**tight**) | 2.4 | 2.400 (limit 2.0) | `SCREW_LENGTH`, `LED_BOARD_THICKNESS` |
+| Driver board to side walls | 0.5 | 0.500 | |
+| Driver board to the side rails below | 0.5 | 0.500 | `DRIVER_BOARD_BOTTOM_Z` |
+| Driver board top edge to the ceiling | 3.4 | 3.400 | `DRIVER_CEILING_Z` |
+| Tallest driver part to the tray's back plane | 0.525 | 2.050; imported board 0.945 (limit 0.525) | `DRIVER_COMPONENT_MARGIN` |
+| Tallest driver part to the box wall | | 2.350; imported board 1.245 (limit 0.3) | |
+| Parts on the back of the driver board to the lugs and wall (**tight**) | | smallest 0.336 (TP2; limit 0.25; 35 parts, including TP3 to TP29 and J5) | |
+| Screw hole in the PCB (2.6) around the screw (2.0) | 0.3 per side | 0.299 | `MOUNT_HOLE_DIAMETER`, `SCREW_DIAMETER` |
+| Wire window / rail gap width | 21.0 | 21.000 at each | `WIRE_WINDOW_HALF_WIDTH` |
+| Outermost wire to the edge of the window and of both gaps | | 1.210 (limit 0.5) | |
+| Roof of the wire window above the wires | | 1.950 (limit 0.5) | `WIRE_WINDOW_TOP_Z` |
+| Wires to the tray body / to the box floor | | 1.210 / 3.150 (limit 0.3) | |
+| Connector notch: below the body | 0.680 | 0.680 | `CHAIN_NOTCH_BOTTOM_Z` |
+| Connector notch: above the front end of the body | 0.980 | 0.980 | `CHAIN_NOTCH_TOP_Z` |
+| Connector notch: body top to the roof at the end of the notch | 0.680 | 0.680 | `CHAIN_NOTCH_END_X` |
+| Connector notch: front face of the body to the end of the notch | 0.300 | 0.300 (also the smallest distance of a body to the tray) | `CHAIN_NOTCH_END_X` |
+| Solder joint to the tray, all round | 0.5 | 0.500 (limit 0.4) | `CHAIN_JOINT_LENGTH`, `CHAIN_JOINT_RADIUS` |
+| Driver screw head to the connectors and their joints | | smallest 3.880 (limit 0.5) | |
+| Pin header pins beyond the side face of the tray | 5.605 | 5.605 | `CHAIN_HEADER_PIN_LENGTH` |
+| Rows at the row pitch: pins in the socket (**tight**) | | 4.999 (limit 4.0); gap between connector bodies 1.001; tips 3.511 from the closed end | |
+| Rows at the row pitch: connector body to the neighbouring tray | | header body 0.758, socket body 0.677 (limit 0.2) | |
+| Trays touching: pins in the socket | | 5.300; gap between connector bodies 0.700; tips 3.210 from the closed end | |
+| Trays touching: connector body to the neighbouring tray | | header body 0.496, socket body 0.428 (limit 0.2) | |
+| All side slack (2.11) in one gap: pins in the socket | | 3.190, which does not meet the 4.0 the checks require at the row pitch | |
+
+Small printed holes usually come out narrower than drawn, and the first layers widen. Check on the
+first prints: that an insert fits its hole (and that the hole is not too loose), that the keys go
+into the front half, that the width of the first piece is 67.27 mm or less (item 16 of
+[Design decisions](#design-decisions-to-review)), that the driver board with its connectors slides
+into the compartment, and that the connectors lie in their notches with clearance.
+
+## Before ordering the boards
+
+Both boards are prepared for JLCPCB with assembly. Each board folder holds the Gerber zip
+(`led_board_gerbers.zip`, `driver_board_gerbers.zip`), the bill of materials (`bom_jlcpcb.csv`), the
+placement file (`cpl_jlcpcb.csv`) and `fabrication_notes.txt` with the order details. Upload the
+three files; read the notes.
+
+| | LED board | Driver board |
+| --- | --- | --- |
+| Size | 119.8 x 59.5 | 62.4 x 40.0 |
+| Layers | 2 | 2 |
+| Thickness | **1.6 mm** | 1.6 mm |
+| Solder mask | **white** | green |
+| Silkscreen | black | white |
+| Surface finish | lead-free HASL | lead-free HASL |
+| Assembled side | front only (72 parts: 36 LEDs, 36 resistors) | front only (29 parts, 12 BOM lines) |
+| Per row | 2 | 1 |
+
+- The LED boards were ordered at 1.6 mm, and the tray is designed for 1.6 mm. A reorder must also
+  be 1.6 mm. The white mask is the reflector under the light tiles.
+- The notes say the LED board has no edge plating and no castellations, so JLCPCB's Economic
+  assembly applies. Confirm on the order form that the option you choose offers white solder
+  mask.
+- **Not assembled:** on the driver board, **J1 and J2 (the chain connectors, fitted by hand)**, J3
+  (UPDI header holes), J4 (LED link holes), J5 (UPDI pogo pads, on the back), SJ1 to SJ4 (solder jumpers), TP1
+  to TP29 (test pads on the back), and R3 and R4 (do not populate). The BOM and the placement file do not list J1 to J5. On
+  the LED board, the pads J1 and J2 are bare copper with no paste.
+- **Check the connector you buy against the dimensions** of
+  [Design decisions](#design-decisions-to-review), item 6: body 2.54 high, pin axis 1.27 above the
+  board, header pins 6.0 beyond the body, socket body about 8.5 deep. The holes of the board are
+  1.0 mm in diameter (23 plated component holes: J1 6, J2 6, J3 3, J4 8).
+- **Check the orientation of every polarised part in the assembler's placement preview.** The
+  rotation offsets in the placement files are community values that have not been confirmed on an
+  order. For the LED board: all 36 LEDs (anode toward -y, cathode toward its resistor at +y). For
+  the driver board: the footprints SOT-23, TQFP-32 and HTSSOP-16; the polarised parts are U1 to U6,
+  D1 and D2.
+- Confirm the stock of every LCSC part number in the BOM on the day of ordering. The notes list
+  them: C2290 (LED) and C22775 (100 ohm) on the LED board; on the driver board C2052755 ATmega4808,
+  C50506 DRV8833PWPR, C5446 XC6206P332MR, C64898 SM4007PL, C2286 red LED, and the capacitors and
+  resistors listed in `pcb/driver_board/fabrication_notes.txt`. Extended parts carry a setup fee at
+  JLCPCB.
+- Any other white 0603 LED of at most 0.8 mm height could replace the LED without changing the
+  board: the cavity is 3.4 mm high, so such an LED would still be 2.6 mm below the tile (the check
+  requires 2.0). The resistor value would then have to be checked against its forward voltage.
+- Close the address jumpers on the driver board after delivery and before it is mounted (step 4
+  of the [assembly](#assembly)). They are not assembled.
+- The driver board copper was routed by the router in this project; look at the layout in KiCad
+  before ordering. The board has 29 test pads and the three pads of J5 on the back, a front 5 V pour that
+  reaches 0.3 mm from the bottom edge (around the J4 wire joints: take care not to scratch the mask there), and `test_points.csv` for a jig.
+
+## Assembly
+
+Do the steps in this order. A step done in a different order can make a later step impossible; the
+reason is given where it matters.
+
+1. **Glue the two halves together.** Dry-fit first: the keys of the back half go into the front
+   half. Put glue on the joint faces and press the halves together on a flat surface with the
+   rails down. Keep glue off the light pipe of slot 11, which ends at the joint. The joint runs
+   through the rails too, so wipe off glue that squeezes out on the underside of the rails.
+2. **Press in the 16 heat-set inserts** with a soldering iron: twelve from below into the holes in
+   the ribs, flush with the underside; four from the back into the holes in the lugs of the driver
+   compartment, flush with the lug face. The fit check assumes a tool 5 mm wide. The LED holes are
+   only 0.2 mm deeper than the 3.0 mm inserts: press each insert in until it is flush with the
+   underside and stop there. Plastic pushed up around an insert that stands above the underside
+   must be cut flat, or the board will not lie flat. Do not use screws longer than 4 mm for the
+   LED boards.
+3. **Solder the two chain connectors to the driver board**, fitted from the component side, with
+   the solder joints on the back. The board has no connectors in the factory assembly. Follow the
+   advice of item 7 of [Design decisions](#design-decisions-to-review): the socket first; for the
+   pin header, hold it at height by plugging it into the socket of another board, keep it square,
+   solder one pin, check, then solder the rest. Trim the tails so that each joint is at most 2.0 mm
+   long behind the board, so that it fits the solder relief. The socket goes on the left edge and
+   the pin header on the right edge as seen from the component side (the silkscreen says "J1
+   SOCKET" and "J2 PIN HEADER"). This has to be done before the board is mounted, because the
+   joints cannot be reached afterwards.
+4. **On the driver board, close the address jumpers** for this row (A0, A1, A2, on the back) and
+   **solder the eight wires** (cut to about 51 mm): push each wire through its J4 hole from the back
+   face and solder it on the component face. Trim each wire end so that the joint stands at most
+   2.0 mm proud of the component face (the limit of step 3 for the connector tails). Do this
+   before the board is mounted: the back face, where the wires enter, and the jumpers cannot be
+   reached once the board is mounted.
+5. **Lay both LED boards between the rails** with the tray upside down: LEDs toward the tray, both
+   with the end marked **TO DRIVER** toward the driver end, and screw each down with six M2 x 4
+   screws into the inserts in the ribs. Board A goes at the driver end.
+6. **Solder the four seam links** between the two boards on their back faces: each joins a TO
+   FRONT pad P0 to P3 of board A to the TO DRIVER pad L0 to L3 of board B across the 0.8 mm gap.
+   The other pads of board B stay unconnected.
+7. **Slide the driver board into its compartment from the back**, components toward the box wall,
+   with its chain connectors soldered on. The socket and the pin header lie in the notches of the
+   side walls, and the solder joints lie in the reliefs of the compartment wall. Lay its wires into
+   the wire window and into the gaps of the two cross rails; they are all open toward the box
+   floor, which is the upper side while the tray lies upside down. Nothing of the tray lies under
+   the lower edge of the board at the back end (only the two lower lugs reach the floor there). Then
+   screw the board to the four lugs with four screws from the back.
+8. **Solder the other ends of the eight wires** to the eight pads at the TO DRIVER end of LED board
+   A, each wire to the pad of the same name. The names L0, P0, L1, P1, L2, P2, L3, P3 are printed on
+   the back of the LED board beside the pads and on the back of the driver board next to the J4
+   holes. The pads are reached from below.
+9. **Join the rows and put them in the box.** The rows plug into each other sideways through the
+   notches. Push the pins of the pin header of one row into the socket of the next until the trays
+   almost touch (0.3 mm apart at the row pitch). Read item 9 of
+   [Design decisions](#design-decisions-to-review) first:
+   the last row put into the box cannot be joined by sliding. Either join all the rows outside the
+   box and lower them in together, or use the order given there. Do not lift a joined block by one
+   tray. After the rows are in, push them together and fill any slack at one box wall with a strip
+   of card (item 8). On the first row against the box wall, leave the pin header off or cut its
+   pins.
+
+The eight wires can instead be soldered to LED board A on the bench before it is mounted
+(step 5), because nothing has to be threaded through a closed opening. Every board can be
+unscrewed and taken out again without cutting plastic. The driver board slides out straight
+backward with its chain connectors and, once the wires are unsoldered at LED board A, with its eight
+wires still in J4. The LED boards come out straight down.
+
+The component face of the driver board stays open toward the back of the tray, so J3 (UPDI header
+holes) can be reached from behind with the row out of the box. J5 (pogo pads) and the test pads are on the back,
+which faces the tray, so they are used before the board is mounted.
+
+## Firmware notes
+
+The firmware for the ATmega4808 is in `firmware/`, with its own `firmware/README.md`. Nothing in
+it has run on hardware. The seventh-row controller that would talk to it does not exist. The
+firmware README describes the register map, the I2C protocol and the scan timing; this file does
+not repeat them. This section lists what the hardware fixes, and the pin tables were compared
+with the board design by `firmware/tools/check_pin_map.py` (see [Status](#status)).
+
+- **Controller:** ATmega4808 at 3.3 V. See `firmware/README.md` for the clock the firmware uses.
+- **I2C:** SDA on PC2, SCL on PC3. The pull-ups are not on the board (R3 and R4 are not populated).
+- **Programming:** UPDI through J3 pad 1 (board mounted) or J5 pad 1 (on the back, before the board is mounted; pad 2 is ground, pad 3 is 3.3 V on both). The
+  3.3 V pad is the board's 3.3 V net. See `firmware/README.md` for how to connect it.
+- **Address jumpers:** PF0 to PF2 read the jumpers. A closed jumper connects its pin to ground, so
+  the pins need the internal pull-ups; a closed jumper then reads low and adds its value (1, 2 or
+  4) to the address.
+- **Drivers:** PC0 (nSLEEP) wakes all four drivers; the nFAULT outputs are joined on PC1. For each
+  line, "high" input high and "low" input low drives the line to VM; the opposite drives it to
+  ground; both low floats it. The combination with both inputs high is not used.
+- **Slot to line pair.** Row slots 0 to 11 are slots 0 to 11 of board A, on the driver lines L0 to
+  L3, with the pairs of the table in [Electrical overview](#charlieplexing). Row slots 12 to 23 are
+  slots 0 to 11 of board B, with the same table and the driver lines P0 to P3 in place of L0 to L3,
+  because board B is not turned around. In row terms: row slot `n` uses board slot `n % 12`.
+- **How many slots at once, and why.** All twelve slots of a board share the same four lines, so
+  slots can be lit at the same moment only when they use the same anode line. The hardware allows
+  up to three slots of one anode line at once per board (nine LEDs conduct together). Only one line
+  of a board is high at any time. Both boards can be driven at the same time, since the driver lines
+  Lk and Pk are separate. The firmware lights one slot at a time; see `firmware/README.md`.
+
+## Regenerating the files
+
+Requirements: Python 3.12 or later, KiCad 10 and OpenSCAD 2021.01. The generators look for KiCad
+and OpenSCAD in their default Windows install folders (`KICAD_DEFAULT_INSTALL_DIR` and
+`OPENSCAD_DEFAULT_PATH` in `lit_card_tray/constants.py`); set the environment variables
+`KICAD_INSTALL_DIR` and `OPENSCAD` to use other locations.
+
+Set up the environment from `pyproject.toml`, in the project folder:
+
+```
+python -m venv .venv
+.venv\Scripts\python -m pip install -e ".[dev]"
+```
+
+The `dev` extra adds pytest, pyright and PyMuPDF. None of them is needed to generate the files (use
+`pip install -e .`). PyMuPDF only draws the copper, detail and schematic pictures in `pcb/*/renders/`; without it a board
+build prints which pictures it skipped and leaves the ones in the repository as they are.
+
+Then:
+
+```
+.venv\Scripts\python -m lit_card_tray.pcb.build led_board
+.venv\Scripts\python -m lit_card_tray.pcb.build driver_board
+.venv\Scripts\python -m lit_card_tray.mechanical.build
+.venv\Scripts\python -m lit_card_tray.pcb.build test_jig
+.venv\Scripts\python -m lit_card_tray.jig.build
+.venv\Scripts\python -m pytest
+```
+
+- `pcb.build led_board` and `pcb.build driver_board` write, for each board, the KiCad project,
+  the Gerbers and their zip, the BOM, the placement files, the fabrication notes, the STEP and STL
+  of the assembled board, `reports/` (ERC and DRC) and `renders/`; the driver board also gets
+  `netlist.txt`. Every board build runs ERC and DRC and fails if either reports anything.
+- Run the board builds first. The mechanical build reads the part positions from
+  `pcb/*/placement.json` and the assembled board meshes, and checks them against the tray.
+- `mechanical.build` writes `cad/dimensions.scad`, the four STL files in `stl/`, the intermediate
+  meshes in `build/mechanical/`, `cad/fit_report.txt`, and the pictures in `renders/`. It then
+  stops with an error if a fit check failed. It takes about a minute and a half. It deletes every
+  other `.stl` file in `stl/`, so keep STL files of your own elsewhere; slicer projects (`.3mf`)
+  saved in `stl/` are left alone.
+- `pcb.build test_jig` writes the files of the test jig PCB listed under [What is where](#what-is-where). Like the driver
+  board, it applies stored routes (see below).
+- `jig.build` reads `pcb/driver_board/test_points.csv` and `placement.json`, checks the plan of the spacer, writes
+  `jig/test_jig_spacer.scad`, exports `jig/test_jig_spacer.stl` with OpenSCAD, checks the mesh and draws the two pictures
+  in `jig/renders/`. It stops with an error if a check failed. The export takes about a minute and a half. Run it again
+  after a driver board build that moves a contact, a hole or a connector.
+- `python -m pytest` runs the tests. Most tests of the mechanical model need the STL files of the LED and driver boards:
+  in a fresh clone they are skipped until those two boards have been built.
+
+The KiCad project files are generated, and a build overwrites them. To edit a board by hand in
+KiCad, copy the `pcb/` folder somewhere else first. The firmware is not generated; its build
+commands are in `firmware/README.md`.
+
+To look at the model, open `cad/row_assembly.scad` in OpenSCAD. Its parameters (`part`,
+`show_cards`, `show_box`, `show_lid`, `show_neighbours`, `explode`) are described at the top of the
+file; `show_neighbours` also draws the back piece of the tray body and the driver board with its
+chain connectors of the neighbouring rows, one row pitch to each side, so that the mated connectors
+can be looked at. To look at one printable piece, open `cad/tray_piece.scad` and set `piece` to
+`"back"` or `"front"` and `part` to `"body"`, `"light_pipes"` or `"both"`.
+
+### Driver board routing
+
+The tracks of the LED board are written directly by its generator. The driver board is routed by
+the router in `lit_card_tray/pcb/router/`. The result is stored in
+`lit_card_tray/pcb/driver_board/routes.json` together with a hash of everything it was made from
+(placement, netlist, net classes, design rules, via size, outline). A normal build applies the
+stored routes and never runs the router. After a change to the placement, the netlist or the design
+rules, the stored routes no longer match and a normal build stops with an error. Route the board
+again (this takes about six minutes):
+
+```
+.venv\Scripts\python -m lit_card_tray.pcb.build driver_board --reroute
+```
+
+The router input of the driver board adds a strip on the back above the middle pad of J3 that other nets' tracks leave free (so that
+the pour around that pad stays joined to the rest of the back pour), and the reroute step splits any track on whose middle another
+track of its net ends, dropping repeated pieces (`lit_card_tray/pcb/driver_board/junctions.py`). The pour on the front layer reaches 0.3 mm from the bottom edge;
+the router's plane area (the back pour) stops at 4.5 mm. `POUR_NETS` in `lit_card_tray/pcb/driver_board/rules.py` says which layer
+carries 5 V and which ground; to swap them, exchange the two there, set `PLANE_TRAVEL_COST` (5 front, 10 back routed cleanly with 5 V on the back), then reroute.
+
+`--unrouted` stores an empty route set instead, so that the board is built without tracks; the DRC
+then reports its unconnected items.
+
+The test jig PCB is routed the same way. Its stored routes are in `lit_card_tray/pcb/test_jig/routes.json`, and this
+routes it again (about ten minutes; the router's search limits are raised for this board):
+
+```
+.venv\Scripts\python -m lit_card_tray.pcb.build test_jig --reroute
+```
+
+Its router input keeps copper away from the antenna of the Pico (x 91 to 100, between its rows of pins) and reserves ten
+corridors on the back for ground only (`TEST_JIG_GROUND_CORRIDORS` in `lit_card_tray/constants.py`). Three keep the back
+pour joined across the bundles of signal tracks. The other seven link ground pads in pairs, so that the pour around each
+of these pads reaches a second ground item: KiCad's DRC reports a pad whose thermal spokes reach only an isolated piece
+of pour as a starved thermal. After moving parts, check that the corridors still run between the pads they link.
+
+## Making a release
+
+The release archive has only what is needed to build the hardware: the STL files, the Gerbers, parts lists and placement
+files, the compiled driver board firmware, the test jig software, short instructions and the licenses. It is written to
+`dist/`, which is not in the repository. To regenerate everything and pack it:
+
+```
+.venv\Scripts\python -m lit_card_tray.release.build --version 1.0.0 --rebuild
+```
+
+Without `--rebuild` it packs the generated files as they are, and stops with a list if any are missing. Both ways compile
+the firmware, so they need the AVR toolchain described in [firmware/README.md](firmware/README.md). The WiFi credentials
+of the test jig (`wifi_config.py`) are never packed. Then create a GitHub release with the tag `v1.0.0` and attach the
+`.zip` and `.zip.sha256` files from `dist/`.
+
+## Checks
+
+The fit report groups its lines under these headings; each line is measured on the exported meshes
+or the built KiCad files and compared with a named limit or with the layout's value.
+
+- **Printed pieces (the four STL files as written):** each STL file is watertight, one solid
+  (twelve for the light pipes), with the bounding box the layout gives; widest unsupported span;
+  every horizontal bridge is one the design contains; every horizontal patch is anchored; sloped
+  overhangs are only the tops of the round horizontal holes; the floor underside and the top of the
+  wire window are one patch each, at their places, with their areas printed on support, and the
+  space under each is open down to the bed; the area standing on the bed; each piece fits the 256 mm
+  build volume.
+- **Joints:** the gap on the cut, also in the two side rails; the halves overlap when moved along X
+  by more than the gap; the keys engage; the key of the back half reaches past the cut of the front
+  half; smallest distance between the halves.
+- **Box envelope and cards:** every part lies inside the box; clearances to the box walls; the width
+  of the tray in the row pitch; the lid clearance over a pile of ten cards (at least 3.0), the
+  only lid limit; the clearances over a full slot of twenty cards and over the most upright single
+  card are reported as measurements; the back card of slot 0 clears the box wall.
+- **Nothing visible from the top, no bin:** sections below the wall tops against the layout's plan;
+  vertical rays over the back and front decks hit the opaque body; the plan view between the decks
+  shows only walls, divider tops and slot openings.
+- **LED boards in their compartment:** gaps to the rails; contact with the ribs; boards and the tray
+  do not overlap; the tray on the box floor, with the whole underside of the rails and lug feet
+  resting on it; LEDs and resistors against the cavity walls and the tiles; seam links touch both
+  pads; every screw and insert is at its position, with its engagement, its tip clearance, its
+  head clearance to the box floor and the plastic wall around the insert; each board can be put in
+  and taken out straight from below.
+- **Driver board in its compartment:** gaps to walls, rails and ceiling; the back end is open below
+  the driver board between the side rails and only the two lower lugs reach the floor there; parts
+  against the ceiling, the tray's back plane and the box wall; the board rests on the four lugs;
+  screws and inserts as above; the board goes in straight from the back, with its parts, link holes,
+  chain connectors and solder joints; widths of the wire window and rail gaps; J4 holes and LED
+  board pads inside the openings; eight wires, each touching the pads of its net, with clearances to
+  the tray, the box floor, each other and the openings; soldering access to the pads from below.
+- **Chain connectors on the driver board and the openings they use:** the connector models against
+  the layout's boxes; the pins stand out of the side face by the layout's amount; the connector
+  bodies in the notch with clearance below, above, to the roof and to the end of the notch; the
+  twelve solder joints clear the tray; the notches are open to the back over the whole height and
+  through the side wall, with the layout's bottom, end wall and roof; the solder reliefs have the
+  layout's top and bottom and a free run through the wall; the driver screw heads clear the
+  connectors.
+- **Chain of rows: two rows side by side:** at the row pitch, and with the trays touching: how far
+  the pins reach into the socket and how far from its closed end, the pins on the axes of the socket
+  contacts, the gap between the connector bodies, and the clearances of the pins and of both
+  connector bodies to the trays and the driver board.
+- **Tool access:** a 4.0 mm path to each driver screw head from the back and to each LED screw head
+  from below; a 5.0 mm path to each insert hole for pressing in the inserts.
+- **PCB cross-checks:** board sizes, mounting holes, pads and holes (the J4 holes and the LED board
+  pads) and the chain connector holes in the KiCad files against the layout; parts at their layout
+  positions; every LED and resistor inside its cavity; the board STL files contain every body listed
+  in `placement.json`; the board models against the tray, screws, box wall and each other; the
+  imported connector models against the layout's boxes.
+- **Interference:** overlap volume between every pair of part groups (tray, boards, chain
+  connectors and their joints, wires, links, screws, inserts, cards, box).
+- **Clearances and dimensions, printed parts:** the layout's values and the volumes and masses.
+- **Findings** are reported and are neither a pass nor a failure: bridges by print height, what
+  needs support, and the pins in the socket with all the side slack in one gap.
+
+**KiCad ERC and DRC** run in every board build. The **board checks** of the project cover, for the
+LED board: outline, LED and resistor positions, pads, vias, the 45 degree steps of the P lines,
+silkscreen outside the cavity region, silkscreen clearance and pad labels; and for the driver board:
+outline, edge keep-out, the link strip along the J4 edge, heights and sides of the parts, the chain
+connector holes, link holes, the J5 pogo pads (on the back), the test pads (positions, nets, layers, a pitch of at least 2.54 mm,
+at least 3.5 mm from the centre of every J1 to J4 hole and mounting hole, none in the link strip), courtyards, track widths, vias,
+silkscreen, copper pours (the 5 V pour on the front down to 0.3 mm, the ground pour on the back to 4.5 mm) and the stored routes. Every build also writes
+`test_points.csv` from the built board.
+
+For the test jig PCB the board checks cover: outline; the 32 pogo pads at the contact positions the spacer uses, on their
+nets, with a 0.8 mm hole and a 1.6 mm pad; the six screw holes at the spacer's insert holes, with copper kept clear on both
+faces; nothing but pogo pins and screw holes under the spacer; no copper under the antenna of the Pico; the four feet clear
+of every pad, hole and screw head, with the centre of the board under test and the insert H4 inside the outline through
+the four feet, so that the jig does not tip when a board is pressed down; every pad through-hole; every placed part named
+in the References column of `bom_digikey.csv`, except the pogo pins (they have a row of their own, with spares), the screw
+holes and the Pico; nothing taller than 8 mm in the path of the USB plug; the netlist against the design, with the Pico
+pins against the published pin map; a 3D model for every part except the screw holes, with each model file present;
+track widths; edge clearance; references; and the stored routes.
+
+The **spacer checks** (`python -m lit_card_tray.jig.build`) cover: one guide hole per pin, each at the position computed
+again from `test_points.csv`; at least 0.7 mm of plastic between any two cavities, between a cavity and an outer face,
+and above or below each closed cavity; the guide holes at least 0.7 mm inside the pocket and the insert holes at least
+1.0 mm from the outer faces; a pin compression of 0.3 to 0.8 of the stroke and a pocket shallower than the board; the
+pin's body, knurl and plunger narrower than the guide hole, its flange smaller than the counterbore in both diameter and
+depth, and its tail narrower than the PCB hole and longer than the PCB is thick; inserts and screws that do not meet,
+and blind holes deeper than the screws reach; the spacer inside the jig PCB; every relief inside the pocket; and a
+watertight mesh of the planned size. The tests also probe the exported STL: it must be open at every guide hole, every
+insert hole and the J4 wire slot, closed under the two blind insert holes, solid at a list of points that must hold
+plastic, and within 5 mm3 of the planned volume.
+
+The **test jig software** is checked by `tests/test_jig_firmware_*.py`: whole test runs against a simulated
+driver board with injected faults, the pin handling against fake `machine` and `rp2` modules, the report
+server, the deploy script, the pin and slot tables against `jig_pinout.md` and the charlieplexing table above,
+and a compile of every device file with `mpy-cross` (skipped when WSL or that program is missing). None of
+this runs on the real hardware.
+
+### What has not been verified
+
+Nothing on a real part has been tried. In particular:
+
+- light bleed between slots, and the brightness of a lit slot;
+- whether the light spreads evenly over the tile with the LEDs 2.8 mm below it;
+- whether the heat-set inserts fit their holes and hold;
+- whether the printed pieces come out at the drawn size (width, the joint gap, the connector
+  notches);
+- whether a 56 mm tall half stands and sticks to the bed on its rails, whether the support under
+  the floor prints, can be removed and leaves a usable surface, and whether the wire window top
+  prints well with or without support;
+- the glue joint, which is cut through the rails and the keys;
+- whether the real connectors have the assumed dimensions (one supplier drawing of a pin header
+  was compared, no drawing of a socket, and no real part was measured), and whether the pins mate
+  with the sockets as drawn;
+- whether the pin header can be soldered square, with only 0.5 mm of its body on the board;
+- the J4 solder joints and wire ends on the component face of the driver board: the fit model does
+  not include them (the parts envelope on that face is 2.975 mm deep and the tray's back end lies
+  0.525 mm beyond it), and the limit of 2.0 mm proud of the face is only an instruction to the
+  assembler;
+- whether the pogo pads J5 and the 29 test pads work with the test jig: neither has been made and no pad has been touched with a
+  pogo pin; the pad positions in `test_points.csv` come from the design and the 3.5 mm and 2.54 mm distances are the project's
+  own rules;
+- the test jig itself: whether the pins slide in the printed 1.8 mm guide holes and stand square, the pin compression with real
+  print and board tolerances (1.63 mm drawn, of a 3.0 mm stroke), the inputs of the 74AHC541 at 4.6 V (taken from its data
+  sheet), and the current reading across R20;
+- the reading of "left edge" and "right edge" (see
+  [Design decisions](#design-decisions-to-review), item 4);
+- whether the rows can be joined in the box in the order proposed, and the connection of the
+  seventh row, which is not designed;
+- the power figures: the resistance of the board and the contacts, the current drawn and the
+  voltage drop along the chain are estimates;
+- whether the seam links and the wire joints can be soldered as the model assumes;
+- the rotation offsets of the placement files (see
+  [Before ordering the boards](#before-ordering-the-boards));
+- the firmware on the real board, and the I2C bus with several rows.
+
+### Assumptions the fit checks rest on
+
+The fit checks assume the following (listed in the notes at the end of `cad/fit_report.txt`):
+
+- the chain connectors have the dimensions of the constants in the section `CHAIN CONNECTORS` of
+  `lit_card_tray/constants.py`: body height 2.54 mm above the board, pin axis 1.27 mm above it,
+  pins 6.0 mm long beyond a body 2.54 mm deep, a socket 8.51 mm deep, and 2.0 mm of room (radius
+  1.0 mm) behind the board for each solder joint;
+- the pads reached from below are soldered with a fine iron tip held **upright**: a column under
+  each pad, grown by **1.0 mm** at each side, straight down to the box floor must be free; an iron
+  held at a slant is not tested;
+- the tool that presses in an insert is **5.0 mm** wide and **10 mm** long (the path along the hole
+  axis outside the hole);
+- the path for the screwdriver is **4.0 mm** wide;
+- the side clearance of the tray in the box is the design value (0.15 mm at each side); the
+  squish of the first layer and the printer's error come out of it;
+- two surfaces count as printed on support (the floor underside and the wire window top), and a
+  printer that bridges 21 mm may leave the second unsupported;
+- the mass figures use the density of PETG, 1.27 g/cm3.
+
+## License
+
+Copyright (C) 2026 Brian Boucher. [LICENSE](LICENSE) lists exactly what each license covers.
+
+- **Software** (`lit_card_tray/`, `firmware/`, `tests/`): [GPL-3.0-or-later](LICENSES/GPL-3.0-or-later.txt).
+- **Hardware** (`cad/`, `jig/`, `pcb/`, `stl/`, `renders/`): [CERN-OHL-S-2.0](LICENSES/CERN-OHL-S-2.0.txt). If you pass on
+  a changed design, or things made from it, you must offer its sources under the same license.
+- **KiCad library parts** (`pcb/lib/` and the footprint data copied from it): [CC BY-SA 4.0](LICENSES/CC-BY-SA-4.0.txt),
+  see [pcb/lib/README.md](pcb/lib/README.md).
+- **Open source hardware logo** on the boards: designed by Macklin Chaffee, under a Creative Commons Attribution-ShareAlike
+  license. It says that the design meets the [Open Source Hardware
+  Definition](https://oshwa.org/resources/open-source-hardware-definition/). The boards are not certified by the Open Source
+  Hardware Association.

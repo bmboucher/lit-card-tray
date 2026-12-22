@@ -1,0 +1,9 @@
+"""WiFi credentials of the test jig. Copy this file to wifi_config.py, edit the copy, then deploy.
+
+wifi_config.py is ignored by git: do not commit it. The password is stored in plain text, in that file and on the Pico.
+"""
+
+SSID = "YOUR_WIFI_SSID"
+"""Name of the WiFi network."""
+PASSWORD = "YOUR_WIFI_PASSWORD"
+"""Password of the WiFi network."""

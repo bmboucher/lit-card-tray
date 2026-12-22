@@ -1,0 +1,94 @@
+(footprint "Edge_Pads_Front_End_1x04_P2.54mm"
+	(version 20260206)
+	(generator "pcbnew")
+	(generator_version "10.0")
+	(layer "F.Cu")
+	(descr "Row of rectangular SMD solder pads on the back copper only (mask opening, no paste) along one short edge of the LED board; the footprint is placed on the back side")
+	(tags "solder pads edge")
+	(property "Reference" "REF**"
+		(at -1.3 -12.09 0)
+		(layer "F.Fab")
+		(uuid "0599ea28-3521-4ef1-8f48-7c73d257d5b6")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
+	(property "Value" "Edge_Pads_Front_End_1x04_P2.54mm"
+		(at -1.3 12.09 0)
+		(layer "F.Fab")
+		(uuid "0f2117ca-1eab-4e37-a399-d8d61ba81b52")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
+	(property "Datasheet" ""
+		(at 0 0 0)
+		(layer "F.Fab")
+		(hide yes)
+		(uuid "d3d497d6-7175-4e38-a5ec-09002d71a478")
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+		)
+	)
+	(property "Description" ""
+		(at 0 0 0)
+		(layer "F.Fab")
+		(hide yes)
+		(uuid "566cc923-7d32-4929-8457-9e9dc3f3cad5")
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+		)
+	)
+	(attr smd exclude_from_pos_files exclude_from_bom)
+	(duplicate_pad_numbers_are_jumpers no)
+	(fp_rect
+		(start -2.55 10.09)
+		(end -0.05 -10.09)
+		(stroke
+			(width 0.05)
+			(type default)
+		)
+		(fill no)
+		(layer "F.CrtYd")
+		(uuid "a3615918-8b65-54fa-813f-7c909f6a55d1")
+	)
+	(pad "1" smd rect
+		(at -1.3 8.89)
+		(size 2 1.9)
+		(layers "F.Cu" "F.Mask")
+		(thermal_bridge_angle 45)
+		(uuid "ba998d48-6c96-5eab-8727-e9046a5ea05d")
+	)
+	(pad "2" smd rect
+		(at -1.3 3.81)
+		(size 2 1.9)
+		(layers "F.Cu" "F.Mask")
+		(thermal_bridge_angle 45)
+		(uuid "904d7362-fab0-5f6d-bf19-4cf61854984e")
+	)
+	(pad "3" smd rect
+		(at -1.3 -1.27)
+		(size 2 1.9)
+		(layers "F.Cu" "F.Mask")
+		(thermal_bridge_angle 45)
+		(uuid "29eedb61-3192-51e8-81ec-b547b4f3cd6f")
+	)
+	(pad "4" smd rect
+		(at -1.3 -6.35)
+		(size 2 1.9)
+		(layers "F.Cu" "F.Mask")
+		(thermal_bridge_angle 45)
+		(uuid "765b3e8f-0906-5685-b662-b39a8d4a5c09")
+	)
+	(embedded_fonts no)
+)

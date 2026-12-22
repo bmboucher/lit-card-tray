@@ -1,0 +1,74 @@
+"""The allowlist of the release: every file that may be packaged, apart from extra licence texts and the jig firmware."""
+
+from lit_card_tray.release import models
+
+LICENSE_DIR: str = "LICENSES"
+"""Folder of the licence texts; every ``*.txt`` in it is packaged."""
+
+FIRMWARE_HEX_NAME: str = "driver_board_firmware.hex"
+"""Flash image of the driver board."""
+
+JIG_STAGE_DESTINATION: str = "firmware/test_jig"
+"""Folder of the archive that receives the staged jig firmware."""
+
+JIG_PACKAGE_NAME: str = "jig_firmware"
+"""Package folder in the staged jig firmware."""
+
+JIG_IMAGE_NAME: str = "driver_image.bin"
+"""Driver flash image that the jig programs."""
+
+JIG_REQUIRED_FILES: tuple[str, ...] = ("main.py", JIG_IMAGE_NAME, f"{JIG_PACKAGE_NAME}/wifi_config.py.example")
+"""Files that the staged jig firmware must contain."""
+
+_TRAY_COMMAND = "python -m lit_card_tray.mechanical.build"
+_SPACER_COMMAND = "python -m lit_card_tray.jig.build"
+_BOARD_COMMAND = "python -m lit_card_tray.pcb.build"
+_FIRMWARE_COMMAND = "python firmware/tools/build.py"
+
+_LICENSE_NAMES = ("GPL-3.0-or-later.txt", "CERN-OHL-S-2.0.txt", "CC-BY-SA-4.0.txt", "AVR-LibC.txt")
+_TRAY_STL_NAMES = ("tray_back_body.stl", "tray_back_light_pipes.stl", "tray_front_body.stl", "tray_front_light_pipes.stl")
+_ASSEMBLED_BOARDS = ("led_board", "driver_board")
+_ASSEMBLED_BOARD_FILES = ("bom_jlcpcb.csv", "cpl_jlcpcb.csv", "fabrication_notes.txt")
+_JIG_BOARD_FILES = ("test_jig_gerbers.zip", "bom_digikey.csv", "fabrication_notes.md", "jig_pinout.md")
+
+
+def release_items() -> list[models.ReleaseItem]:
+    """Every allowed file with a fixed name."""
+    return [*_license_items(), *_print_items(), *_board_items(), _firmware_item()]
+
+
+###### PRIVATE #######
+
+def _license_items() -> list[models.ReleaseItem]:
+    names = ["LICENSE", *(f"{LICENSE_DIR}/{name}" for name in _LICENSE_NAMES)]
+    return [models.ReleaseItem(source=name, destination=name) for name in names]
+
+
+def _print_items() -> list[models.ReleaseItem]:
+    tray = [
+        models.ReleaseItem(source=f"stl/{name}", destination=f"print/stl/{name}", generator=_TRAY_COMMAND)
+        for name in _TRAY_STL_NAMES
+    ]
+    spacer = models.ReleaseItem(
+        source="jig/test_jig_spacer.stl", destination="print/jig/test_jig_spacer.stl", generator=_SPACER_COMMAND)
+    return [*tray, spacer]
+
+
+def _board_items() -> list[models.ReleaseItem]:
+    files: dict[str, tuple[str, ...]] = {
+        board: (f"{board}_gerbers.zip", *_ASSEMBLED_BOARD_FILES) for board in _ASSEMBLED_BOARDS}
+    files["test_jig"] = _JIG_BOARD_FILES
+    return [
+        models.ReleaseItem(
+            source=f"pcb/{board}/{name}", destination=f"pcb/{board}/{name}", generator=f"{_BOARD_COMMAND} {board}")
+        for board, names in files.items()
+        for name in names
+    ]
+
+
+def _firmware_item() -> models.ReleaseItem:
+    return models.ReleaseItem(
+        source=f"firmware/build/{FIRMWARE_HEX_NAME}",
+        destination=f"firmware/driver_board/{FIRMWARE_HEX_NAME}",
+        generator=_FIRMWARE_COMMAND,
+    )

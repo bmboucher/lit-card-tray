@@ -1,0 +1,50 @@
+"""Colours and display names shared by the 3D renders and the section drawings."""
+
+from lit_card_tray import constants
+from lit_card_tray.mechanical import models as mech_models
+
+KIND_COLORS: dict[mech_models.PartKind, tuple[float, float, float]] = {
+    mech_models.PartKind.BODY: (0.62, 0.62, 0.67),
+    mech_models.PartKind.LIGHT_PIPE: (1.0, 0.95, 0.6),
+    mech_models.PartKind.LED_BOARD: (0.1, 0.5, 0.2),
+    mech_models.PartKind.LED: (1.0, 1.0, 1.0),
+    mech_models.PartKind.RESISTOR: (0.05, 0.05, 0.05),
+    mech_models.PartKind.DRIVER_BOARD: (0.1, 0.5, 0.2),
+    mech_models.PartKind.DRIVER_COMPONENT: (0.15, 0.15, 0.18),
+    mech_models.PartKind.CARD: (0.25, 0.45, 0.85),
+    mech_models.PartKind.INSERT: (0.8, 0.62, 0.1),
+    mech_models.PartKind.SCREW: (0.72, 0.76, 0.8),
+    mech_models.PartKind.PAD: (0.85, 0.55, 0.2),
+    mech_models.PartKind.LINK: (0.85, 0.1, 0.75),
+    mech_models.PartKind.WIRE: (1.0, 0.4, 0.0),
+    mech_models.PartKind.CHAIN_CONNECTOR: (0.0, 0.7, 0.75),
+    mech_models.PartKind.BOX: (0.78, 0.72, 0.62),
+    mech_models.PartKind.LID: (0.8, 0.8, 0.85),
+}
+"""RGB colour (0-1) of every part kind."""
+
+KIND_LABELS: dict[mech_models.PartKind, str] = {
+    mech_models.PartKind.BODY: "tray body",
+    mech_models.PartKind.LIGHT_PIPE: "light pipe",
+    mech_models.PartKind.LED_BOARD: "LED PCB",
+    mech_models.PartKind.LED: "LED",
+    mech_models.PartKind.RESISTOR: "resistor",
+    mech_models.PartKind.DRIVER_BOARD: "driver PCB",
+    mech_models.PartKind.DRIVER_COMPONENT: "driver component",
+    mech_models.PartKind.CARD: "cards",
+    mech_models.PartKind.INSERT: "heat-set insert",
+    mech_models.PartKind.SCREW: "M2 screw",
+    mech_models.PartKind.PAD: "solder pad / copper",
+    mech_models.PartKind.LINK: "seam solder link",
+    mech_models.PartKind.WIRE: "driver wire",
+    mech_models.PartKind.CHAIN_CONNECTOR: "chain connector",
+    mech_models.PartKind.BOX: "box",
+    mech_models.PartKind.LID: "lid",
+}
+"""Human-readable name of every part kind, used in drawing labels and legends."""
+
+EMPTY_SLOTS_TEXT: str = (
+    f"Slots {', '.join(str(slot) for slot in constants.EMPTY_ROW_SLOTS[:-1])} and {constants.EMPTY_ROW_SLOTS[-1]} "
+    "(row slots counted from 0 at the driver end) are drawn without cards on purpose."
+)
+"""The note that the empty row slots are intentional, for every picture that shows cards."""

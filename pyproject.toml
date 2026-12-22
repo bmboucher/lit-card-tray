@@ -1,0 +1,49 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "lit-card-tray"
+version = "0.1.0"
+description = "Lit card tray insert: 3D-printed tray and PCB generators."
+readme = "README.md"
+requires-python = ">=3.12"
+license = "GPL-3.0-or-later AND CERN-OHL-S-2.0 AND CC-BY-SA-4.0"
+license-files = ["LICENSE", "LICENSES/*.txt"]
+authors = [{ name = "Brian Boucher" }]
+dependencies = [
+    "pydantic>=2",
+    "shapely",
+    "numpy",
+    "scipy",
+    "matplotlib",
+    "pyvista",
+    "trimesh",
+    "manifold3d",
+    "sexpdata",
+]
+
+[project.optional-dependencies]
+dev = ["pytest", "pyright", "pymupdf"]
+
+[tool.setuptools.packages.find]
+include = ["lit_card_tray*"]
+
+[tool.pytest.ini_options]
+pythonpath = [".", "firmware/test_jig", "firmware/test_jig/tools"]
+
+[tool.pyright]
+typeCheckingMode = "strict"
+include = ["lit_card_tray", "tests", "firmware/test_jig/jig_firmware", "firmware/test_jig/tools"]
+# The package of the test jig runs on the Pico from its own root; deploy.py is imported by the tests.
+extraPaths = ["firmware/test_jig", "firmware/test_jig/tools"]
+# worker.py runs under KiCad's bundled Python and imports pcbnew, which ships no type stubs.
+# hardware.py, network_link.py and app.py import machine, rp2 or network, which have no type stubs here.
+exclude = [
+    "lit_card_tray/pcb/worker.py",
+    "firmware/test_jig/jig_firmware/hardware.py",
+    "firmware/test_jig/jig_firmware/network_link.py",
+    "firmware/test_jig/jig_firmware/app.py",
+]
+venvPath = "."
+venv = ".venv"

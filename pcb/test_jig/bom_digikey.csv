@@ -1,0 +1,28 @@
+Quantity,Manufacturer Part Number,Manufacturer,Digi-Key Part Number,Description,References,Customer Reference
+1,EEU-FM1E101,Panasonic,P12924-ND,"100 uF 25 V aluminium electrolytic, 6.3 mm, 2.5 mm pitch",C1,card tray test jig
+3,C320C104K5R5TA,KEMET,399-4264-ND,"100 nF 50 V radial ceramic, 2.54 mm pitch","C2, C3, C4",card tray test jig
+3,C315C103K5R5TA,KEMET,399-4148-ND,"10 nF 50 V radial ceramic, 2.54 mm pitch","C5, C6, C7",card tray test jig
+1,1N5817G,onsemi,1N5817GOS-ND,"1 A 20 V Schottky diode, DO-41",D1,card tray test jig
+1,WP7113GD,Kingbright,754-1263-ND,"Green LED, 5 mm",D2,card tray test jig
+1,WP7113ID,Kingbright,754-1264-ND,"Red LED, 5 mm",D3,card tray test jig
+1,1715721,Phoenix Contact,277-1263-ND,"2-position screw terminal, 5.08 mm pitch, wire entry from the side",J1,card tray test jig
+36,7939-1-15-20-89-14-11-0,Mill-Max,54-7939-1-15-20-89-14-11-0-ND,"Pogo pin, round plunger, solder tail","P1, P2, P3, P4, P5, P6, P7, P8, P9, P10, P11, P12, P13, P14, P15, P16, P17, P18, P19, P20, P21, P22, P23, P24, P25, P26, P27, P28, P29, P30, P31, P32",card tray test jig
+1,2N3906BU,onsemi,2N3906FS-ND,"PNP transistor, TO-92, E-B-C",Q1,card tray test jig
+1,2N3904BU,onsemi,2N3904FS-ND,"NPN transistor, TO-92, E-B-C",Q2,card tray test jig
+5,MFR-25FBF52-1K,Yageo,1.00KXBK-ND,1 kohm 1 % 0.25 W axial,"R1, R2, R3, R4, R7",card tray test jig
+3,MFR-25FRF52-4K7,Yageo,13-MFR-25FRF52-4K7CT-ND,4.7 kohm 1 % 0.25 W axial,"R5, R6, R16",card tray test jig
+14,MFR-25FBF52-10K,Yageo,10.0KXBK-ND,10 kohm 1 % 0.25 W axial,"R8, R9, R10, R11, R12, R13, R14, R15, R19, R29, R30, R31, R32, R33",card tray test jig
+13,MFR-25FRF52-100K,Yageo,13-MFR-25FRF52-100KCT-ND,100 kohm 1 % 0.25 W axial,"R17, R25, R26, R27, R28, R42, R43, R44, R45, R46, R47, R48, R49",card tray test jig
+1,MFR-25FBF52-2K2,Yageo,MFR-25FBF52-2K2-ND,2.2 kohm 1 % 0.25 W axial,R18,card tray test jig
+1,MBE04140C2209FC100,Vishay,BC4531CT-ND,22 ohm 1 % 1 W axial,R20,card tray test jig
+4,YR1B100KCC,TE Connectivity,A105968CT-ND,"100 kohm 0.1 % 0.25 W axial, 15 ppm/K","R21, R22, R23, R24",card tray test jig
+8,MFR-25FBF52-390K,Yageo,13-MFR-25FBF52-390K-ND,390 kohm 1 % 0.25 W axial,"R34, R35, R36, R37, R38, R39, R40, R41",card tray test jig
+2,MFR-25FBF52-330R,Yageo,MFR-25FBF52-330R-ND,330 ohm 1 % 0.25 W axial,"R50, R51",card tray test jig
+1,B3F-1000,Omron,SW400-ND,6 mm tactile switch,SW1,card tray test jig
+2,CD74HC4051E,Texas Instruments,296-12810-5-ND,"8-channel analog multiplexer, DIP-16","U2, U3",card tray test jig
+1,SN74AHC541N,Texas Instruments,296-4610-5-ND,"Octal buffer, 5.5 V tolerant inputs, DIP-20",U4,card tray test jig
+2,PPTC201LFBN-RC,Sullins Connector Solutions,S7018-ND,"1x20 female header, 2.54 mm pitch, for the Pico",U1 sockets,card tray test jig
+2,PRPC020SAAN-RC,Sullins Connector Solutions,S1011EC-20-ND,"1x20 male header, 2.54 mm, for the Pico (not needed for a Pico 2 WH)",U1 headers,card tray test jig
+2,ED16DT,On Shore Technology,ED3046-5-ND,"DIP socket, 16 positions",U2 U3 sockets,card tray test jig
+1,ED20DT,On Shore Technology,ED3054-5-ND,"DIP socket, 20 positions",U4 socket,card tray test jig
+4,SJ-5003,3M,SJ5003-0-ND,"Adhesive rubber foot, black, 11.18 mm diameter, 5.0 mm tall",feet,card tray test jig

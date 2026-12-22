@@ -1,0 +1,47 @@
+Fabrication notes: driver_board, revision A
+
+Layers: 2 (front copper = component side, faces the box wall; the back faces the tray)
+Board thickness: 1.6 mm FR4
+Copper weight: 1 oz
+Outline: 62.4 x 40.0 mm, 0.5 mm corner radius
+Solder mask: green; silkscreen: white
+Surface finish: lead-free HASL
+Minimum clearance 0.15 mm; vias 0.3 mm drill, 0.6 mm pad (tented)
+
+Assembly: front side only, 29 parts from 12 BOM lines
+Do not populate: R3, R4
+Not assembled (no BOM or placement entry): J1, J2 (chain connectors, fitted by hand), J3 (UPDI header holes), J4 (LED link holes), J5 (UPDI pogo pads), SJ1-SJ4 (solder jumpers), TP1-TP29 (test pads)
+
+Holes: 0.3 mm plated vias (tented); 4 non-plated 2.6 mm mounting holes at board (x, y) mm from the lower-left corner, y from the J4 edge:
+  (3.5, 3.5), (58.9, 3.5), (3.5, 36.5), (58.9, 36.5)
+Plated component holes: 23 x 1 mm drill (J1 6, J2 6, J3 3, J4 8)
+Mounting: 4 M2 x 4 mm screws (head at most 1.6 mm high and 4.0 mm across) go through the holes from the component side into the heat-set inserts of the lugs of the tray. The back of the board rests on the lugs and faces the tray.
+Copper keep-out: 2.5 mm from each hole centre on the front (screw head), 0.5 mm from the hole wall on the back.
+
+LED link: J4 is eight plated holes (1 mm drill, 1.7 mm round pads on both faces, 2.54 mm pitch, no paste) for hand-soldered wires: eight wires (run 45 mm, cut to about 51 mm) enter the holes from the back and are soldered on the component face, L0, P0, L1, P1, L2, P2, L3, P3 by increasing x, and go to the back-end pads of the LED board that carry the same names. Order: solder the wires to J4 before the board is mounted; when the board is screwed on, the wires pass through the window of the compartment wall; solder their other ends to the back-end pads of the LED board from below.
+Programming: J5 is three bare round copper pads (2 mm, 2.54 mm pitch, mask opening, no paste) on the back for the pogo pins of a programming jig: UPDI, GND, 3V3 from left to right as seen from the front, on the same nets as J3. J3 (three holes, not assembled) takes a pin header instead and is the programming port once the board is mounted.
+Test pads: TP1-TP29 are bare round copper pads (1.5 mm, mask opening, no paste) on the back for the pogo pins of a test jig (2.54 mm or more apart, 3.5 mm or more from the centres of the J1, J2, J3, J4 and mounting holes). test_points.csv lists every contact of the jig with its position.
+Address jumpers SJ1-SJ3 are on the back: close them (solder) before the board is mounted, the back faces the tray.
+
+Chain connectors (hand-fitted, not assembled by the board house): J1 is a right-angle 1x6 socket, 2.54 mm pitch, body about 8.5 mm long, contact axis 1.27 mm above the board; J2 is a right-angle 1x6 pin header, 2.54 mm pitch, 6 mm mating pins. Fit both from the component side and solder them on the back.
+The rows of holes are marked on the front silkscreen: 'J1 SOCKET' beside J1's and 'J2 PIN HEADER' beside J2's, so the socket and the pin header are not mixed up.
+Pin order of both, from the top pin (seen from the component side with J1 at the left): 1 GND, 2 VBUS, 3 SDA, 4 SCL, 5 VBUS, 6 GND.
+J1 opens toward the left edge and the pins of J2 point past the right edge, so the J2 of one row plugs into the J1 of the next. On the board at the end of the chain the pin header can be left off or its pins cut.
+
+LCSC parts (confirm library status and stock on the JLCPCB parts search; extended parts carry a setup fee):
+  C14663  100nF  (C6,C7,C8,C9,C10,C11)
+  C25804  10k  (R2)
+  C57112  10nF 50V  (C16,C17,C18,C19)
+  C15850  10uF 25V  (C1,C2,C3)
+  C21190  1k  (R1)
+  C15849  1uF  (C4,C5)
+  C23630  2.2uF 16V  (C12,C13,C14,C15)
+  C2052755  ATmega4808-AFR  (U1)
+  C50506  DRV8833PWPR  (U2,U3,U4,U5)
+  C2286  RED  (D2)
+  C64898  SM4007PL  (D1)
+  C5446  XC6206P332MR  (U6)
+
+Rotation: the CPL rotations include per-footprint offsets (fabrication.JLCPCB_ROTATION_OFFSETS) that
+are UNVERIFIED community values for SOT-23, TQFP-32 and HTSSOP-16.
+Check every polarised part (U1-U6, D1, D2) in JLCPCB's placement preview before ordering.

@@ -1,0 +1,4 @@
+(version 1)
+(rule "Track width Default" (condition "A.NetClass == 'Default'") (constraint track_width (min 0.25mm)))
+(rule "Track width Power" (condition "A.NetClass == 'Power'") (constraint track_width (min 0.5mm)))
+(rule "Track width Rail3V3" (condition "A.NetClass == 'Rail3V3'") (constraint track_width (min 0.4mm)))

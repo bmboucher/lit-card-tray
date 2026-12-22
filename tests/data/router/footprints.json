@@ -1,0 +1,2001 @@
+{
+ "footprints": [
+  {
+   "lib_id": "Package_QFP:TQFP-32_7x7mm_P0.8mm",
+   "pads": [
+    {
+     "name": "1",
+     "kind": "smd",
+     "shape": "roundrect",
+     "position": {
+      "x": -4.1625,
+      "y": 2.8
+     },
+     "size": {
+      "x": 1.475,
+      "y": 0.55
+     },
+     "rotation": 0.0,
+     "layers": [
+      "F.Cu",
+      "F.Mask",
+      "F.Paste"
+     ],
+     "drill": null
+    },
+    {
+     "name": "2",
+     "kind": "smd",
+     "shape": "roundrect",
+     "position": {
+      "x": -4.1625,
+      "y": 2.0
+     },
+     "size": {
+      "x": 1.475,
+      "y": 0.55
+     },
+     "rotation": 0.0,
+     "layers": [
+      "F.Cu",
+      "F.Mask",
+      "F.Paste"
+     ],
+     "drill": null
+    },
+    {
+     "name": "3",
+     "kind": "smd",
+     "shape": "roundrect",
+     "position": {
+      "x": -4.1625,
+      "y": 1.2
+     },
+     "size": {
+      "x": 1.475,
+      "y": 0.55
+     },
+     "rotation": 0.0,
+     "layers": [
+      "F.Cu",
+      "F.Mask",
+      "F.Paste"
+     ],
+     "drill": null
+    },
+    {
+     "name": "4",
+     "kind": "smd",
+     "shape": "roundrect",
+     "position": {
+      "x": -4.1625,
+      "y": 0.4
+     },
+     "size": {
+      "x": 1.475,
+      "y": 0.55
+     },
+     "rotation": 0.0,
+     "layers": [
+      "F.Cu",
+      "F.Mask",
+      "F.Paste"
+     ],
+     "drill": null
+    },
+    {
+     "name": "5",
+     "kind": "smd",
+     "shape": "roundrect",
+     "position": {
+      "x": -4.1625,
+      "y": -0.4
+     },
+     "size": {
+      "x": 1.475,
+      "y": 0.55
+     },
+     "rotation": 0.0,
+     "layers": [
+      "F.Cu",
+      "F.Mask",
+      "F.Paste"
+     ],
+     "drill": null
+    },
+    {
+     "name": "6",
+     "kind": "smd",
+     "shape": "roundrect",
+     "position": {
+      "x": -4.1625,
+      "y": -1.2
+     },
+     "size": {
+      "x": 1.475,
+      "y": 0.55
+     },
+     "rotation": 0.0,
+     "layers": [
+      "F.Cu",
+      "F.Mask",
+      "F.Paste"
+     ],
+     "drill": null
+    },
+    {
+     "name": "7",
+     "kind": "smd",
+     "shape": "roundrect",
+     "position": {
+      "x": -4.1625,
+      "y": -2.0
+     },
+     "size": {
+      "x": 1.475,
+      "y": 0.55
+     },
+     "rotation": 0.0,
+     "layers": [
+      "F.Cu",
+      "F.Mask",
+      "F.Paste"
+     ],
+     "drill": null
+    },
+    {
+     "name": "8",
+     "kind": "smd",
+     "shape": "roundrect",
+     "position": {
+      "x": -4.1625,
+      "y": -2.8
+     },
+     "size": {
+      "x": 1.475,
+      "y": 0.55
+     },
+     "rotation": 0.0,
+     "layers": [
+      "F.Cu",
+      "F.Mask",
+      "F.Paste"
+     ],
+     "drill": null
+    },
+    {
+     "name": "9",
+     "kind": "smd",
+     "shape": "roundrect",
+     "position": {
+      "x": -2.8,
+      "y": -4.1625
+     },
+     "size": {
+      "x": 0.55,
+      "y": 1.475
+     },
+     "rotation": 0.0,
+     "layers": [
+      "F.Cu",
+      "F.Mask",
+      "F.Paste"
+     ],
+     "drill": null
+    },
+    {
+     "name": "10",
+     "kind": "smd",
+     "shape": "roundrect",
+     "position": {
+      "x": -2.0,
+      "y": -4.1625
+     },
+     "size": {
+      "x": 0.55,
+      "y": 1.475
+     },
+     "rotation": 0.0,
+     "layers": [
+      "F.Cu",
+      "F.Mask",
+      "F.Paste"
+     ],
+     "drill": null
+    },
+    {
+     "name": "11",
+     "kind": "smd",
+     "shape": "roundrect",
+     "position": {
+      "x": -1.2,
+      "y": -4.1625
+     },
+     "size": {
+      "x": 0.55,
+      "y": 1.475
+     },
+     "rotation": 0.0,
+     "layers": [
+      "F.Cu",
+      "F.Mask",
+      "F.Paste"
+     ],
+     "drill": null
+    },
+    {
+     "name": "12",
+     "kind": "smd",
+     "shape": "roundrect",
+     "position": {
+      "x": -0.4,
+      "y": -4.1625
+     },
+     "size": {
+      "x": 0.55,
+      "y": 1.475
+     },
+     "rotation": 0.0,
+     "layers": [
+      "F.Cu",
+      "F.Mask",
+      "F.Paste"
+     ],
+     "drill": null
+    },
+    {
+     "name": "13",
+     "kind": "smd",
+     "shape": "roundrect",
+     "position": {
+      "x": 0.4,
+      "y": -4.1625
+     },
+     "size": {
+      "x": 0.55,
+      "y": 1.475
+     },
+     "rotation": 0.0,
+     "layers": [
+      "F.Cu",
+      "F.Mask",
+      "F.Paste"
+     ],
+     "drill": null
+    },
+    {
+     "name": "14",
+     "kind": "smd",
+     "shape": "roundrect",
+     "position": {
+      "x": 1.2,
+      "y": -4.1625
+     },
+     "size": {
+      "x": 0.55,
+      "y": 1.475
+     },
+     "rotation": 0.0,
+     "layers": [
+      "F.Cu",
+      "F.Mask",
+      "F.Paste"
+     ],
+     "drill": null
+    },
+    {
+     "name": "15",
+     "kind": "smd",
+     "shape": "roundrect",
+     "position": {
+      "x": 2.0,
+      "y": -4.1625
+     },
+     "size": {
+      "x": 0.55,
+      "y": 1.475
+     },
+     "rotation": 0.0,
+     "layers": [
+      "F.Cu",
+      "F.Mask",
+      "F.Paste"
+     ],
+     "drill": null
+    },
+    {
+     "name": "16",
+     "kind": "smd",
+     "shape": "roundrect",
+     "position": {
+      "x": 2.8,
+      "y": -4.1625
+     },
+     "size": {
+      "x": 0.55,
+      "y": 1.475
+     },
+     "rotation": 0.0,
+     "layers": [
+      "F.Cu",
+      "F.Mask",
+      "F.Paste"
+     ],
+     "drill": null
+    },
+    {
+     "name": "17",
+     "kind": "smd",
+     "shape": "roundrect",
+     "position": {
+      "x": 4.1625,
+      "y": -2.8
+     },
+     "size": {
+      "x": 1.475,
+      "y": 0.55
+     },
+     "rotation": 0.0,
+     "layers": [
+      "F.Cu",
+      "F.Mask",
+      "F.Paste"
+     ],
+     "drill": null
+    },
+    {
+     "name": "18",
+     "kind": "smd",
+     "shape": "roundrect",
+     "position": {
+      "x": 4.1625,
+      "y": -2.0
+     },
+     "size": {
+      "x": 1.475,
+      "y": 0.55
+     },
+     "rotation": 0.0,
+     "layers": [
+      "F.Cu",
+      "F.Mask",
+      "F.Paste"
+     ],
+     "drill": null
+    },
+    {
+     "name": "19",
+     "kind": "smd",
+     "shape": "roundrect",
+     "position": {
+      "x": 4.1625,
+      "y": -1.2
+     },
+     "size": {
+      "x": 1.475,
+      "y": 0.55
+     },
+     "rotation": 0.0,
+     "layers": [
+      "F.Cu",
+      "F.Mask",
+      "F.Paste"
+     ],
+     "drill": null
+    },
+    {
+     "name": "20",
+     "kind": "smd",
+     "shape": "roundrect",
+     "position": {
+      "x": 4.1625,
+      "y": -0.4
+     },
+     "size": {
+      "x": 1.475,
+      "y": 0.55
+     },
+     "rotation": 0.0,
+     "layers": [
+      "F.Cu",
+      "F.Mask",
+      "F.Paste"
+     ],
+     "drill": null
+    },
+    {
+     "name": "21",
+     "kind": "smd",
+     "shape": "roundrect",
+     "position": {
+      "x": 4.1625,
+      "y": 0.4
+     },
+     "size": {
+      "x": 1.475,
+      "y": 0.55
+     },
+     "rotation": 0.0,
+     "layers": [
+      "F.Cu",
+      "F.Mask",
+      "F.Paste"
+     ],
+     "drill": null
+    },
+    {
+     "name": "22",
+     "kind": "smd",
+     "shape": "roundrect",
+     "position": {
+      "x": 4.1625,
+      "y": 1.2
+     },
+     "size": {
+      "x": 1.475,
+      "y": 0.55
+     },
+     "rotation": 0.0,
+     "layers": [
+      "F.Cu",
+      "F.Mask",
+      "F.Paste"
+     ],
+     "drill": null
+    },
+    {
+     "name": "23",
+     "kind": "smd",
+     "shape": "roundrect",
+     "position": {
+      "x": 4.1625,
+      "y": 2.0
+     },
+     "size": {
+      "x": 1.475,
+      "y": 0.55
+     },
+     "rotation": 0.0,
+     "layers": [
+      "F.Cu",
+      "F.Mask",
+      "F.Paste"
+     ],
+     "drill": null
+    },
+    {
+     "name": "24",
+     "kind": "smd",
+     "shape": "roundrect",
+     "position": {
+      "x": 4.1625,
+      "y": 2.8
+     },
+     "size": {
+      "x": 1.475,
+      "y": 0.55
+     },
+     "rotation": 0.0,
+     "layers": [
+      "F.Cu",
+      "F.Mask",
+      "F.Paste"
+     ],
+     "drill": null
+    },
+    {
+     "name": "25",
+     "kind": "smd",
+     "shape": "roundrect",
+     "position": {
+      "x": 2.8,
+      "y": 4.1625
+     },
+     "size": {
+      "x": 0.55,
+      "y": 1.475
+     },
+     "rotation": 0.0,
+     "layers": [
+      "F.Cu",
+      "F.Mask",
+      "F.Paste"
+     ],
+     "drill": null
+    },
+    {
+     "name": "26",
+     "kind": "smd",
+     "shape": "roundrect",
+     "position": {
+      "x": 2.0,
+      "y": 4.1625
+     },
+     "size": {
+      "x": 0.55,
+      "y": 1.475
+     },
+     "rotation": 0.0,
+     "layers": [
+      "F.Cu",
+      "F.Mask",
+      "F.Paste"
+     ],
+     "drill": null
+    },
+    {
+     "name": "27",
+     "kind": "smd",
+     "shape": "roundrect",
+     "position": {
+      "x": 1.2,
+      "y": 4.1625
+     },
+     "size": {
+      "x": 0.55,
+      "y": 1.475
+     },
+     "rotation": 0.0,
+     "layers": [
+      "F.Cu",
+      "F.Mask",
+      "F.Paste"
+     ],
+     "drill": null
+    },
+    {
+     "name": "28",
+     "kind": "smd",
+     "shape": "roundrect",
+     "position": {
+      "x": 0.4,
+      "y": 4.1625
+     },
+     "size": {
+      "x": 0.55,
+      "y": 1.475
+     },
+     "rotation": 0.0,
+     "layers": [
+      "F.Cu",
+      "F.Mask",
+      "F.Paste"
+     ],
+     "drill": null
+    },
+    {
+     "name": "29",
+     "kind": "smd",
+     "shape": "roundrect",
+     "position": {
+      "x": -0.4,
+      "y": 4.1625
+     },
+     "size": {
+      "x": 0.55,
+      "y": 1.475
+     },
+     "rotation": 0.0,
+     "layers": [
+      "F.Cu",
+      "F.Mask",
+      "F.Paste"
+     ],
+     "drill": null
+    },
+    {
+     "name": "30",
+     "kind": "smd",
+     "shape": "roundrect",
+     "position": {
+      "x": -1.2,
+      "y": 4.1625
+     },
+     "size": {
+      "x": 0.55,
+      "y": 1.475
+     },
+     "rotation": 0.0,
+     "layers": [
+      "F.Cu",
+      "F.Mask",
+      "F.Paste"
+     ],
+     "drill": null
+    },
+    {
+     "name": "31",
+     "kind": "smd",
+     "shape": "roundrect",
+     "position": {
+      "x": -2.0,
+      "y": 4.1625
+     },
+     "size": {
+      "x": 0.55,
+      "y": 1.475
+     },
+     "rotation": 0.0,
+     "layers": [
+      "F.Cu",
+      "F.Mask",
+      "F.Paste"
+     ],
+     "drill": null
+    },
+    {
+     "name": "32",
+     "kind": "smd",
+     "shape": "roundrect",
+     "position": {
+      "x": -2.8,
+      "y": 4.1625
+     },
+     "size": {
+      "x": 0.55,
+      "y": 1.475
+     },
+     "rotation": 0.0,
+     "layers": [
+      "F.Cu",
+      "F.Mask",
+      "F.Paste"
+     ],
+     "drill": null
+    }
+   ],
+   "courtyard": {
+    "min_x": -5.175,
+    "min_y": -5.175,
+    "max_x": 5.175,
+    "max_y": 5.175
+   },
+   "fabrication": {
+    "min_x": -3.55,
+    "min_y": -3.55,
+    "max_x": 3.55,
+    "max_y": 3.55
+   },
+   "silkscreen": {
+    "min_x": -4.65,
+    "min_y": -3.67,
+    "max_x": 3.67,
+    "max_y": 3.87
+   },
+   "exclude_from_bom": false,
+   "exclude_from_pos_files": false,
+   "board_only": false
+  },
+  {
+   "lib_id": "Package_SO:HTSSOP-16-1EP_4.4x5mm_P0.65mm_EP3.4x5mm_Mask2.46x2.31mm",
+   "pads": [
+    {
+     "name": "",
+     "kind": "smd",
+     "shape": "roundrect",
+     "position": {
+      "x": -0.615,
+      "y": -0.0
+     },
+     "size": {
+      "x": 0.99,
+      "y": 1.86
+     },
+     "rotation": 0.0,
+     "layers": [
+      "F.Paste"
+     ],
+     "drill": null
+    },
+    {
+     "name": "",
+     "kind": "smd",
+     "shape": "rect",
+     "position": {
+      "x": 0.0,
+      "y": -0.0
+     },
+     "size": {
+      "x": 2.46,
+      "y": 2.31
+     },
+     "rotation": 0.0,
+     "layers": [
+      "F.Mask"
+     ],
+     "drill": null
+    },
+    {
+     "name": "",
+     "kind": "smd",
+     "shape": "roundrect",
+     "position": {
+      "x": 0.615,
+      "y": -0.0
+     },
+     "size": {
+      "x": 0.99,
+      "y": 1.86
+     },
+     "rotation": 0.0,
+     "layers": [
+      "F.Paste"
+     ],
+     "drill": null
+    },
+    {
+     "name": "1",
+     "kind": "smd",
+     "shape": "roundrect",
+     "position": {
+      "x": -2.8625,
+      "y": 2.275
+     },
+     "size": {
+      "x": 1.575,
+      "y": 0.4
+     },
+     "rotation": 0.0,
+     "layers": [
+      "F.Cu",
+      "F.Mask",
+      "F.Paste"
+     ],
+     "drill": null
+    },
+    {
+     "name": "2",
+     "kind": "smd",
+     "shape": "roundrect",
+     "position": {
+      "x": -2.8625,
+      "y": 1.625
+     },
+     "size": {
+      "x": 1.575,
+      "y": 0.4
+     },
+     "rotation": 0.0,
+     "layers": [
+      "F.Cu",
+      "F.Mask",
+      "F.Paste"
+     ],
+     "drill": null
+    },
+    {
+     "name": "3",
+     "kind": "smd",
+     "shape": "roundrect",
+     "position": {
+      "x": -2.8625,
+      "y": 0.975
+     },
+     "size": {
+      "x": 1.575,
+      "y": 0.4
+     },
+     "rotation": 0.0,
+     "layers": [
+      "F.Cu",
+      "F.Mask",
+      "F.Paste"
+     ],
+     "drill": null
+    },
+    {
+     "name": "4",
+     "kind": "smd",
+     "shape": "roundrect",
+     "position": {
+      "x": -2.8625,
+      "y": 0.325
+     },
+     "size": {
+      "x": 1.575,
+      "y": 0.4
+     },
+     "rotation": 0.0,
+     "layers": [
+      "F.Cu",
+      "F.Mask",
+      "F.Paste"
+     ],
+     "drill": null
+    },
+    {
+     "name": "5",
+     "kind": "smd",
+     "shape": "roundrect",
+     "position": {
+      "x": -2.8625,
+      "y": -0.325
+     },
+     "size": {
+      "x": 1.575,
+      "y": 0.4
+     },
+     "rotation": 0.0,
+     "layers": [
+      "F.Cu",
+      "F.Mask",
+      "F.Paste"
+     ],
+     "drill": null
+    },
+    {
+     "name": "6",
+     "kind": "smd",
+     "shape": "roundrect",
+     "position": {
+      "x": -2.8625,
+      "y": -0.975
+     },
+     "size": {
+      "x": 1.575,
+      "y": 0.4
+     },
+     "rotation": 0.0,
+     "layers": [
+      "F.Cu",
+      "F.Mask",
+      "F.Paste"
+     ],
+     "drill": null
+    },
+    {
+     "name": "7",
+     "kind": "smd",
+     "shape": "roundrect",
+     "position": {
+      "x": -2.8625,
+      "y": -1.625
+     },
+     "size": {
+      "x": 1.575,
+      "y": 0.4
+     },
+     "rotation": 0.0,
+     "layers": [
+      "F.Cu",
+      "F.Mask",
+      "F.Paste"
+     ],
+     "drill": null
+    },
+    {
+     "name": "8",
+     "kind": "smd",
+     "shape": "roundrect",
+     "position": {
+      "x": -2.8625,
+      "y": -2.275
+     },
+     "size": {
+      "x": 1.575,
+      "y": 0.4
+     },
+     "rotation": 0.0,
+     "layers": [
+      "F.Cu",
+      "F.Mask",
+      "F.Paste"
+     ],
+     "drill": null
+    },
+    {
+     "name": "9",
+     "kind": "smd",
+     "shape": "roundrect",
+     "position": {
+      "x": 2.8625,
+      "y": -2.275
+     },
+     "size": {
+      "x": 1.575,
+      "y": 0.4
+     },
+     "rotation": 0.0,
+     "layers": [
+      "F.Cu",
+      "F.Mask",
+      "F.Paste"
+     ],
+     "drill": null
+    },
+    {
+     "name": "10",
+     "kind": "smd",
+     "shape": "roundrect",
+     "position": {
+      "x": 2.8625,
+      "y": -1.625
+     },
+     "size": {
+      "x": 1.575,
+      "y": 0.4
+     },
+     "rotation": 0.0,
+     "layers": [
+      "F.Cu",
+      "F.Mask",
+      "F.Paste"
+     ],
+     "drill": null
+    },
+    {
+     "name": "11",
+     "kind": "smd",
+     "shape": "roundrect",
+     "position": {
+      "x": 2.8625,
+      "y": -0.975
+     },
+     "size": {
+      "x": 1.575,
+      "y": 0.4
+     },
+     "rotation": 0.0,
+     "layers": [
+      "F.Cu",
+      "F.Mask",
+      "F.Paste"
+     ],
+     "drill": null
+    },
+    {
+     "name": "12",
+     "kind": "smd",
+     "shape": "roundrect",
+     "position": {
+      "x": 2.8625,
+      "y": -0.325
+     },
+     "size": {
+      "x": 1.575,
+      "y": 0.4
+     },
+     "rotation": 0.0,
+     "layers": [
+      "F.Cu",
+      "F.Mask",
+      "F.Paste"
+     ],
+     "drill": null
+    },
+    {
+     "name": "13",
+     "kind": "smd",
+     "shape": "roundrect",
+     "position": {
+      "x": 2.8625,
+      "y": 0.325
+     },
+     "size": {
+      "x": 1.575,
+      "y": 0.4
+     },
+     "rotation": 0.0,
+     "layers": [
+      "F.Cu",
+      "F.Mask",
+      "F.Paste"
+     ],
+     "drill": null
+    },
+    {
+     "name": "14",
+     "kind": "smd",
+     "shape": "roundrect",
+     "position": {
+      "x": 2.8625,
+      "y": 0.975
+     },
+     "size": {
+      "x": 1.575,
+      "y": 0.4
+     },
+     "rotation": 0.0,
+     "layers": [
+      "F.Cu",
+      "F.Mask",
+      "F.Paste"
+     ],
+     "drill": null
+    },
+    {
+     "name": "15",
+     "kind": "smd",
+     "shape": "roundrect",
+     "position": {
+      "x": 2.8625,
+      "y": 1.625
+     },
+     "size": {
+      "x": 1.575,
+      "y": 0.4
+     },
+     "rotation": 0.0,
+     "layers": [
+      "F.Cu",
+      "F.Mask",
+      "F.Paste"
+     ],
+     "drill": null
+    },
+    {
+     "name": "16",
+     "kind": "smd",
+     "shape": "roundrect",
+     "position": {
+      "x": 2.8625,
+      "y": 2.275
+     },
+     "size": {
+      "x": 1.575,
+      "y": 0.4
+     },
+     "rotation": 0.0,
+     "layers": [
+      "F.Cu",
+      "F.Mask",
+      "F.Paste"
+     ],
+     "drill": null
+    },
+    {
+     "name": "17",
+     "kind": "smd",
+     "shape": "rect",
+     "position": {
+      "x": 0.0,
+      "y": -0.0
+     },
+     "size": {
+      "x": 3.4,
+      "y": 5.0
+     },
+     "rotation": 0.0,
+     "layers": [
+      "F.Cu"
+     ],
+     "drill": null
+    }
+   ],
+   "courtyard": {
+    "min_x": -3.925,
+    "min_y": -2.775,
+    "max_x": 3.925,
+    "max_y": 2.775
+   },
+   "fabrication": {
+    "min_x": -2.25,
+    "min_y": -2.55,
+    "max_x": 2.25,
+    "max_y": 2.55
+   },
+   "silkscreen": {
+    "min_x": -4.3,
+    "min_y": -2.795,
+    "max_x": 2.37,
+    "max_y": 2.795
+   },
+   "exclude_from_bom": false,
+   "exclude_from_pos_files": false,
+   "board_only": false
+  },
+  {
+   "lib_id": "Package_TO_SOT_SMD:SOT-23",
+   "pads": [
+    {
+     "name": "1",
+     "kind": "smd",
+     "shape": "roundrect",
+     "position": {
+      "x": -0.9375,
+      "y": 0.95
+     },
+     "size": {
+      "x": 1.475,
+      "y": 0.6
+     },
+     "rotation": 0.0,
+     "layers": [
+      "F.Cu",
+      "F.Mask",
+      "F.Paste"
+     ],
+     "drill": null
+    },
+    {
+     "name": "2",
+     "kind": "smd",
+     "shape": "roundrect",
+     "position": {
+      "x": -0.9375,
+      "y": -0.95
+     },
+     "size": {
+      "x": 1.475,
+      "y": 0.6
+     },
+     "rotation": 0.0,
+     "layers": [
+      "F.Cu",
+      "F.Mask",
+      "F.Paste"
+     ],
+     "drill": null
+    },
+    {
+     "name": "3",
+     "kind": "smd",
+     "shape": "roundrect",
+     "position": {
+      "x": 0.9375,
+      "y": -0.0
+     },
+     "size": {
+      "x": 1.475,
+      "y": 0.6
+     },
+     "rotation": 0.0,
+     "layers": [
+      "F.Cu",
+      "F.Mask",
+      "F.Paste"
+     ],
+     "drill": null
+    }
+   ],
+   "courtyard": {
+    "min_x": -1.955,
+    "min_y": -1.725,
+    "max_x": 1.955,
+    "max_y": 1.725
+   },
+   "fabrication": {
+    "min_x": -0.7,
+    "min_y": -1.5,
+    "max_x": 0.7,
+    "max_y": 1.5
+   },
+   "silkscreen": {
+    "min_x": -1.6,
+    "min_y": -1.62,
+    "max_x": 0.82,
+    "max_y": 1.62
+   },
+   "exclude_from_bom": false,
+   "exclude_from_pos_files": false,
+   "board_only": false
+  },
+  {
+   "lib_id": "Connector_JST:JST_SH_SM04B-SRSS-TB_1x04-1MP_P1.00mm_Horizontal",
+   "pads": [
+    {
+     "name": "1",
+     "kind": "smd",
+     "shape": "roundrect",
+     "position": {
+      "x": -1.5,
+      "y": 2.0
+     },
+     "size": {
+      "x": 0.6,
+      "y": 1.55
+     },
+     "rotation": 0.0,
+     "layers": [
+      "F.Cu",
+      "F.Mask",
+      "F.Paste"
+     ],
+     "drill": null
+    },
+    {
+     "name": "2",
+     "kind": "smd",
+     "shape": "roundrect",
+     "position": {
+      "x": -0.5,
+      "y": 2.0
+     },
+     "size": {
+      "x": 0.6,
+      "y": 1.55
+     },
+     "rotation": 0.0,
+     "layers": [
+      "F.Cu",
+      "F.Mask",
+      "F.Paste"
+     ],
+     "drill": null
+    },
+    {
+     "name": "3",
+     "kind": "smd",
+     "shape": "roundrect",
+     "position": {
+      "x": 0.5,
+      "y": 2.0
+     },
+     "size": {
+      "x": 0.6,
+      "y": 1.55
+     },
+     "rotation": 0.0,
+     "layers": [
+      "F.Cu",
+      "F.Mask",
+      "F.Paste"
+     ],
+     "drill": null
+    },
+    {
+     "name": "4",
+     "kind": "smd",
+     "shape": "roundrect",
+     "position": {
+      "x": 1.5,
+      "y": 2.0
+     },
+     "size": {
+      "x": 0.6,
+      "y": 1.55
+     },
+     "rotation": 0.0,
+     "layers": [
+      "F.Cu",
+      "F.Mask",
+      "F.Paste"
+     ],
+     "drill": null
+    },
+    {
+     "name": "MP",
+     "kind": "smd",
+     "shape": "roundrect",
+     "position": {
+      "x": -2.8,
+      "y": -1.875
+     },
+     "size": {
+      "x": 1.2,
+      "y": 1.8
+     },
+     "rotation": 0.0,
+     "layers": [
+      "F.Cu",
+      "F.Mask",
+      "F.Paste"
+     ],
+     "drill": null
+    },
+    {
+     "name": "MP",
+     "kind": "smd",
+     "shape": "roundrect",
+     "position": {
+      "x": 2.8,
+      "y": -1.875
+     },
+     "size": {
+      "x": 1.2,
+      "y": 1.8
+     },
+     "rotation": 0.0,
+     "layers": [
+      "F.Cu",
+      "F.Mask",
+      "F.Paste"
+     ],
+     "drill": null
+    }
+   ],
+   "courtyard": {
+    "min_x": -3.925,
+    "min_y": -3.305,
+    "max_x": 3.925,
+    "max_y": 3.305
+   },
+   "fabrication": {
+    "min_x": -3.05,
+    "min_y": -2.625,
+    "max_x": 3.05,
+    "max_y": 1.725
+   },
+   "silkscreen": {
+    "min_x": -3.17,
+    "min_y": -2.745,
+    "max_x": 3.17,
+    "max_y": 2.835
+   },
+   "exclude_from_bom": false,
+   "exclude_from_pos_files": false,
+   "board_only": false
+  },
+  {
+   "lib_id": "Diode_SMD:D_SOD-123F",
+   "pads": [
+    {
+     "name": "1",
+     "kind": "smd",
+     "shape": "roundrect",
+     "position": {
+      "x": -1.4,
+      "y": -0.0
+     },
+     "size": {
+      "x": 1.1,
+      "y": 1.1
+     },
+     "rotation": 0.0,
+     "layers": [
+      "F.Cu",
+      "F.Mask",
+      "F.Paste"
+     ],
+     "drill": null
+    },
+    {
+     "name": "2",
+     "kind": "smd",
+     "shape": "roundrect",
+     "position": {
+      "x": 1.4,
+      "y": -0.0
+     },
+     "size": {
+      "x": 1.1,
+      "y": 1.1
+     },
+     "rotation": 0.0,
+     "layers": [
+      "F.Cu",
+      "F.Mask",
+      "F.Paste"
+     ],
+     "drill": null
+    }
+   ],
+   "courtyard": {
+    "min_x": -2.225,
+    "min_y": -1.175,
+    "max_x": 2.225,
+    "max_y": 1.175
+   },
+   "fabrication": {
+    "min_x": -1.45,
+    "min_y": -0.95,
+    "max_x": 1.45,
+    "max_y": 0.95
+   },
+   "silkscreen": {
+    "min_x": -2.27,
+    "min_y": -1.06,
+    "max_x": 1.71,
+    "max_y": 1.06
+   },
+   "exclude_from_bom": false,
+   "exclude_from_pos_files": false,
+   "board_only": false
+  },
+  {
+   "lib_id": "LED_SMD:LED_0603_1608Metric",
+   "pads": [
+    {
+     "name": "1",
+     "kind": "smd",
+     "shape": "roundrect",
+     "position": {
+      "x": -0.7875,
+      "y": -0.0
+     },
+     "size": {
+      "x": 0.875,
+      "y": 0.95
+     },
+     "rotation": 0.0,
+     "layers": [
+      "F.Cu",
+      "F.Mask",
+      "F.Paste"
+     ],
+     "drill": null
+    },
+    {
+     "name": "2",
+     "kind": "smd",
+     "shape": "roundrect",
+     "position": {
+      "x": 0.7875,
+      "y": -0.0
+     },
+     "size": {
+      "x": 0.875,
+      "y": 0.95
+     },
+     "rotation": 0.0,
+     "layers": [
+      "F.Cu",
+      "F.Mask",
+      "F.Paste"
+     ],
+     "drill": null
+    }
+   ],
+   "courtyard": {
+    "min_x": -1.505,
+    "min_y": -0.755,
+    "max_x": 1.505,
+    "max_y": 0.755
+   },
+   "fabrication": {
+    "min_x": -0.85,
+    "min_y": -0.45,
+    "max_x": 0.85,
+    "max_y": 0.45
+   },
+   "silkscreen": {
+    "min_x": -1.545,
+    "min_y": -0.795,
+    "max_x": 0.86,
+    "max_y": 0.795
+   },
+   "exclude_from_bom": false,
+   "exclude_from_pos_files": false,
+   "board_only": false
+  },
+  {
+   "lib_id": "Capacitor_SMD:C_0805_2012Metric",
+   "pads": [
+    {
+     "name": "1",
+     "kind": "smd",
+     "shape": "roundrect",
+     "position": {
+      "x": -0.95,
+      "y": -0.0
+     },
+     "size": {
+      "x": 1.0,
+      "y": 1.45
+     },
+     "rotation": 0.0,
+     "layers": [
+      "F.Cu",
+      "F.Mask",
+      "F.Paste"
+     ],
+     "drill": null
+    },
+    {
+     "name": "2",
+     "kind": "smd",
+     "shape": "roundrect",
+     "position": {
+      "x": 0.95,
+      "y": -0.0
+     },
+     "size": {
+      "x": 1.0,
+      "y": 1.45
+     },
+     "rotation": 0.0,
+     "layers": [
+      "F.Cu",
+      "F.Mask",
+      "F.Paste"
+     ],
+     "drill": null
+    }
+   ],
+   "courtyard": {
+    "min_x": -1.725,
+    "min_y": -1.005,
+    "max_x": 1.725,
+    "max_y": 1.005
+   },
+   "fabrication": {
+    "min_x": -1.05,
+    "min_y": -0.675,
+    "max_x": 1.05,
+    "max_y": 0.675
+   },
+   "silkscreen": {
+    "min_x": -0.321252,
+    "min_y": -0.795,
+    "max_x": 0.321252,
+    "max_y": 0.795
+   },
+   "exclude_from_bom": false,
+   "exclude_from_pos_files": false,
+   "board_only": false
+  },
+  {
+   "lib_id": "Capacitor_SMD:C_0603_1608Metric",
+   "pads": [
+    {
+     "name": "1",
+     "kind": "smd",
+     "shape": "roundrect",
+     "position": {
+      "x": -0.775,
+      "y": -0.0
+     },
+     "size": {
+      "x": 0.9,
+      "y": 0.95
+     },
+     "rotation": 0.0,
+     "layers": [
+      "F.Cu",
+      "F.Mask",
+      "F.Paste"
+     ],
+     "drill": null
+    },
+    {
+     "name": "2",
+     "kind": "smd",
+     "shape": "roundrect",
+     "position": {
+      "x": 0.775,
+      "y": -0.0
+     },
+     "size": {
+      "x": 0.9,
+      "y": 0.95
+     },
+     "rotation": 0.0,
+     "layers": [
+      "F.Cu",
+      "F.Mask",
+      "F.Paste"
+     ],
+     "drill": null
+    }
+   ],
+   "courtyard": {
+    "min_x": -1.505,
+    "min_y": -0.755,
+    "max_x": 1.505,
+    "max_y": 0.755
+   },
+   "fabrication": {
+    "min_x": -0.85,
+    "min_y": -0.45,
+    "max_x": 0.85,
+    "max_y": 0.45
+   },
+   "silkscreen": {
+    "min_x": -0.20058,
+    "min_y": -0.57,
+    "max_x": 0.20058,
+    "max_y": 0.57
+   },
+   "exclude_from_bom": false,
+   "exclude_from_pos_files": false,
+   "board_only": false
+  },
+  {
+   "lib_id": "Resistor_SMD:R_0603_1608Metric",
+   "pads": [
+    {
+     "name": "1",
+     "kind": "smd",
+     "shape": "roundrect",
+     "position": {
+      "x": -0.825,
+      "y": -0.0
+     },
+     "size": {
+      "x": 0.8,
+      "y": 0.95
+     },
+     "rotation": 0.0,
+     "layers": [
+      "F.Cu",
+      "F.Mask",
+      "F.Paste"
+     ],
+     "drill": null
+    },
+    {
+     "name": "2",
+     "kind": "smd",
+     "shape": "roundrect",
+     "position": {
+      "x": 0.825,
+      "y": -0.0
+     },
+     "size": {
+      "x": 0.8,
+      "y": 0.95
+     },
+     "rotation": 0.0,
+     "layers": [
+      "F.Cu",
+      "F.Mask",
+      "F.Paste"
+     ],
+     "drill": null
+    }
+   ],
+   "courtyard": {
+    "min_x": -1.505,
+    "min_y": -0.755,
+    "max_x": 1.505,
+    "max_y": 0.755
+   },
+   "fabrication": {
+    "min_x": -0.85,
+    "min_y": -0.4625,
+    "max_x": 0.85,
+    "max_y": 0.4625
+   },
+   "silkscreen": {
+    "min_x": -0.297258,
+    "min_y": -0.5825,
+    "max_x": 0.297258,
+    "max_y": 0.5825
+   },
+   "exclude_from_bom": false,
+   "exclude_from_pos_files": false,
+   "board_only": false
+  },
+  {
+   "lib_id": "Connector_PinHeader_2.54mm:PinHeader_1x03_P2.54mm_Vertical",
+   "pads": [
+    {
+     "name": "1",
+     "kind": "through_hole",
+     "shape": "rect",
+     "position": {
+      "x": 0.0,
+      "y": -0.0
+     },
+     "size": {
+      "x": 1.7,
+      "y": 1.7
+     },
+     "rotation": 0.0,
+     "layers": [
+      "F.Cu",
+      "F.Mask",
+      "B.Cu",
+      "B.Mask"
+     ],
+     "drill": 1.0
+    },
+    {
+     "name": "2",
+     "kind": "through_hole",
+     "shape": "circle",
+     "position": {
+      "x": 0.0,
+      "y": -2.54
+     },
+     "size": {
+      "x": 1.7,
+      "y": 1.7
+     },
+     "rotation": 0.0,
+     "layers": [
+      "F.Cu",
+      "F.Mask",
+      "B.Cu",
+      "B.Mask"
+     ],
+     "drill": 1.0
+    },
+    {
+     "name": "3",
+     "kind": "through_hole",
+     "shape": "circle",
+     "position": {
+      "x": 0.0,
+      "y": -5.08
+     },
+     "size": {
+      "x": 1.7,
+      "y": 1.7
+     },
+     "rotation": 0.0,
+     "layers": [
+      "F.Cu",
+      "F.Mask",
+      "B.Cu",
+      "B.Mask"
+     ],
+     "drill": 1.0
+    }
+   ],
+   "courtyard": {
+    "min_x": -1.795,
+    "min_y": -6.875,
+    "max_x": 1.795,
+    "max_y": 1.795
+   },
+   "fabrication": {
+    "min_x": -1.32,
+    "min_y": -6.4,
+    "max_x": 1.32,
+    "max_y": 1.32
+   },
+   "silkscreen": {
+    "min_x": -1.44,
+    "min_y": -6.52,
+    "max_x": 1.44,
+    "max_y": 1.44
+   },
+   "exclude_from_bom": false,
+   "exclude_from_pos_files": false,
+   "board_only": false
+  },
+  {
+   "lib_id": "Jumper:SolderJumper-2_P1.3mm_Open_RoundedPad1.0x1.5mm",
+   "pads": [
+    {
+     "name": "1",
+     "kind": "smd",
+     "shape": "rect",
+     "position": {
+      "x": -0.65,
+      "y": -0.0
+     },
+     "size": {
+      "x": 1.0,
+      "y": 0.5
+     },
+     "rotation": 0.0,
+     "layers": [
+      "F.Cu",
+      "F.Mask"
+     ],
+     "drill": null
+    },
+    {
+     "name": "2",
+     "kind": "smd",
+     "shape": "rect",
+     "position": {
+      "x": 0.65,
+      "y": -0.0
+     },
+     "size": {
+      "x": 1.0,
+      "y": 0.5
+     },
+     "rotation": 0.0,
+     "layers": [
+      "F.Cu",
+      "F.Mask"
+     ],
+     "drill": null
+    }
+   ],
+   "courtyard": {
+    "min_x": -1.675,
+    "min_y": -1.275,
+    "max_x": 1.675,
+    "max_y": 1.275
+   },
+   "fabrication": null,
+   "silkscreen": {
+    "min_x": -1.46,
+    "min_y": -1.06,
+    "max_x": 1.46,
+    "max_y": 1.06
+   },
+   "exclude_from_bom": true,
+   "exclude_from_pos_files": true,
+   "board_only": false
+  },
+  {
+   "lib_id": "TestPoint:TestPoint_Pad_D1.5mm",
+   "pads": [
+    {
+     "name": "1",
+     "kind": "smd",
+     "shape": "circle",
+     "position": {
+      "x": 0.0,
+      "y": -0.0
+     },
+     "size": {
+      "x": 1.5,
+      "y": 1.5
+     },
+     "rotation": 0.0,
+     "layers": [
+      "F.Cu",
+      "F.Mask"
+     ],
+     "drill": null
+    }
+   ],
+   "courtyard": {
+    "min_x": -1.275,
+    "min_y": -1.275,
+    "max_x": 1.275,
+    "max_y": 1.275
+   },
+   "fabrication": null,
+   "silkscreen": {
+    "min_x": -1.01,
+    "min_y": -1.01,
+    "max_x": 1.01,
+    "max_y": 1.01
+   },
+   "exclude_from_bom": true,
+   "exclude_from_pos_files": true,
+   "board_only": false
+  },
+  {
+   "lib_id": "custom:LinkPads_1x08",
+   "pads": [
+    {
+     "name": "1",
+     "kind": "smd",
+     "shape": "rect",
+     "position": {
+      "x": 8.89,
+      "y": 0.0
+     },
+     "size": {
+      "x": 1.9,
+      "y": 2.5
+     },
+     "rotation": 0.0,
+     "layers": [
+      "F.Cu",
+      "F.Mask"
+     ],
+     "drill": null
+    },
+    {
+     "name": "2",
+     "kind": "smd",
+     "shape": "rect",
+     "position": {
+      "x": 6.35,
+      "y": 0.0
+     },
+     "size": {
+      "x": 1.9,
+      "y": 2.5
+     },
+     "rotation": 0.0,
+     "layers": [
+      "F.Cu",
+      "F.Mask"
+     ],
+     "drill": null
+    },
+    {
+     "name": "3",
+     "kind": "smd",
+     "shape": "rect",
+     "position": {
+      "x": 3.81,
+      "y": 0.0
+     },
+     "size": {
+      "x": 1.9,
+      "y": 2.5
+     },
+     "rotation": 0.0,
+     "layers": [
+      "F.Cu",
+      "F.Mask"
+     ],
+     "drill": null
+    },
+    {
+     "name": "4",
+     "kind": "smd",
+     "shape": "rect",
+     "position": {
+      "x": 1.27,
+      "y": 0.0
+     },
+     "size": {
+      "x": 1.9,
+      "y": 2.5
+     },
+     "rotation": 0.0,
+     "layers": [
+      "F.Cu",
+      "F.Mask"
+     ],
+     "drill": null
+    },
+    {
+     "name": "5",
+     "kind": "smd",
+     "shape": "rect",
+     "position": {
+      "x": -1.27,
+      "y": 0.0
+     },
+     "size": {
+      "x": 1.9,
+      "y": 2.5
+     },
+     "rotation": 0.0,
+     "layers": [
+      "F.Cu",
+      "F.Mask"
+     ],
+     "drill": null
+    },
+    {
+     "name": "6",
+     "kind": "smd",
+     "shape": "rect",
+     "position": {
+      "x": -3.81,
+      "y": 0.0
+     },
+     "size": {
+      "x": 1.9,
+      "y": 2.5
+     },
+     "rotation": 0.0,
+     "layers": [
+      "F.Cu",
+      "F.Mask"
+     ],
+     "drill": null
+    },
+    {
+     "name": "7",
+     "kind": "smd",
+     "shape": "rect",
+     "position": {
+      "x": -6.35,
+      "y": 0.0
+     },
+     "size": {
+      "x": 1.9,
+      "y": 2.5
+     },
+     "rotation": 0.0,
+     "layers": [
+      "F.Cu",
+      "F.Mask"
+     ],
+     "drill": null
+    },
+    {
+     "name": "8",
+     "kind": "smd",
+     "shape": "rect",
+     "position": {
+      "x": -8.89,
+      "y": 0.0
+     },
+     "size": {
+      "x": 1.9,
+      "y": 2.5
+     },
+     "rotation": 0.0,
+     "layers": [
+      "F.Cu",
+      "F.Mask"
+     ],
+     "drill": null
+    }
+   ],
+   "courtyard": null,
+   "fabrication": null,
+   "silkscreen": null,
+   "exclude_from_bom": true,
+   "exclude_from_pos_files": true,
+   "board_only": false
+  }
+ ]
+}

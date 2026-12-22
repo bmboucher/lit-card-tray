@@ -1,0 +1,2563 @@
+{
+ "footprints": [
+  {
+   "lib_id": "lit_card_tray:CP_Radial_D6.3mm_P2.50mm",
+   "pads": [
+    {
+     "name": "1",
+     "kind": "through_hole",
+     "shape": "roundrect",
+     "position": {
+      "x": 0.0,
+      "y": -0.0
+     },
+     "size": {
+      "x": 1.6,
+      "y": 1.6
+     },
+     "rotation": 0.0,
+     "layers": [
+      "F.Cu",
+      "F.Mask",
+      "B.Cu",
+      "B.Mask"
+     ],
+     "drill": 0.8
+    },
+    {
+     "name": "2",
+     "kind": "through_hole",
+     "shape": "circle",
+     "position": {
+      "x": 2.5,
+      "y": -0.0
+     },
+     "size": {
+      "x": 1.6,
+      "y": 1.6
+     },
+     "rotation": 0.0,
+     "layers": [
+      "F.Cu",
+      "F.Mask",
+      "B.Cu",
+      "B.Mask"
+     ],
+     "drill": 0.8
+    }
+   ],
+   "courtyard": {
+    "min_x": -2.175,
+    "min_y": -3.425,
+    "max_x": 4.675,
+    "max_y": 3.425
+   },
+   "fabrication": {
+    "min_x": -1.95,
+    "min_y": -3.2,
+    "max_x": 4.45,
+    "max_y": 3.2
+   },
+   "silkscreen": {
+    "min_x": -2.310241,
+    "min_y": -3.33,
+    "max_x": 4.58,
+    "max_y": 3.33
+   },
+   "exclude_from_bom": false,
+   "exclude_from_pos_files": false,
+   "board_only": false
+  },
+  {
+   "lib_id": "lit_card_tray:C_Rect_L4.0mm_W2.5mm_P2.50mm",
+   "pads": [
+    {
+     "name": "1",
+     "kind": "through_hole",
+     "shape": "circle",
+     "position": {
+      "x": 0.0,
+      "y": -0.0
+     },
+     "size": {
+      "x": 1.6,
+      "y": 1.6
+     },
+     "rotation": 0.0,
+     "layers": [
+      "F.Cu",
+      "F.Mask",
+      "B.Cu",
+      "B.Mask"
+     ],
+     "drill": 0.8
+    },
+    {
+     "name": "2",
+     "kind": "through_hole",
+     "shape": "circle",
+     "position": {
+      "x": 2.5,
+      "y": -0.0
+     },
+     "size": {
+      "x": 1.6,
+      "y": 1.6
+     },
+     "rotation": 0.0,
+     "layers": [
+      "F.Cu",
+      "F.Mask",
+      "B.Cu",
+      "B.Mask"
+     ],
+     "drill": 0.8
+    }
+   ],
+   "courtyard": {
+    "min_x": -1.075,
+    "min_y": -1.525,
+    "max_x": 3.575,
+    "max_y": 1.525
+   },
+   "fabrication": {
+    "min_x": -0.8,
+    "min_y": -1.3,
+    "max_x": 3.3,
+    "max_y": 1.3
+   },
+   "silkscreen": {
+    "min_x": -0.93,
+    "min_y": -1.43,
+    "max_x": 3.43,
+    "max_y": 1.43
+   },
+   "exclude_from_bom": false,
+   "exclude_from_pos_files": false,
+   "board_only": false
+  },
+  {
+   "lib_id": "lit_card_tray:C_Rect_L4.6mm_W3.8mm_P2.50mm_MKS02_FKP02",
+   "pads": [
+    {
+     "name": "1",
+     "kind": "through_hole",
+     "shape": "circle",
+     "position": {
+      "x": 0.0,
+      "y": -0.0
+     },
+     "size": {
+      "x": 1.4,
+      "y": 1.4
+     },
+     "rotation": 0.0,
+     "layers": [
+      "F.Cu",
+      "F.Mask",
+      "B.Cu",
+      "B.Mask"
+     ],
+     "drill": 0.7
+    },
+    {
+     "name": "2",
+     "kind": "through_hole",
+     "shape": "circle",
+     "position": {
+      "x": 2.5,
+      "y": -0.0
+     },
+     "size": {
+      "x": 1.4,
+      "y": 1.4
+     },
+     "rotation": 0.0,
+     "layers": [
+      "F.Cu",
+      "F.Mask",
+      "B.Cu",
+      "B.Mask"
+     ],
+     "drill": 0.7
+    }
+   ],
+   "courtyard": {
+    "min_x": -1.325,
+    "min_y": -2.175,
+    "max_x": 3.825,
+    "max_y": 2.175
+   },
+   "fabrication": {
+    "min_x": -1.1,
+    "min_y": -1.95,
+    "max_x": 3.6,
+    "max_y": 1.95
+   },
+   "silkscreen": {
+    "min_x": -1.23,
+    "min_y": -2.08,
+    "max_x": 3.73,
+    "max_y": 2.08
+   },
+   "exclude_from_bom": false,
+   "exclude_from_pos_files": false,
+   "board_only": false
+  },
+  {
+   "lib_id": "lit_card_tray:DIP-16_W7.62mm",
+   "pads": [
+    {
+     "name": "1",
+     "kind": "through_hole",
+     "shape": "roundrect",
+     "position": {
+      "x": 0.0,
+      "y": -0.0
+     },
+     "size": {
+      "x": 1.6,
+      "y": 1.6
+     },
+     "rotation": 0.0,
+     "layers": [
+      "F.Cu",
+      "F.Mask",
+      "B.Cu",
+      "B.Mask"
+     ],
+     "drill": 0.8
+    },
+    {
+     "name": "2",
+     "kind": "through_hole",
+     "shape": "circle",
+     "position": {
+      "x": 0.0,
+      "y": -2.54
+     },
+     "size": {
+      "x": 1.6,
+      "y": 1.6
+     },
+     "rotation": 0.0,
+     "layers": [
+      "F.Cu",
+      "F.Mask",
+      "B.Cu",
+      "B.Mask"
+     ],
+     "drill": 0.8
+    },
+    {
+     "name": "3",
+     "kind": "through_hole",
+     "shape": "circle",
+     "position": {
+      "x": 0.0,
+      "y": -5.08
+     },
+     "size": {
+      "x": 1.6,
+      "y": 1.6
+     },
+     "rotation": 0.0,
+     "layers": [
+      "F.Cu",
+      "F.Mask",
+      "B.Cu",
+      "B.Mask"
+     ],
+     "drill": 0.8
+    },
+    {
+     "name": "4",
+     "kind": "through_hole",
+     "shape": "circle",
+     "position": {
+      "x": 0.0,
+      "y": -7.62
+     },
+     "size": {
+      "x": 1.6,
+      "y": 1.6
+     },
+     "rotation": 0.0,
+     "layers": [
+      "F.Cu",
+      "F.Mask",
+      "B.Cu",
+      "B.Mask"
+     ],
+     "drill": 0.8
+    },
+    {
+     "name": "5",
+     "kind": "through_hole",
+     "shape": "circle",
+     "position": {
+      "x": 0.0,
+      "y": -10.16
+     },
+     "size": {
+      "x": 1.6,
+      "y": 1.6
+     },
+     "rotation": 0.0,
+     "layers": [
+      "F.Cu",
+      "F.Mask",
+      "B.Cu",
+      "B.Mask"
+     ],
+     "drill": 0.8
+    },
+    {
+     "name": "6",
+     "kind": "through_hole",
+     "shape": "circle",
+     "position": {
+      "x": 0.0,
+      "y": -12.7
+     },
+     "size": {
+      "x": 1.6,
+      "y": 1.6
+     },
+     "rotation": 0.0,
+     "layers": [
+      "F.Cu",
+      "F.Mask",
+      "B.Cu",
+      "B.Mask"
+     ],
+     "drill": 0.8
+    },
+    {
+     "name": "7",
+     "kind": "through_hole",
+     "shape": "circle",
+     "position": {
+      "x": 0.0,
+      "y": -15.24
+     },
+     "size": {
+      "x": 1.6,
+      "y": 1.6
+     },
+     "rotation": 0.0,
+     "layers": [
+      "F.Cu",
+      "F.Mask",
+      "B.Cu",
+      "B.Mask"
+     ],
+     "drill": 0.8
+    },
+    {
+     "name": "8",
+     "kind": "through_hole",
+     "shape": "circle",
+     "position": {
+      "x": 0.0,
+      "y": -17.78
+     },
+     "size": {
+      "x": 1.6,
+      "y": 1.6
+     },
+     "rotation": 0.0,
+     "layers": [
+      "F.Cu",
+      "F.Mask",
+      "B.Cu",
+      "B.Mask"
+     ],
+     "drill": 0.8
+    },
+    {
+     "name": "9",
+     "kind": "through_hole",
+     "shape": "circle",
+     "position": {
+      "x": 7.62,
+      "y": -17.78
+     },
+     "size": {
+      "x": 1.6,
+      "y": 1.6
+     },
+     "rotation": 0.0,
+     "layers": [
+      "F.Cu",
+      "F.Mask",
+      "B.Cu",
+      "B.Mask"
+     ],
+     "drill": 0.8
+    },
+    {
+     "name": "10",
+     "kind": "through_hole",
+     "shape": "circle",
+     "position": {
+      "x": 7.62,
+      "y": -15.24
+     },
+     "size": {
+      "x": 1.6,
+      "y": 1.6
+     },
+     "rotation": 0.0,
+     "layers": [
+      "F.Cu",
+      "F.Mask",
+      "B.Cu",
+      "B.Mask"
+     ],
+     "drill": 0.8
+    },
+    {
+     "name": "11",
+     "kind": "through_hole",
+     "shape": "circle",
+     "position": {
+      "x": 7.62,
+      "y": -12.7
+     },
+     "size": {
+      "x": 1.6,
+      "y": 1.6
+     },
+     "rotation": 0.0,
+     "layers": [
+      "F.Cu",
+      "F.Mask",
+      "B.Cu",
+      "B.Mask"
+     ],
+     "drill": 0.8
+    },
+    {
+     "name": "12",
+     "kind": "through_hole",
+     "shape": "circle",
+     "position": {
+      "x": 7.62,
+      "y": -10.16
+     },
+     "size": {
+      "x": 1.6,
+      "y": 1.6
+     },
+     "rotation": 0.0,
+     "layers": [
+      "F.Cu",
+      "F.Mask",
+      "B.Cu",
+      "B.Mask"
+     ],
+     "drill": 0.8
+    },
+    {
+     "name": "13",
+     "kind": "through_hole",
+     "shape": "circle",
+     "position": {
+      "x": 7.62,
+      "y": -7.62
+     },
+     "size": {
+      "x": 1.6,
+      "y": 1.6
+     },
+     "rotation": 0.0,
+     "layers": [
+      "F.Cu",
+      "F.Mask",
+      "B.Cu",
+      "B.Mask"
+     ],
+     "drill": 0.8
+    },
+    {
+     "name": "14",
+     "kind": "through_hole",
+     "shape": "circle",
+     "position": {
+      "x": 7.62,
+      "y": -5.08
+     },
+     "size": {
+      "x": 1.6,
+      "y": 1.6
+     },
+     "rotation": 0.0,
+     "layers": [
+      "F.Cu",
+      "F.Mask",
+      "B.Cu",
+      "B.Mask"
+     ],
+     "drill": 0.8
+    },
+    {
+     "name": "15",
+     "kind": "through_hole",
+     "shape": "circle",
+     "position": {
+      "x": 7.62,
+      "y": -2.54
+     },
+     "size": {
+      "x": 1.6,
+      "y": 1.6
+     },
+     "rotation": 0.0,
+     "layers": [
+      "F.Cu",
+      "F.Mask",
+      "B.Cu",
+      "B.Mask"
+     ],
+     "drill": 0.8
+    },
+    {
+     "name": "16",
+     "kind": "through_hole",
+     "shape": "circle",
+     "position": {
+      "x": 7.62,
+      "y": -0.0
+     },
+     "size": {
+      "x": 1.6,
+      "y": 1.6
+     },
+     "rotation": 0.0,
+     "layers": [
+      "F.Cu",
+      "F.Mask",
+      "B.Cu",
+      "B.Mask"
+     ],
+     "drill": 0.8
+    }
+   ],
+   "courtyard": {
+    "min_x": -1.085,
+    "min_y": -19.325,
+    "max_x": 8.695,
+    "max_y": 1.545
+   },
+   "fabrication": {
+    "min_x": 0.585,
+    "min_y": -19.1,
+    "max_x": 7.035,
+    "max_y": 1.32
+   },
+   "silkscreen": {
+    "min_x": 1.1,
+    "min_y": -19.17,
+    "max_x": 6.52,
+    "max_y": 1.39
+   },
+   "exclude_from_bom": false,
+   "exclude_from_pos_files": false,
+   "board_only": false
+  },
+  {
+   "lib_id": "lit_card_tray:DIP-20_W7.62mm",
+   "pads": [
+    {
+     "name": "1",
+     "kind": "through_hole",
+     "shape": "roundrect",
+     "position": {
+      "x": 0.0,
+      "y": -0.0
+     },
+     "size": {
+      "x": 1.6,
+      "y": 1.6
+     },
+     "rotation": 0.0,
+     "layers": [
+      "F.Cu",
+      "F.Mask",
+      "B.Cu",
+      "B.Mask"
+     ],
+     "drill": 0.8
+    },
+    {
+     "name": "2",
+     "kind": "through_hole",
+     "shape": "circle",
+     "position": {
+      "x": 0.0,
+      "y": -2.54
+     },
+     "size": {
+      "x": 1.6,
+      "y": 1.6
+     },
+     "rotation": 0.0,
+     "layers": [
+      "F.Cu",
+      "F.Mask",
+      "B.Cu",
+      "B.Mask"
+     ],
+     "drill": 0.8
+    },
+    {
+     "name": "3",
+     "kind": "through_hole",
+     "shape": "circle",
+     "position": {
+      "x": 0.0,
+      "y": -5.08
+     },
+     "size": {
+      "x": 1.6,
+      "y": 1.6
+     },
+     "rotation": 0.0,
+     "layers": [
+      "F.Cu",
+      "F.Mask",
+      "B.Cu",
+      "B.Mask"
+     ],
+     "drill": 0.8
+    },
+    {
+     "name": "4",
+     "kind": "through_hole",
+     "shape": "circle",
+     "position": {
+      "x": 0.0,
+      "y": -7.62
+     },
+     "size": {
+      "x": 1.6,
+      "y": 1.6
+     },
+     "rotation": 0.0,
+     "layers": [
+      "F.Cu",
+      "F.Mask",
+      "B.Cu",
+      "B.Mask"
+     ],
+     "drill": 0.8
+    },
+    {
+     "name": "5",
+     "kind": "through_hole",
+     "shape": "circle",
+     "position": {
+      "x": 0.0,
+      "y": -10.16
+     },
+     "size": {
+      "x": 1.6,
+      "y": 1.6
+     },
+     "rotation": 0.0,
+     "layers": [
+      "F.Cu",
+      "F.Mask",
+      "B.Cu",
+      "B.Mask"
+     ],
+     "drill": 0.8
+    },
+    {
+     "name": "6",
+     "kind": "through_hole",
+     "shape": "circle",
+     "position": {
+      "x": 0.0,
+      "y": -12.7
+     },
+     "size": {
+      "x": 1.6,
+      "y": 1.6
+     },
+     "rotation": 0.0,
+     "layers": [
+      "F.Cu",
+      "F.Mask",
+      "B.Cu",
+      "B.Mask"
+     ],
+     "drill": 0.8
+    },
+    {
+     "name": "7",
+     "kind": "through_hole",
+     "shape": "circle",
+     "position": {
+      "x": 0.0,
+      "y": -15.24
+     },
+     "size": {
+      "x": 1.6,
+      "y": 1.6
+     },
+     "rotation": 0.0,
+     "layers": [
+      "F.Cu",
+      "F.Mask",
+      "B.Cu",
+      "B.Mask"
+     ],
+     "drill": 0.8
+    },
+    {
+     "name": "8",
+     "kind": "through_hole",
+     "shape": "circle",
+     "position": {
+      "x": 0.0,
+      "y": -17.78
+     },
+     "size": {
+      "x": 1.6,
+      "y": 1.6
+     },
+     "rotation": 0.0,
+     "layers": [
+      "F.Cu",
+      "F.Mask",
+      "B.Cu",
+      "B.Mask"
+     ],
+     "drill": 0.8
+    },
+    {
+     "name": "9",
+     "kind": "through_hole",
+     "shape": "circle",
+     "position": {
+      "x": 0.0,
+      "y": -20.32
+     },
+     "size": {
+      "x": 1.6,
+      "y": 1.6
+     },
+     "rotation": 0.0,
+     "layers": [
+      "F.Cu",
+      "F.Mask",
+      "B.Cu",
+      "B.Mask"
+     ],
+     "drill": 0.8
+    },
+    {
+     "name": "10",
+     "kind": "through_hole",
+     "shape": "circle",
+     "position": {
+      "x": 0.0,
+      "y": -22.86
+     },
+     "size": {
+      "x": 1.6,
+      "y": 1.6
+     },
+     "rotation": 0.0,
+     "layers": [
+      "F.Cu",
+      "F.Mask",
+      "B.Cu",
+      "B.Mask"
+     ],
+     "drill": 0.8
+    },
+    {
+     "name": "11",
+     "kind": "through_hole",
+     "shape": "circle",
+     "position": {
+      "x": 7.62,
+      "y": -22.86
+     },
+     "size": {
+      "x": 1.6,
+      "y": 1.6
+     },
+     "rotation": 0.0,
+     "layers": [
+      "F.Cu",
+      "F.Mask",
+      "B.Cu",
+      "B.Mask"
+     ],
+     "drill": 0.8
+    },
+    {
+     "name": "12",
+     "kind": "through_hole",
+     "shape": "circle",
+     "position": {
+      "x": 7.62,
+      "y": -20.32
+     },
+     "size": {
+      "x": 1.6,
+      "y": 1.6
+     },
+     "rotation": 0.0,
+     "layers": [
+      "F.Cu",
+      "F.Mask",
+      "B.Cu",
+      "B.Mask"
+     ],
+     "drill": 0.8
+    },
+    {
+     "name": "13",
+     "kind": "through_hole",
+     "shape": "circle",
+     "position": {
+      "x": 7.62,
+      "y": -17.78
+     },
+     "size": {
+      "x": 1.6,
+      "y": 1.6
+     },
+     "rotation": 0.0,
+     "layers": [
+      "F.Cu",
+      "F.Mask",
+      "B.Cu",
+      "B.Mask"
+     ],
+     "drill": 0.8
+    },
+    {
+     "name": "14",
+     "kind": "through_hole",
+     "shape": "circle",
+     "position": {
+      "x": 7.62,
+      "y": -15.24
+     },
+     "size": {
+      "x": 1.6,
+      "y": 1.6
+     },
+     "rotation": 0.0,
+     "layers": [
+      "F.Cu",
+      "F.Mask",
+      "B.Cu",
+      "B.Mask"
+     ],
+     "drill": 0.8
+    },
+    {
+     "name": "15",
+     "kind": "through_hole",
+     "shape": "circle",
+     "position": {
+      "x": 7.62,
+      "y": -12.7
+     },
+     "size": {
+      "x": 1.6,
+      "y": 1.6
+     },
+     "rotation": 0.0,
+     "layers": [
+      "F.Cu",
+      "F.Mask",
+      "B.Cu",
+      "B.Mask"
+     ],
+     "drill": 0.8
+    },
+    {
+     "name": "16",
+     "kind": "through_hole",
+     "shape": "circle",
+     "position": {
+      "x": 7.62,
+      "y": -10.16
+     },
+     "size": {
+      "x": 1.6,
+      "y": 1.6
+     },
+     "rotation": 0.0,
+     "layers": [
+      "F.Cu",
+      "F.Mask",
+      "B.Cu",
+      "B.Mask"
+     ],
+     "drill": 0.8
+    },
+    {
+     "name": "17",
+     "kind": "through_hole",
+     "shape": "circle",
+     "position": {
+      "x": 7.62,
+      "y": -7.62
+     },
+     "size": {
+      "x": 1.6,
+      "y": 1.6
+     },
+     "rotation": 0.0,
+     "layers": [
+      "F.Cu",
+      "F.Mask",
+      "B.Cu",
+      "B.Mask"
+     ],
+     "drill": 0.8
+    },
+    {
+     "name": "18",
+     "kind": "through_hole",
+     "shape": "circle",
+     "position": {
+      "x": 7.62,
+      "y": -5.08
+     },
+     "size": {
+      "x": 1.6,
+      "y": 1.6
+     },
+     "rotation": 0.0,
+     "layers": [
+      "F.Cu",
+      "F.Mask",
+      "B.Cu",
+      "B.Mask"
+     ],
+     "drill": 0.8
+    },
+    {
+     "name": "19",
+     "kind": "through_hole",
+     "shape": "circle",
+     "position": {
+      "x": 7.62,
+      "y": -2.54
+     },
+     "size": {
+      "x": 1.6,
+      "y": 1.6
+     },
+     "rotation": 0.0,
+     "layers": [
+      "F.Cu",
+      "F.Mask",
+      "B.Cu",
+      "B.Mask"
+     ],
+     "drill": 0.8
+    },
+    {
+     "name": "20",
+     "kind": "through_hole",
+     "shape": "circle",
+     "position": {
+      "x": 7.62,
+      "y": -0.0
+     },
+     "size": {
+      "x": 1.6,
+      "y": 1.6
+     },
+     "rotation": 0.0,
+     "layers": [
+      "F.Cu",
+      "F.Mask",
+      "B.Cu",
+      "B.Mask"
+     ],
+     "drill": 0.8
+    }
+   ],
+   "courtyard": {
+    "min_x": -1.085,
+    "min_y": -24.405,
+    "max_x": 8.695,
+    "max_y": 1.545
+   },
+   "fabrication": {
+    "min_x": 0.585,
+    "min_y": -24.18,
+    "max_x": 7.035,
+    "max_y": 1.32
+   },
+   "silkscreen": {
+    "min_x": 1.1,
+    "min_y": -24.25,
+    "max_x": 6.52,
+    "max_y": 1.39
+   },
+   "exclude_from_bom": false,
+   "exclude_from_pos_files": false,
+   "board_only": false
+  },
+  {
+   "lib_id": "lit_card_tray:D_DO-41_SOD81_P10.16mm_Horizontal",
+   "pads": [
+    {
+     "name": "1",
+     "kind": "through_hole",
+     "shape": "roundrect",
+     "position": {
+      "x": 0.0,
+      "y": -0.0
+     },
+     "size": {
+      "x": 2.2,
+      "y": 2.2
+     },
+     "rotation": 0.0,
+     "layers": [
+      "F.Cu",
+      "F.Mask",
+      "B.Cu",
+      "B.Mask"
+     ],
+     "drill": 1.1
+    },
+    {
+     "name": "2",
+     "kind": "through_hole",
+     "shape": "circle",
+     "position": {
+      "x": 10.16,
+      "y": -0.0
+     },
+     "size": {
+      "x": 2.2,
+      "y": 2.2
+     },
+     "rotation": 0.0,
+     "layers": [
+      "F.Cu",
+      "F.Mask",
+      "B.Cu",
+      "B.Mask"
+     ],
+     "drill": 1.1
+    }
+   ],
+   "courtyard": {
+    "min_x": -1.375,
+    "min_y": -1.625,
+    "max_x": 11.535,
+    "max_y": 1.625
+   },
+   "fabrication": {
+    "min_x": -0.05,
+    "min_y": -1.4,
+    "max_x": 10.21,
+    "max_y": 1.4
+   },
+   "silkscreen": {
+    "min_x": 1.28,
+    "min_y": -1.53,
+    "max_x": 8.88,
+    "max_y": 1.53
+   },
+   "exclude_from_bom": false,
+   "exclude_from_pos_files": false,
+   "board_only": false
+  },
+  {
+   "lib_id": "lit_card_tray:LED_D5.0mm",
+   "pads": [
+    {
+     "name": "1",
+     "kind": "through_hole",
+     "shape": "rect",
+     "position": {
+      "x": 0.0,
+      "y": -0.0
+     },
+     "size": {
+      "x": 1.8,
+      "y": 1.8
+     },
+     "rotation": 0.0,
+     "layers": [
+      "F.Cu",
+      "F.Mask",
+      "B.Cu",
+      "B.Mask"
+     ],
+     "drill": 0.9
+    },
+    {
+     "name": "2",
+     "kind": "through_hole",
+     "shape": "circle",
+     "position": {
+      "x": 2.54,
+      "y": -0.0
+     },
+     "size": {
+      "x": 1.8,
+      "y": 1.8
+     },
+     "rotation": 0.0,
+     "layers": [
+      "F.Cu",
+      "F.Mask",
+      "B.Cu",
+      "B.Mask"
+     ],
+     "drill": 0.9
+    }
+   ],
+   "courtyard": {
+    "min_x": -1.965,
+    "min_y": -3.235,
+    "max_x": 4.515,
+    "max_y": 3.235
+   },
+   "fabrication": {
+    "min_x": -1.28,
+    "min_y": -2.95,
+    "max_x": 4.22,
+    "max_y": 2.95
+   },
+   "silkscreen": {
+    "min_x": -1.35,
+    "min_y": -3.05,
+    "max_x": 4.32,
+    "max_y": 3.05
+   },
+   "exclude_from_bom": false,
+   "exclude_from_pos_files": false,
+   "board_only": false
+  },
+  {
+   "lib_id": "lit_card_tray:LED_D5.0mm_Green",
+   "pads": [
+    {
+     "name": "1",
+     "kind": "through_hole",
+     "shape": "rect",
+     "position": {
+      "x": 0.0,
+      "y": -0.0
+     },
+     "size": {
+      "x": 1.8,
+      "y": 1.8
+     },
+     "rotation": 0.0,
+     "layers": [
+      "F.Cu",
+      "F.Mask",
+      "B.Cu",
+      "B.Mask"
+     ],
+     "drill": 0.9
+    },
+    {
+     "name": "2",
+     "kind": "through_hole",
+     "shape": "circle",
+     "position": {
+      "x": 2.54,
+      "y": -0.0
+     },
+     "size": {
+      "x": 1.8,
+      "y": 1.8
+     },
+     "rotation": 0.0,
+     "layers": [
+      "F.Cu",
+      "F.Mask",
+      "B.Cu",
+      "B.Mask"
+     ],
+     "drill": 0.9
+    }
+   ],
+   "courtyard": {
+    "min_x": -1.965,
+    "min_y": -3.235,
+    "max_x": 4.515,
+    "max_y": 3.235
+   },
+   "fabrication": {
+    "min_x": -1.28,
+    "min_y": -2.95,
+    "max_x": 4.22,
+    "max_y": 2.95
+   },
+   "silkscreen": {
+    "min_x": -1.35,
+    "min_y": -3.05,
+    "max_x": 4.32,
+    "max_y": 3.05
+   },
+   "exclude_from_bom": false,
+   "exclude_from_pos_files": false,
+   "board_only": false
+  },
+  {
+   "lib_id": "lit_card_tray:Mounting_Hole_2.6mm",
+   "pads": [
+    {
+     "name": "",
+     "kind": "non_plated_hole",
+     "shape": "circle",
+     "position": {
+      "x": 0.0,
+      "y": -0.0
+     },
+     "size": {
+      "x": 2.6,
+      "y": 2.6
+     },
+     "rotation": 0.0,
+     "layers": [
+      "F.Cu",
+      "F.Mask",
+      "B.Cu",
+      "B.Mask"
+     ],
+     "drill": 2.6
+    }
+   ],
+   "courtyard": {
+    "min_x": -1.575,
+    "min_y": -1.575,
+    "max_x": 1.575,
+    "max_y": 1.575
+   },
+   "fabrication": null,
+   "silkscreen": null,
+   "exclude_from_bom": true,
+   "exclude_from_pos_files": true,
+   "board_only": true
+  },
+  {
+   "lib_id": "lit_card_tray:PogoPin_MillMax_7939",
+   "pads": [
+    {
+     "name": "1",
+     "kind": "through_hole",
+     "shape": "circle",
+     "position": {
+      "x": 0.0,
+      "y": -0.0
+     },
+     "size": {
+      "x": 1.6,
+      "y": 1.6
+     },
+     "rotation": 0.0,
+     "layers": [
+      "F.Cu",
+      "F.Mask",
+      "B.Cu",
+      "B.Mask"
+     ],
+     "drill": 0.8
+    }
+   ],
+   "courtyard": {
+    "min_x": -1.225,
+    "min_y": -1.225,
+    "max_x": 1.225,
+    "max_y": 1.225
+   },
+   "fabrication": {
+    "min_x": -0.9645,
+    "min_y": -0.9645,
+    "max_x": 0.9645,
+    "max_y": 0.9645
+   },
+   "silkscreen": null,
+   "exclude_from_bom": false,
+   "exclude_from_pos_files": true,
+   "board_only": false
+  },
+  {
+   "lib_id": "lit_card_tray:R_Axial_DIN0414_L11.9mm_D4.5mm_P15.24mm_Horizontal",
+   "pads": [
+    {
+     "name": "1",
+     "kind": "through_hole",
+     "shape": "circle",
+     "position": {
+      "x": 0.0,
+      "y": -0.0
+     },
+     "size": {
+      "x": 2.4,
+      "y": 2.4
+     },
+     "rotation": 0.0,
+     "layers": [
+      "F.Cu",
+      "F.Mask",
+      "B.Cu",
+      "B.Mask"
+     ],
+     "drill": 1.2
+    },
+    {
+     "name": "2",
+     "kind": "through_hole",
+     "shape": "circle",
+     "position": {
+      "x": 15.24,
+      "y": -0.0
+     },
+     "size": {
+      "x": 2.4,
+      "y": 2.4
+     },
+     "rotation": 0.0,
+     "layers": [
+      "F.Cu",
+      "F.Mask",
+      "B.Cu",
+      "B.Mask"
+     ],
+     "drill": 1.2
+    }
+   ],
+   "courtyard": {
+    "min_x": -1.475,
+    "min_y": -2.525,
+    "max_x": 16.715,
+    "max_y": 2.525
+   },
+   "fabrication": {
+    "min_x": -0.05,
+    "min_y": -2.3,
+    "max_x": 15.29,
+    "max_y": 2.3
+   },
+   "silkscreen": {
+    "min_x": 1.38,
+    "min_y": -2.43,
+    "max_x": 13.86,
+    "max_y": 2.43
+   },
+   "exclude_from_bom": false,
+   "exclude_from_pos_files": false,
+   "board_only": false
+  },
+  {
+   "lib_id": "lit_card_tray:R_Axial_P10.16mm_Open",
+   "pads": [
+    {
+     "name": "1",
+     "kind": "through_hole",
+     "shape": "circle",
+     "position": {
+      "x": 0.0,
+      "y": -0.0
+     },
+     "size": {
+      "x": 1.6,
+      "y": 1.6
+     },
+     "rotation": 0.0,
+     "layers": [
+      "F.Cu",
+      "F.Mask",
+      "B.Cu",
+      "B.Mask"
+     ],
+     "drill": 0.8
+    },
+    {
+     "name": "2",
+     "kind": "through_hole",
+     "shape": "circle",
+     "position": {
+      "x": 10.16,
+      "y": -0.0
+     },
+     "size": {
+      "x": 1.6,
+      "y": 1.6
+     },
+     "rotation": 0.0,
+     "layers": [
+      "F.Cu",
+      "F.Mask",
+      "B.Cu",
+      "B.Mask"
+     ],
+     "drill": 0.8
+    }
+   ],
+   "courtyard": {
+    "min_x": -1.1,
+    "min_y": -1.55,
+    "max_x": 11.27,
+    "max_y": 1.55
+   },
+   "fabrication": {
+    "min_x": 1.88,
+    "min_y": -1.3,
+    "max_x": 8.28,
+    "max_y": 1.3
+   },
+   "silkscreen": null,
+   "exclude_from_bom": false,
+   "exclude_from_pos_files": false,
+   "board_only": false
+  },
+  {
+   "lib_id": "lit_card_tray:RaspberryPi_Pico_Common_THT",
+   "pads": [
+    {
+     "name": "1",
+     "kind": "through_hole",
+     "shape": "roundrect",
+     "position": {
+      "x": 0.0,
+      "y": -0.0
+     },
+     "size": {
+      "x": 1.6,
+      "y": 1.6
+     },
+     "rotation": 0.0,
+     "layers": [
+      "F.Cu",
+      "F.Mask",
+      "B.Cu",
+      "B.Mask"
+     ],
+     "drill": 1.0
+    },
+    {
+     "name": "2",
+     "kind": "through_hole",
+     "shape": "circle",
+     "position": {
+      "x": 0.0,
+      "y": -2.54
+     },
+     "size": {
+      "x": 1.6,
+      "y": 1.6
+     },
+     "rotation": 0.0,
+     "layers": [
+      "F.Cu",
+      "F.Mask",
+      "B.Cu",
+      "B.Mask"
+     ],
+     "drill": 1.0
+    },
+    {
+     "name": "3",
+     "kind": "through_hole",
+     "shape": "rect",
+     "position": {
+      "x": 0.0,
+      "y": -5.08
+     },
+     "size": {
+      "x": 1.6,
+      "y": 1.6
+     },
+     "rotation": 0.0,
+     "layers": [
+      "F.Cu",
+      "F.Mask",
+      "B.Cu",
+      "B.Mask"
+     ],
+     "drill": 1.0
+    },
+    {
+     "name": "4",
+     "kind": "through_hole",
+     "shape": "circle",
+     "position": {
+      "x": 0.0,
+      "y": -7.62
+     },
+     "size": {
+      "x": 1.6,
+      "y": 1.6
+     },
+     "rotation": 0.0,
+     "layers": [
+      "F.Cu",
+      "F.Mask",
+      "B.Cu",
+      "B.Mask"
+     ],
+     "drill": 1.0
+    },
+    {
+     "name": "5",
+     "kind": "through_hole",
+     "shape": "circle",
+     "position": {
+      "x": 0.0,
+      "y": -10.16
+     },
+     "size": {
+      "x": 1.6,
+      "y": 1.6
+     },
+     "rotation": 0.0,
+     "layers": [
+      "F.Cu",
+      "F.Mask",
+      "B.Cu",
+      "B.Mask"
+     ],
+     "drill": 1.0
+    },
+    {
+     "name": "6",
+     "kind": "through_hole",
+     "shape": "circle",
+     "position": {
+      "x": 0.0,
+      "y": -12.7
+     },
+     "size": {
+      "x": 1.6,
+      "y": 1.6
+     },
+     "rotation": 0.0,
+     "layers": [
+      "F.Cu",
+      "F.Mask",
+      "B.Cu",
+      "B.Mask"
+     ],
+     "drill": 1.0
+    },
+    {
+     "name": "7",
+     "kind": "through_hole",
+     "shape": "circle",
+     "position": {
+      "x": 0.0,
+      "y": -15.24
+     },
+     "size": {
+      "x": 1.6,
+      "y": 1.6
+     },
+     "rotation": 0.0,
+     "layers": [
+      "F.Cu",
+      "F.Mask",
+      "B.Cu",
+      "B.Mask"
+     ],
+     "drill": 1.0
+    },
+    {
+     "name": "8",
+     "kind": "through_hole",
+     "shape": "rect",
+     "position": {
+      "x": 0.0,
+      "y": -17.78
+     },
+     "size": {
+      "x": 1.6,
+      "y": 1.6
+     },
+     "rotation": 0.0,
+     "layers": [
+      "F.Cu",
+      "F.Mask",
+      "B.Cu",
+      "B.Mask"
+     ],
+     "drill": 1.0
+    },
+    {
+     "name": "9",
+     "kind": "through_hole",
+     "shape": "circle",
+     "position": {
+      "x": 0.0,
+      "y": -20.32
+     },
+     "size": {
+      "x": 1.6,
+      "y": 1.6
+     },
+     "rotation": 0.0,
+     "layers": [
+      "F.Cu",
+      "F.Mask",
+      "B.Cu",
+      "B.Mask"
+     ],
+     "drill": 1.0
+    },
+    {
+     "name": "10",
+     "kind": "through_hole",
+     "shape": "circle",
+     "position": {
+      "x": 0.0,
+      "y": -22.86
+     },
+     "size": {
+      "x": 1.6,
+      "y": 1.6
+     },
+     "rotation": 0.0,
+     "layers": [
+      "F.Cu",
+      "F.Mask",
+      "B.Cu",
+      "B.Mask"
+     ],
+     "drill": 1.0
+    },
+    {
+     "name": "11",
+     "kind": "through_hole",
+     "shape": "circle",
+     "position": {
+      "x": 0.0,
+      "y": -25.4
+     },
+     "size": {
+      "x": 1.6,
+      "y": 1.6
+     },
+     "rotation": 0.0,
+     "layers": [
+      "F.Cu",
+      "F.Mask",
+      "B.Cu",
+      "B.Mask"
+     ],
+     "drill": 1.0
+    },
+    {
+     "name": "12",
+     "kind": "through_hole",
+     "shape": "circle",
+     "position": {
+      "x": 0.0,
+      "y": -27.94
+     },
+     "size": {
+      "x": 1.6,
+      "y": 1.6
+     },
+     "rotation": 0.0,
+     "layers": [
+      "F.Cu",
+      "F.Mask",
+      "B.Cu",
+      "B.Mask"
+     ],
+     "drill": 1.0
+    },
+    {
+     "name": "13",
+     "kind": "through_hole",
+     "shape": "rect",
+     "position": {
+      "x": 0.0,
+      "y": -30.48
+     },
+     "size": {
+      "x": 1.6,
+      "y": 1.6
+     },
+     "rotation": 0.0,
+     "layers": [
+      "F.Cu",
+      "F.Mask",
+      "B.Cu",
+      "B.Mask"
+     ],
+     "drill": 1.0
+    },
+    {
+     "name": "14",
+     "kind": "through_hole",
+     "shape": "circle",
+     "position": {
+      "x": 0.0,
+      "y": -33.02
+     },
+     "size": {
+      "x": 1.6,
+      "y": 1.6
+     },
+     "rotation": 0.0,
+     "layers": [
+      "F.Cu",
+      "F.Mask",
+      "B.Cu",
+      "B.Mask"
+     ],
+     "drill": 1.0
+    },
+    {
+     "name": "15",
+     "kind": "through_hole",
+     "shape": "circle",
+     "position": {
+      "x": 0.0,
+      "y": -35.56
+     },
+     "size": {
+      "x": 1.6,
+      "y": 1.6
+     },
+     "rotation": 0.0,
+     "layers": [
+      "F.Cu",
+      "F.Mask",
+      "B.Cu",
+      "B.Mask"
+     ],
+     "drill": 1.0
+    },
+    {
+     "name": "16",
+     "kind": "through_hole",
+     "shape": "circle",
+     "position": {
+      "x": 0.0,
+      "y": -38.1
+     },
+     "size": {
+      "x": 1.6,
+      "y": 1.6
+     },
+     "rotation": 0.0,
+     "layers": [
+      "F.Cu",
+      "F.Mask",
+      "B.Cu",
+      "B.Mask"
+     ],
+     "drill": 1.0
+    },
+    {
+     "name": "17",
+     "kind": "through_hole",
+     "shape": "circle",
+     "position": {
+      "x": 0.0,
+      "y": -40.64
+     },
+     "size": {
+      "x": 1.6,
+      "y": 1.6
+     },
+     "rotation": 0.0,
+     "layers": [
+      "F.Cu",
+      "F.Mask",
+      "B.Cu",
+      "B.Mask"
+     ],
+     "drill": 1.0
+    },
+    {
+     "name": "18",
+     "kind": "through_hole",
+     "shape": "rect",
+     "position": {
+      "x": 0.0,
+      "y": -43.18
+     },
+     "size": {
+      "x": 1.6,
+      "y": 1.6
+     },
+     "rotation": 0.0,
+     "layers": [
+      "F.Cu",
+      "F.Mask",
+      "B.Cu",
+      "B.Mask"
+     ],
+     "drill": 1.0
+    },
+    {
+     "name": "19",
+     "kind": "through_hole",
+     "shape": "circle",
+     "position": {
+      "x": 0.0,
+      "y": -45.72
+     },
+     "size": {
+      "x": 1.6,
+      "y": 1.6
+     },
+     "rotation": 0.0,
+     "layers": [
+      "F.Cu",
+      "F.Mask",
+      "B.Cu",
+      "B.Mask"
+     ],
+     "drill": 1.0
+    },
+    {
+     "name": "20",
+     "kind": "through_hole",
+     "shape": "circle",
+     "position": {
+      "x": 0.0,
+      "y": -48.26
+     },
+     "size": {
+      "x": 1.6,
+      "y": 1.6
+     },
+     "rotation": 0.0,
+     "layers": [
+      "F.Cu",
+      "F.Mask",
+      "B.Cu",
+      "B.Mask"
+     ],
+     "drill": 1.0
+    },
+    {
+     "name": "21",
+     "kind": "through_hole",
+     "shape": "circle",
+     "position": {
+      "x": 17.78,
+      "y": -48.26
+     },
+     "size": {
+      "x": 1.6,
+      "y": 1.6
+     },
+     "rotation": 0.0,
+     "layers": [
+      "F.Cu",
+      "F.Mask",
+      "B.Cu",
+      "B.Mask"
+     ],
+     "drill": 1.0
+    },
+    {
+     "name": "22",
+     "kind": "through_hole",
+     "shape": "circle",
+     "position": {
+      "x": 17.78,
+      "y": -45.72
+     },
+     "size": {
+      "x": 1.6,
+      "y": 1.6
+     },
+     "rotation": 0.0,
+     "layers": [
+      "F.Cu",
+      "F.Mask",
+      "B.Cu",
+      "B.Mask"
+     ],
+     "drill": 1.0
+    },
+    {
+     "name": "23",
+     "kind": "through_hole",
+     "shape": "rect",
+     "position": {
+      "x": 17.78,
+      "y": -43.18
+     },
+     "size": {
+      "x": 1.6,
+      "y": 1.6
+     },
+     "rotation": 0.0,
+     "layers": [
+      "F.Cu",
+      "F.Mask",
+      "B.Cu",
+      "B.Mask"
+     ],
+     "drill": 1.0
+    },
+    {
+     "name": "24",
+     "kind": "through_hole",
+     "shape": "circle",
+     "position": {
+      "x": 17.78,
+      "y": -40.64
+     },
+     "size": {
+      "x": 1.6,
+      "y": 1.6
+     },
+     "rotation": 0.0,
+     "layers": [
+      "F.Cu",
+      "F.Mask",
+      "B.Cu",
+      "B.Mask"
+     ],
+     "drill": 1.0
+    },
+    {
+     "name": "25",
+     "kind": "through_hole",
+     "shape": "circle",
+     "position": {
+      "x": 17.78,
+      "y": -38.1
+     },
+     "size": {
+      "x": 1.6,
+      "y": 1.6
+     },
+     "rotation": 0.0,
+     "layers": [
+      "F.Cu",
+      "F.Mask",
+      "B.Cu",
+      "B.Mask"
+     ],
+     "drill": 1.0
+    },
+    {
+     "name": "26",
+     "kind": "through_hole",
+     "shape": "circle",
+     "position": {
+      "x": 17.78,
+      "y": -35.56
+     },
+     "size": {
+      "x": 1.6,
+      "y": 1.6
+     },
+     "rotation": 0.0,
+     "layers": [
+      "F.Cu",
+      "F.Mask",
+      "B.Cu",
+      "B.Mask"
+     ],
+     "drill": 1.0
+    },
+    {
+     "name": "27",
+     "kind": "through_hole",
+     "shape": "circle",
+     "position": {
+      "x": 17.78,
+      "y": -33.02
+     },
+     "size": {
+      "x": 1.6,
+      "y": 1.6
+     },
+     "rotation": 0.0,
+     "layers": [
+      "F.Cu",
+      "F.Mask",
+      "B.Cu",
+      "B.Mask"
+     ],
+     "drill": 1.0
+    },
+    {
+     "name": "28",
+     "kind": "through_hole",
+     "shape": "rect",
+     "position": {
+      "x": 17.78,
+      "y": -30.48
+     },
+     "size": {
+      "x": 1.6,
+      "y": 1.6
+     },
+     "rotation": 0.0,
+     "layers": [
+      "F.Cu",
+      "F.Mask",
+      "B.Cu",
+      "B.Mask"
+     ],
+     "drill": 1.0
+    },
+    {
+     "name": "29",
+     "kind": "through_hole",
+     "shape": "circle",
+     "position": {
+      "x": 17.78,
+      "y": -27.94
+     },
+     "size": {
+      "x": 1.6,
+      "y": 1.6
+     },
+     "rotation": 0.0,
+     "layers": [
+      "F.Cu",
+      "F.Mask",
+      "B.Cu",
+      "B.Mask"
+     ],
+     "drill": 1.0
+    },
+    {
+     "name": "30",
+     "kind": "through_hole",
+     "shape": "circle",
+     "position": {
+      "x": 17.78,
+      "y": -25.4
+     },
+     "size": {
+      "x": 1.6,
+      "y": 1.6
+     },
+     "rotation": 0.0,
+     "layers": [
+      "F.Cu",
+      "F.Mask",
+      "B.Cu",
+      "B.Mask"
+     ],
+     "drill": 1.0
+    },
+    {
+     "name": "31",
+     "kind": "through_hole",
+     "shape": "circle",
+     "position": {
+      "x": 17.78,
+      "y": -22.86
+     },
+     "size": {
+      "x": 1.6,
+      "y": 1.6
+     },
+     "rotation": 0.0,
+     "layers": [
+      "F.Cu",
+      "F.Mask",
+      "B.Cu",
+      "B.Mask"
+     ],
+     "drill": 1.0
+    },
+    {
+     "name": "32",
+     "kind": "through_hole",
+     "shape": "circle",
+     "position": {
+      "x": 17.78,
+      "y": -20.32
+     },
+     "size": {
+      "x": 1.6,
+      "y": 1.6
+     },
+     "rotation": 0.0,
+     "layers": [
+      "F.Cu",
+      "F.Mask",
+      "B.Cu",
+      "B.Mask"
+     ],
+     "drill": 1.0
+    },
+    {
+     "name": "33",
+     "kind": "through_hole",
+     "shape": "rect",
+     "position": {
+      "x": 17.78,
+      "y": -17.78
+     },
+     "size": {
+      "x": 1.6,
+      "y": 1.6
+     },
+     "rotation": 0.0,
+     "layers": [
+      "F.Cu",
+      "F.Mask",
+      "B.Cu",
+      "B.Mask"
+     ],
+     "drill": 1.0
+    },
+    {
+     "name": "34",
+     "kind": "through_hole",
+     "shape": "circle",
+     "position": {
+      "x": 17.78,
+      "y": -15.24
+     },
+     "size": {
+      "x": 1.6,
+      "y": 1.6
+     },
+     "rotation": 0.0,
+     "layers": [
+      "F.Cu",
+      "F.Mask",
+      "B.Cu",
+      "B.Mask"
+     ],
+     "drill": 1.0
+    },
+    {
+     "name": "35",
+     "kind": "through_hole",
+     "shape": "circle",
+     "position": {
+      "x": 17.78,
+      "y": -12.7
+     },
+     "size": {
+      "x": 1.6,
+      "y": 1.6
+     },
+     "rotation": 0.0,
+     "layers": [
+      "F.Cu",
+      "F.Mask",
+      "B.Cu",
+      "B.Mask"
+     ],
+     "drill": 1.0
+    },
+    {
+     "name": "36",
+     "kind": "through_hole",
+     "shape": "circle",
+     "position": {
+      "x": 17.78,
+      "y": -10.16
+     },
+     "size": {
+      "x": 1.6,
+      "y": 1.6
+     },
+     "rotation": 0.0,
+     "layers": [
+      "F.Cu",
+      "F.Mask",
+      "B.Cu",
+      "B.Mask"
+     ],
+     "drill": 1.0
+    },
+    {
+     "name": "37",
+     "kind": "through_hole",
+     "shape": "circle",
+     "position": {
+      "x": 17.78,
+      "y": -7.62
+     },
+     "size": {
+      "x": 1.6,
+      "y": 1.6
+     },
+     "rotation": 0.0,
+     "layers": [
+      "F.Cu",
+      "F.Mask",
+      "B.Cu",
+      "B.Mask"
+     ],
+     "drill": 1.0
+    },
+    {
+     "name": "38",
+     "kind": "through_hole",
+     "shape": "rect",
+     "position": {
+      "x": 17.78,
+      "y": -5.08
+     },
+     "size": {
+      "x": 1.6,
+      "y": 1.6
+     },
+     "rotation": 0.0,
+     "layers": [
+      "F.Cu",
+      "F.Mask",
+      "B.Cu",
+      "B.Mask"
+     ],
+     "drill": 1.0
+    },
+    {
+     "name": "39",
+     "kind": "through_hole",
+     "shape": "circle",
+     "position": {
+      "x": 17.78,
+      "y": -2.54
+     },
+     "size": {
+      "x": 1.6,
+      "y": 1.6
+     },
+     "rotation": 0.0,
+     "layers": [
+      "F.Cu",
+      "F.Mask",
+      "B.Cu",
+      "B.Mask"
+     ],
+     "drill": 1.0
+    },
+    {
+     "name": "40",
+     "kind": "through_hole",
+     "shape": "circle",
+     "position": {
+      "x": 17.78,
+      "y": -0.0
+     },
+     "size": {
+      "x": 1.6,
+      "y": 1.6
+     },
+     "rotation": 0.0,
+     "layers": [
+      "F.Cu",
+      "F.Mask",
+      "B.Cu",
+      "B.Mask"
+     ],
+     "drill": 1.0
+    }
+   ],
+   "courtyard": {
+    "min_x": -2.675,
+    "min_y": -50.705,
+    "max_x": 20.455,
+    "max_y": 3.195
+   },
+   "fabrication": {
+    "min_x": -1.66,
+    "min_y": -49.68,
+    "max_x": 19.44,
+    "max_y": 2.72
+   },
+   "silkscreen": {
+    "min_x": -2.1,
+    "min_y": -49.8,
+    "max_x": 19.56,
+    "max_y": 2.84
+   },
+   "exclude_from_bom": false,
+   "exclude_from_pos_files": false,
+   "board_only": false
+  },
+  {
+   "lib_id": "lit_card_tray:SW_PUSH_6mm",
+   "pads": [
+    {
+     "name": "1",
+     "kind": "through_hole",
+     "shape": "circle",
+     "position": {
+      "x": 0.0,
+      "y": -0.0
+     },
+     "size": {
+      "x": 2.0,
+      "y": 2.0
+     },
+     "rotation": 90.0,
+     "layers": [
+      "F.Cu",
+      "F.Mask",
+      "B.Cu",
+      "B.Mask"
+     ],
+     "drill": 1.1
+    },
+    {
+     "name": "1",
+     "kind": "through_hole",
+     "shape": "circle",
+     "position": {
+      "x": 6.5,
+      "y": -0.0
+     },
+     "size": {
+      "x": 2.0,
+      "y": 2.0
+     },
+     "rotation": 90.0,
+     "layers": [
+      "F.Cu",
+      "F.Mask",
+      "B.Cu",
+      "B.Mask"
+     ],
+     "drill": 1.1
+    },
+    {
+     "name": "2",
+     "kind": "through_hole",
+     "shape": "circle",
+     "position": {
+      "x": 0.0,
+      "y": -4.5
+     },
+     "size": {
+      "x": 2.0,
+      "y": 2.0
+     },
+     "rotation": 90.0,
+     "layers": [
+      "F.Cu",
+      "F.Mask",
+      "B.Cu",
+      "B.Mask"
+     ],
+     "drill": 1.1
+    },
+    {
+     "name": "2",
+     "kind": "through_hole",
+     "shape": "circle",
+     "position": {
+      "x": 6.5,
+      "y": -4.5
+     },
+     "size": {
+      "x": 2.0,
+      "y": 2.0
+     },
+     "rotation": 90.0,
+     "layers": [
+      "F.Cu",
+      "F.Mask",
+      "B.Cu",
+      "B.Mask"
+     ],
+     "drill": 1.1
+    }
+   ],
+   "courtyard": {
+    "min_x": -1.525,
+    "min_y": -6.025,
+    "max_x": 8.025,
+    "max_y": 1.525
+   },
+   "fabrication": {
+    "min_x": 0.2,
+    "min_y": -5.3,
+    "max_x": 6.3,
+    "max_y": 0.8
+   },
+   "silkscreen": {
+    "min_x": -0.31,
+    "min_y": -5.56,
+    "max_x": 6.81,
+    "max_y": 1.06
+   },
+   "exclude_from_bom": false,
+   "exclude_from_pos_files": false,
+   "board_only": false
+  },
+  {
+   "lib_id": "lit_card_tray:TO-92_Inline",
+   "pads": [
+    {
+     "name": "1",
+     "kind": "through_hole",
+     "shape": "rect",
+     "position": {
+      "x": 0.0,
+      "y": -0.0
+     },
+     "size": {
+      "x": 1.05,
+      "y": 1.5
+     },
+     "rotation": 0.0,
+     "layers": [
+      "F.Cu",
+      "F.Mask",
+      "B.Cu",
+      "B.Mask"
+     ],
+     "drill": 0.75
+    },
+    {
+     "name": "2",
+     "kind": "through_hole",
+     "shape": "oval",
+     "position": {
+      "x": 1.27,
+      "y": -0.0
+     },
+     "size": {
+      "x": 1.05,
+      "y": 1.5
+     },
+     "rotation": 0.0,
+     "layers": [
+      "F.Cu",
+      "F.Mask",
+      "B.Cu",
+      "B.Mask"
+     ],
+     "drill": 0.75
+    },
+    {
+     "name": "3",
+     "kind": "through_hole",
+     "shape": "oval",
+     "position": {
+      "x": 2.54,
+      "y": -0.0
+     },
+     "size": {
+      "x": 1.05,
+      "y": 1.5
+     },
+     "rotation": 0.0,
+     "layers": [
+      "F.Cu",
+      "F.Mask",
+      "B.Cu",
+      "B.Mask"
+     ],
+     "drill": 0.75
+    }
+   ],
+   "courtyard": {
+    "min_x": -1.485,
+    "min_y": -2.035,
+    "max_x": 4.025,
+    "max_y": 2.755
+   },
+   "fabrication": {
+    "min_x": -1.26,
+    "min_y": -1.803625,
+    "max_x": 3.8,
+    "max_y": 2.53
+   },
+   "silkscreen": {
+    "min_x": -1.390001,
+    "min_y": -1.91,
+    "max_x": 3.93,
+    "max_y": 2.66
+   },
+   "exclude_from_bom": false,
+   "exclude_from_pos_files": false,
+   "board_only": false
+  },
+  {
+   "lib_id": "lit_card_tray:TerminalBlock_Phoenix_MKDS-1,5-2-5.08_1x02_P5.08mm_Horizontal",
+   "pads": [
+    {
+     "name": "1",
+     "kind": "through_hole",
+     "shape": "roundrect",
+     "position": {
+      "x": 0.0,
+      "y": -0.0
+     },
+     "size": {
+      "x": 2.6,
+      "y": 2.6
+     },
+     "rotation": 0.0,
+     "layers": [
+      "F.Cu",
+      "F.Mask",
+      "B.Cu",
+      "B.Mask"
+     ],
+     "drill": 1.3
+    },
+    {
+     "name": "2",
+     "kind": "through_hole",
+     "shape": "circle",
+     "position": {
+      "x": 5.08,
+      "y": -0.0
+     },
+     "size": {
+      "x": 2.6,
+      "y": 2.6
+     },
+     "rotation": 0.0,
+     "layers": [
+      "F.Cu",
+      "F.Mask",
+      "B.Cu",
+      "B.Mask"
+     ],
+     "drill": 1.3
+    }
+   ],
+   "courtyard": {
+    "min_x": -3.065,
+    "min_y": -5.125,
+    "max_x": 8.155,
+    "max_y": 5.735
+   },
+   "fabrication": {
+    "min_x": -2.59,
+    "min_y": -4.65,
+    "max_x": 7.67,
+    "max_y": 5.25
+   },
+   "silkscreen": {
+    "min_x": -2.72,
+    "min_y": -5.39,
+    "max_x": 7.8,
+    "max_y": 5.38
+   },
+   "exclude_from_bom": false,
+   "exclude_from_pos_files": false,
+   "board_only": false
+  }
+ ]
+}

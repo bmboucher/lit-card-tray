@@ -1,0 +1,29 @@
+Fabrication notes: led_board, revision A
+
+Layers: 2 (front copper = LED side, against the tray; back copper = the solder pads and the lane of each line)
+Board thickness: 1.6 mm FR4
+Copper weight: 1 oz
+Outline: 119.8 x 59.5 mm, 0.5 mm corner radius
+Solder mask: white (it is the reflector under the translucent light tiles)
+Silkscreen: black
+Surface finish: lead-free HASL
+No edge plating, no castellations (JLCPCB Economic assembly applies)
+Holes: 24 x 0.3 mm plated vias (tented); 6 non-plated 2.6 mm mounting holes
+
+Assembly: top side only, 72 parts (36 LEDs, 36 resistors)
+J1 (8 pads, back end) and J2 (4 pads, front end) are on the back copper, unpopulated and paste-free (copper and mask opening only)
+Order two identical boards per card row; they are placed one behind the other, not rotated
+
+Mounting:
+  6 M2 x 4 mm screws per board, pan or button head at most 1.6 mm high and 4.0 mm across, go through the 2.6 mm holes from the back into the heat-set inserts of the tray ribs.
+  The back copper is kept clear within 2.5 mm of each hole centre (screw head) and the front copper within 1.6 mm.
+
+Wiring:
+  Eight wires from J4 of the driver board are soldered to the J1 pads on the back, in the order printed there (L0, P0, L1, P1, L2, P2, L3, P3 from +y to -y); run 45 mm, cut to about 51 mm.
+  Both boards of a row lie the same way round: the end marked TO DRIVER (J1, eight pads) points toward the driver board and the end marked TO FRONT (J2, four pads) toward the front of the row.
+  Where two boards lie in line, 4 seam links join the J2 pads (P0-P3) of the first board to the J1 pads L0-L3 of the second board across the 0.8 mm gap: a solder bridge or a 3 mm wire on the back.
+  The J1 pads P0-P3 and J2 pads of the second board stay unused.
+
+Rotation: JLCPCB's pick-and-place orientation convention differs from KiCad's for some packages.
+Confirm the orientation of every LED (anode toward -y, cathode toward its resistor at +y)
+in JLCPCB's placement preview before ordering; adjust the rotation offset table if needed.

@@ -1,0 +1,4 @@
+.pio/
+build/
+host_tests/build/
+__pycache__/

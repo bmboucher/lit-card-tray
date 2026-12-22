@@ -1,0 +1,95 @@
+(footprint "PogoPads_1x03_P2.54mm"
+	(version 20260206)
+	(generator "pcbnew")
+	(generator_version "10.0")
+	(layer "F.Cu")
+	(descr "Row of 3 round bare copper pads (copper and mask opening, no paste) for the pogo pins of a programming jig: UPDI, GND, 3V3. Designed for the back side (drawn on the front layers; KiCad mirrors them when the part is placed on the back). Pad 1 is at the origin.")
+	(tags "pogo pads programming UPDI")
+	(property "Reference" "REF**"
+		(at 2.54 -3.25 0)
+		(layer "F.Fab")
+		(uuid "fee9d815-bd90-472e-a6b7-57510e9076de")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
+	(property "Value" "PogoPads_1x03_P2.54mm"
+		(at 2.54 3.25 0)
+		(layer "F.Fab")
+		(uuid "88464bf5-6f8b-4e68-82e8-fc4b98b6b149")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
+	(property "Datasheet" ""
+		(at 0 0 0)
+		(layer "F.Fab")
+		(hide yes)
+		(uuid "c2e7ffe2-4943-4a4e-89c9-cd66b902c308")
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+		)
+	)
+	(property "Description" ""
+		(at 0 0 0)
+		(layer "F.Fab")
+		(hide yes)
+		(uuid "fec8a839-7283-40a9-85b5-b63cfdafd9ac")
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+		)
+	)
+	(attr smd exclude_from_pos_files exclude_from_bom)
+	(duplicate_pad_numbers_are_jumpers no)
+	(fp_rect
+		(start -1.25 1.25)
+		(end 6.33 -1.25)
+		(stroke
+			(width 0.05)
+			(type default)
+		)
+		(fill no)
+		(layer "F.CrtYd")
+		(uuid "a6b08efe-f807-5a20-ab4f-c0db2650b0cf")
+	)
+	(fp_rect
+		(start -1 1)
+		(end 6.08 -1)
+		(stroke
+			(width 0.05)
+			(type default)
+		)
+		(fill no)
+		(layer "F.Fab")
+		(uuid "3f96a7a3-4b1f-5386-a81e-97009bfe6318")
+	)
+	(pad "1" smd circle
+		(at 0 0)
+		(size 2 2)
+		(layers "F.Cu" "F.Mask")
+		(uuid "866f01f3-ec67-53e9-ac0c-f1492e8fb6cd")
+	)
+	(pad "2" smd circle
+		(at 2.54 0)
+		(size 2 2)
+		(layers "F.Cu" "F.Mask")
+		(uuid "02d9dd92-ae29-583d-9800-943cd5e5c93f")
+	)
+	(pad "3" smd circle
+		(at 5.08 0)
+		(size 2 2)
+		(layers "F.Cu" "F.Mask")
+		(uuid "e3a1b96d-1ebb-51ed-952c-89891b94170d")
+	)
+	(embedded_fonts no)
+)

@@ -1,0 +1,1102 @@
+{
+  "board_length": 62.4,
+  "board_width": 40.0,
+  "board_thickness": 1.6,
+  "parts": [
+    {
+      "reference": "C1",
+      "footprint": "C_0805_2012Metric",
+      "x": 27.5,
+      "y": 38.4,
+      "rotation": 0.0,
+      "side": "front",
+      "fabrication": {
+        "min_x": 26.45,
+        "min_y": 37.725,
+        "max_x": 28.55,
+        "max_y": 39.075
+      },
+      "body_height": 1.45
+    },
+    {
+      "reference": "C2",
+      "footprint": "C_0805_2012Metric",
+      "x": 31.199999,
+      "y": 17.0,
+      "rotation": 90.0,
+      "side": "front",
+      "fabrication": {
+        "min_x": 30.524999,
+        "min_y": 15.95,
+        "max_x": 31.874999,
+        "max_y": 18.05
+      },
+      "body_height": 1.45
+    },
+    {
+      "reference": "C3",
+      "footprint": "C_0805_2012Metric",
+      "x": 45.4,
+      "y": 17.0,
+      "rotation": 90.0,
+      "side": "front",
+      "fabrication": {
+        "min_x": 44.725,
+        "min_y": 15.95,
+        "max_x": 46.075,
+        "max_y": 18.05
+      },
+      "body_height": 1.45
+    },
+    {
+      "reference": "C4",
+      "footprint": "C_0603_1608Metric",
+      "x": 25.0,
+      "y": 36.0,
+      "rotation": 0.0,
+      "side": "front",
+      "fabrication": {
+        "min_x": 24.15,
+        "min_y": 35.55,
+        "max_x": 25.85,
+        "max_y": 36.45
+      },
+      "body_height": 0.9
+    },
+    {
+      "reference": "C5",
+      "footprint": "C_0603_1608Metric",
+      "x": 18.0,
+      "y": 34.2,
+      "rotation": 180.0,
+      "side": "front",
+      "fabrication": {
+        "min_x": 17.15,
+        "min_y": 33.75,
+        "max_x": 18.85,
+        "max_y": 34.65
+      },
+      "body_height": 0.9
+    },
+    {
+      "reference": "C6",
+      "footprint": "C_0603_1608Metric",
+      "x": 31.199999,
+      "y": 32.3,
+      "rotation": 180.0,
+      "side": "front",
+      "fabrication": {
+        "min_x": 30.349999,
+        "min_y": 31.85,
+        "max_x": 32.049999,
+        "max_y": 32.75
+      },
+      "body_height": 0.9
+    },
+    {
+      "reference": "C7",
+      "footprint": "C_0603_1608Metric",
+      "x": 50.5,
+      "y": 27.0,
+      "rotation": 90.0,
+      "side": "front",
+      "fabrication": {
+        "min_x": 50.05,
+        "min_y": 26.15,
+        "max_x": 50.95,
+        "max_y": 27.85
+      },
+      "body_height": 0.9
+    },
+    {
+      "reference": "C8",
+      "footprint": "C_0603_1608Metric",
+      "x": 52.4,
+      "y": 17.0,
+      "rotation": 90.0,
+      "side": "front",
+      "fabrication": {
+        "min_x": 51.95,
+        "min_y": 16.15,
+        "max_x": 52.85,
+        "max_y": 17.85
+      },
+      "body_height": 0.9
+    },
+    {
+      "reference": "C9",
+      "footprint": "C_0603_1608Metric",
+      "x": 38.4,
+      "y": 17.0,
+      "rotation": 90.0,
+      "side": "front",
+      "fabrication": {
+        "min_x": 37.95,
+        "min_y": 16.15,
+        "max_x": 38.85,
+        "max_y": 17.85
+      },
+      "body_height": 0.9
+    },
+    {
+      "reference": "C10",
+      "footprint": "C_0603_1608Metric",
+      "x": 15.6,
+      "y": 17.0,
+      "rotation": 90.0,
+      "side": "front",
+      "fabrication": {
+        "min_x": 15.15,
+        "min_y": 16.15,
+        "max_x": 16.05,
+        "max_y": 17.85
+      },
+      "body_height": 0.9
+    },
+    {
+      "reference": "C11",
+      "footprint": "C_0603_1608Metric",
+      "x": 26.5,
+      "y": 17.0,
+      "rotation": 90.0,
+      "side": "front",
+      "fabrication": {
+        "min_x": 26.05,
+        "min_y": 16.15,
+        "max_x": 26.95,
+        "max_y": 17.85
+      },
+      "body_height": 0.9
+    },
+    {
+      "reference": "C12",
+      "footprint": "C_0603_1608Metric",
+      "x": 50.3,
+      "y": 17.0,
+      "rotation": 90.0,
+      "side": "front",
+      "fabrication": {
+        "min_x": 49.85,
+        "min_y": 16.15,
+        "max_x": 50.75,
+        "max_y": 17.85
+      },
+      "body_height": 0.9
+    },
+    {
+      "reference": "C13",
+      "footprint": "C_0603_1608Metric",
+      "x": 36.3,
+      "y": 17.0,
+      "rotation": 90.0,
+      "side": "front",
+      "fabrication": {
+        "min_x": 35.85,
+        "min_y": 16.15,
+        "max_x": 36.75,
+        "max_y": 17.85
+      },
+      "body_height": 0.9
+    },
+    {
+      "reference": "C14",
+      "footprint": "C_0603_1608Metric",
+      "x": 13.5,
+      "y": 17.0,
+      "rotation": 90.0,
+      "side": "front",
+      "fabrication": {
+        "min_x": 13.05,
+        "min_y": 16.15,
+        "max_x": 13.95,
+        "max_y": 17.85
+      },
+      "body_height": 0.9
+    },
+    {
+      "reference": "C15",
+      "footprint": "C_0603_1608Metric",
+      "x": 24.4,
+      "y": 17.0,
+      "rotation": 90.0,
+      "side": "front",
+      "fabrication": {
+        "min_x": 23.95,
+        "min_y": 16.15,
+        "max_x": 24.85,
+        "max_y": 17.85
+      },
+      "body_height": 0.9
+    },
+    {
+      "reference": "C16",
+      "footprint": "C_0603_1608Metric",
+      "x": 54.5,
+      "y": 17.0,
+      "rotation": -90.0,
+      "side": "front",
+      "fabrication": {
+        "min_x": 54.05,
+        "min_y": 16.15,
+        "max_x": 54.95,
+        "max_y": 17.85
+      },
+      "body_height": 0.9
+    },
+    {
+      "reference": "C17",
+      "footprint": "C_0603_1608Metric",
+      "x": 40.5,
+      "y": 17.0,
+      "rotation": -90.0,
+      "side": "front",
+      "fabrication": {
+        "min_x": 40.05,
+        "min_y": 16.15,
+        "max_x": 40.95,
+        "max_y": 17.85
+      },
+      "body_height": 0.9
+    },
+    {
+      "reference": "C18",
+      "footprint": "C_0603_1608Metric",
+      "x": 17.7,
+      "y": 17.0,
+      "rotation": -90.0,
+      "side": "front",
+      "fabrication": {
+        "min_x": 17.25,
+        "min_y": 16.15,
+        "max_x": 18.15,
+        "max_y": 17.85
+      },
+      "body_height": 0.9
+    },
+    {
+      "reference": "C19",
+      "footprint": "C_0603_1608Metric",
+      "x": 28.6,
+      "y": 17.0,
+      "rotation": -90.0,
+      "side": "front",
+      "fabrication": {
+        "min_x": 28.15,
+        "min_y": 16.15,
+        "max_x": 29.05,
+        "max_y": 17.85
+      },
+      "body_height": 0.9
+    },
+    {
+      "reference": "D1",
+      "footprint": "D_SOD-123F",
+      "x": 31.6,
+      "y": 38.4,
+      "rotation": 180.0,
+      "side": "front",
+      "fabrication": {
+        "min_x": 30.15,
+        "min_y": 37.45,
+        "max_x": 33.05,
+        "max_y": 39.35
+      },
+      "body_height": 1.35
+    },
+    {
+      "reference": "D2",
+      "footprint": "LED_0603_1608Metric",
+      "x": 39.4,
+      "y": 38.6,
+      "rotation": 180.0,
+      "side": "front",
+      "fabrication": {
+        "min_x": 38.55,
+        "min_y": 38.15,
+        "max_x": 40.25,
+        "max_y": 39.05
+      },
+      "body_height": 0.8
+    },
+    {
+      "reference": "H1",
+      "footprint": "Mounting_Hole_2.6mm",
+      "x": 3.5,
+      "y": 3.5,
+      "rotation": 0.0,
+      "side": "front",
+      "fabrication": {
+        "min_x": 1.925,
+        "min_y": 1.925,
+        "max_x": 5.075,
+        "max_y": 5.075
+      },
+      "body_height": null
+    },
+    {
+      "reference": "H2",
+      "footprint": "Mounting_Hole_2.6mm",
+      "x": 58.9,
+      "y": 3.5,
+      "rotation": 0.0,
+      "side": "front",
+      "fabrication": {
+        "min_x": 57.325,
+        "min_y": 1.925,
+        "max_x": 60.475,
+        "max_y": 5.075
+      },
+      "body_height": null
+    },
+    {
+      "reference": "H3",
+      "footprint": "Mounting_Hole_2.6mm",
+      "x": 3.5,
+      "y": 36.5,
+      "rotation": 0.0,
+      "side": "front",
+      "fabrication": {
+        "min_x": 1.925,
+        "min_y": 34.925,
+        "max_x": 5.075,
+        "max_y": 38.075
+      },
+      "body_height": null
+    },
+    {
+      "reference": "H4",
+      "footprint": "Mounting_Hole_2.6mm",
+      "x": 58.9,
+      "y": 36.5,
+      "rotation": 0.0,
+      "side": "front",
+      "fabrication": {
+        "min_x": 57.325,
+        "min_y": 34.925,
+        "max_x": 60.475,
+        "max_y": 38.075
+      },
+      "body_height": null
+    },
+    {
+      "reference": "J1",
+      "footprint": "PinSocket_1x06_P2.54mm_Horizontal",
+      "x": 7.9,
+      "y": 29.35,
+      "rotation": 0.0,
+      "side": "front",
+      "fabrication": {
+        "min_x": -2.18,
+        "min_y": 15.33,
+        "max_x": 7.95,
+        "max_y": 30.67
+      },
+      "body_height": 2.54
+    },
+    {
+      "reference": "J2",
+      "footprint": "PinHeader_1x06_P2.54mm_Horizontal",
+      "x": 60.4,
+      "y": 29.35,
+      "rotation": 0.0,
+      "side": "front",
+      "fabrication": {
+        "min_x": 60.03,
+        "min_y": 15.33,
+        "max_x": 70.49,
+        "max_y": 30.67
+      },
+      "body_height": 2.54
+    },
+    {
+      "reference": "J3",
+      "footprint": "PinHeader_1x03_P2.54mm_Vertical",
+      "x": 35.0,
+      "y": 35.0,
+      "rotation": 90.0,
+      "side": "front",
+      "fabrication": {
+        "min_x": 33.68,
+        "min_y": 33.68,
+        "max_x": 41.4,
+        "max_y": 36.32
+      },
+      "body_height": null
+    },
+    {
+      "reference": "J4",
+      "footprint": "LinkHoles_1x08_P2.54mm",
+      "x": 31.199999,
+      "y": 1.55,
+      "rotation": 0.0,
+      "side": "back",
+      "fabrication": {
+        "min_x": 21.434999,
+        "min_y": 0.675,
+        "max_x": 40.964999,
+        "max_y": 2.425
+      },
+      "body_height": null
+    },
+    {
+      "reference": "J5",
+      "footprint": "PogoPads_1x03_P2.54mm",
+      "x": 47.2,
+      "y": 37.2,
+      "rotation": 0.0,
+      "side": "back",
+      "fabrication": {
+        "min_x": 46.175,
+        "min_y": 36.175,
+        "max_x": 53.305,
+        "max_y": 38.225
+      },
+      "body_height": null
+    },
+    {
+      "reference": "R1",
+      "footprint": "R_0603_1608Metric",
+      "x": 36.2,
+      "y": 38.6,
+      "rotation": 0.0,
+      "side": "front",
+      "fabrication": {
+        "min_x": 35.35,
+        "min_y": 38.1375,
+        "max_x": 37.05,
+        "max_y": 39.0625
+      },
+      "body_height": 0.55
+    },
+    {
+      "reference": "R2",
+      "footprint": "R_0603_1608Metric",
+      "x": 43.0,
+      "y": 38.6,
+      "rotation": 0.0,
+      "side": "front",
+      "fabrication": {
+        "min_x": 42.15,
+        "min_y": 38.1375,
+        "max_x": 43.85,
+        "max_y": 39.0625
+      },
+      "body_height": 0.55
+    },
+    {
+      "reference": "R3",
+      "footprint": "R_0603_1608Metric",
+      "x": 45.4,
+      "y": 35.6,
+      "rotation": 0.0,
+      "side": "front",
+      "fabrication": {
+        "min_x": 44.55,
+        "min_y": 35.1375,
+        "max_x": 46.25,
+        "max_y": 36.0625
+      },
+      "body_height": null
+    },
+    {
+      "reference": "R4",
+      "footprint": "R_0603_1608Metric",
+      "x": 45.4,
+      "y": 33.900001,
+      "rotation": 0.0,
+      "side": "front",
+      "fabrication": {
+        "min_x": 44.55,
+        "min_y": 33.437501,
+        "max_x": 46.25,
+        "max_y": 34.362501
+      },
+      "body_height": null
+    },
+    {
+      "reference": "SJ1",
+      "footprint": "SolderJumper-2_P1.3mm_Open_RoundedPad1.0x1.5mm",
+      "x": 45.0,
+      "y": 22.0,
+      "rotation": 0.0,
+      "side": "back",
+      "fabrication": {
+        "min_x": 43.325,
+        "min_y": 20.725,
+        "max_x": 46.675,
+        "max_y": 23.275
+      },
+      "body_height": null
+    },
+    {
+      "reference": "SJ2",
+      "footprint": "SolderJumper-2_P1.3mm_Open_RoundedPad1.0x1.5mm",
+      "x": 45.0,
+      "y": 25.0,
+      "rotation": 0.0,
+      "side": "back",
+      "fabrication": {
+        "min_x": 43.325,
+        "min_y": 23.725,
+        "max_x": 46.675,
+        "max_y": 26.275
+      },
+      "body_height": null
+    },
+    {
+      "reference": "SJ3",
+      "footprint": "SolderJumper-2_P1.3mm_Open_RoundedPad1.0x1.5mm",
+      "x": 45.0,
+      "y": 28.0,
+      "rotation": 0.0,
+      "side": "back",
+      "fabrication": {
+        "min_x": 43.325,
+        "min_y": 26.725,
+        "max_x": 46.675,
+        "max_y": 29.275
+      },
+      "body_height": null
+    },
+    {
+      "reference": "SJ4",
+      "footprint": "SolderJumper-2_P1.3mm_Open_RoundedPad1.0x1.5mm",
+      "x": 31.6,
+      "y": 35.2,
+      "rotation": 0.0,
+      "side": "back",
+      "fabrication": {
+        "min_x": 29.925,
+        "min_y": 33.925,
+        "max_x": 33.275,
+        "max_y": 36.475
+      },
+      "body_height": null
+    },
+    {
+      "reference": "TP1",
+      "footprint": "TestPoint_Pad_D1.5mm",
+      "x": 56.5,
+      "y": 28.0,
+      "rotation": 0.0,
+      "side": "back",
+      "fabrication": {
+        "min_x": 55.225,
+        "min_y": 26.725,
+        "max_x": 57.775,
+        "max_y": 29.275
+      },
+      "body_height": null
+    },
+    {
+      "reference": "TP2",
+      "footprint": "TestPoint_Pad_D1.5mm",
+      "x": 56.5,
+      "y": 31.5,
+      "rotation": 0.0,
+      "side": "back",
+      "fabrication": {
+        "min_x": 55.225,
+        "min_y": 30.225,
+        "max_x": 57.775,
+        "max_y": 32.775
+      },
+      "body_height": null
+    },
+    {
+      "reference": "TP3",
+      "footprint": "TestPoint_Pad_D1.5mm",
+      "x": 12.6,
+      "y": 26.9,
+      "rotation": 0.0,
+      "side": "back",
+      "fabrication": {
+        "min_x": 11.325,
+        "min_y": 25.625,
+        "max_x": 13.875,
+        "max_y": 28.175
+      },
+      "body_height": null
+    },
+    {
+      "reference": "TP4",
+      "footprint": "TestPoint_Pad_D1.5mm",
+      "x": 12.6,
+      "y": 29.5,
+      "rotation": 0.0,
+      "side": "back",
+      "fabrication": {
+        "min_x": 11.325,
+        "min_y": 28.225,
+        "max_x": 13.875,
+        "max_y": 30.775
+      },
+      "body_height": null
+    },
+    {
+      "reference": "TP5",
+      "footprint": "TestPoint_Pad_D1.5mm",
+      "x": 12.6,
+      "y": 24.3,
+      "rotation": 0.0,
+      "side": "back",
+      "fabrication": {
+        "min_x": 11.325,
+        "min_y": 23.025,
+        "max_x": 13.875,
+        "max_y": 25.575
+      },
+      "body_height": null
+    },
+    {
+      "reference": "TP6",
+      "footprint": "TestPoint_Pad_D1.5mm",
+      "x": 12.6,
+      "y": 21.7,
+      "rotation": 0.0,
+      "side": "back",
+      "fabrication": {
+        "min_x": 11.325,
+        "min_y": 20.425,
+        "max_x": 13.875,
+        "max_y": 22.975
+      },
+      "body_height": null
+    },
+    {
+      "reference": "TP7",
+      "footprint": "TestPoint_Pad_D1.5mm",
+      "x": 44.6,
+      "y": 37.2,
+      "rotation": 0.0,
+      "side": "back",
+      "fabrication": {
+        "min_x": 43.325,
+        "min_y": 35.925,
+        "max_x": 45.875,
+        "max_y": 38.475
+      },
+      "body_height": null
+    },
+    {
+      "reference": "TP8",
+      "footprint": "TestPoint_Pad_D1.5mm",
+      "x": 21.05,
+      "y": 12.6,
+      "rotation": 0.0,
+      "side": "back",
+      "fabrication": {
+        "min_x": 19.775,
+        "min_y": 11.325,
+        "max_x": 22.325,
+        "max_y": 13.875
+      },
+      "body_height": null
+    },
+    {
+      "reference": "TP9",
+      "footprint": "TestPoint_Pad_D1.5mm",
+      "x": 45.4,
+      "y": 12.6,
+      "rotation": 0.0,
+      "side": "back",
+      "fabrication": {
+        "min_x": 44.125,
+        "min_y": 11.325,
+        "max_x": 46.675,
+        "max_y": 13.875
+      },
+      "body_height": null
+    },
+    {
+      "reference": "TP10",
+      "footprint": "TestPoint_Pad_D1.5mm",
+      "x": 31.05,
+      "y": 12.6,
+      "rotation": 0.0,
+      "side": "back",
+      "fabrication": {
+        "min_x": 29.775,
+        "min_y": 11.325,
+        "max_x": 32.325,
+        "max_y": 13.875
+      },
+      "body_height": null
+    },
+    {
+      "reference": "TP11",
+      "footprint": "TestPoint_Pad_D1.5mm",
+      "x": 48.4,
+      "y": 22.0,
+      "rotation": 0.0,
+      "side": "back",
+      "fabrication": {
+        "min_x": 47.125,
+        "min_y": 20.725,
+        "max_x": 49.675,
+        "max_y": 23.275
+      },
+      "body_height": null
+    },
+    {
+      "reference": "TP12",
+      "footprint": "TestPoint_Pad_D1.5mm",
+      "x": 48.4,
+      "y": 25.0,
+      "rotation": 0.0,
+      "side": "back",
+      "fabrication": {
+        "min_x": 47.125,
+        "min_y": 23.725,
+        "max_x": 49.675,
+        "max_y": 26.275
+      },
+      "body_height": null
+    },
+    {
+      "reference": "TP13",
+      "footprint": "TestPoint_Pad_D1.5mm",
+      "x": 48.4,
+      "y": 28.0,
+      "rotation": 0.0,
+      "side": "back",
+      "fabrication": {
+        "min_x": 47.125,
+        "min_y": 26.725,
+        "max_x": 49.675,
+        "max_y": 29.275
+      },
+      "body_height": null
+    },
+    {
+      "reference": "TP14",
+      "footprint": "TestPoint_Pad_D1.5mm",
+      "x": 14.3,
+      "y": 12.6,
+      "rotation": 0.0,
+      "side": "back",
+      "fabrication": {
+        "min_x": 13.025,
+        "min_y": 11.325,
+        "max_x": 15.575,
+        "max_y": 13.875
+      },
+      "body_height": null
+    },
+    {
+      "reference": "TP15",
+      "footprint": "TestPoint_Pad_D1.5mm",
+      "x": 16.9,
+      "y": 12.6,
+      "rotation": 0.0,
+      "side": "back",
+      "fabrication": {
+        "min_x": 15.625,
+        "min_y": 11.325,
+        "max_x": 18.175,
+        "max_y": 13.875
+      },
+      "body_height": null
+    },
+    {
+      "reference": "TP16",
+      "footprint": "TestPoint_Pad_D1.5mm",
+      "x": 25.2,
+      "y": 12.6,
+      "rotation": 0.0,
+      "side": "back",
+      "fabrication": {
+        "min_x": 23.925,
+        "min_y": 11.325,
+        "max_x": 26.475,
+        "max_y": 13.875
+      },
+      "body_height": null
+    },
+    {
+      "reference": "TP17",
+      "footprint": "TestPoint_Pad_D1.5mm",
+      "x": 27.8,
+      "y": 12.6,
+      "rotation": 0.0,
+      "side": "back",
+      "fabrication": {
+        "min_x": 26.525,
+        "min_y": 11.325,
+        "max_x": 29.075,
+        "max_y": 13.875
+      },
+      "body_height": null
+    },
+    {
+      "reference": "TP18",
+      "footprint": "TestPoint_Pad_D1.5mm",
+      "x": 37.1,
+      "y": 12.6,
+      "rotation": 0.0,
+      "side": "back",
+      "fabrication": {
+        "min_x": 35.825,
+        "min_y": 11.325,
+        "max_x": 38.375,
+        "max_y": 13.875
+      },
+      "body_height": null
+    },
+    {
+      "reference": "TP19",
+      "footprint": "TestPoint_Pad_D1.5mm",
+      "x": 39.7,
+      "y": 12.6,
+      "rotation": 0.0,
+      "side": "back",
+      "fabrication": {
+        "min_x": 38.425,
+        "min_y": 11.325,
+        "max_x": 40.975,
+        "max_y": 13.875
+      },
+      "body_height": null
+    },
+    {
+      "reference": "TP20",
+      "footprint": "TestPoint_Pad_D1.5mm",
+      "x": 51.1,
+      "y": 12.6,
+      "rotation": 0.0,
+      "side": "back",
+      "fabrication": {
+        "min_x": 49.825,
+        "min_y": 11.325,
+        "max_x": 52.375,
+        "max_y": 13.875
+      },
+      "body_height": null
+    },
+    {
+      "reference": "TP21",
+      "footprint": "TestPoint_Pad_D1.5mm",
+      "x": 53.7,
+      "y": 12.6,
+      "rotation": 0.0,
+      "side": "back",
+      "fabrication": {
+        "min_x": 52.425,
+        "min_y": 11.325,
+        "max_x": 54.975,
+        "max_y": 13.875
+      },
+      "body_height": null
+    },
+    {
+      "reference": "TP22",
+      "footprint": "TestPoint_Pad_D1.5mm",
+      "x": 10.9,
+      "y": 9.2,
+      "rotation": 0.0,
+      "side": "back",
+      "fabrication": {
+        "min_x": 9.625,
+        "min_y": 7.925,
+        "max_x": 12.175,
+        "max_y": 10.475
+      },
+      "body_height": null
+    },
+    {
+      "reference": "TP23",
+      "footprint": "TestPoint_Pad_D1.5mm",
+      "x": 19.3,
+      "y": 9.2,
+      "rotation": 0.0,
+      "side": "back",
+      "fabrication": {
+        "min_x": 18.025,
+        "min_y": 7.925,
+        "max_x": 20.575,
+        "max_y": 10.475
+      },
+      "body_height": null
+    },
+    {
+      "reference": "TP24",
+      "footprint": "TestPoint_Pad_D1.5mm",
+      "x": 22.8,
+      "y": 9.2,
+      "rotation": 0.0,
+      "side": "back",
+      "fabrication": {
+        "min_x": 21.525,
+        "min_y": 7.925,
+        "max_x": 24.075,
+        "max_y": 10.475
+      },
+      "body_height": null
+    },
+    {
+      "reference": "TP25",
+      "footprint": "TestPoint_Pad_D1.5mm",
+      "x": 30.199999,
+      "y": 9.2,
+      "rotation": 0.0,
+      "side": "back",
+      "fabrication": {
+        "min_x": 28.924999,
+        "min_y": 7.925,
+        "max_x": 31.474999,
+        "max_y": 10.475
+      },
+      "body_height": null
+    },
+    {
+      "reference": "TP26",
+      "footprint": "TestPoint_Pad_D1.5mm",
+      "x": 34.7,
+      "y": 9.2,
+      "rotation": 0.0,
+      "side": "back",
+      "fabrication": {
+        "min_x": 33.425,
+        "min_y": 7.925,
+        "max_x": 35.975,
+        "max_y": 10.475
+      },
+      "body_height": null
+    },
+    {
+      "reference": "TP27",
+      "footprint": "TestPoint_Pad_D1.5mm",
+      "x": 42.6,
+      "y": 9.2,
+      "rotation": 0.0,
+      "side": "back",
+      "fabrication": {
+        "min_x": 41.325,
+        "min_y": 7.925,
+        "max_x": 43.875,
+        "max_y": 10.475
+      },
+      "body_height": null
+    },
+    {
+      "reference": "TP28",
+      "footprint": "TestPoint_Pad_D1.5mm",
+      "x": 48.2,
+      "y": 9.2,
+      "rotation": 0.0,
+      "side": "back",
+      "fabrication": {
+        "min_x": 46.925,
+        "min_y": 7.925,
+        "max_x": 49.475,
+        "max_y": 10.475
+      },
+      "body_height": null
+    },
+    {
+      "reference": "TP29",
+      "footprint": "TestPoint_Pad_D1.5mm",
+      "x": 57.0,
+      "y": 9.2,
+      "rotation": 0.0,
+      "side": "back",
+      "fabrication": {
+        "min_x": 55.725,
+        "min_y": 7.925,
+        "max_x": 58.275,
+        "max_y": 10.475
+      },
+      "body_height": null
+    },
+    {
+      "reference": "U1",
+      "footprint": "TQFP-32_7x7mm_P0.8mm",
+      "x": 31.199999,
+      "y": 25.5,
+      "rotation": 0.0,
+      "side": "front",
+      "fabrication": {
+        "min_x": 27.649999,
+        "min_y": 21.95,
+        "max_x": 34.749999,
+        "max_y": 29.05
+      },
+      "body_height": 1.2
+    },
+    {
+      "reference": "U2",
+      "footprint": "HTSSOP-16-1EP_4.4x5mm_P0.65mm_EP3.4x5mm_Mask2.46x2.31mm",
+      "x": 52.4,
+      "y": 10.5,
+      "rotation": 90.0,
+      "side": "front",
+      "fabrication": {
+        "min_x": 49.85,
+        "min_y": 8.25,
+        "max_x": 54.95,
+        "max_y": 12.75
+      },
+      "body_height": 1.2
+    },
+    {
+      "reference": "U3",
+      "footprint": "HTSSOP-16-1EP_4.4x5mm_P0.65mm_EP3.4x5mm_Mask2.46x2.31mm",
+      "x": 38.4,
+      "y": 10.5,
+      "rotation": 90.0,
+      "side": "front",
+      "fabrication": {
+        "min_x": 35.85,
+        "min_y": 8.25,
+        "max_x": 40.95,
+        "max_y": 12.75
+      },
+      "body_height": 1.2
+    },
+    {
+      "reference": "U4",
+      "footprint": "HTSSOP-16-1EP_4.4x5mm_P0.65mm_EP3.4x5mm_Mask2.46x2.31mm",
+      "x": 15.6,
+      "y": 10.5,
+      "rotation": 90.0,
+      "side": "front",
+      "fabrication": {
+        "min_x": 13.05,
+        "min_y": 8.25,
+        "max_x": 18.15,
+        "max_y": 12.75
+      },
+      "body_height": 1.2
+    },
+    {
+      "reference": "U5",
+      "footprint": "HTSSOP-16-1EP_4.4x5mm_P0.65mm_EP3.4x5mm_Mask2.46x2.31mm",
+      "x": 26.5,
+      "y": 10.5,
+      "rotation": 90.0,
+      "side": "front",
+      "fabrication": {
+        "min_x": 23.95,
+        "min_y": 8.25,
+        "max_x": 29.05,
+        "max_y": 12.75
+      },
+      "body_height": 1.2
+    },
+    {
+      "reference": "U6",
+      "footprint": "SOT-23",
+      "x": 21.5,
+      "y": 36.0,
+      "rotation": 0.0,
+      "side": "front",
+      "fabrication": {
+        "min_x": 20.8,
+        "min_y": 34.5,
+        "max_x": 22.2,
+        "max_y": 37.5
+      },
+      "body_height": 1.3
+    }
+  ]
+}

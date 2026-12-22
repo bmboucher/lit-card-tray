@@ -1,0 +1,47 @@
+Lit card tray insert for board games
+Copyright (C) 2026 Brian Boucher
+Source Location: https://github.com/bmboucher/lit-card-tray
+
+This project has three licenses. The full texts are in the LICENSES folder.
+
+1. Software: GNU General Public License, version 3 or (at your option) any later version
+   (SPDX: GPL-3.0-or-later, LICENSES/GPL-3.0-or-later.txt)
+
+   Covers lit_card_tray/, firmware/ and tests/, and everything not listed below.
+
+   This program is free software: you can redistribute it and/or modify it under the terms of the GNU General
+   Public License as published by the Free Software Foundation, either version 3 of the License, or (at your
+   option) any later version. This program is distributed in the hope that it will be useful, but WITHOUT ANY
+   WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+   GNU General Public License for more details.
+
+2. Hardware: CERN Open Hardware Licence Version 2 - Strongly Reciprocal
+   (SPDX: CERN-OHL-S-2.0, LICENSES/CERN-OHL-S-2.0.txt)
+
+   Covers the hardware design files in cad/, jig/, pcb/ (except pcb/lib/), stl/ and renders/, and the files
+   generated from them, such as meshes, Gerbers, parts lists and placement files, also when they are distributed
+   in a release archive (there: print/ and pcb/).
+
+   This source describes Open Hardware and is licensed under the CERN-OHL-S v2. You may redistribute and modify
+   this source and make products using it under the terms of the CERN-OHL-S v2
+   (https://ohwr.org/cern_ohl_s_v2.txt). This source is distributed WITHOUT ANY EXPRESS OR IMPLIED WARRANTY,
+   INCLUDING OF MERCHANTABILITY, SATISFACTORY QUALITY AND FITNESS FOR A PARTICULAR PURPOSE. Please see the
+   CERN-OHL-S v2 for applicable conditions.
+
+3. KiCad library data: Creative Commons Attribution-ShareAlike 4.0 International, with the KiCad exception
+   (SPDX: CC-BY-SA-4.0, LICENSES/CC-BY-SA-4.0.txt)
+
+   Covers pcb/lib/ and the footprint data in lit_card_tray/pcb/catalogs/ and tests/data/router/footprints.json.
+   See pcb/lib/README.md for the attribution, the changes made and the exception.
+
+Open source hardware logo
+   The gear logo on the back of the boards (outline in lit_card_tray/pcb/artwork/oshw_gear.json) was designed by
+   Macklin Chaffee and is under a Creative Commons Attribution-ShareAlike license. The outline is taken from the
+   KiCad library (CC-BY-SA-4.0) and scaled. The logo states that the design meets the Open Source Hardware
+   Definition. It is not a certification by the Open Source Hardware Association.
+
+Third-party code in the firmware image
+   The compiled driver board firmware (driver_board_firmware.hex and driver_image.bin, distributed in releases,
+   not in the source repository) contains start-up and library code of AVR-LibC, under the license in
+   LICENSES/AVR-LibC.txt, and may contain code of GCC's libgcc, which is under the GPL version 3 with the GCC
+   Runtime Library Exception.

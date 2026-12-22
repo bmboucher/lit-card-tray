@@ -1,0 +1,1215 @@
+"""
+Design constants for the lit card tray insert.
+
+This module is the single source of truth for every dimension shared between
+the printed tray, the two PCB designs and the fit-check assembly. All lengths
+are millimetres, all angles degrees.
+
+Coordinate frames used throughout the project
+---------------------------------------------
+Row frame (X, Y, Z)
+    X runs along the card row, starting at the inside face of the box wall at
+    the driver end (the "back" of the row; "front" is toward +X). Y runs across
+    the row and is zero on the row centreline. Z is up, zero at the box floor.
+    The tray occupies X from ROW_END_CLEARANCE to BOX_INNER_LENGTH minus
+    ROW_END_CLEARANCE. It stands on the box floor on its rim, the rails under
+    its side walls and across the row, which are printed as part of the tray.
+    The underside of the tray's floor is at Z = BODY_BOTTOM_Z; the two LED
+    boards are screwed up against it inside the rim and hang clear of the box
+    floor. Cards lean toward -X.
+
+LED board frame (x, y)
+    The row carries two identical LED boards, A (at the driver end) and B (at
+    the far end), placed by translation only: X = origin + x, Y = y. The
+    board's back edge (x = 0) is toward the driver end. The board is viewed
+    from its LED side with no mirroring.
+
+Driver board frame (x, y)
+    The driver board is screwed to lugs behind the first divider with its
+    component side toward the box wall (-X). Seen from the component side,
+    x runs toward -Y (row Y = DRIVER_BOARD_WIDTH / 2 - x) and y runs up from
+    the board's bottom edge (row Z = DRIVER_BOARD_BOTTOM_Z + y). The board's
+    left edge (x = 0) is therefore on the +Y side of the row and its right
+    edge on the -Y side.
+
+Slot geometry (see ``layout`` for the derived values)
+    Cards stand in leaning slots. A slot is bounded by two parallel faces
+    that lean LEAN_ANGLE from vertical, SLOT_THICKNESS apart (perpendicular).
+    Its seat is a ramp perpendicular to the faces that starts at Z = CARD_SEAT_Z
+    at the foot of the back face, so a stack of cards lies against the back face.
+    The slot cells, SLOT_PITCH long along X, start at ROW_CELLS_START_X.
+"""
+
+###### BOX AND CARDS ######
+
+BOX_INNER_LENGTH: float = 289.0
+"""Interior box dimension along a card row (row frame X)."""
+
+BOX_INNER_WIDTH: float = 473.0
+"""Interior box dimension across all rows."""
+
+BOX_INNER_HEIGHT: float = 93.6
+"""Interior box height from floor to the underside of the closed lid."""
+
+ROW_COUNT: int = 7
+"""Number of card rows across the box."""
+
+ROW_PITCH: float = BOX_INNER_WIDTH / ROW_COUNT
+"""Centre-to-centre spacing of adjacent rows (about 67.57)."""
+
+CARD_WIDTH: float = 59.0
+"""Card dimension across the row."""
+
+CARD_HEIGHT: float = 91.0
+"""Card dimension along its leaning slot."""
+
+CARD_THICKNESS: float = 0.3
+"""Thickness of one unsleeved card."""
+
+PILE_CARD_COUNT: int = 10
+"""Cards in a typical card pile, used for the fit-check model."""
+
+###### ROW AND TRAY ENVELOPE ######
+
+ROW_END_CLEARANCE: float = 0.3
+"""Gap between each end of the tray and the box wall."""
+
+ROW_SIDE_CLEARANCE: float = 0.3
+"""Total side-to-side slack allowed per row."""
+
+TRAY_WIDTH: float = 67.27
+"""Outside width of the tray (ROW_PITCH minus ROW_SIDE_CLEARANCE, rounded down)."""
+
+TRAY_START_X: float = ROW_END_CLEARANCE
+"""Row-frame X of the back end of the tray."""
+
+TRAY_END_X: float = BOX_INNER_LENGTH - ROW_END_CLEARANCE
+"""Row-frame X of the front end of the tray."""
+
+LED_BOARD_COUNT: int = 2
+"""LED boards per row (A at the driver end, B at the far end; identical, placed by translation)."""
+
+SLOTS_PER_BOARD: int = 12
+"""Card slots lit by one LED board, and LED groups on it."""
+
+SLOTS_PER_ROW: int = SLOTS_PER_BOARD * LED_BOARD_COUNT
+"""Card slots in a full row."""
+
+###### LEVELS OF THE TRAY (ROW FRAME Z) ######
+
+BOX_FLOOR_Z: float = 0.0
+"""Row-frame Z of the box floor, on which the rails of the tray stand."""
+
+LED_BOARD_BOTTOM_Z: float = 4.0
+"""Row-frame Z of the underside of the LED boards: the clearance above the box floor for screw heads and solder."""
+
+LED_BOARD_THICKNESS: float = 1.6
+"""Finished thickness of the LED board: the standard 1.6 mm, at which the boards were ordered."""
+
+BODY_BOTTOM_Z: float = LED_BOARD_BOTTOM_Z + LED_BOARD_THICKNESS
+"""Row-frame Z of the underside of the tray's floor and of the tops of the LED boards, and of the tops of the rails of the
+tray (its foot, Z 0 to BODY_BOTTOM_Z)."""
+
+LED_CAVITY_HEIGHT: float = 3.4
+"""Height of the cavities that hold the LEDs and resistors, from the body underside to the light tiles: what is left
+between the top of the 1.6 mm LED board and the light tiles, so that the card seat stays at 10.0."""
+
+LIGHT_TILE_THICKNESS: float = 1.0
+"""Thickness of the translucent tile that forms each slot floor."""
+
+CARD_SEAT_Z: float = BODY_BOTTOM_Z + LED_CAVITY_HEIGHT + LIGHT_TILE_THICKNESS
+"""Row-frame Z of the back, lowest, edge of each seat: the top of the light tile and the foot of the divider
+behind the slot. The seat itself is a ramp perpendicular to the dividers that rises from there."""
+
+WALL_TOP_Z: float = 56.0
+"""Row-frame Z of the tops of the side walls, dividers and the deck of the front block."""
+
+###### LEANING SLOTS ######
+
+LEAN_ANGLE: float = 30.0
+"""Angle of the slot faces and of the leaning cards from vertical; card tops lean toward -X."""
+
+SLOT_THICKNESS: float = 6.0
+"""Clear width of a slot, perpendicular to its leaning faces."""
+
+SLOT_PITCH: float = 10.0
+"""Centre-to-centre spacing of adjacent slots along X, and the length of a cell."""
+
+FIRST_SLOT_CENTER_X: float = 51.0
+"""Row-frame X of the centre of the floor of slot 0, at the back of the row; slot k is SLOT_PITCH * k further on."""
+
+ROW_CELLS_START_X: float = FIRST_SLOT_CENTER_X - SLOT_PITCH / 2
+"""Row-frame X where the cells begin; cell k holds slot k and is SLOT_PITCH long."""
+
+FULL_SLOT_CARD_COUNT: int = 20
+"""Unsleeved cards that fill a slot (SLOT_THICKNESS divided by CARD_THICKNESS)."""
+
+VIEW_ANGLE_FRONT: float = 30.0
+"""Angle from vertical, for a viewer in front of the row, used to report how much of the front card of a stack shows."""
+
+SIDE_WALL_THICKNESS: float = 3.4
+"""Thickness of each long side wall; thick enough for the joint keys."""
+
+POCKET_WIDTH: float = TRAY_WIDTH - 2 * SIDE_WALL_THICKNESS
+"""Clear width between the side walls (60.47)."""
+
+###### FLOOR, LIGHT TILES AND LED CAVITIES ######
+
+LED_CAVITY_LENGTH: float = 4.0
+"""Length along X of the cavity under each slot that holds the LEDs, resistors and rails."""
+
+LED_CAVITY_WIDTH: float = 58.4
+"""Width across the row of each LED cavity."""
+
+HOLLOW_ROOF_THICKNESS: float = 2.0
+"""Thickness of the printed bridge that roofs the hollow under the first divider."""
+
+###### RIM AND BOARD COMPARTMENT ######
+
+BOARD_COMPARTMENT_END_CLEARANCE: float = 0.9
+"""Gap between the first and last cell and the rails of the tray that close the LED board compartment."""
+
+CROSS_RAIL_WIDTH: float = 1.6
+"""Length along X of the rail at the back end of the board compartment (the board rail), which is part of the tray."""
+
+WIRE_WINDOW_HALF_WIDTH: float = 10.5
+"""Half-width across the row of the wire window in the compartment wall and of the wire gaps (full height of the rail)
+in the board rail and the wall rail of the tray."""
+
+WIRE_WINDOW_TOP_Z: float = 10.0
+"""Row-frame Z of the top of the wire window in the compartment wall."""
+
+###### HEAT-SET INSERTS AND SCREWS (M2) ######
+
+INSERT_HOLE_DIAMETER: float = 3.2
+"""Diameter of the holes in the tray for the M2 heat-set inserts (and of an installed insert)."""
+
+INSERT_LENGTH: float = 3.0
+"""Length of an M2 heat-set insert."""
+
+LED_INSERT_HOLE_DEPTH: float = 3.2
+"""Depth of the insert holes in the underside of the tray ribs: the length of the insert and 0.2 beyond it. The ribs
+are only LED_CAVITY_HEIGHT high, so a hole this deep ends 0.2 below the light tiles."""
+
+SCREW_DIAMETER: float = 2.0
+"""Thread diameter of the M2 screws."""
+
+SCREW_LENGTH: float = 4.0
+"""Length of an M2 screw under the head."""
+
+SCREW_HEAD_HEIGHT: float = 1.6
+"""Largest height of the pan or button head of a screw."""
+
+SCREW_HEAD_DIAMETER: float = 4.0
+"""Largest diameter of the head of a screw."""
+
+MOUNT_HOLE_DIAMETER: float = 2.6
+"""Diameter of the unplated screw holes in both PCBs."""
+
+LED_SCREW_CELLS: tuple[int, ...] = (1, 6, 11)
+"""Index within a board of the cell boundaries (counted from the board's back edge) where its three screws are."""
+
+LED_SCREW_Y: float = 20.0
+"""Distance from the centreline of the LED board screws (there are two at each position)."""
+
+###### SPLIT OF THE TRAY INTO PRINTED PIECES ######
+
+SPLIT_DIVIDER_INDEX: int = 12
+"""Index of the divider whose rear face is the cut between the back and the front piece of the body."""
+
+JOINT_KEY_DEPTH: float = 0.6
+"""How far the trapezoid key in each side wall reaches forward past the cut (flanks at 45 degrees). The key is centred
+in the wall and the cut is flat on each side of it (the shoulder, ``joints.key_shoulder_width``)."""
+
+JOINT_KEY_TIP_WIDTH: float = 1.0
+"""Width across the wall of the flat tip of the key."""
+
+JOINT_GAP: float = 0.1
+"""Clearance between the two pieces: the back piece's cut is this far toward -X."""
+
+###### LED BOARD ######
+
+LED_BOARD_WIDTH: float = 59.5
+"""LED board dimension across the row."""
+
+LED_BOARD_END_INSET: float = 0.1
+"""Gap between each end of an LED board and the end of its 12 cells."""
+
+LED_BOARD_LENGTH: float = SLOTS_PER_BOARD * SLOT_PITCH - 2 * LED_BOARD_END_INSET
+"""LED board dimension along the row (119.8)."""
+
+LED_BOARD_CORNER_RADIUS: float = 0.5
+"""Outline corner radius of the LED board."""
+
+LEDS_PER_SLOT: int = 3
+"""LEDs (each with its own series resistor) lighting one slot."""
+
+CHARLIEPLEX_LINE_COUNT: int = 4
+"""Charlieplex lines per LED board; four lines address twelve slots."""
+
+LED_BOARD_FIRST_SLOT_X: float = SLOT_PITCH / 2 - LED_BOARD_END_INSET
+"""LED board frame x of the first slot; the slots follow at SLOT_PITCH."""
+
+LED_Y_POSITIONS: tuple[float, ...] = (-20.5, 0.0, 20.5)
+"""y coordinates of the three LEDs under each slot."""
+
+RESISTOR_OFFSET_Y: float = 3.0
+"""Offset along y of each series resistor centre from its LED centre. Both lie along y
+(anode toward -y, cathode toward +y), so the LED cathode pad and the resistor's near pad are neighbours."""
+
+RAIL_OFFSET_X: float = 1.2
+"""Distance along x of each slot's anode rail (toward the back edge) and cathode rail from the slot centre."""
+
+EDGE_PAD_PITCH: float = 2.54
+"""Pitch of the solder pads along both short edges of the LED board."""
+
+LINE_NET_PREFIX: str = "L"
+"""Prefix of the net names of an LED board's own charlieplex lines (L0 to L3)."""
+
+PASS_NET_PREFIX: str = "P"
+"""Prefix of the net names of the lines an LED board passes through to the next board (P0 to P3)."""
+
+BACK_END_PAD_NAMES: tuple[str, ...] = ("L0", "P0", "L1", "P1", "L2", "P2", "L3", "P3")
+"""Net on each back-end solder pad in order of decreasing y (from +Y to -Y in the row frame). L0-L3 are this board's
+own charlieplex lines and P0-P3 are passed through to the front end."""
+
+FRONT_END_PAD_NAMES: tuple[str, ...] = ("P0", "P1", "P2", "P3")
+"""Net on each front-end solder pad. Pad Pk lies at the y of the back-end pad Lk, so it faces the next board's Lk."""
+
+EDGE_PAD_Y_POSITIONS: tuple[float, ...] = tuple(
+    (len(BACK_END_PAD_NAMES) - 1) / 2 * EDGE_PAD_PITCH - index * EDGE_PAD_PITCH for index in range(len(BACK_END_PAD_NAMES))
+)
+"""y coordinates of the back-end solder pads, in the same order as BACK_END_PAD_NAMES (8.89 down to -8.89)."""
+
+EDGE_PAD_WIDTH: float = 1.9
+"""Width along y of each edge solder pad (back copper layer only)."""
+
+EDGE_PAD_LENGTH: float = 2.0
+"""Length along x of each edge solder pad."""
+
+EDGE_PAD_PULLBACK: float = 0.3
+"""Distance from the board edge to the start of each edge solder pad."""
+
+LED_HOLE_FRONT_KEEPOUT_RADIUS: float = 1.6
+"""Radius around an LED board mounting hole centre kept free of copper on the front layer."""
+
+LED_HOLE_BACK_KEEPOUT_RADIUS: float = 2.5
+"""Radius around an LED board mounting hole centre kept free of copper on the back layer (the screw head)."""
+
+CHIP_0603_PAD_CENTER_OFFSET: float = 0.825
+"""Distance from a 0603 part centre to each pad centre (envelope of KiCad's
+R_0603_1608Metric and LED_0603_1608Metric land patterns)."""
+
+CHIP_0603_PAD_LENGTH: float = 0.875
+"""Pad size along the long axis of a 0603 part (envelope of the same land patterns)."""
+
+CHIP_0603_PAD_WIDTH: float = 0.95
+"""Pad size across the long axis of a 0603 part."""
+
+CHIP_0603_COURTYARD_LENGTH: float = 2.96
+"""Courtyard length of the KiCad 0603 land patterns along the part's long axis."""
+
+LANE_WIDTH: float = 0.5
+"""Width of the traces that carry the charlieplex lines along the LED board."""
+
+RAIL_WIDTH: float = 0.4
+"""Width of the top-layer traces that join the three LEDs of a slot."""
+
+VIA_DRILL: float = 0.3
+"""Via drill diameter."""
+
+VIA_DIAMETER: float = 0.6
+"""Via pad diameter."""
+
+###### DRIVER BOARD ######
+
+DRIVER_BOARD_THICKNESS: float = 1.6
+"""Finished thickness of the driver board."""
+
+DRIVER_BOARD_WIDTH: float = 62.4
+"""Driver board dimension across the row (Y)."""
+
+DRIVER_BOARD_HEIGHT: float = 40.0
+"""Driver board dimension up the row frame Z."""
+
+DRIVER_BOARD_BOTTOM_Z: float = 6.1
+"""Row-frame Z of the bottom (J4) edge of the driver board: 0.5 above the body underside, so that the board slides in
+over the side rails that lie under its edges."""
+
+DRIVER_COMPONENT_MARGIN: float = 0.525
+"""Gap between the tray's back end and the tallest part on the driver board's component side."""
+
+DRIVER_COMPONENT_HEIGHT: float = 2.975
+"""Height of the tallest part envelope above the component face of the driver board."""
+
+DRIVER_STANDOFF: float = 1.5
+"""How far the lugs stand proud of the compartment wall: the distance from the driver board's back face to the wall."""
+
+DRIVER_BOARD_BACK_X: float = TRAY_START_X + DRIVER_COMPONENT_MARGIN + DRIVER_COMPONENT_HEIGHT + DRIVER_BOARD_THICKNESS
+"""Row-frame X of the driver board's back (non-component) face, which rests on the lugs (5.4)."""
+
+DRIVER_HOLE_INSET: float = 3.5
+"""Distance of the driver board's mounting holes from its edges."""
+
+DRIVER_HOLE_FRONT_KEEPOUT_RADIUS: float = 2.5
+"""Radius around a driver board mounting hole centre kept free of copper on the front (component) layer (screw head)."""
+
+DRIVER_HOLE_BACK_WALL_CLEARANCE: float = 0.5
+"""Distance from the wall of a driver board mounting hole kept free of copper on the back layer."""
+
+DRIVER_EDGE_KEEPOUT: float = 1.5
+"""Component keep-out along each side edge of the driver board. The two chain connectors are the exception: their
+bodies lie in these strips and reach past the edges, through the connector notches of the tray."""
+
+DRIVER_LINK_PAD_DIAMETER: float = 1.7
+"""Diameter of the round copper pad (both layers) of each LED-link plated hole (the J4 holes) on the driver board."""
+
+DRIVER_LINK_HOLE_DRILL: float = 1.0
+"""Drill diameter of each LED-link plated hole (the hand-soldered wire enters from the back face)."""
+
+DRIVER_LINK_HOLE_HEIGHT: float = 1.55
+"""Height of the centres of the LED-link holes above the driver board's bottom edge."""
+
+DRIVER_POGO_PAD_DIAMETER: float = 2.0
+"""Diameter of each round pogo-pin programming pad (J5) on the back of the driver board (the face that rests on the tray)."""
+
+DRIVER_POGO_PAD_PITCH: float = 2.54
+"""Pitch of the three pogo-pin programming pads (J5), the pitch of the UPDI header J3."""
+
+DRIVER_TEST_PAD_DIAMETER: float = 1.5
+"""Diameter of the round test pads TP1 to TP29 on the back of the driver board (bare copper with a mask opening, no paste)."""
+
+DRIVER_TEST_PAD_MIN_PITCH: float = 2.54
+"""Smallest centre distance between two test contacts (the test pads and the J5 pads) on the back of the driver board,
+so that a jig with 100-mil pogo pins fits."""
+
+DRIVER_TEST_PAD_HOLE_CLEARANCE: float = 3.5
+"""Smallest distance from a test contact centre on the back of the driver board to the centre of a plated component
+hole (J1, J2, J3 and J4) or a mounting hole: it leaves room in the jig plate for reliefs around the connector tails, a
+fitted J3 header and the J4 wires and joints, and for alignment pins."""
+
+DRIVER_BOARD_DRIVER_REFERENCES: tuple[str, ...] = ("U4", "U5", "U3", "U2")
+"""References of the four drivers of the driver board from left to right (they drive L0 P0, L1 P1, L2 P2, L3 P3 in that order)."""
+
+DRIVER_BOARD_DRIVER_X: tuple[float, ...] = (15.6, 26.5, 38.4, 52.4)
+"""x of the centre of each driver of ``DRIVER_BOARD_DRIVER_REFERENCES``. The placement and the test points behind each driver
+derive from it."""
+
+DRIVER_LINK_KEEPOUT_HEIGHT: float = 4.5
+"""Height above the bottom edge kept free of components for the LED-link solder joints."""
+
+I2C_ADDRESS_BASE: int = 0x20
+"""I2C address of a driver board with no address jumpers closed."""
+
+###### CHAIN CONNECTORS (DRIVER BOARD TO DRIVER BOARD) ######
+
+CHAIN_PIN_COUNT: int = 6
+"""Pins of each of the two right-angle 2.54 mm connectors that join the driver boards of neighbouring rows: a socket
+(J1, female) at the left edge of the board and a pin header (J2, male) at the right edge, as seen from the component
+side. Both are through-hole parts that sit on the component side and are soldered by hand."""
+
+CHAIN_PIN_PITCH: float = 2.54
+"""Pin spacing of the chain connectors."""
+
+CHAIN_PIN_NETS: tuple[str, ...] = ("GND", "VBUS", "SDA", "SCL", "VBUS", "GND")
+"""Net of each pin of both chain connectors, from pin 1 (the top pin) to pin 6. Pin k of the pin header of one board
+enters pin k of the socket of the next board."""
+
+CHAIN_SUPPLY_NETS: tuple[str, ...] = ("GND", "VBUS")
+"""The supply nets among CHAIN_PIN_NETS. Their pins are mirrored about the middle of the connector (GND on the outer
+pins, VBUS next to them), so two boards plugged together with one of them turned over swap SDA and SCL but cannot
+short the supply."""
+
+CHAIN_CENTER_Y: float = 23.0
+"""Driver board y of the middle of the pin rows of both chain connectors."""
+
+CHAIN_HEADER_ROW_X: float = 60.4
+"""Driver board x of the row of holes of the pin header (J2); its pins point toward +x, past the right edge."""
+
+CHAIN_SOCKET_ROW_X: float = 7.9
+"""Driver board x of the row of holes of the socket (J1); it opens toward -x, past the left edge."""
+
+CHAIN_BODY_HEIGHT: float = 2.54
+"""Height of the body of both chain connectors above the component face of the driver board."""
+
+CHAIN_PAD_SIZE: float = 1.7
+"""Diameter of the plated pads of the chain connectors (the pads of the stock 2.54 mm footprints)."""
+
+CHAIN_PAD_DRILL: float = 1.0
+"""Diameter of the holes of the chain connectors' pads."""
+
+CHAIN_PIN_AXIS_HEIGHT: float = 1.27
+"""Height above the component face of the axis of the header pins and of the socket contacts. They are equal, so the
+connectors of two boards that lie in one plane meet."""
+
+CHAIN_HEADER_BODY_OFFSET: float = 1.5
+"""Distance from the row of holes of the pin header to the near face of its body."""
+
+CHAIN_HEADER_BODY_DEPTH: float = 2.54
+"""Size of the body of the pin header along its pins."""
+
+CHAIN_HEADER_PIN_LENGTH: float = 6.0
+"""Length of the pins of the pin header beyond the far face of its body (the mating length)."""
+
+CHAIN_HEADER_PIN_WIDTH: float = 0.64
+"""Side of the square pins of the pin header."""
+
+CHAIN_SOCKET_BODY_OFFSET: float = 1.52
+"""Distance from the row of holes of the socket to the near face of its body."""
+
+CHAIN_SOCKET_BODY_DEPTH: float = 8.51
+"""Size of the body of the socket along its contacts, from its near face to its entry face."""
+
+CHAIN_JOINT_LENGTH: float = 2.0
+"""Room kept behind the back face of the driver board at each chain connector hole for the pin tail and its solder
+joint. KiCad's 3D models put the tails 1.4 mm (pin header) and 1.7 mm (socket) beyond a 1.6 mm board."""
+
+CHAIN_JOINT_RADIUS: float = 1.0
+"""Radius of that room around the axis of each hole (the pads are 1.7 in diameter)."""
+
+CHAIN_NOTCH_END_X: float = 4.1
+"""Row-frame X where the connector notch through each side wall ends. The notch is open at the tray's back end, so
+the driver board slides in with its connectors soldered on."""
+
+CHAIN_NOTCH_BOTTOM_Z: float = 20.8
+"""Row-frame Z of the flat bottom of the connector notches."""
+
+CHAIN_NOTCH_TOP_Z: float = 37.4
+"""Row-frame Z of the top of the connector notches at CHAIN_NOTCH_END_X; from there the roof rises toward the back end."""
+
+CHAIN_NOTCH_ROOF_ANGLE: float = 45.0
+"""Angle from horizontal at which the roof of the connector notches rises toward the tray's back end (toward -X), so
+that it prints without support."""
+
+CHAIN_RELIEF_HALF_WIDTH: float = 1.5
+"""Half-width across the row of each solder relief: the window through the compartment wall behind the row of holes
+of a chain connector."""
+
+CHAIN_RELIEF_END_MARGIN: float = 1.5
+"""How far each solder relief reaches above the axis of the top hole and below the axis of the bottom hole of its row."""
+
+###### DRIVER COMPARTMENT ######
+
+COMPARTMENT_WALL_THICKNESS: float = 1.6
+"""Thickness along X of the wall between the driver compartment and the hollow under the first divider."""
+
+DRIVER_COMPARTMENT_HALF_WIDTH: float = 31.7
+"""Half-width across the row of the driver compartment (the side walls are thinner there)."""
+
+DRIVER_CEILING_Z: float = 48.0
+"""Row-frame Z of the ceiling of the driver compartment where it meets the compartment wall."""
+
+DRIVER_CEILING_ANGLE: float = 45.0
+"""Angle from horizontal at which the compartment ceiling rises toward the back (toward -X)."""
+
+DRIVER_LUG_HALF_SIZE: float = 3.2
+"""Half the size of a lug around its screw hole, in Y and Z."""
+
+###### 3D PRINTING ######
+
+PRINT_LAYER_HEIGHT: float = 0.2
+"""Layer height the tray dimensions are tuned for."""
+
+PRINTER_BUILD_VOLUME: tuple[float, float, float] = (256.0, 256.0, 256.0)
+"""Bambu Lab X1C build volume."""
+
+PRINT_PART_SPACING: float = 10.0
+"""Gap kept between two pieces placed side by side on the print plate."""
+
+###### PCB DESIGN RULES (JLCPCB 2-LAYER, WITH MARGIN) ######
+
+MIN_TRACE_WIDTH: float = 0.2
+"""Narrowest trace allowed on either board."""
+
+MIN_COPPER_CLEARANCE: float = 0.2
+"""Smallest gap allowed between copper on different nets."""
+
+MIN_COPPER_TO_EDGE: float = 0.3
+"""Smallest gap between copper and the board outline."""
+
+SIGNAL_TRACE_WIDTH: float = 0.25
+"""Default trace width for logic signals on the driver board."""
+
+POWER_TRACE_WIDTH: float = 0.4
+"""Trace width of the Power net class (GND, VBUS, VM, +3V3) on the driver board."""
+
+DRIVE_TRACE_WIDTH: float = 0.3
+"""Trace width of the Drive net class (the eight LED lines L0..L3 and P0..P3) on the driver board."""
+
+DRIVER_BOARD_CLEARANCE: float = 0.15
+"""Copper clearance used on the driver board (JLCPCB's two-layer minimum is 0.127)."""
+
+###### MECHANICAL FIT-CHECK MODEL ######
+
+LED_BODY_LENGTH: float = 1.6
+"""Placeholder LED body size along its long axis (along y on the board)."""
+
+LED_BODY_WIDTH: float = 0.8
+"""Placeholder LED body size across its long axis (along x on the board)."""
+
+LED_BODY_HEIGHT: float = 0.6
+"""LED body height above the board (KT-0603W datasheet: 0.6 with a tolerance of 0.1)."""
+
+RESISTOR_BODY_LENGTH: float = 1.6
+"""Placeholder resistor body size along its long axis (along y on the board)."""
+
+RESISTOR_BODY_WIDTH: float = 0.8
+"""Placeholder resistor body size across its long axis (along x on the board)."""
+
+RESISTOR_BODY_HEIGHT: float = 0.45
+"""Placeholder resistor body height above the board."""
+
+EMPTY_ROW_SLOTS: tuple[int, ...] = (3, 4, 17)
+"""Row slot numbers left without cards so the lit floor is visible in renders."""
+
+BOX_FLOOR_THICKNESS: float = 2.0
+"""Thickness of the modelled box floor, below row Z = 0."""
+
+BOX_WALL_THICKNESS: float = 2.0
+"""Thickness of the modelled box end walls, outside X = 0 and X = BOX_INNER_LENGTH."""
+
+BOX_LID_THICKNESS: float = 2.0
+"""Thickness of the modelled lid plate, starting at Z = BOX_INNER_HEIGHT."""
+
+PCB_BODY_MATCH_MARGIN: float = 0.3
+"""How far outside a part's fabrication box the exported board STL is searched for its body."""
+
+PCB_BODY_MATCH_HEIGHT_FRACTION: float = 0.5
+"""Fraction of a part's placement body height that the exported board STL must reach above the board."""
+
+DETAILED_BOARD_COPPER_MARGIN: float = 0.2
+"""Faces of an exported board STL closer than this to the board surface count as board or copper, not components."""
+
+PETG_DENSITY_G_PER_CM3: float = 1.27
+"""Density used to estimate printed part mass."""
+
+INTERFERENCE_TOLERANCE_MM3: float = 1e-3
+"""Largest overlap volume still treated as zero in fit checks."""
+
+EXPECTATION_TOLERANCE_MM: float = 1e-3
+"""Largest difference between a measured clearance and the value the design expects."""
+
+MAX_GAP_SEARCH_LENGTH: float = 100.0
+"""Search length of every minimum-gap measurement in the fit checks. A measurement that reaches it is an error: it
+means the solids are farther apart than anything the design measures (the largest true value is about 20 mm)."""
+
+MIN_COMPONENT_MARGIN: float = 0.5
+"""Smallest clearance between an LED or resistor and the wall of its cavity: body or pad in the layout, body in the
+as-built check of the PCB placement data and in the check on the exported tray."""
+
+MIN_LED_TO_TILE: float = 2.0
+"""Smallest clearance between the top of an LED or resistor and the light tile above it, in the layout and as built."""
+
+SEAM_LINK_LENGTH: float = 3.0
+"""Length along X of each solder link between the facing back-end and front-end pads of the two LED boards (on their back faces)."""
+
+SEAM_LINK_WIDTH: float = 0.8
+"""Width along Y of each seam solder link."""
+
+SEAM_LINK_HEIGHT: float = 0.9
+"""Height of each seam solder link below the back face of the LED boards."""
+
+CARD_STACK_CLEARANCE: float = 0.02
+"""Distance a drawn card stack is kept from the divider face and the seat ramp it rests on, so that the
+single-precision meshes of surfaces that touch on a slope do not report rounding as interference."""
+
+TOUCHING_OVERLAP_TOLERANCE_MM3: float = 0.01
+"""Largest overlap volume still treated as zero for the body and the light pipes of one piece, which touch on
+sloped faces. The rounding of the meshes gives about 0.001. A real interference of 0.05 mm over the 1.0 by 60 mm
+side of one light tile is about 3 cubic millimetres."""
+
+PAD_MODEL_THICKNESS: float = 0.05
+"""Height of the solder pads in the fit-check model (copper plus mask opening, for display)."""
+
+DRIVER_WIRE_DIAMETER: float = 0.8
+"""Diameter of each of the eight hand-made wires between J4 on the driver board and the back-end pads of LED board A."""
+
+DRIVER_WIRE_EXIT_LENGTH: float = 1.5
+"""How far a driver link wire runs straight beyond the hollow side of the compartment wall before it slopes down."""
+
+DRIVER_WIRE_SLOPE_LENGTH: float = 4.0
+"""Length along X of the slope with which a driver link wire descends from the window height to the run height."""
+
+DRIVER_WIRE_CUT_ALLOWANCE: float = 6.0
+"""Length added to the run of a driver link wire when it is cut: the stripped ends and slack for handling. The notes
+of the boards give the run (from the layout) and the length to cut (run plus this allowance)."""
+
+CUTTER_EPSILON: float = 0.01
+"""Distance a cutter in the OpenSCAD model overshoots a surface that opens into air."""
+
+CUT_REGION_MARGIN: float = 20.0
+"""How far the region behind the cut surface extends beyond the tray in the OpenSCAD model."""
+
+ROUND_FACETS: int = 48
+"""Facets used by OpenSCAD for the round insert holes and screws."""
+
+PROFILE_CONVEXITY: int = 60
+"""Convexity given to the profile extrusions in OpenSCAD. It only affects the preview (F5), not the render or the STL."""
+
+CUT_REGION_CONVEXITY: int = 6
+"""Convexity given to the extrusions of the cut region in OpenSCAD. It only affects the preview, not the render."""
+
+OPENSCAD_ENV_VAR: str = "OPENSCAD"
+"""Environment variable that overrides the location of the OpenSCAD console executable."""
+
+OPENSCAD_DEFAULT_PATH: str = r"C:\Program Files\OpenSCAD\openscad.com"
+"""Where OpenSCAD is looked for when the environment variable is not set (it is then also looked for on PATH)."""
+
+###### PCB GENERATION ######
+
+KICAD_INSTALL_DIR_ENV: str = "KICAD_INSTALL_DIR"
+"""Environment variable that overrides the KiCad installation directory."""
+
+KICAD_DEFAULT_INSTALL_DIR: str = r"C:\Program Files\KiCad\10.0"
+"""Where KiCad 10 is looked for when the environment variable is not set."""
+
+KICAD_TOOL_TIMEOUT_SECONDS: float = 900.0
+"""Longest a single kicad-cli or worker invocation may run."""
+
+PCB_LIBRARY_NAME: str = "lit_card_tray"
+"""Nickname of the project symbol and footprint libraries shared by every board."""
+
+PCB_PAGE_ORIGIN: tuple[float, float] = (100.0, 100.0)
+"""KiCad page position of the board frame origin; a board frame point (x, y) is at page (100 + x, 100 - y)."""
+
+PCB_COPPER_THICKNESS: float = 0.035
+"""Finished copper thickness (1 oz is 0.035 mm), written into the design rules."""
+
+PCB_MIN_DRILL: float = 0.3
+"""Smallest drill JLCPCB accepts for plated holes without a surcharge."""
+
+PCB_MIN_HOLE_SPACING: float = 0.25
+"""Smallest edge-to-edge gap between two drills."""
+
+PCB_SILK_MIN_TEXT_HEIGHT: float = 1.0
+"""Smallest silkscreen character height that stays legible."""
+
+PCB_SILK_MIN_STROKE: float = 0.15
+"""Smallest silkscreen stroke width JLCPCB prints reliably."""
+
+PCB_SILK_TEXT_HEIGHT: float = 1.2
+"""Default silkscreen character height."""
+
+PCB_SILK_STROKE: float = 0.18
+"""Default silkscreen stroke width."""
+
+PCB_OUTLINE_WIDTH: float = 0.1
+"""Line width of the board outline on Edge.Cuts."""
+
+PCB_SILK_PAD_CLEARANCE: float = 0.2
+"""Smallest gap between silkscreen and any pad."""
+
+PCB_GEOMETRY_TOLERANCE: float = 1e-3
+"""Distance below which two lengths are the same in the geometry checks of the boards (positions, keep-out radii)."""
+
+PCB_KEEPOUT_CORNER_SLACK: float = 0.05
+"""How much larger than the keep-out radius the corners of the polygon of a round keep-out may reach."""
+
+PCB_HOLE_TEXT_MARGIN: float = 0.3
+"""Distance kept between the wall of a mounting hole and any silkscreen text."""
+
+PCB_HEAD_PART_MARGIN: float = 0.5
+"""Distance kept between the disc of a screw head and the body (fabrication box, courtyard, pads) of any part on the
+face of the heads."""
+
+PCB_MIN_ANNULAR_RING: float = 0.13
+"""Smallest copper ring around a plated hole (JLCPCB limit 0.13 mm; the 0.3/0.6 via leaves 0.15)."""
+
+LED_BOARD_MASK_COLOR: str = "White"
+"""Solder mask colour of the LED board; the mask is the reflector under the light tiles."""
+
+LED_BOARD_SILK_COLOR: str = "Black"
+"""Silkscreen colour of the LED board."""
+
+LED_BOARD_LED_VALUE: str = "WHITE"
+"""Value text of the LEDs."""
+
+LED_BOARD_LED_LCSC: str = "C2290"
+"""LCSC part number of the white 0603 LED: KENTO KT-0603W, JLCPCB Basic library (confirmed)."""
+
+LED_BOARD_RESISTOR_LCSC: str = "C22775"
+"""LCSC part number of the 100 ohm 1% 0603 resistor: UniRoyal 0603WAF1000T5E, JLCPCB Basic library (confirmed)."""
+
+LED_BOARD_RESISTOR_VALUE: str = "100R"
+"""Resistance printed in the LED board BOM."""
+
+PCB_OUTPUT_ROOT: str = "pcb"
+"""Directory (relative to the project root) that holds generated PCB outputs."""
+
+DRIVER_BOARD_CORNER_RADIUS: float = 0.5
+"""Corner radius of the driver board outline."""
+
+DRIVER_BOARD_MASK_COLOR: str = "Green"
+"""Solder mask colour of the driver board."""
+
+DRIVER_BOARD_SILK_COLOR: str = "White"
+"""Silkscreen colour of the driver board."""
+
+DRIVER_POUR_CLEARANCE: float = 0.3
+"""Clearance between the ground pours and other nets."""
+
+DRIVER_POUR_MIN_WIDTH: float = 0.25
+"""Narrowest copper the ground pours may leave."""
+
+DRIVER_POUR_THERMAL_GAP: float = 0.3
+"""Gap of the thermal reliefs on ground pads."""
+
+DRIVER_POUR_SPOKE_WIDTH: float = 0.4
+"""Spoke width of the thermal reliefs on ground pads."""
+
+DRIVER_LINK_TRACK_MIN_HEIGHT: float = 1.0
+"""Lowest a track may run above the bottom edge of the driver board (it is hand-soldered to the LED board there)."""
+
+DRIVER_FRONT_HEIGHT_LIMIT: float = 2.95
+"""Tallest a part on the component side of the driver board may be (the component face is at X 3.8: 3.5 from the
+tray's back end and 3.8 from the box wall)."""
+
+DRIVER_ROUTE_HASH_LENGTH: int = 16
+"""Hex digits of the input hash stored with the routed copper."""
+
+
+###### PCB ROUTER ######
+
+ROUTER_GRID_PITCH: float = 0.05
+"""Cell size of the router's search grid in millimetres (0.8 mm and 0.65 mm pin pitches are multiples of 0.05)."""
+
+ROUTER_STEP_ORTHOGONAL_COST: int = 10
+"""Cost of one orthogonal grid step on the front layer (integer units; one cell is 10)."""
+
+ROUTER_STEP_DIAGONAL_COST: int = 14
+"""Cost of one diagonal grid step on the front layer."""
+
+ROUTER_BEND_COST: int = 25
+"""Cost of a 45 degree change of direction."""
+
+ROUTER_VIA_COST: int = 800
+"""Cost of a layer change of a routed net (expensive: about 7.5 mm of track)."""
+
+ROUTER_BACK_PLANE_COST: int = 10
+"""Extra cost per cell of back-layer travel of a routed net inside the plane rectangle, so that the plane stays whole."""
+
+ROUTER_HEURISTIC_PERCENT: int = 200
+"""Weight of the search heuristic in percent (above 100 trades path optimality for speed)."""
+
+ROUTER_SOFT_COST: int = 120
+"""Extra cost per cell of passing through routed copper of another net when looking for the nets to rip up."""
+
+ROUTER_FREE_VIA_COST: int = 250
+"""Cost of a layer change of a net that may use the back layer freely (no back-layer penalty)."""
+
+ROUTER_PLANE_VIA_COST: int = 240
+"""Cost of a new plane-net via during fan-out (a shared existing via is free)."""
+
+ROUTER_POUR_GOAL_MARGIN: float = 1.5
+"""A track that joins an island to the pour ends at least this far inside a piece of the pour (when the piece is wide enough), so that tracks routed later along the edge of the piece do not cut the end off again."""
+
+ROUTER_PAD_PULL_COST: int = 2
+"""Cost per cell of the distance between a track end inside a pad and the pad's connection point."""
+
+ROUTER_HUG_DISTANCE: float = 0.1
+"""Width of the ring around foreign copper (beyond the clearance) in which tracks are discouraged."""
+
+ROUTER_HUG_COST: int = 6
+"""Extra cost per cell inside that ring."""
+
+ROUTER_ESCAPE_COST: int = 30
+"""Extra cost per cell inside the escape corridor of a foreign pad (used for plane-net fan-out)."""
+
+ROUTER_ESCAPE_RADIUS: float = 1.2
+"""Radius of the escape zone kept free around foreign pads by plane-net fan-out."""
+
+ROUTER_SAFETY_MARGIN: float = 0.01
+"""Extra distance added to every clearance on the grid, covering diagonal steps between cell centres."""
+
+ROUTER_MIN_DRILL_GAP: float = 0.25
+"""Smallest edge-to-edge distance between two drills."""
+
+ROUTER_FINE_PITCH_MAX_WIDTH: float = 0.7
+"""Pads narrower than this and at least ROUTER_FINE_PITCH_MIN_ASPECT times longer leave along their long axis."""
+
+ROUTER_FINE_PITCH_MIN_ASPECT: float = 2.0
+"""Minimum length-to-width ratio of a pad that tracks must leave along its long axis."""
+
+ROUTER_LEAD_LENGTH: float = 0.35
+"""Length of the straight lead beyond the end of a fine-pitch pad."""
+
+ROUTER_WINDOW_MARGIN: float = 8.0
+"""Margin around the bounding box of a connection searched first (a full-board search follows)."""
+
+ROUTER_MAX_EXPANSIONS: int = 200000
+"""Search effort limit of one connection."""
+
+ROUTER_REPAIR_EXPANSIONS: int = 700000
+"""Search effort limit of one connection while failed nets are repaired (few searches, so a deeper one is affordable)."""
+
+ROUTER_PASSES: int = 8
+"""Number of complete routing passes with a changed net order."""
+
+ROUTER_MAX_RIPUP: int = 10
+"""Largest number of nets removed to make room for one failed net."""
+
+ROUTER_MAX_DISPLACEMENTS: int = 3
+"""Largest number of times one net may be removed to make room for another during the repair."""
+
+ROUTER_REPAIR_STEPS: int = 12
+"""Largest number of displacement steps of the repair."""
+
+ROUTER_POUR_ATTEMPTS: int = 12
+"""Largest number of pour islands of a plane net the router joins to the main pour."""
+
+ROUTER_ROUNDRECT_RATIO: float = 0.25
+"""Corner radius of a rounded-rectangle pad relative to its short side (KiCad default)."""
+
+ROUTER_ARC_SEGMENTS: int = 8
+"""Segments per quarter circle when pads are turned into polygons."""
+
+ROUTER_CHECK_TOLERANCE: float = 1.0e-6
+"""Rounding allowance of the independent checker."""
+
+###### TEST JIG ######
+# The jig frame: origin at the lower-left corner of the jig PCB, x to the right, y up, z up from the top face of the jig
+# PCB. The driver board under test lies back-down on the pogo pins with its front frame parallel to the jig frame.
+
+TEST_JIG_BOARD_NAME: str = "test_jig"
+"""Folder and file stem of the jig PCB under ``pcb/``."""
+
+TEST_JIG_BOARD_WIDTH: float = 100.0
+"""Extent of the jig PCB along x (JLCPCB's cheapest size class ends at 100 x 100 mm)."""
+
+TEST_JIG_BOARD_HEIGHT: float = 100.0
+"""Extent of the jig PCB along y."""
+
+TEST_JIG_DUT_X: float = 4.0
+"""Jig-frame x of the lower-left corner of the board under test. Equal to TEST_JIG_SPACER_WALL, so the spacer's left face
+lies on the jig PCB's left edge."""
+
+TEST_JIG_DUT_Y: float = 0.0
+"""Jig-frame y of the lower-left corner of the board under test: its J4 edge lies on the jig PCB's bottom edge, so wires
+in J4 leave the jig sideways."""
+
+TEST_JIG_SPACER_WALL: float = 4.0
+"""Distance from an edge of the board under test to the spacer's outer face on the left, right and top (the pocket
+clearance included). The spacer has no wall along the J4 edge."""
+
+TEST_JIG_FLOOR_HEIGHT: float = 8.0
+"""Height of the spacer's pocket floor above the jig PCB, where the back face of the board under test rests. The pins
+stand POGO_FREE_HEIGHT above the jig PCB, so a screwed-down board compresses them by the difference."""
+
+TEST_JIG_POCKET_DEPTH: float = 1.0
+"""Depth of the pocket that locates the board under test. Less than DRIVER_BOARD_THICKNESS, so the chain connector bodies
+that overhang the board's left and right edges pass over the rim."""
+
+TEST_JIG_POCKET_CLEARANCE: float = 0.3
+"""Gap between each edge of the board under test and the pocket wall."""
+
+TEST_JIG_GUIDE_HOLE_DIAMETER: float = 1.8
+"""Diameter of the spacer holes that keep the pogo pins upright (pin body 1.499, knurl 1.626)."""
+
+TEST_JIG_COUNTERBORE_DIAMETER: float = 2.4
+"""Diameter of the recess in the underside of the spacer around each pin, for its flange and solder fillet."""
+
+TEST_JIG_COUNTERBORE_DEPTH: float = 1.2
+"""Depth of the flange recess from the underside of the spacer."""
+
+TEST_JIG_TAIL_RELIEF_MARGIN: float = 1.5
+"""Distance from the centre of each outer hole of J1, J2 or J3 to the edge of the relief cut under their tails."""
+
+TEST_JIG_TAIL_RELIEF_DEPTH: float = 4.0
+"""Depth below the pocket floor of the reliefs under the tails of J1, J2 and J3 (trimmed tails stand at most 2.0 out of
+the back face; an untrimmed header on J3 about 3)."""
+
+TEST_JIG_JUMPER_RELIEF_MARGIN: float = 0.0
+"""Growth of the fabrication box of each back-side solder jumper (SJ1 to SJ4) to give its relief. None is needed: the
+box already reaches 0.5 mm beyond the pads, and a larger relief would thin the wall beside the ADDR pins below
+TEST_JIG_MIN_WALL."""
+
+TEST_JIG_JUMPER_RELIEF_DEPTH: float = 0.8
+"""Depth below the pocket floor of the reliefs under the solder jumpers (room for a solder blob)."""
+
+TEST_JIG_LINK_RELIEF_MARGIN: float = 2.0
+"""Distance from the centre of the first and the last J4 hole to the ends of the wire slot."""
+
+TEST_JIG_LINK_RELIEF_HEIGHT: float = DRIVER_LINK_KEEPOUT_HEIGHT
+"""Extent of the wire slot from the J4 edge of the board under test. The slot runs through the full height of the spacer
+and out through its front face."""
+
+TEST_JIG_EDGE_OVERRUN: float = 1.0
+"""Distance by which cuts that open to the spacer's front face run past it (so that no skin is left)."""
+
+TEST_JIG_CENTRAL_INSERTS: tuple[tuple[float, float], ...] = ((24.0, 26.0), (38.0, 26.0))
+"""Front-frame positions (on the board under test) of the two extra inserts that hold the middle of the jig PCB against
+the spacer; they are pressed in from the underside only, in the area free of contacts and reliefs."""
+
+TEST_JIG_INSERT_HOLE_DEPTH: float = INSERT_LENGTH + 0.5
+"""Depth of a blind insert hole (the central ones): the insert length and room for the displaced plastic."""
+
+TEST_JIG_HOLE_FRONT_KEEPOUT_RADIUS: float = 2.0
+"""Copper keep-out radius around each screw hole of the jig PCB on its top face (under the spacer)."""
+
+TEST_JIG_HOLE_BACK_KEEPOUT_RADIUS: float = SCREW_HEAD_DIAMETER / 2 + 0.5
+"""Copper keep-out radius around each screw hole of the jig PCB on its underside, where the screw heads are."""
+
+TEST_JIG_MIN_WALL: float = 0.7
+"""Thinnest printed wall the spacer checks accept between two holes or a hole and a cut."""
+
+POGO_MANUFACTURER: str = "Mill-Max"
+"""Maker of the pogo pins."""
+
+POGO_PART_NUMBER: str = "7939-1-15-20-89-14-11-0"
+"""Maker's part number of the pogo pins: round plunger, solder tail."""
+
+POGO_FREE_HEIGHT: float = 9.627
+"""Height of an uncompressed pin from the underside of its flange (on the jig PCB) to the plunger tip."""
+
+POGO_STROKE: float = 2.997
+"""Largest travel of the plunger."""
+
+POGO_RATED_TRAVEL: float = 1.499
+"""Travel at which the maker states the spring force (mid stroke)."""
+
+POGO_PLUNGER_DIAMETER: float = 1.067
+"""Diameter of the plunger."""
+
+POGO_BODY_DIAMETER: float = 1.499
+"""Diameter of the barrel."""
+
+POGO_KNURL_DIAMETER: float = 1.626
+"""Diameter of the knurl on the barrel."""
+
+POGO_FLANGE_DIAMETER: float = 1.829
+"""Diameter of the flange at the foot of the barrel."""
+
+POGO_FLANGE_THICKNESS: float = 0.406
+"""Thickness of the flange."""
+
+POGO_TAIL_DIAMETER: float = 0.635
+"""Diameter of the solder tail."""
+
+POGO_TAIL_LENGTH: float = 2.997
+"""Length of the solder tail below the flange."""
+
+POGO_HOLE_DRILL: float = 0.8
+"""Drill of the plated hole for a pin tail in the jig PCB (the maker asks for at least 0.737 finished)."""
+
+POGO_PAD_DIAMETER: float = 1.6
+"""Diameter of the round pad around each pin hole, on both faces of the jig PCB."""
+
+# Spacer
+
+TEST_JIG_SPACER_NAME: str = "test_jig_spacer"
+"""File stem of the printed spacer's OpenSCAD source and STL."""
+
+TEST_JIG_OUTPUT_DIR: str = "jig"
+"""Folder under the project root that holds the spacer's generated files."""
+
+TEST_JIG_PCB_THICKNESS: float = 1.6
+"""Thickness of the jig PCB that the spacer is screwed to (the screws pass through it)."""
+
+TEST_JIG_POCKET_CHAMFER: float = 0.5
+"""Size of the 45 degree lead-in chamfer on the top edges of the pocket."""
+
+TEST_JIG_BOTTOM_CHAMFER: float = 0.4
+"""Size of the 45 degree chamfer on the outer bottom edge of the spacer (it hides the first-layer squash)."""
+
+TEST_JIG_ENGRAVED_TEXT: str = "TEST JIG A"
+"""Text engraved on the top of the right rim."""
+
+TEST_JIG_TEXT_SIZE: float = 1.8
+"""Letter height of the engraved text."""
+
+TEST_JIG_TEXT_DEPTH: float = 0.4
+"""Depth of the engraved text."""
+
+TEST_JIG_TEXT_MARGIN: float = 0.6
+"""Smallest distance from the engraved text to either edge of the rim's flat top."""
+
+TEST_JIG_INSERT_EDGE_MARGIN: float = 1.0
+"""Smallest distance from an insert hole to an outer face of the spacer."""
+
+TEST_JIG_COMPRESSION_MIN_FRACTION: float = 0.3
+"""Smallest accepted pin compression as a fraction of POGO_STROKE."""
+
+TEST_JIG_COMPRESSION_MAX_FRACTION: float = 0.8
+"""Largest accepted pin compression as a fraction of POGO_STROKE."""
+
+TEST_JIG_MESH_TOLERANCE: float = 0.05
+"""Largest accepted difference between the exported mesh's bounds and the planned size."""
+
+TEST_JIG_CIRCLE_SEGMENTS: int = 48
+"""Number of segments of each circle in the OpenSCAD source."""
+
+TEST_JIG_SCAD_EPSILON: float = 0.01
+"""Distance by which cuts in the OpenSCAD source run past the faces they open, so that no skin is left."""
+
+TEST_JIG_TEXT_ROTATION_DEGREES: float = 90.0
+"""Rotation of the engraved text: it runs along y, so that it fits on the narrow right rim."""
+
+###### TEST JIG PCB ######
+# The jig PCB: 100 x 100 mm, two layers, all parts through hole. It carries the pogo pins, a Raspberry Pi Pico 2 W and the
+# measurement and switching circuit. The frame is the jig frame above (origin at the lower-left corner, y up).
+
+TEST_JIG_REVISION: str = "A"
+"""Revision letter printed on the jig PCB and written into its title block."""
+
+TEST_JIG_TITLE: str = "Card tray driver board test jig"
+"""Title of the jig PCB schematic."""
+
+TEST_JIG_SILK_TEXT: str = "TEST JIG A"
+"""Revision text on the front silkscreen (it carries no date)."""
+
+TEST_JIG_CORNER_RADIUS: float = 1.0
+"""Corner radius of the jig PCB outline."""
+
+TEST_JIG_MASK_COLOR: str = "Green"
+"""Solder mask colour of the jig PCB."""
+
+TEST_JIG_SILK_COLOR: str = "White"
+"""Silkscreen colour of the jig PCB."""
+
+TEST_JIG_CLEARANCE: float = 0.2
+"""Copper clearance of the jig PCB."""
+
+TEST_JIG_POWER_TRACK_WIDTH: float = 0.5
+"""Track width of the power nets of the jig PCB (+5V_IN, +5V, V_SW, DUT_VBUS, GND)."""
+
+TEST_JIG_RAIL_3V3_TRACK_WIDTH: float = 0.4
+"""Track width of the +3V3 and DUT_3V3 nets of the jig PCB."""
+
+TEST_JIG_POUR_CLEARANCE: float = 0.3
+"""Clearance between the ground pour of the jig PCB and other nets."""
+
+TEST_JIG_POUR_MIN_WIDTH: float = 0.25
+"""Narrowest copper the ground pour of the jig PCB may leave."""
+
+TEST_JIG_POUR_THERMAL_GAP: float = 0.3
+"""Gap of the thermal reliefs on ground pads of the jig PCB."""
+
+TEST_JIG_POUR_SPOKE_WIDTH: float = 0.5
+"""Spoke width of the thermal reliefs on ground pads of the jig PCB."""
+
+TEST_JIG_BARE_BOARD_QUANTITY: int = 5
+"""Number of bare boards to order (the smallest run of the board houses)."""
+
+TEST_JIG_INSERT_COUNT: int = 10
+"""Heat-set inserts of the jig: six in the underside of the spacer and four from the pocket side."""
+
+TEST_JIG_SCREW_COUNT: int = 10
+"""M2 x 4 screws of the jig: six hold the spacer to the board, four hold the board under test."""
+
+TEST_JIG_SPACER_PART_MARGIN: float = 0.5
+"""Distance kept between the spacer outline and every pad or courtyard that is not a pogo pin or a screw hole."""
+
+TEST_JIG_PICO_PIN_ONE_X: float = 49.9
+"""x of pin 1 of the Pico footprint (pin 20 is then at 98.16: the antenna end of the module, and its silkscreen, stay inside the right board edge; the planner's 50.37 put the silkscreen over the edge)."""
+
+TEST_JIG_PICO_LOWER_ROW_Y: float = 77.6
+"""y of the lower row of Pico pins (1 to 20). It is 2.5 mm lower than the first plan (80.1) so that 3.5 mm are left
+between the upper row and the board edge: the upper pins under the antenna cannot leave their pads upward in less."""
+
+TEST_JIG_PICO_ROW_SPACING: float = 17.78
+"""Distance between the two rows of Pico pins."""
+
+TEST_JIG_PICO_PIN_PITCH: float = 2.54
+"""Pitch of the Pico pins along a row."""
+
+TEST_JIG_PICO_ROTATION: float = 90.0
+"""Rotation of the Pico footprint that puts pins 1 to 20 on the lower row with pin 1 at the left (USB end at the left)."""
+
+TEST_JIG_ANTENNA_KEEPOUT_LENGTH: float = 9.0
+"""Length from the Pico's antenna end of the copper keep-out between its two rows of pins."""
+
+TEST_JIG_ANTENNA_KEEPOUT_PAD_MARGIN: float = 1.0
+"""Distance of the long sides of the antenna keep-out from the centre lines of the two pin rows (the pad radius is 0.8)."""
+
+TEST_JIG_USB_ZONE_MIN_X: float = 26.8
+"""Left edge of the zone for the USB plug and cable (the "USB Cable" rule area of the Pico footprint, in the board frame)."""
+
+TEST_JIG_USB_ZONE_MAX_X: float = 46.7
+"""Right edge of that zone, at the USB end of the Pico."""
+
+TEST_JIG_USB_ZONE_MIN_Y: float = 80.7
+"""Lower edge of that zone."""
+
+TEST_JIG_USB_ZONE_MAX_Y: float = 92.2
+"""Upper edge of that zone."""
+
+TEST_JIG_TALL_PART_HEIGHT: float = 8.0
+"""Parts taller than this stay out of the USB plug zone (the plug underside is about 9.5 mm above the board)."""
+
+TEST_JIG_FOOT_DIAMETER: float = 12.0
+"""Diameter of the disc kept free for each adhesive rubber foot on the underside (3M SJ-5003 is 11.18 mm)."""
+
+TEST_JIG_FOOT_CLEARANCE: float = 0.5
+"""Smallest gap between a foot and any pad, hole or screw-head disc on the underside."""
+
+TEST_JIG_FOOT_CENTERS: tuple[tuple[float, float], ...] = (
+    (6.5, 12.5),
+    (93.0, 8.0),
+    (40.0, 87.0),
+    (93.0, 86.5),
+)
+"""Centres of the four rubber feet on the underside of the jig PCB."""
+
+TEST_JIG_POGO_SPARES: int = 4
+"""Pogo pins ordered beyond the 32 fitted."""
+
+TEST_JIG_POGO_COURTYARD_DIAMETER: float = 2.4
+"""Diameter of the courtyard circle of a pogo pin footprint (the counterbore of the spacer)."""
+
+TEST_JIG_BACK_SILK_TEXT: str = "solder pogo pins first, with the spacer screwed on"
+"""Assembly hint printed on the underside near the spacer area."""
+
+TEST_JIG_GROUND_CORRIDORS: tuple[tuple[float, float, float, float], ...] = (
+    (79.0, 42.0, 93.0, 43.8),
+    (91.2, 55.2, 96.2, 56.8),
+    (76.5, 62.3, 80.5, 65.0),
+    (79.6, 77.6, 81.2, 95.38),
+    (82.2, 45.0, 83.5, 48.9),
+    (59.2, 56.0, 62.0, 62.6),
+    (53.0, 47.0, 57.66, 49.4),
+    (53.0, 37.2, 54.5, 47.5),
+    (72.7, 61.0, 74.3, 67.5),
+    (79.5, 61.0, 82.3, 67.5),
+)
+"""Rectangles (min x, min y, max x, max y) on the back layer that only the ground net may cross. The first three let the
+pour pass between the signal tracks that run up and down the right side of the board, so that they cannot cut off the
+ground pads in the middle. The others join a ground pad to another one, so that the pour around either pad always
+reaches a second ground item: KiCad does not count thermal spokes that end in a piece of pour touching nothing else (a
+starved thermal). They join U1.13 to U1.28 under the Pico, R24.2 to C4.2, R26.2 to R28.2 past the right side of the
+pad R25.1, R22.2 to P31.1 (two rectangles that form an L), D2.1 to SW1 pad 2 at x 73.5 and D3.1 to SW1 pad 2 at x 80."""
+
+TEST_JIG_ROUTER_EXPANSIONS: int = 2_000_000
+"""Search effort limit of one connection when routing the jig board (``constants.ROUTER_MAX_EXPANSIONS`` is 200 000): its
+nets reach across the whole board, and a search towards a long track of its own net has no useful distance estimate."""
+
+TEST_JIG_ROUTER_REPAIR_EXPANSIONS: int = 4_000_000
+"""Search effort limit of one connection in the repair of failed nets of the jig board."""
+
+###### PUBLICATION AND RELEASE ######
+
+PROJECT_SLUG: str = "lit-card-tray"
+"""Name of the project in file names: the release archive and its top folder."""
+
+REPOSITORY_URL: str = "https://github.com/bmboucher/lit-card-tray"
+"""Public source repository: full documentation, assembly and corresponding source."""
+
+AUTHOR_NAME: str = "Brian Boucher"
+"""Author, printed on the back of every board."""
+
+AUTHOR_EMAIL: str = "bmboucher@gmail.com"
+"""Public contact address, printed on the back of every board."""
+
+BOARD_DATE: str = "2026-12-22"
+"""Date of the board designs, printed on the back of every board."""
+
+PCB_MARKS_LINE_PITCH: float = 1.9
+"""Distance between the author lines."""
+
+PCB_MARKS_TOLERANCE: float = 0.1
+"""Largest deviation of the printed logo from its specified centre and height."""
+
+COPYRIGHT_NOTICE: str = "(c) 2026 Brian Boucher"
+"""Copyright line of the project."""
+
+RELEASE_OUTPUT_DIR: str = "dist"
+"""Folder that receives the release archive and its checksum."""

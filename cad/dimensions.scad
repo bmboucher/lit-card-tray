@@ -1,0 +1,1380 @@
+// dimensions.scad - GENERATED FILE, DO NOT EDIT BY HAND.
+//
+// Every dimension used by the OpenSCAD models, taken from lit_card_tray/constants.py
+// lit_card_tray/layout and the PCB placement files. To change a dimension, edit constants.py and regenerate:
+//     .venv\Scripts\python.exe -m lit_card_tray.mechanical.export
+//
+// Lengths are millimetres. Spans are [start, end]; points are [first, second] coordinates.
+// Frames: row (X, Y, Z), LED board (x, y), driver board (x, y);
+// see the docstring of constants.py for their definitions.
+
+// ===== BOX AND CARDS =====
+
+// Interior box dimension along a card row (row frame X).
+BOX_INNER_LENGTH = 289.0;
+
+// Interior box dimension across all rows.
+BOX_INNER_WIDTH = 473.0;
+
+// Interior box height from floor to the underside of the closed lid.
+BOX_INNER_HEIGHT = 93.6;
+
+// Number of card rows across the box.
+ROW_COUNT = 7;
+
+// Centre-to-centre spacing of adjacent rows (about 67.57).
+ROW_PITCH = 67.571428571;
+
+// Card dimension across the row.
+CARD_WIDTH = 59.0;
+
+// Card dimension along its leaning slot.
+CARD_HEIGHT = 91.0;
+
+// Thickness of one unsleeved card.
+CARD_THICKNESS = 0.3;
+
+// Cards in a typical card pile, used for the fit-check model.
+PILE_CARD_COUNT = 10;
+
+// ===== ROW AND TRAY ENVELOPE =====
+
+// Gap between each end of the tray and the box wall.
+ROW_END_CLEARANCE = 0.3;
+
+// Total side-to-side slack allowed per row.
+ROW_SIDE_CLEARANCE = 0.3;
+
+// Outside width of the tray (ROW_PITCH minus ROW_SIDE_CLEARANCE, rounded down).
+TRAY_WIDTH = 67.27;
+
+// Row-frame X of the back end of the tray.
+TRAY_START_X = 0.3;
+
+// Row-frame X of the front end of the tray.
+TRAY_END_X = 288.7;
+
+// LED boards per row (A at the driver end, B at the far end; identical, placed by translation).
+LED_BOARD_COUNT = 2;
+
+// Card slots lit by one LED board, and LED groups on it.
+SLOTS_PER_BOARD = 12;
+
+// Card slots in a full row.
+SLOTS_PER_ROW = 24;
+
+// ===== LEVELS OF THE TRAY (ROW FRAME Z) =====
+
+// Row-frame Z of the box floor, on which the rails of the tray stand.
+BOX_FLOOR_Z = 0.0;
+
+// Row-frame Z of the underside of the LED boards: the clearance above the box floor for screw heads and solder.
+LED_BOARD_BOTTOM_Z = 4.0;
+
+// Finished thickness of the LED board: the standard 1.6 mm, at which the boards were ordered.
+LED_BOARD_THICKNESS = 1.6;
+
+// Row-frame Z of the underside of the tray's floor and of the tops of the LED boards, and of the tops of the rails of the
+// tray (its foot, Z 0 to BODY_BOTTOM_Z).
+BODY_BOTTOM_Z = 5.6;
+
+// Height of the cavities that hold the LEDs and resistors, from the body underside to the light tiles: what is left
+// between the top of the 1.6 mm LED board and the light tiles, so that the card seat stays at 10.0.
+LED_CAVITY_HEIGHT = 3.4;
+
+// Thickness of the translucent tile that forms each slot floor.
+LIGHT_TILE_THICKNESS = 1.0;
+
+// Row-frame Z of the back, lowest, edge of each seat: the top of the light tile and the foot of the divider
+// behind the slot. The seat itself is a ramp perpendicular to the dividers that rises from there.
+CARD_SEAT_Z = 10.0;
+
+// Row-frame Z of the tops of the side walls, dividers and the deck of the front block.
+WALL_TOP_Z = 56.0;
+
+// ===== LEANING SLOTS =====
+
+// Angle of the slot faces and of the leaning cards from vertical; card tops lean toward -X.
+LEAN_ANGLE = 30.0;
+
+// Clear width of a slot, perpendicular to its leaning faces.
+SLOT_THICKNESS = 6.0;
+
+// Centre-to-centre spacing of adjacent slots along X, and the length of a cell.
+SLOT_PITCH = 10.0;
+
+// Row-frame X of the centre of the floor of slot 0, at the back of the row; slot k is SLOT_PITCH * k further on.
+FIRST_SLOT_CENTER_X = 51.0;
+
+// Row-frame X where the cells begin; cell k holds slot k and is SLOT_PITCH long.
+ROW_CELLS_START_X = 46.0;
+
+// Unsleeved cards that fill a slot (SLOT_THICKNESS divided by CARD_THICKNESS).
+FULL_SLOT_CARD_COUNT = 20;
+
+// Thickness of each long side wall; thick enough for the joint keys.
+SIDE_WALL_THICKNESS = 3.4;
+
+// Clear width between the side walls (60.47).
+POCKET_WIDTH = 60.47;
+
+// ===== FLOOR, LIGHT TILES AND LED CAVITIES =====
+
+// Length along X of the cavity under each slot that holds the LEDs, resistors and rails.
+LED_CAVITY_LENGTH = 4.0;
+
+// Width across the row of each LED cavity.
+LED_CAVITY_WIDTH = 58.4;
+
+// Thickness of the printed bridge that roofs the hollow under the first divider.
+HOLLOW_ROOF_THICKNESS = 2.0;
+
+// ===== RIM AND BOARD COMPARTMENT =====
+
+// Gap between the first and last cell and the rails of the tray that close the LED board compartment.
+BOARD_COMPARTMENT_END_CLEARANCE = 0.9;
+
+// Length along X of the rail at the back end of the board compartment (the board rail), which is part of the tray.
+CROSS_RAIL_WIDTH = 1.6;
+
+// Half-width across the row of the wire window in the compartment wall and of the wire gaps (full height of the rail)
+// in the board rail and the wall rail of the tray.
+WIRE_WINDOW_HALF_WIDTH = 10.5;
+
+// Row-frame Z of the top of the wire window in the compartment wall.
+WIRE_WINDOW_TOP_Z = 10.0;
+
+// ===== HEAT-SET INSERTS AND SCREWS (M2) =====
+
+// Diameter of the holes in the tray for the M2 heat-set inserts (and of an installed insert).
+INSERT_HOLE_DIAMETER = 3.2;
+
+// Length of an M2 heat-set insert.
+INSERT_LENGTH = 3.0;
+
+// Depth of the insert holes in the underside of the tray ribs: the length of the insert and 0.2 beyond it. The ribs
+// are only LED_CAVITY_HEIGHT high, so a hole this deep ends 0.2 below the light tiles.
+LED_INSERT_HOLE_DEPTH = 3.2;
+
+// Thread diameter of the M2 screws.
+SCREW_DIAMETER = 2.0;
+
+// Length of an M2 screw under the head.
+SCREW_LENGTH = 4.0;
+
+// Largest height of the pan or button head of a screw.
+SCREW_HEAD_HEIGHT = 1.6;
+
+// Largest diameter of the head of a screw.
+SCREW_HEAD_DIAMETER = 4.0;
+
+// Diameter of the unplated screw holes in both PCBs.
+MOUNT_HOLE_DIAMETER = 2.6;
+
+// Index within a board of the cell boundaries (counted from the board's back edge) where its three screws are.
+LED_SCREW_CELLS = [1, 6, 11];
+
+// Distance from the centreline of the LED board screws (there are two at each position).
+LED_SCREW_Y = 20.0;
+
+// ===== SPLIT OF THE TRAY INTO PRINTED PIECES =====
+
+// Index of the divider whose rear face is the cut between the back and the front piece of the body.
+SPLIT_DIVIDER_INDEX = 12;
+
+// How far the trapezoid key in each side wall reaches forward past the cut (flanks at 45 degrees). The key is centred
+// in the wall and the cut is flat on each side of it (the shoulder, ``joints.key_shoulder_width``).
+JOINT_KEY_DEPTH = 0.6;
+
+// Width across the wall of the flat tip of the key.
+JOINT_KEY_TIP_WIDTH = 1.0;
+
+// Clearance between the two pieces: the back piece's cut is this far toward -X.
+JOINT_GAP = 0.1;
+
+// ===== LED BOARD =====
+
+// LED board dimension across the row.
+LED_BOARD_WIDTH = 59.5;
+
+// Gap between each end of an LED board and the end of its 12 cells.
+LED_BOARD_END_INSET = 0.1;
+
+// LED board dimension along the row (119.8).
+LED_BOARD_LENGTH = 119.8;
+
+// Outline corner radius of the LED board.
+LED_BOARD_CORNER_RADIUS = 0.5;
+
+// LEDs (each with its own series resistor) lighting one slot.
+LEDS_PER_SLOT = 3;
+
+// Charlieplex lines per LED board; four lines address twelve slots.
+CHARLIEPLEX_LINE_COUNT = 4;
+
+// LED board frame x of the first slot; the slots follow at SLOT_PITCH.
+LED_BOARD_FIRST_SLOT_X = 4.9;
+
+// y coordinates of the three LEDs under each slot.
+LED_Y_POSITIONS = [-20.5, 0.0, 20.5];
+
+// Offset along y of each series resistor centre from its LED centre. Both lie along y
+// (anode toward -y, cathode toward +y), so the LED cathode pad and the resistor's near pad are neighbours.
+RESISTOR_OFFSET_Y = 3.0;
+
+// Distance along x of each slot's anode rail (toward the back edge) and cathode rail from the slot centre.
+RAIL_OFFSET_X = 1.2;
+
+// Pitch of the solder pads along both short edges of the LED board.
+EDGE_PAD_PITCH = 2.54;
+
+// Prefix of the net names of an LED board's own charlieplex lines (L0 to L3).
+LINE_NET_PREFIX = "L";
+
+// Prefix of the net names of the lines an LED board passes through to the next board (P0 to P3).
+PASS_NET_PREFIX = "P";
+
+// Net on each back-end solder pad in order of decreasing y (from +Y to -Y in the row frame). L0-L3 are this board's
+// own charlieplex lines and P0-P3 are passed through to the front end.
+BACK_END_PAD_NAMES = ["L0", "P0", "L1", "P1", "L2", "P2", "L3", "P3"];
+
+// Net on each front-end solder pad. Pad Pk lies at the y of the back-end pad Lk, so it faces the next board's Lk.
+FRONT_END_PAD_NAMES = ["P0", "P1", "P2", "P3"];
+
+// y coordinates of the back-end solder pads, in the same order as BACK_END_PAD_NAMES (8.89 down to -8.89).
+EDGE_PAD_Y_POSITIONS = [8.89, 6.35, 3.81, 1.27, -1.27, -3.81, -6.35, -8.89];
+
+// Width along y of each edge solder pad (back copper layer only).
+EDGE_PAD_WIDTH = 1.9;
+
+// Length along x of each edge solder pad.
+EDGE_PAD_LENGTH = 2.0;
+
+// Distance from the board edge to the start of each edge solder pad.
+EDGE_PAD_PULLBACK = 0.3;
+
+// Radius around an LED board mounting hole centre kept free of copper on the front layer.
+LED_HOLE_FRONT_KEEPOUT_RADIUS = 1.6;
+
+// Radius around an LED board mounting hole centre kept free of copper on the back layer (the screw head).
+LED_HOLE_BACK_KEEPOUT_RADIUS = 2.5;
+
+// Distance from a 0603 part centre to each pad centre (envelope of KiCad's
+// R_0603_1608Metric and LED_0603_1608Metric land patterns).
+CHIP_0603_PAD_CENTER_OFFSET = 0.825;
+
+// Pad size along the long axis of a 0603 part (envelope of the same land patterns).
+CHIP_0603_PAD_LENGTH = 0.875;
+
+// Pad size across the long axis of a 0603 part.
+CHIP_0603_PAD_WIDTH = 0.95;
+
+// Courtyard length of the KiCad 0603 land patterns along the part's long axis.
+CHIP_0603_COURTYARD_LENGTH = 2.96;
+
+// Width of the traces that carry the charlieplex lines along the LED board.
+LANE_WIDTH = 0.5;
+
+// Width of the top-layer traces that join the three LEDs of a slot.
+RAIL_WIDTH = 0.4;
+
+// Via drill diameter.
+VIA_DRILL = 0.3;
+
+// Via pad diameter.
+VIA_DIAMETER = 0.6;
+
+// ===== DRIVER BOARD =====
+
+// Finished thickness of the driver board.
+DRIVER_BOARD_THICKNESS = 1.6;
+
+// Driver board dimension across the row (Y).
+DRIVER_BOARD_WIDTH = 62.4;
+
+// Driver board dimension up the row frame Z.
+DRIVER_BOARD_HEIGHT = 40.0;
+
+// Row-frame Z of the bottom (J4) edge of the driver board: 0.5 above the body underside, so that the board slides in
+// over the side rails that lie under its edges.
+DRIVER_BOARD_BOTTOM_Z = 6.1;
+
+// Gap between the tray's back end and the tallest part on the driver board's component side.
+DRIVER_COMPONENT_MARGIN = 0.525;
+
+// Height of the tallest part envelope above the component face of the driver board.
+DRIVER_COMPONENT_HEIGHT = 2.975;
+
+// How far the lugs stand proud of the compartment wall: the distance from the driver board's back face to the wall.
+DRIVER_STANDOFF = 1.5;
+
+// Row-frame X of the driver board's back (non-component) face, which rests on the lugs (5.4).
+DRIVER_BOARD_BACK_X = 5.4;
+
+// Distance of the driver board's mounting holes from its edges.
+DRIVER_HOLE_INSET = 3.5;
+
+// Radius around a driver board mounting hole centre kept free of copper on the front (component) layer (screw head).
+DRIVER_HOLE_FRONT_KEEPOUT_RADIUS = 2.5;
+
+// Distance from the wall of a driver board mounting hole kept free of copper on the back layer.
+DRIVER_HOLE_BACK_WALL_CLEARANCE = 0.5;
+
+// Component keep-out along each side edge of the driver board. The two chain connectors are the exception: their
+// bodies lie in these strips and reach past the edges, through the connector notches of the tray.
+DRIVER_EDGE_KEEPOUT = 1.5;
+
+// Diameter of the round copper pad (both layers) of each LED-link plated hole (the J4 holes) on the driver board.
+DRIVER_LINK_PAD_DIAMETER = 1.7;
+
+// Drill diameter of each LED-link plated hole (the hand-soldered wire enters from the back face).
+DRIVER_LINK_HOLE_DRILL = 1.0;
+
+// Height of the centres of the LED-link holes above the driver board's bottom edge.
+DRIVER_LINK_HOLE_HEIGHT = 1.55;
+
+// Diameter of each round pogo-pin programming pad (J5) on the back of the driver board (the face that rests on the tray).
+DRIVER_POGO_PAD_DIAMETER = 2.0;
+
+// Pitch of the three pogo-pin programming pads (J5), the pitch of the UPDI header J3.
+DRIVER_POGO_PAD_PITCH = 2.54;
+
+// Diameter of the round test pads TP1 to TP29 on the back of the driver board (bare copper with a mask opening, no paste).
+DRIVER_TEST_PAD_DIAMETER = 1.5;
+
+// Smallest centre distance between two test contacts (the test pads and the J5 pads) on the back of the driver board,
+// so that a jig with 100-mil pogo pins fits.
+DRIVER_TEST_PAD_MIN_PITCH = 2.54;
+
+// Smallest distance from a test contact centre on the back of the driver board to the centre of a plated component
+// hole (J1, J2, J3 and J4) or a mounting hole: it leaves room in the jig plate for reliefs around the connector tails, a
+// fitted J3 header and the J4 wires and joints, and for alignment pins.
+DRIVER_TEST_PAD_HOLE_CLEARANCE = 3.5;
+
+// References of the four drivers of the driver board from left to right (they drive L0 P0, L1 P1, L2 P2, L3 P3 in that order).
+DRIVER_BOARD_DRIVER_REFERENCES = ["U4", "U5", "U3", "U2"];
+
+// x of the centre of each driver of ``DRIVER_BOARD_DRIVER_REFERENCES``. The placement and the test points behind each driver
+// derive from it.
+DRIVER_BOARD_DRIVER_X = [15.6, 26.5, 38.4, 52.4];
+
+// Height above the bottom edge kept free of components for the LED-link solder joints.
+DRIVER_LINK_KEEPOUT_HEIGHT = 4.5;
+
+// I2C address of a driver board with no address jumpers closed.
+I2C_ADDRESS_BASE = 32;
+
+// ===== CHAIN CONNECTORS (DRIVER BOARD TO DRIVER BOARD) =====
+
+// Pins of each of the two right-angle 2.54 mm connectors that join the driver boards of neighbouring rows: a socket
+// (J1, female) at the left edge of the board and a pin header (J2, male) at the right edge, as seen from the component
+// side. Both are through-hole parts that sit on the component side and are soldered by hand.
+CHAIN_PIN_COUNT = 6;
+
+// Pin spacing of the chain connectors.
+CHAIN_PIN_PITCH = 2.54;
+
+// Net of each pin of both chain connectors, from pin 1 (the top pin) to pin 6. Pin k of the pin header of one board
+// enters pin k of the socket of the next board.
+CHAIN_PIN_NETS = ["GND", "VBUS", "SDA", "SCL", "VBUS", "GND"];
+
+// The supply nets among CHAIN_PIN_NETS. Their pins are mirrored about the middle of the connector (GND on the outer
+// pins, VBUS next to them), so two boards plugged together with one of them turned over swap SDA and SCL but cannot
+// short the supply.
+CHAIN_SUPPLY_NETS = ["GND", "VBUS"];
+
+// Driver board y of the middle of the pin rows of both chain connectors.
+CHAIN_CENTER_Y = 23.0;
+
+// Driver board x of the row of holes of the pin header (J2); its pins point toward +x, past the right edge.
+CHAIN_HEADER_ROW_X = 60.4;
+
+// Driver board x of the row of holes of the socket (J1); it opens toward -x, past the left edge.
+CHAIN_SOCKET_ROW_X = 7.9;
+
+// Height of the body of both chain connectors above the component face of the driver board.
+CHAIN_BODY_HEIGHT = 2.54;
+
+// Diameter of the plated pads of the chain connectors (the pads of the stock 2.54 mm footprints).
+CHAIN_PAD_SIZE = 1.7;
+
+// Diameter of the holes of the chain connectors' pads.
+CHAIN_PAD_DRILL = 1.0;
+
+// Height above the component face of the axis of the header pins and of the socket contacts. They are equal, so the
+// connectors of two boards that lie in one plane meet.
+CHAIN_PIN_AXIS_HEIGHT = 1.27;
+
+// Distance from the row of holes of the pin header to the near face of its body.
+CHAIN_HEADER_BODY_OFFSET = 1.5;
+
+// Size of the body of the pin header along its pins.
+CHAIN_HEADER_BODY_DEPTH = 2.54;
+
+// Length of the pins of the pin header beyond the far face of its body (the mating length).
+CHAIN_HEADER_PIN_LENGTH = 6.0;
+
+// Side of the square pins of the pin header.
+CHAIN_HEADER_PIN_WIDTH = 0.64;
+
+// Distance from the row of holes of the socket to the near face of its body.
+CHAIN_SOCKET_BODY_OFFSET = 1.52;
+
+// Size of the body of the socket along its contacts, from its near face to its entry face.
+CHAIN_SOCKET_BODY_DEPTH = 8.51;
+
+// Room kept behind the back face of the driver board at each chain connector hole for the pin tail and its solder
+// joint. KiCad's 3D models put the tails 1.4 mm (pin header) and 1.7 mm (socket) beyond a 1.6 mm board.
+CHAIN_JOINT_LENGTH = 2.0;
+
+// Radius of that room around the axis of each hole (the pads are 1.7 in diameter).
+CHAIN_JOINT_RADIUS = 1.0;
+
+// Row-frame X where the connector notch through each side wall ends. The notch is open at the tray's back end, so
+// the driver board slides in with its connectors soldered on.
+CHAIN_NOTCH_END_X = 4.1;
+
+// Row-frame Z of the flat bottom of the connector notches.
+CHAIN_NOTCH_BOTTOM_Z = 20.8;
+
+// Row-frame Z of the top of the connector notches at CHAIN_NOTCH_END_X; from there the roof rises toward the back end.
+CHAIN_NOTCH_TOP_Z = 37.4;
+
+// Angle from horizontal at which the roof of the connector notches rises toward the tray's back end (toward -X), so
+// that it prints without support.
+CHAIN_NOTCH_ROOF_ANGLE = 45.0;
+
+// Half-width across the row of each solder relief: the window through the compartment wall behind the row of holes
+// of a chain connector.
+CHAIN_RELIEF_HALF_WIDTH = 1.5;
+
+// How far each solder relief reaches above the axis of the top hole and below the axis of the bottom hole of its row.
+CHAIN_RELIEF_END_MARGIN = 1.5;
+
+// ===== DRIVER COMPARTMENT =====
+
+// Thickness along X of the wall between the driver compartment and the hollow under the first divider.
+COMPARTMENT_WALL_THICKNESS = 1.6;
+
+// Half-width across the row of the driver compartment (the side walls are thinner there).
+DRIVER_COMPARTMENT_HALF_WIDTH = 31.7;
+
+// Row-frame Z of the ceiling of the driver compartment where it meets the compartment wall.
+DRIVER_CEILING_Z = 48.0;
+
+// Angle from horizontal at which the compartment ceiling rises toward the back (toward -X).
+DRIVER_CEILING_ANGLE = 45.0;
+
+// Half the size of a lug around its screw hole, in Y and Z.
+DRIVER_LUG_HALF_SIZE = 3.2;
+
+// ===== MECHANICAL FIT-CHECK MODEL =====
+
+// Placeholder LED body size along its long axis (along y on the board).
+LED_BODY_LENGTH = 1.6;
+
+// Placeholder LED body size across its long axis (along x on the board).
+LED_BODY_WIDTH = 0.8;
+
+// LED body height above the board (KT-0603W datasheet: 0.6 with a tolerance of 0.1).
+LED_BODY_HEIGHT = 0.6;
+
+// Placeholder resistor body size along its long axis (along y on the board).
+RESISTOR_BODY_LENGTH = 1.6;
+
+// Placeholder resistor body size across its long axis (along x on the board).
+RESISTOR_BODY_WIDTH = 0.8;
+
+// Placeholder resistor body height above the board.
+RESISTOR_BODY_HEIGHT = 0.45;
+
+// Row slot numbers left without cards so the lit floor is visible in renders.
+EMPTY_ROW_SLOTS = [3, 4, 17];
+
+// Thickness of the modelled box floor, below row Z = 0.
+BOX_FLOOR_THICKNESS = 2.0;
+
+// Thickness of the modelled box end walls, outside X = 0 and X = BOX_INNER_LENGTH.
+BOX_WALL_THICKNESS = 2.0;
+
+// Thickness of the modelled lid plate, starting at Z = BOX_INNER_HEIGHT.
+BOX_LID_THICKNESS = 2.0;
+
+// How far outside a part's fabrication box the exported board STL is searched for its body.
+PCB_BODY_MATCH_MARGIN = 0.3;
+
+// Fraction of a part's placement body height that the exported board STL must reach above the board.
+PCB_BODY_MATCH_HEIGHT_FRACTION = 0.5;
+
+// Faces of an exported board STL closer than this to the board surface count as board or copper, not components.
+DETAILED_BOARD_COPPER_MARGIN = 0.2;
+
+// Largest difference between a measured clearance and the value the design expects.
+EXPECTATION_TOLERANCE_MM = 0.001;
+
+// Length along X of each solder link between the facing back-end and front-end pads of the two LED boards (on their back faces).
+SEAM_LINK_LENGTH = 3.0;
+
+// Width along Y of each seam solder link.
+SEAM_LINK_WIDTH = 0.8;
+
+// Height of each seam solder link below the back face of the LED boards.
+SEAM_LINK_HEIGHT = 0.9;
+
+// Distance a drawn card stack is kept from the divider face and the seat ramp it rests on, so that the
+// single-precision meshes of surfaces that touch on a slope do not report rounding as interference.
+CARD_STACK_CLEARANCE = 0.02;
+
+// Height of the solder pads in the fit-check model (copper plus mask opening, for display).
+PAD_MODEL_THICKNESS = 0.05;
+
+// Diameter of each of the eight hand-made wires between J4 on the driver board and the back-end pads of LED board A.
+DRIVER_WIRE_DIAMETER = 0.8;
+
+// How far a driver link wire runs straight beyond the hollow side of the compartment wall before it slopes down.
+DRIVER_WIRE_EXIT_LENGTH = 1.5;
+
+// Length along X of the slope with which a driver link wire descends from the window height to the run height.
+DRIVER_WIRE_SLOPE_LENGTH = 4.0;
+
+// Length added to the run of a driver link wire when it is cut: the stripped ends and slack for handling. The notes
+// of the boards give the run (from the layout) and the length to cut (run plus this allowance).
+DRIVER_WIRE_CUT_ALLOWANCE = 6.0;
+
+// Distance a cutter in the OpenSCAD model overshoots a surface that opens into air.
+CUTTER_EPSILON = 0.01;
+
+// How far the region behind the cut surface extends beyond the tray in the OpenSCAD model.
+CUT_REGION_MARGIN = 20.0;
+
+// Facets used by OpenSCAD for the round insert holes and screws.
+ROUND_FACETS = 48;
+
+// Convexity given to the profile extrusions in OpenSCAD. It only affects the preview (F5), not the render or the STL.
+PROFILE_CONVEXITY = 60;
+
+// Convexity given to the extrusions of the cut region in OpenSCAD. It only affects the preview, not the render.
+CUT_REGION_CONVEXITY = 6;
+
+// ===== PUBLICATION AND RELEASE =====
+
+// Name of the project in file names: the release archive and its top folder.
+PROJECT_SLUG = "lit-card-tray";
+
+// Public source repository: full documentation, assembly and corresponding source.
+REPOSITORY_URL = "https://github.com/bmboucher/lit-card-tray";
+
+// Author, printed on the back of every board.
+AUTHOR_NAME = "Brian Boucher";
+
+// Public contact address, printed on the back of every board.
+AUTHOR_EMAIL = "bmboucher@gmail.com";
+
+// Date of the board designs, printed on the back of every board.
+BOARD_DATE = "2026-12-22";
+
+// Distance between the author lines.
+PCB_MARKS_LINE_PITCH = 1.9;
+
+// Largest deviation of the printed logo from its specified centre and height.
+PCB_MARKS_TOLERANCE = 0.1;
+
+// Copyright line of the project.
+COPYRIGHT_NOTICE = "(c) 2026 Brian Boucher";
+
+// Folder that receives the release archive and its checksum.
+RELEASE_OUTPUT_DIR = "dist";
+
+// ===== DERIVED FROM layout =====
+
+// Half of the outside width of the tray.
+HALF_WIDTH = 33.635;
+
+// Half of the clear width between the side walls.
+INNER_HALF_WIDTH = 30.235;
+
+// Tangent of the lean angle.
+LEAN_TAN = 0.577350269;
+
+// Row-frame Z of the top of the ribs and the underside of the light tiles.
+RIB_TOP_Z = 9.0;
+
+// Row-frame X of the back end of the floor of each slot (24 values).
+SLOT_FLOOR_STARTS = [
+    47.535898385,
+    57.535898385,
+    67.535898385,
+    77.535898385,
+    87.535898385,
+    97.535898385,
+    107.535898385,
+    117.535898385,
+    127.535898385,
+    137.535898385,
+    147.535898385,
+    157.535898385,
+    167.535898385,
+    177.535898385,
+    187.535898385,
+    197.535898385,
+    207.535898385,
+    217.535898385,
+    227.535898385,
+    237.535898385,
+    247.535898385,
+    257.535898385,
+    267.535898385,
+    277.535898385
+];
+
+// X extent of the light tile of each slot (24 spans).
+TILE_X_SPANS = [
+    [47.535898385, 54.464101615],
+    [57.535898385, 64.464101615],
+    [67.535898385, 74.464101615],
+    [77.535898385, 84.464101615],
+    [87.535898385, 94.464101615],
+    [97.535898385, 104.464101615],
+    [107.535898385, 114.464101615],
+    [117.535898385, 124.464101615],
+    [127.535898385, 134.464101615],
+    [137.535898385, 144.464101615],
+    [147.535898385, 154.464101615],
+    [157.535898385, 164.464101615],
+    [167.535898385, 174.464101615],
+    [177.535898385, 184.464101615],
+    [187.535898385, 194.464101615],
+    [197.535898385, 204.464101615],
+    [207.535898385, 214.464101615],
+    [217.535898385, 224.464101615],
+    [227.535898385, 234.464101615],
+    [237.535898385, 244.464101615],
+    [247.535898385, 254.464101615],
+    [257.535898385, 264.464101615],
+    [267.535898385, 274.464101615],
+    [277.535898385, 284.464101615]
+];
+
+// X extent of the LED cavity of each slot (24 spans).
+CAVITY_X_SPANS = [
+    [49.0, 53.0],
+    [59.0, 63.0],
+    [69.0, 73.0],
+    [79.0, 83.0],
+    [89.0, 93.0],
+    [99.0, 103.0],
+    [109.0, 113.0],
+    [119.0, 123.0],
+    [129.0, 133.0],
+    [139.0, 143.0],
+    [149.0, 153.0],
+    [159.0, 163.0],
+    [169.0, 173.0],
+    [179.0, 183.0],
+    [189.0, 193.0],
+    [199.0, 203.0],
+    [209.0, 213.0],
+    [219.0, 223.0],
+    [229.0, 233.0],
+    [239.0, 243.0],
+    [249.0, 253.0],
+    [259.0, 263.0],
+    [269.0, 273.0],
+    [279.0, 283.0]
+];
+
+// X extent of the floor zone of the body.
+FLOOR_ZONE_X_SPAN = [43.5, 288.7];
+
+// Section (X, Z) of the back block, before the hollow and the compartment are cut out of it.
+BACK_BLOCK_PROFILE = [[0.3, 5.6], [47.535898385, 5.6], [47.535898385, 10.0], [20.977786002, 56.0], [0.3, 56.0]];
+
+// Section (X, Z) of the dividers D_1 to D_23 (23 parallelograms, from the card seat to the wall top).
+DIVIDER_PROFILES = [
+    [[54.464101615, 10.0], [57.535898385, 10.0], [30.977786002, 56.0], [27.905989232, 56.0]],
+    [[64.464101615, 10.0], [67.535898385, 10.0], [40.977786002, 56.0], [37.905989232, 56.0]],
+    [[74.464101615, 10.0], [77.535898385, 10.0], [50.977786002, 56.0], [47.905989232, 56.0]],
+    [[84.464101615, 10.0], [87.535898385, 10.0], [60.977786002, 56.0], [57.905989232, 56.0]],
+    [[94.464101615, 10.0], [97.535898385, 10.0], [70.977786002, 56.0], [67.905989232, 56.0]],
+    [[104.464101615, 10.0], [107.535898385, 10.0], [80.977786002, 56.0], [77.905989232, 56.0]],
+    [[114.464101615, 10.0], [117.535898385, 10.0], [90.977786002, 56.0], [87.905989232, 56.0]],
+    [[124.464101615, 10.0], [127.535898385, 10.0], [100.977786002, 56.0], [97.905989232, 56.0]],
+    [[134.464101615, 10.0], [137.535898385, 10.0], [110.977786002, 56.0], [107.905989232, 56.0]],
+    [[144.464101615, 10.0], [147.535898385, 10.0], [120.977786002, 56.0], [117.905989232, 56.0]],
+    [[154.464101615, 10.0], [157.535898385, 10.0], [130.977786002, 56.0], [127.905989232, 56.0]],
+    [[164.464101615, 10.0], [167.535898385, 10.0], [140.977786002, 56.0], [137.905989232, 56.0]],
+    [[174.464101615, 10.0], [177.535898385, 10.0], [150.977786002, 56.0], [147.905989232, 56.0]],
+    [[184.464101615, 10.0], [187.535898385, 10.0], [160.977786002, 56.0], [157.905989232, 56.0]],
+    [[194.464101615, 10.0], [197.535898385, 10.0], [170.977786002, 56.0], [167.905989232, 56.0]],
+    [[204.464101615, 10.0], [207.535898385, 10.0], [180.977786002, 56.0], [177.905989232, 56.0]],
+    [[214.464101615, 10.0], [217.535898385, 10.0], [190.977786002, 56.0], [187.905989232, 56.0]],
+    [[224.464101615, 10.0], [227.535898385, 10.0], [200.977786002, 56.0], [197.905989232, 56.0]],
+    [[234.464101615, 10.0], [237.535898385, 10.0], [210.977786002, 56.0], [207.905989232, 56.0]],
+    [[244.464101615, 10.0], [247.535898385, 10.0], [220.977786002, 56.0], [217.905989232, 56.0]],
+    [[254.464101615, 10.0], [257.535898385, 10.0], [230.977786002, 56.0], [227.905989232, 56.0]],
+    [[264.464101615, 10.0], [267.535898385, 10.0], [240.977786002, 56.0], [237.905989232, 56.0]],
+    [[274.464101615, 10.0], [277.535898385, 10.0], [250.977786002, 56.0], [247.905989232, 56.0]]
+];
+
+// Section (X, Z) of the solid front block above the card seat.
+FRONT_BLOCK_PROFILE = [[284.464101615, 10.0], [288.7, 10.0], [288.7, 56.0], [257.905989232, 56.0]];
+
+// Section (X, Z) of the light pipe of each slot: tile and seat ramp (24 profiles).
+LIGHT_PIPE_PROFILES = [
+    [
+        [47.535898385, 9.0],
+        [54.464101615, 9.0],
+        [54.464101615, 10.0],
+        [52.732050808, 13.0],
+        [47.535898385, 10.0]
+    ],
+    [
+        [57.535898385, 9.0],
+        [64.464101615, 9.0],
+        [64.464101615, 10.0],
+        [62.732050808, 13.0],
+        [57.535898385, 10.0]
+    ],
+    [
+        [67.535898385, 9.0],
+        [74.464101615, 9.0],
+        [74.464101615, 10.0],
+        [72.732050808, 13.0],
+        [67.535898385, 10.0]
+    ],
+    [
+        [77.535898385, 9.0],
+        [84.464101615, 9.0],
+        [84.464101615, 10.0],
+        [82.732050808, 13.0],
+        [77.535898385, 10.0]
+    ],
+    [
+        [87.535898385, 9.0],
+        [94.464101615, 9.0],
+        [94.464101615, 10.0],
+        [92.732050808, 13.0],
+        [87.535898385, 10.0]
+    ],
+    [
+        [97.535898385, 9.0],
+        [104.464101615, 9.0],
+        [104.464101615, 10.0],
+        [102.732050808, 13.0],
+        [97.535898385, 10.0]
+    ],
+    [
+        [107.535898385, 9.0],
+        [114.464101615, 9.0],
+        [114.464101615, 10.0],
+        [112.732050808, 13.0],
+        [107.535898385, 10.0]
+    ],
+    [
+        [117.535898385, 9.0],
+        [124.464101615, 9.0],
+        [124.464101615, 10.0],
+        [122.732050808, 13.0],
+        [117.535898385, 10.0]
+    ],
+    [
+        [127.535898385, 9.0],
+        [134.464101615, 9.0],
+        [134.464101615, 10.0],
+        [132.732050808, 13.0],
+        [127.535898385, 10.0]
+    ],
+    [
+        [137.535898385, 9.0],
+        [144.464101615, 9.0],
+        [144.464101615, 10.0],
+        [142.732050808, 13.0],
+        [137.535898385, 10.0]
+    ],
+    [
+        [147.535898385, 9.0],
+        [154.464101615, 9.0],
+        [154.464101615, 10.0],
+        [152.732050808, 13.0],
+        [147.535898385, 10.0]
+    ],
+    [
+        [157.535898385, 9.0],
+        [164.464101615, 9.0],
+        [164.464101615, 10.0],
+        [162.732050808, 13.0],
+        [157.535898385, 10.0]
+    ],
+    [
+        [167.535898385, 9.0],
+        [174.464101615, 9.0],
+        [174.464101615, 10.0],
+        [172.732050808, 13.0],
+        [167.535898385, 10.0]
+    ],
+    [
+        [177.535898385, 9.0],
+        [184.464101615, 9.0],
+        [184.464101615, 10.0],
+        [182.732050808, 13.0],
+        [177.535898385, 10.0]
+    ],
+    [
+        [187.535898385, 9.0],
+        [194.464101615, 9.0],
+        [194.464101615, 10.0],
+        [192.732050808, 13.0],
+        [187.535898385, 10.0]
+    ],
+    [
+        [197.535898385, 9.0],
+        [204.464101615, 9.0],
+        [204.464101615, 10.0],
+        [202.732050808, 13.0],
+        [197.535898385, 10.0]
+    ],
+    [
+        [207.535898385, 9.0],
+        [214.464101615, 9.0],
+        [214.464101615, 10.0],
+        [212.732050808, 13.0],
+        [207.535898385, 10.0]
+    ],
+    [
+        [217.535898385, 9.0],
+        [224.464101615, 9.0],
+        [224.464101615, 10.0],
+        [222.732050808, 13.0],
+        [217.535898385, 10.0]
+    ],
+    [
+        [227.535898385, 9.0],
+        [234.464101615, 9.0],
+        [234.464101615, 10.0],
+        [232.732050808, 13.0],
+        [227.535898385, 10.0]
+    ],
+    [
+        [237.535898385, 9.0],
+        [244.464101615, 9.0],
+        [244.464101615, 10.0],
+        [242.732050808, 13.0],
+        [237.535898385, 10.0]
+    ],
+    [
+        [247.535898385, 9.0],
+        [254.464101615, 9.0],
+        [254.464101615, 10.0],
+        [252.732050808, 13.0],
+        [247.535898385, 10.0]
+    ],
+    [
+        [257.535898385, 9.0],
+        [264.464101615, 9.0],
+        [264.464101615, 10.0],
+        [262.732050808, 13.0],
+        [257.535898385, 10.0]
+    ],
+    [
+        [267.535898385, 9.0],
+        [274.464101615, 9.0],
+        [274.464101615, 10.0],
+        [272.732050808, 13.0],
+        [267.535898385, 10.0]
+    ],
+    [
+        [277.535898385, 9.0],
+        [284.464101615, 9.0],
+        [284.464101615, 10.0],
+        [282.732050808, 13.0],
+        [277.535898385, 10.0]
+    ]
+];
+
+// Outline (X, Z) of the hollow under the first divider; it reaches below the body underside, which it opens.
+HOLLOW_CUTTER_PROFILE = [[8.5, 5.59], [43.5, 5.59], [43.5, 11.669872981], [19.060689771, 54.0], [8.5, 54.0]];
+
+// The 12 insert holes of the LED boards in the ribs, as rods; they start at the body underside.
+LED_INSERT_HOLES = [
+    [[56.0, -20.0, 5.6], [56.0, -20.0, 8.8], 3.2],
+    [[56.0, 20.0, 5.6], [56.0, 20.0, 8.8], 3.2],
+    [[106.0, -20.0, 5.6], [106.0, -20.0, 8.8], 3.2],
+    [[106.0, 20.0, 5.6], [106.0, 20.0, 8.8], 3.2],
+    [[156.0, -20.0, 5.6], [156.0, -20.0, 8.8], 3.2],
+    [[156.0, 20.0, 5.6], [156.0, 20.0, 8.8], 3.2],
+    [[176.0, -20.0, 5.6], [176.0, -20.0, 8.8], 3.2],
+    [[176.0, 20.0, 5.6], [176.0, 20.0, 8.8], 3.2],
+    [[226.0, -20.0, 5.6], [226.0, -20.0, 8.8], 3.2],
+    [[226.0, 20.0, 5.6], [226.0, 20.0, 8.8], 3.2],
+    [[276.0, -20.0, 5.6], [276.0, -20.0, 8.8], 3.2],
+    [[276.0, 20.0, 5.6], [276.0, 20.0, 8.8], 3.2]
+];
+
+// Outline (X, Z) of the driver compartment; it reaches past the back face and below the underside, which it opens.
+COMPARTMENT_CUTTER_PROFILE = [[0.29, 5.59], [6.9, 5.59], [6.9, 48.0], [0.29, 54.61]];
+
+// Outline (X, Z) of a connector notch; it reaches past the back face, which it opens.
+CONNECTOR_NOTCH_CUTTER_PROFILE = [[0.29, 20.8], [4.1, 20.8], [4.1, 37.4], [0.29, 41.21]];
+
+// Y spans of the two connector notches, from inside the compartment to past the outer face of the side wall.
+CONNECTOR_NOTCH_Y_SPANS = [[31.69, 33.645], [-33.645, -31.69]];
+
+// Boxes of the two solder reliefs through the compartment wall, socket first; they reach past the wall's back face, which they open, and end exactly at its front face.
+SOLDER_RELIEF_CUTTERS = [[[6.89, 8.5], [21.8, 24.8], [21.25, 36.95]], [[6.89, 8.5], [-30.7, -27.7], [21.25, 36.95]]];
+
+// The four lugs that seat the driver board: [block, gusset outline (X, Z), empty for a lower lug].
+LUGS = [
+    [[[5.4, 6.9], [24.5, 31.7], [0.0, 12.8]], []],
+    [[[5.4, 6.9], [-31.7, -24.5], [0.0, 12.8]], []],
+    [[[5.4, 6.9], [24.5, 31.7], [39.4, 45.8]], [[6.9, 37.9], [6.9, 39.4], [5.4, 39.4]]],
+    [[[5.4, 6.9], [-31.7, -24.5], [39.4, 45.8]], [[6.9, 37.9], [6.9, 39.4], [5.4, 39.4]]]
+];
+
+// The four insert holes of the driver board through the lugs and the compartment wall, as rods.
+DRIVER_SCREW_HOLES = [
+    [[5.4, 27.7, 9.6], [8.5, 27.7, 9.6], 3.2],
+    [[5.4, -27.7, 9.6], [8.5, -27.7, 9.6], 3.2],
+    [[5.4, 27.7, 42.6], [8.5, 27.7, 42.6], 3.2],
+    [[5.4, -27.7, 42.6], [8.5, -27.7, 42.6], 3.2]
+];
+
+// Box of the wire window through the compartment wall.
+WIRE_WINDOW = [[6.9, 8.5], [-10.5, 10.5], [5.6, 10.0]];
+
+// Z levels of the cut regions that define the printed pieces: below the body, card seat, wall top, just above it.
+CUT_LEVELS = [-14.4, 10.0, 56.0, 56.01];
+
+// Plan outlines (X, Y) of the region behind the cut, one per level of CUT_LEVELS (the back piece's cut, JOINT_GAP behind the front piece's).
+BACK_CUT_RINGS = [
+    [
+        [-19.7, -53.635],
+        [164.364101615, -53.635],
+        [164.364101615, -33.635],
+        [164.364101615, -33.035],
+        [164.964101615, -32.435],
+        [164.964101615, -31.435],
+        [164.364101615, -30.835],
+        [164.364101615, -30.235],
+        [164.364101615, 30.235],
+        [164.364101615, 30.835],
+        [164.964101615, 31.435],
+        [164.964101615, 32.435],
+        [164.364101615, 33.035],
+        [164.364101615, 33.635],
+        [164.364101615, 53.635],
+        [-19.7, 53.635]
+    ],
+    [
+        [-19.7, -53.635],
+        [164.364101615, -53.635],
+        [164.364101615, -33.635],
+        [164.364101615, -33.035],
+        [164.964101615, -32.435],
+        [164.964101615, -31.435],
+        [164.364101615, -30.835],
+        [164.364101615, -30.235],
+        [164.364101615, 30.235],
+        [164.364101615, 30.835],
+        [164.964101615, 31.435],
+        [164.964101615, 32.435],
+        [164.364101615, 33.035],
+        [164.364101615, 33.635],
+        [164.364101615, 53.635],
+        [-19.7, 53.635]
+    ],
+    [
+        [-19.7, -53.635],
+        [137.805989232, -53.635],
+        [137.805989232, -33.635],
+        [137.805989232, -33.035],
+        [138.405989232, -32.435],
+        [138.405989232, -31.435],
+        [137.805989232, -30.835],
+        [137.805989232, -30.235],
+        [137.805989232, 30.235],
+        [137.805989232, 30.835],
+        [138.405989232, 31.435],
+        [138.405989232, 32.435],
+        [137.805989232, 33.035],
+        [137.805989232, 33.635],
+        [137.805989232, 53.635],
+        [-19.7, 53.635]
+    ],
+    [
+        [-19.7, -53.635],
+        [137.80021573, -53.635],
+        [137.80021573, -33.635],
+        [137.80021573, -33.035],
+        [138.40021573, -32.435],
+        [138.40021573, -31.435],
+        [137.80021573, -30.835],
+        [137.80021573, -30.235],
+        [137.80021573, 30.235],
+        [137.80021573, 30.835],
+        [138.40021573, 31.435],
+        [138.40021573, 32.435],
+        [137.80021573, 33.035],
+        [137.80021573, 33.635],
+        [137.80021573, 53.635],
+        [-19.7, 53.635]
+    ]
+];
+
+// Plan outlines (X, Y) of the region in front of the cut, one per level of CUT_LEVELS.
+FRONT_CUT_RINGS = [
+    [
+        [164.464101615, -53.635],
+        [308.7, -53.635],
+        [308.7, 53.635],
+        [164.464101615, 53.635],
+        [164.464101615, 33.635],
+        [164.464101615, 33.035],
+        [165.064101615, 32.435],
+        [165.064101615, 31.435],
+        [164.464101615, 30.835],
+        [164.464101615, 30.235],
+        [164.464101615, -30.235],
+        [164.464101615, -30.835],
+        [165.064101615, -31.435],
+        [165.064101615, -32.435],
+        [164.464101615, -33.035],
+        [164.464101615, -33.635]
+    ],
+    [
+        [164.464101615, -53.635],
+        [308.7, -53.635],
+        [308.7, 53.635],
+        [164.464101615, 53.635],
+        [164.464101615, 33.635],
+        [164.464101615, 33.035],
+        [165.064101615, 32.435],
+        [165.064101615, 31.435],
+        [164.464101615, 30.835],
+        [164.464101615, 30.235],
+        [164.464101615, -30.235],
+        [164.464101615, -30.835],
+        [165.064101615, -31.435],
+        [165.064101615, -32.435],
+        [164.464101615, -33.035],
+        [164.464101615, -33.635]
+    ],
+    [
+        [137.905989232, -53.635],
+        [308.7, -53.635],
+        [308.7, 53.635],
+        [137.905989232, 53.635],
+        [137.905989232, 33.635],
+        [137.905989232, 33.035],
+        [138.505989232, 32.435],
+        [138.505989232, 31.435],
+        [137.905989232, 30.835],
+        [137.905989232, 30.235],
+        [137.905989232, -30.235],
+        [137.905989232, -30.835],
+        [138.505989232, -31.435],
+        [138.505989232, -32.435],
+        [137.905989232, -33.035],
+        [137.905989232, -33.635]
+    ],
+    [
+        [137.90021573, -53.635],
+        [308.7, -53.635],
+        [308.7, 53.635],
+        [137.90021573, 53.635],
+        [137.90021573, 33.635],
+        [137.90021573, 33.035],
+        [138.50021573, 32.435],
+        [138.50021573, 31.435],
+        [137.90021573, 30.835],
+        [137.90021573, 30.235],
+        [137.90021573, -30.235],
+        [137.90021573, -30.835],
+        [138.50021573, -31.435],
+        [138.50021573, -32.435],
+        [137.90021573, -33.035],
+        [137.90021573, -33.635]
+    ]
+];
+
+// Slots whose light pipes belong to the back piece.
+BACK_PIECE_SLOTS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
+
+// Slots whose light pipes belong to the front piece.
+FRONT_PIECE_SLOTS = [12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23];
+
+// Boxes of the five rails of the tray before the wire gaps are cut: two side rails, front rail, board rail, wall rail.
+RAIL_SOLIDS = [
+    [[0.3, 288.7], [30.235, 33.635], [0.0, 5.6]],
+    [[0.3, 288.7], [-33.635, -30.235], [0.0, 5.6]],
+    [[286.9, 288.7], [-30.235, 30.235], [0.0, 5.6]],
+    [[43.5, 45.1], [-30.235, 30.235], [0.0, 5.6]],
+    [[6.9, 8.5], [-30.235, 30.235], [0.0, 5.6]]
+];
+
+// Boxes of the two wire gaps (the board rail and the wall rail), over the full height of the rails and past it in every direction, so that they cut the rails alone.
+RAIL_GAP_CUTTERS = [[[43.49, 45.11], [-10.5, 10.5], [-0.01, 5.61]], [[6.89, 8.51], [-10.5, 10.5], [-0.01, 5.61]]];
+
+// Row-frame X of the origin of the LED board A frame.
+BOARD_A_ORIGIN_X = 46.1;
+
+// Row-frame X of the origin of the LED board B frame.
+BOARD_B_ORIGIN_X = 166.1;
+
+// Mounting holes of an LED board [x, y] (LED board frame).
+LED_BOARD_HOLES = [[9.9, -20.0], [9.9, 20.0], [59.9, -20.0], [59.9, 20.0], [109.9, -20.0], [109.9, 20.0]];
+
+// LED sites of an LED board: [slot, LED index, LED x, LED y, resistor x, resistor y] (LED board frame).
+LED_SITES = [
+    [0, 0, 4.9, -20.5, 4.9, -17.5],
+    [0, 1, 4.9, 0.0, 4.9, 3.0],
+    [0, 2, 4.9, 20.5, 4.9, 23.5],
+    [1, 0, 14.9, -20.5, 14.9, -17.5],
+    [1, 1, 14.9, 0.0, 14.9, 3.0],
+    [1, 2, 14.9, 20.5, 14.9, 23.5],
+    [2, 0, 24.9, -20.5, 24.9, -17.5],
+    [2, 1, 24.9, 0.0, 24.9, 3.0],
+    [2, 2, 24.9, 20.5, 24.9, 23.5],
+    [3, 0, 34.9, -20.5, 34.9, -17.5],
+    [3, 1, 34.9, 0.0, 34.9, 3.0],
+    [3, 2, 34.9, 20.5, 34.9, 23.5],
+    [4, 0, 44.9, -20.5, 44.9, -17.5],
+    [4, 1, 44.9, 0.0, 44.9, 3.0],
+    [4, 2, 44.9, 20.5, 44.9, 23.5],
+    [5, 0, 54.9, -20.5, 54.9, -17.5],
+    [5, 1, 54.9, 0.0, 54.9, 3.0],
+    [5, 2, 54.9, 20.5, 54.9, 23.5],
+    [6, 0, 64.9, -20.5, 64.9, -17.5],
+    [6, 1, 64.9, 0.0, 64.9, 3.0],
+    [6, 2, 64.9, 20.5, 64.9, 23.5],
+    [7, 0, 74.9, -20.5, 74.9, -17.5],
+    [7, 1, 74.9, 0.0, 74.9, 3.0],
+    [7, 2, 74.9, 20.5, 74.9, 23.5],
+    [8, 0, 84.9, -20.5, 84.9, -17.5],
+    [8, 1, 84.9, 0.0, 84.9, 3.0],
+    [8, 2, 84.9, 20.5, 84.9, 23.5],
+    [9, 0, 94.9, -20.5, 94.9, -17.5],
+    [9, 1, 94.9, 0.0, 94.9, 3.0],
+    [9, 2, 94.9, 20.5, 94.9, 23.5],
+    [10, 0, 104.9, -20.5, 104.9, -17.5],
+    [10, 1, 104.9, 0.0, 104.9, 3.0],
+    [10, 2, 104.9, 20.5, 104.9, 23.5],
+    [11, 0, 114.9, -20.5, 114.9, -17.5],
+    [11, 1, 114.9, 0.0, 114.9, 3.0],
+    [11, 2, 114.9, 20.5, 114.9, 23.5]
+];
+
+// Edge pads on the back face: [net, edge, x span, y] (LED board frame).
+EDGE_PADS = [
+    ["L0", "back", [0.3, 2.3], 8.89],
+    ["P0", "back", [0.3, 2.3], 6.35],
+    ["L1", "back", [0.3, 2.3], 3.81],
+    ["P1", "back", [0.3, 2.3], 1.27],
+    ["L2", "back", [0.3, 2.3], -1.27],
+    ["P2", "back", [0.3, 2.3], -3.81],
+    ["L3", "back", [0.3, 2.3], -6.35],
+    ["P3", "back", [0.3, 2.3], -8.89],
+    ["P0", "front", [117.5, 119.5], 8.89],
+    ["P1", "front", [117.5, 119.5], 3.81],
+    ["P2", "front", [117.5, 119.5], -1.27],
+    ["P3", "front", [117.5, 119.5], -6.35]
+];
+
+// The four solder links across the seam, on the back faces of the boards, as boxes (row frame).
+SEAM_LINK_BOXES = [
+    [[164.5, 167.5], [8.49, 9.29], [3.05, 3.95]],
+    [[164.5, 167.5], [3.41, 4.21], [3.05, 3.95]],
+    [[164.5, 167.5], [-1.67, -0.87], [3.05, 3.95]],
+    [[164.5, 167.5], [-6.75, -5.95], [3.05, 3.95]]
+];
+
+// The driver board as a box (row frame).
+DRIVER_BOARD_BOX = [[3.8, 5.4], [-31.2, 31.2], [6.1, 46.1]];
+
+// Mounting holes of the driver board [row Y, row Z]; the axes run along X.
+DRIVER_HOLE_POSITIONS = [[27.7, 9.6], [-27.7, 9.6], [27.7, 42.6], [-27.7, 42.6]];
+
+// J4 pads on the back of the driver board: [net, row Y, Z start, Z end].
+DRIVER_LINK_PADS = [
+    ["L0", 8.89, 6.8, 8.5],
+    ["P0", 6.35, 6.8, 8.5],
+    ["L1", 3.81, 6.8, 8.5],
+    ["P1", 1.27, 6.8, 8.5],
+    ["L2", -1.27, 6.8, 8.5],
+    ["P2", -3.81, 6.8, 8.5],
+    ["L3", -6.35, 6.8, 8.5],
+    ["P3", -8.89, 6.8, 8.5]
+];
+
+// Driver link wires: [net, row Y, diameter, [[X, Z] of the four centre line points]].
+DRIVER_WIRES = [
+    ["L0", 8.89, 0.8, [[5.45, 7.65], [10.0, 7.65], [14.0, 3.55], [48.4, 3.55]]],
+    ["P0", 6.35, 0.8, [[5.45, 7.65], [10.0, 7.65], [14.0, 3.55], [48.4, 3.55]]],
+    ["L1", 3.81, 0.8, [[5.45, 7.65], [10.0, 7.65], [14.0, 3.55], [48.4, 3.55]]],
+    ["P1", 1.27, 0.8, [[5.45, 7.65], [10.0, 7.65], [14.0, 3.55], [48.4, 3.55]]],
+    ["L2", -1.27, 0.8, [[5.45, 7.65], [10.0, 7.65], [14.0, 3.55], [48.4, 3.55]]],
+    ["P2", -3.81, 0.8, [[5.45, 7.65], [10.0, 7.65], [14.0, 3.55], [48.4, 3.55]]],
+    ["L3", -6.35, 0.8, [[5.45, 7.65], [10.0, 7.65], [14.0, 3.55], [48.4, 3.55]]],
+    ["P3", -8.89, 0.8, [[5.45, 7.65], [10.0, 7.65], [14.0, 3.55], [48.4, 3.55]]]
+];
+
+// Driver board components from pcb/driver_board/placement.json: [reference, centre x, centre y, size x, size y, height] (driver board frame).
+DRIVER_BOARD_COMPONENTS = [
+    ["C1", 27.5, 38.4, 2.1, 1.35, 1.45],
+    ["C2", 31.199999, 17.0, 1.35, 2.1, 1.45],
+    ["C3", 45.4, 17.0, 1.35, 2.1, 1.45],
+    ["C4", 25.0, 36.0, 1.7, 0.9, 0.9],
+    ["C5", 18.0, 34.2, 1.7, 0.9, 0.9],
+    ["C6", 31.199999, 32.3, 1.7, 0.9, 0.9],
+    ["C7", 50.5, 27.0, 0.9, 1.7, 0.9],
+    ["C8", 52.4, 17.0, 0.9, 1.7, 0.9],
+    ["C9", 38.4, 17.0, 0.9, 1.7, 0.9],
+    ["C10", 15.6, 17.0, 0.9, 1.7, 0.9],
+    ["C11", 26.5, 17.0, 0.9, 1.7, 0.9],
+    ["C12", 50.3, 17.0, 0.9, 1.7, 0.9],
+    ["C13", 36.3, 17.0, 0.9, 1.7, 0.9],
+    ["C14", 13.5, 17.0, 0.9, 1.7, 0.9],
+    ["C15", 24.4, 17.0, 0.9, 1.7, 0.9],
+    ["C16", 54.5, 17.0, 0.9, 1.7, 0.9],
+    ["C17", 40.5, 17.0, 0.9, 1.7, 0.9],
+    ["C18", 17.7, 17.0, 0.9, 1.7, 0.9],
+    ["C19", 28.6, 17.0, 0.9, 1.7, 0.9],
+    ["D1", 31.6, 38.4, 2.9, 1.9, 1.35],
+    ["D2", 39.4, 38.6, 1.7, 0.9, 0.8],
+    ["R1", 36.2, 38.6, 1.7, 0.925, 0.55],
+    ["R2", 43.0, 38.6, 1.7, 0.925, 0.55],
+    ["U1", 31.199999, 25.5, 7.1, 7.1, 1.2],
+    ["U2", 52.4, 10.5, 5.1, 4.5, 1.2],
+    ["U3", 38.4, 10.5, 5.1, 4.5, 1.2],
+    ["U4", 15.6, 10.5, 5.1, 4.5, 1.2],
+    ["U5", 26.5, 10.5, 5.1, 4.5, 1.2],
+    ["U6", 21.5, 36.0, 1.4, 3.0, 1.3]
+];
+
+// Body of the socket (J1) of the driver board's chain connector as a box (row frame).
+CHAIN_SOCKET_BODY_BOX = [[1.26, 3.8], [24.82, 33.33], [21.48, 36.72]];
+
+// Body of the pin header (J2) of the driver board's chain connector as a box (row frame).
+CHAIN_HEADER_BODY_BOX = [[1.26, 3.8], [-33.24, -30.7], [21.48, 36.72]];
+
+// The six pins of the pin header beyond its body, pin 1 first, as boxes (row frame).
+CHAIN_HEADER_PIN_BOXES = [
+    [[2.21, 2.85], [-39.24, -33.24], [35.13, 35.77]],
+    [[2.21, 2.85], [-39.24, -33.24], [32.59, 33.23]],
+    [[2.21, 2.85], [-39.24, -33.24], [30.05, 30.69]],
+    [[2.21, 2.85], [-39.24, -33.24], [27.51, 28.15]],
+    [[2.21, 2.85], [-39.24, -33.24], [24.97, 25.61]],
+    [[2.21, 2.85], [-39.24, -33.24], [22.43, 23.07]]
+];
+
+// Room for the six solder joints of the socket behind the driver board, as rods along X.
+CHAIN_SOCKET_JOINT_RODS = [
+    [[5.4, 23.3, 35.45], [7.4, 23.3, 35.45], 2.0],
+    [[5.4, 23.3, 32.91], [7.4, 23.3, 32.91], 2.0],
+    [[5.4, 23.3, 30.37], [7.4, 23.3, 30.37], 2.0],
+    [[5.4, 23.3, 27.83], [7.4, 23.3, 27.83], 2.0],
+    [[5.4, 23.3, 25.29], [7.4, 23.3, 25.29], 2.0],
+    [[5.4, 23.3, 22.75], [7.4, 23.3, 22.75], 2.0]
+];
+
+// Room for the six solder joints of the pin header behind the driver board, as rods along X.
+CHAIN_HEADER_JOINT_RODS = [
+    [[5.4, -29.2, 35.45], [7.4, -29.2, 35.45], 2.0],
+    [[5.4, -29.2, 32.91], [7.4, -29.2, 32.91], 2.0],
+    [[5.4, -29.2, 30.37], [7.4, -29.2, 30.37], 2.0],
+    [[5.4, -29.2, 27.83], [7.4, -29.2, 27.83], 2.0],
+    [[5.4, -29.2, 25.29], [7.4, -29.2, 25.29], 2.0],
+    [[5.4, -29.2, 22.75], [7.4, -29.2, 22.75], 2.0]
+];
+
+// The 6 fasteners of LED board A, each [insert rod, screw shaft rod, screw head rod].
+FASTENERS_BOARD_A = [
+    [
+        [[56.0, -20.0, 5.6], [56.0, -20.0, 8.6], 3.2],
+        [[56.0, -20.0, 4.0], [56.0, -20.0, 8.0], 2.0],
+        [[56.0, -20.0, 2.4], [56.0, -20.0, 4.0], 4.0]
+    ],
+    [
+        [[56.0, 20.0, 5.6], [56.0, 20.0, 8.6], 3.2],
+        [[56.0, 20.0, 4.0], [56.0, 20.0, 8.0], 2.0],
+        [[56.0, 20.0, 2.4], [56.0, 20.0, 4.0], 4.0]
+    ],
+    [
+        [[106.0, -20.0, 5.6], [106.0, -20.0, 8.6], 3.2],
+        [[106.0, -20.0, 4.0], [106.0, -20.0, 8.0], 2.0],
+        [[106.0, -20.0, 2.4], [106.0, -20.0, 4.0], 4.0]
+    ],
+    [
+        [[106.0, 20.0, 5.6], [106.0, 20.0, 8.6], 3.2],
+        [[106.0, 20.0, 4.0], [106.0, 20.0, 8.0], 2.0],
+        [[106.0, 20.0, 2.4], [106.0, 20.0, 4.0], 4.0]
+    ],
+    [
+        [[156.0, -20.0, 5.6], [156.0, -20.0, 8.6], 3.2],
+        [[156.0, -20.0, 4.0], [156.0, -20.0, 8.0], 2.0],
+        [[156.0, -20.0, 2.4], [156.0, -20.0, 4.0], 4.0]
+    ],
+    [
+        [[156.0, 20.0, 5.6], [156.0, 20.0, 8.6], 3.2],
+        [[156.0, 20.0, 4.0], [156.0, 20.0, 8.0], 2.0],
+        [[156.0, 20.0, 2.4], [156.0, 20.0, 4.0], 4.0]
+    ]
+];
+
+// The 6 fasteners of LED board B, each [insert rod, screw shaft rod, screw head rod].
+FASTENERS_BOARD_B = [
+    [
+        [[176.0, -20.0, 5.6], [176.0, -20.0, 8.6], 3.2],
+        [[176.0, -20.0, 4.0], [176.0, -20.0, 8.0], 2.0],
+        [[176.0, -20.0, 2.4], [176.0, -20.0, 4.0], 4.0]
+    ],
+    [
+        [[176.0, 20.0, 5.6], [176.0, 20.0, 8.6], 3.2],
+        [[176.0, 20.0, 4.0], [176.0, 20.0, 8.0], 2.0],
+        [[176.0, 20.0, 2.4], [176.0, 20.0, 4.0], 4.0]
+    ],
+    [
+        [[226.0, -20.0, 5.6], [226.0, -20.0, 8.6], 3.2],
+        [[226.0, -20.0, 4.0], [226.0, -20.0, 8.0], 2.0],
+        [[226.0, -20.0, 2.4], [226.0, -20.0, 4.0], 4.0]
+    ],
+    [
+        [[226.0, 20.0, 5.6], [226.0, 20.0, 8.6], 3.2],
+        [[226.0, 20.0, 4.0], [226.0, 20.0, 8.0], 2.0],
+        [[226.0, 20.0, 2.4], [226.0, 20.0, 4.0], 4.0]
+    ],
+    [
+        [[276.0, -20.0, 5.6], [276.0, -20.0, 8.6], 3.2],
+        [[276.0, -20.0, 4.0], [276.0, -20.0, 8.0], 2.0],
+        [[276.0, -20.0, 2.4], [276.0, -20.0, 4.0], 4.0]
+    ],
+    [
+        [[276.0, 20.0, 5.6], [276.0, 20.0, 8.6], 3.2],
+        [[276.0, 20.0, 4.0], [276.0, 20.0, 8.0], 2.0],
+        [[276.0, 20.0, 2.4], [276.0, 20.0, 4.0], 4.0]
+    ]
+];
+
+// The 4 fasteners of the driver board, each [insert rod, screw shaft rod, screw head rod].
+FASTENERS_DRIVER = [
+    [
+        [[5.4, 27.7, 9.6], [8.4, 27.7, 9.6], 3.2],
+        [[3.8, 27.7, 9.6], [7.8, 27.7, 9.6], 2.0],
+        [[2.2, 27.7, 9.6], [3.8, 27.7, 9.6], 4.0]
+    ],
+    [
+        [[5.4, -27.7, 9.6], [8.4, -27.7, 9.6], 3.2],
+        [[3.8, -27.7, 9.6], [7.8, -27.7, 9.6], 2.0],
+        [[2.2, -27.7, 9.6], [3.8, -27.7, 9.6], 4.0]
+    ],
+    [
+        [[5.4, 27.7, 42.6], [8.4, 27.7, 42.6], 3.2],
+        [[3.8, 27.7, 42.6], [7.8, 27.7, 42.6], 2.0],
+        [[2.2, 27.7, 42.6], [3.8, 27.7, 42.6], 4.0]
+    ],
+    [
+        [[5.4, -27.7, 42.6], [8.4, -27.7, 42.6], 3.2],
+        [[3.8, -27.7, 42.6], [7.8, -27.7, 42.6], 2.0],
+        [[2.2, -27.7, 42.6], [3.8, -27.7, 42.6], 4.0]
+    ]
+];
+

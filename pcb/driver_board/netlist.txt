@@ -1,0 +1,57 @@
++3V3 Power C5.1 C6.1 C7.1 J3.3 J5.3 R2.1 R3.1 R4.1 U1.18 U1.28 U6.2
+ADDR0 Default SJ1.1 TP11.1 U1.20
+ADDR1 Default SJ2.1 TP12.1 U1.21
+ADDR2 Default SJ3.1 TP13.1 U1.22
+GND Power C1.2 C2.2 C3.2 C4.2 C5.2 C6.2 C7.2 C8.2 C9.2 C10.2 C11.2 C12.2 C13.2 C14.2 C15.2 D2.1 J1.1 J1.6 J2.1 J2.6 J3.2 J5.2 SJ1.2 SJ2.2 SJ3.2 TP4.1 U1.19 U1.29 U2.3 U2.6 U2.13 U2.17 U3.3 U3.6 U3.13 U3.17 U4.3 U4.6 U4.13 U4.17 U5.3 U5.6 U5.13 U5.17 U6.1
+L0 Drive J4.1 TP22.1 U4.2
+L0_H Default U1.30 U4.16
+L0_L Default U1.31 U4.15
+L1 Drive J4.3 TP24.1 U5.2
+L1_H Default U1.2 U5.16
+L1_L Default U1.3 U5.15
+L2 Drive J4.5 TP26.1 U3.2
+L2_H Default U1.10 U3.16
+L2_L Default U1.11 U3.15
+L3 Drive J4.7 TP28.1 U2.2
+L3_H Default U1.14 U2.16
+L3_L Default U1.15 U2.15
+NFAULT Default R2.2 TP9.1 U1.7 U2.8 U3.8 U4.8 U5.8
+NSLEEP Default TP8.1 U1.6 U2.1 U3.1 U4.1 U5.1
+P0 Drive J4.2 TP23.1 U4.7
+P0_H Default U1.1 U4.9
+P0_L Default U1.32 U4.10
+P1 Drive J4.4 TP25.1 U5.7
+P1_H Default U1.5 U5.9
+P1_L Default U1.4 U5.10
+P2 Drive J4.6 TP27.1 U3.7
+P2_H Default U1.13 U3.9
+P2_L Default U1.12 U3.10
+P3 Drive J4.8 TP29.1 U2.7
+P3_H Default U1.17 U2.9
+P3_L Default U1.16 U2.10
+PF3 Default TP1.1 U1.23
+PF4 Default TP2.1 U1.24
+SCL Default J1.4 J2.4 R4.2 TP6.1 U1.9
+SDA Default J1.3 J2.3 R3.2 TP5.1 U1.8
+STATUS Default R1.1 TP7.1 U1.25
+STATUS_LED Default D2.2 R1.2
+UPDI Default J3.1 J5.1 U1.27
+VBUS Power C1.1 C4.1 D1.2 J1.2 J1.5 J2.2 J2.5 SJ4.1 TP3.1 U6.3
+VCP_U2 Default C16.2 TP21.1 U2.11
+VCP_U3 Default C17.2 TP19.1 U3.11
+VCP_U4 Default C18.2 TP15.1 U4.11
+VCP_U5 Default C19.2 TP17.1 U5.11
+VINT_U2 Default C12.1 TP20.1 U2.14
+VINT_U3 Default C13.1 TP18.1 U3.14
+VINT_U4 Default C14.1 TP14.1 U4.14
+VINT_U5 Default C15.1 TP16.1 U5.14
+VM Power C2.1 C3.1 C8.1 C9.1 C10.1 C11.1 C16.1 C17.1 C18.1 C19.1 D1.1 SJ4.2 TP10.1 U2.12 U3.12 U4.12 U5.12
+unconnected-(U1-PF6{slash}~{RESET}-Pad26) Default U1.26
+unconnected-(U2-AOUT2-Pad4) Default U2.4
+unconnected-(U2-BOUT2-Pad5) Default U2.5
+unconnected-(U3-AOUT2-Pad4) Default U3.4
+unconnected-(U3-BOUT2-Pad5) Default U3.5
+unconnected-(U4-AOUT2-Pad4) Default U4.4
+unconnected-(U4-BOUT2-Pad5) Default U4.5
+unconnected-(U5-AOUT2-Pad4) Default U5.4
+unconnected-(U5-BOUT2-Pad5) Default U5.5
