@@ -5,18 +5,21 @@ imported from the generator. Tests that need KiCad are skipped when it is not in
 
 import itertools
 import json
+import math
 import pathlib
 import re
 import shutil
 import xml.etree.ElementTree as element_tree
 
 import pytest
+import shapely.geometry
+import shapely.ops
 
 from lit_card_tray import constants
 from lit_card_tray import models as base_models
 from lit_card_tray.layout import driver as driver_layout
-from lit_card_tray.pcb import catalog, kicad, library, models, mounting, pipeline, sexpr, verification
-from lit_card_tray.pcb.driver_board import board, build, checks, contact_table, design, junctions, parts, placement, router_input, routes, rules, silkscreen, testpoints
+from lit_card_tray.pcb import catalog, copper, kicad, library, marks, models, mounting, pipeline, sexpr, verification
+from lit_card_tray.pcb.driver_board import board, build, checks, contact_table, design, fixed_tracks, junctions, parts, placement, router_input, routes, rules, silkscreen, supply, testpoints
 from lit_card_tray.pcb.driver_board import models as driver_models
 from lit_card_tray.pcb.router import models as router_models
 from lit_card_tray.pcb.schematic import symbols
@@ -39,8 +42,8 @@ _BACK_REFERENCES = {"J4", "J5", "SJ1", "SJ2", "SJ3", "SJ4", *(f"TP{number}" for 
 """The parts on the back: the link holes, the programming pads, the solder jumpers and the 29 test points."""
 _TEST_POINTS = (
     # reference, net, x, y, back label (None where the address row names the pad), label style
-    ("TP1", "PF3", 56.5, 28.0, "PF3", "left"),
-    ("TP2", "PF4", 56.5, 31.5, "PF4", "left"),
+    ("TP1", "PF3", 55.4, 28.0, "PF3", "left"),
+    ("TP2", "PF4", 55.4, 31.5, "PF4", "left"),
     ("TP3", "VBUS", 12.6, 26.9, "5V", "right"),
     ("TP4", "GND", 12.6, 29.5, "GND", "right"),
     ("TP5", "SDA", 12.6, 24.3, "SDA", "right"),
@@ -75,8 +78,30 @@ _CHAIN_NETS = ("GND", "VBUS", "SDA", "SCL", "VBUS", "GND")
 """Nets of pins 1 to 6 of both chain connectors."""
 _CHAIN_Y = (29.35, 26.81, 24.27, 21.73, 19.19, 16.65)
 """Board y of pins 1 to 6 of both chain connectors."""
-_CHAIN_ROWS = {"J1": 7.9, "J2": 60.4}
+_CHAIN_ROWS = {"J1": 6.25, "J2": 58.75}
 """Board x of the rows of holes of the socket (J1) and the pin header (J2)."""
+_EXPECTED_FIXED_TRACKS: tuple[tuple[str, tuple[float, float], tuple[float, float]], ...] = (
+    ("+3V3", (35.3625, 23.5), (37.125, 23.5)),
+    ("+3V3", (37.125, 23.5), (37.5, 23.125)),
+    ("GND", (35.3625, 24.3), (37.125, 24.3)),
+    ("GND", (37.125, 24.3), (37.5, 24.675)),
+    ("+3V3", (31.6, 29.6625), (31.6, 31.925)),
+    ("+3V3", (31.6, 31.925), (31.975, 32.3)),
+    ("GND", (30.8, 29.6625), (30.8, 31.925)),
+    ("GND", (30.8, 31.925), (30.425, 32.3)),
+)
+"""The fixed decoupling tracks of U1, written out as (net, start, end)."""
+_MAX_DECOUPLING_DISTANCE = 2.5
+_PATH_TOLERANCE = 1e-3
+_FRONT_STRIP_SPANS = ((1.5, 5.1), (59.9, 60.9))
+"""The x spans of the two front strips that keep tracks and vias out between the pads of J1 and J2 and the edge strips: from the
+1.5 mm edge keep-out to the first pad's edge less its 0.3 mm pour clearance (pad centre 6.25 and 58.75, pad size 1.7)."""
+_CHAIN_PAD_RADIUS = 0.85
+"""Radius of the round pads of J1 and J2 (size 1.7)."""
+_POUR_GAP = 0.3
+"""Gap between a pad and the pour around it (the thermal gap)."""
+_RING_SEGMENTS = 32
+"""Segments per quarter circle of the synthetic pour holes."""
 
 # The intended netlist, as (net, pins) with pins written ``reference.pin``.
 _DRIVERS = ("U2", "U3", "U4", "U5")
@@ -348,7 +373,7 @@ def test_a_stale_route_hash_is_rejected(tmp_path: pathlib.Path, monkeypatch: pyt
 
 
 def test_geometry_checks_pass(driver: _Driver) -> None:
-    assert checks.run_all(driver.dump, driver.stored) == []
+    assert checks.run_all(driver.dump, driver.stored, supply.measure(driver.dump)) == []
 
 
 def test_build_is_deterministic(driver: _Driver, tmp_path: pathlib.Path) -> None:
@@ -437,9 +462,9 @@ def test_connector_bodies_reach_past_the_edges_as_the_stock_footprints_do(driver
     socket = _footprint(driver, "J1")
     header = _footprint(driver, "J2")
     assert socket.fabrication is not None and header.fabrication is not None
-    assert socket.fabrication.min_x == pytest.approx(-2.13, abs=_FAB_LINE_TOLERANCE)
-    assert header.fabrication.min_x == pytest.approx(60.4 - 0.37, abs=_FAB_LINE_TOLERANCE)
-    assert header.fabrication.max_x == pytest.approx(60.4 + 10.04, abs=_FAB_LINE_TOLERANCE)
+    assert socket.fabrication.min_x == pytest.approx(6.25 - 10.03, abs=_FAB_LINE_TOLERANCE)
+    assert header.fabrication.min_x == pytest.approx(58.75 - 0.37, abs=_FAB_LINE_TOLERANCE)
+    assert header.fabrication.max_x == pytest.approx(58.75 + 10.04, abs=_FAB_LINE_TOLERANCE)
 
 
 def test_the_chain_connector_check_flags_a_wrong_pad_position(driver: _Driver) -> None:
@@ -521,7 +546,7 @@ def test_the_rows_of_holes_are_marked_with_the_part_to_fit(driver: _Driver) -> N
     assert checks.check_connector_labels(driver.dump) == []
     socket = labels["J1 SOCKET"].bounds
     header = labels["J2 PIN HEADER"].bounds
-    assert socket.max_x < _CHAIN_ROWS["J1"] + 4.0 and header.min_x > _CHAIN_ROWS["J2"] - 15.0
+    assert socket.max_x < _CHAIN_ROWS["J1"] + 5.0 and header.min_x > _CHAIN_ROWS["J2"] - 15.0
     dump = driver.dump.model_copy(deep=True)
     body = next(item for item in dump.footprints if item.reference == "J1").fabrication
     assert body is not None
@@ -547,7 +572,7 @@ def test_a_label_beside_the_other_connector_or_far_away_is_flagged(driver: _Driv
     for text, dx, dy in (("J1 SOCKET", 40.0, 17.0), ("J2 PIN HEADER", -40.0, 0.0)):
         dump = _moved(driver.dump, text, dx, dy)
         assert any(f"text {text!r} is not beside" in problem for problem in checks.check_connector_labels(dump)), text
-        assert any(f"text {text!r} is not beside" in problem for problem in checks.run_all(dump, driver.stored)), text
+        assert any(f"text {text!r} is not beside" in problem for problem in checks.run_all(dump, driver.stored, supply.measure(dump))), text
 
 
 def _dump_with_via_at(dump: models.BoardDump, x_position: float, y_position: float) -> models.BoardDump:
@@ -567,7 +592,7 @@ def test_a_via_under_a_pin_name_or_a_part_label_is_flagged(driver: _Driver) -> N
         bounds = item.bounds
         dump = _dump_with_via_at(driver.dump, (bounds.min_x + bounds.max_x) / 2, (bounds.min_y + bounds.max_y) / 2)
         assert any(f"under the text {text!r}" in problem for problem in checks.check_vias_clear_of_labels(dump)), text
-        assert any(f"under the text {text!r}" in problem for problem in checks.run_all(dump, driver.stored)), text
+        assert any(f"under the text {text!r}" in problem for problem in checks.run_all(dump, driver.stored, supply.measure(dump))), text
 
 
 def test_a_part_under_a_connector_body_is_flagged(driver: _Driver) -> None:
@@ -595,13 +620,22 @@ def test_the_edge_keepout_exempts_only_the_connector_parts(driver: _Driver) -> N
 
 
 def test_the_chain_pin_names_are_printed_beside_both_connectors(driver: _Driver) -> None:
+    """J1's names are right of its row and J2's left of its row, except the name of J2 pin 6, which is centred on the row
+    beyond the end of the pins."""
     names = ("GND", "5V", "SDA", "SCL", "5V", "GND")
-    for reference, row_x, beside in (("J1", 7.9, 1), ("J2", 60.4, -1)):
+    for reference, row_x, beside, expected in (("J1", 6.25, 1, names), ("J2", 58.75, -1, names[:-1])):
         texts = sorted(
             (item for item in driver.dump.texts if item.layer == models.Layer.FRONT_SILK and item.text in names and 0 < ((item.bounds.min_x + item.bounds.max_x) / 2 - row_x) * beside < 6.0),
             key=lambda item: -(item.bounds.min_y + item.bounds.max_y),
         )
-        assert [item.text for item in texts][:6] == list(names), reference
+        assert [item.text for item in texts][: len(expected)] == list(expected), reference
+    moved = [
+        item
+        for item in driver.dump.texts
+        if item.layer == models.Layer.FRONT_SILK and item.text == names[-1] and abs((item.bounds.min_x + item.bounds.max_x) / 2 - 58.75) < 0.1
+    ]
+    assert len(moved) == 1
+    assert (moved[0].bounds.min_y + moved[0].bounds.max_y) / 2 == pytest.approx(14.6, abs=0.3)
 
 
 def test_link_holes_are_on_the_back_where_the_design_puts_them(driver: _Driver) -> None:
@@ -712,7 +746,7 @@ def test_parts_clear_of_the_screw_heads(driver: _Driver) -> None:
 
 def test_schematic_title_block_carries_the_revision(driver: _Driver) -> None:
     """The title block of the schematic and the silkscreen name the revision of ``design.BOARD_REVISION``."""
-    assert design.BOARD_REVISION == "A"
+    assert design.BOARD_REVISION == "B"
     assert f'(rev "{design.BOARD_REVISION}")' in driver.schematic.read_text(encoding="utf-8")
     assert (models.Layer.FRONT_SILK, f"rev {design.BOARD_REVISION}") in {(item.layer, item.text) for item in driver.dump.texts}
     first_line = (driver.directory / pipeline.NOTES_NAME).read_text(encoding="utf-8").splitlines()[0]
@@ -856,6 +890,206 @@ def test_each_layer_has_one_pour_on_its_net(driver: _Driver) -> None:
     assert len(checks.check_pours(wrong)) == 1
 
 
+def test_the_chain_supply_pads_share_one_pour_piece_on_each_layer(driver: _Driver) -> None:
+    """The four 5 V pads of J1 and J2 lie on one front fill polygon and the four ground pads on one back fill polygon."""
+    assert checks.check_chain_supply_pour_pieces(driver.dump) == []
+
+
+def test_the_chain_supply_check_flags_a_pad_cut_off_from_the_pour_piece(driver: _Driver) -> None:
+    """Non-vacuity: with the fill polygon that touches J2 pin 2 removed, the front 5 V pads no longer share a piece."""
+    dump = driver.dump.model_copy(deep=True)
+    j2 = next(item for item in dump.footprints if item.reference == "J2")
+    pad = copper.pad_outline(next(item for item in j2.pads if item.name == "2"))
+    for zone in dump.zones:
+        if zone.net == "VBUS" and not zone.is_keepout:
+            zone.fill = [fill for fill in zone.fill if copper.fill_polygon(fill).distance(pad) > 1e-3]
+    problems = checks.check_chain_supply_pour_pieces(dump)
+    assert len(problems) == 1
+    assert "VBUS" in problems[0]
+    assert "F.Cu" in problems[0]
+    assert any("pour piece" in problem for problem in checks.run_all(dump, driver.stored, supply.measure(dump)))
+
+
+def _fill_of(shape: shapely.geometry.Polygon) -> models.FillPolygon:
+    """A front pour fill polygon of the given shapely polygon."""
+    return models.FillPolygon(
+        layer=models.Layer.FRONT_COPPER,
+        outline=[base_models.BoardPoint(x=x, y=y) for x, y in list(shape.exterior.coords)[:-1]],
+        holes=[[base_models.BoardPoint(x=x, y=y) for x, y in list(ring.coords)[:-1]] for ring in shape.interiors],
+    )
+
+
+def _chain_pad_centres(dump: models.BoardDump, labels: tuple[str, ...]) -> dict[str, shapely.geometry.Point]:
+    """Centres of the named chain connector pads."""
+    centres: dict[str, shapely.geometry.Point] = {}
+    for label in labels:
+        reference, pad_name = label.split(".")
+        footprint = next(item for item in dump.footprints if item.reference == reference)
+        pad = next(item for item in footprint.pads if item.name == pad_name)
+        centres[label] = shapely.geometry.Point(pad.position.x, pad.position.y)
+    return centres
+
+
+def _with_front_fill(dump: models.BoardDump, polygons: list[shapely.geometry.Polygon]) -> models.BoardDump:
+    """A copy of the dump whose front 5 V pour is filled with exactly the given polygons."""
+    result = dump.model_copy(deep=True)
+    zone = next(item for item in result.zones if item.net == "VBUS" and not item.is_keepout)
+    zone.fill = [_fill_of(polygon) for polygon in polygons]
+    return result
+
+
+def test_a_pour_ring_around_a_round_pad_without_spokes_does_not_touch_it(driver: _Driver) -> None:
+    """One front piece with a round hole of pad radius plus the thermal gap around each 5 V pad of J1 and J2 and no spoke
+    does not touch the pads (the corner of the pad's bounding box would reach it); the same piece with holes of exactly the
+    pad radius touches all four."""
+    centres = _chain_pad_centres(driver.dump, checks.SUPPLY_POUR_PADS[models.Layer.FRONT_COPPER])
+    assert len(centres) == 4
+    board_piece = shapely.geometry.box(constants.CHAIN_SOCKET_ROW_X - 2.0, 18.0, constants.CHAIN_HEADER_ROW_X + 2.0, 28.0)
+
+    def piece_with_holes(hole_radius: float) -> shapely.geometry.Polygon:
+        holes = [centre.buffer(hole_radius, quad_segs=_RING_SEGMENTS) for centre in centres.values()]
+        return shapely.difference(board_piece, shapely.union_all(holes))  # pyright: ignore[reportReturnType]
+
+    ringed = _with_front_fill(driver.dump, [piece_with_holes(_CHAIN_PAD_RADIUS + _POUR_GAP)])
+    problems = checks.check_chain_supply_pour_pieces(ringed)
+    assert len(problems) == 1 and "do not touch one pour piece" in problems[0]
+    touching = _with_front_fill(driver.dump, [piece_with_holes(_CHAIN_PAD_RADIUS)])
+    assert checks.check_chain_supply_pour_pieces(touching) == []
+
+
+def test_the_pads_of_one_connector_on_different_pour_pieces_fail_the_check(driver: _Driver) -> None:
+    """Non-vacuity of the 'one and the same piece' rule: the fill is cut so that J2 pin 2 and J2 pin 5 lie on different
+    pieces while every 5 V pad still touches some piece, and the check fails; one piece over all four passes."""
+    centres = _chain_pad_centres(driver.dump, checks.SUPPLY_POUR_PADS[models.Layer.FRONT_COPPER])
+    margin = 1.2
+    left, right = constants.CHAIN_SOCKET_ROW_X, constants.CHAIN_HEADER_ROW_X
+    upper = centres["J1.2"].y + margin
+    lower = centres["J1.5"].y - margin
+    first_piece = shapely.union_all(
+        [
+            shapely.geometry.box(left - margin, lower, left + margin, upper),
+            shapely.geometry.box(left - margin, centres["J1.2"].y - margin, right + margin, upper),
+        ]
+    )
+    second_piece = shapely.geometry.box(right - margin, centres["J2.5"].y - margin, right + margin, centres["J2.5"].y + margin)
+    cut = _with_front_fill(driver.dump, [first_piece, second_piece])  # pyright: ignore[reportArgumentType]
+    problems = checks.check_chain_supply_pour_pieces(cut)
+    assert len(problems) == 1 and "do not touch one pour piece" in problems[0]
+    whole = _with_front_fill(driver.dump, [shapely.geometry.box(left - margin, lower, right + margin, upper)])
+    assert checks.check_chain_supply_pour_pieces(whole) == []
+
+
+def test_a_capacitor_pad_missing_from_a_path_is_reported_not_raised(driver: _Driver) -> None:
+    """With the VM pad removed from the VM capacitor of U4, the paths that end there are reported as having no pad."""
+    dump = driver.dump.model_copy(deep=True)
+    vm_capacitor = design.DECOUPLING["U4"][0]
+    footprint = next(item for item in dump.footprints if item.reference == vm_capacitor)
+    footprint.pads = [pad for pad in footprint.pads if pad.net != "VM"]
+    results = supply.measure(dump)
+    problems = checks.check_supply_resistance(results)
+    assert len(problems) == 1
+    assert problems[0].startswith(f"U4 VM pin to {vm_capacitor}") and "no pad" in problems[0]
+    assert "no pad" in supply.report_text(results)
+
+
+def test_pad_outlines_follow_the_pad_shape() -> None:
+    """A circle fills pi r squared of its box, an oval of 2 x 1 a stadium, a rectangle its box, and a rounded rectangle less than its box."""
+    position = base_models.BoardPoint(x=10.0, y=20.0)
+    size = base_models.BoardPoint(x=2.0, y=1.0)
+
+    def area(shape: models.PadShape, pad_size: base_models.BoardPoint) -> float:
+        pad = models.PadDump(name="1", net="", position=position, size=pad_size, layers=[], kind=models.PadKind.SMD, shape=shape)
+        outline = copper.pad_outline(pad)
+        assert outline.centroid.x == pytest.approx(position.x) and outline.centroid.y == pytest.approx(position.y)
+        return outline.area
+
+    round_size = base_models.BoardPoint(x=1.7, y=1.7)
+    assert area(models.PadShape.CIRCLE, round_size) == pytest.approx(math.pi * 0.85**2, rel=0.01)
+    assert area(models.PadShape.RECT, size) == pytest.approx(2.0)
+    assert area(models.PadShape.OVAL, size) == pytest.approx(math.pi * 0.5**2 + 1.0 * 1.0, rel=0.01)
+    assert 1.8 < area(models.PadShape.ROUNDRECT, size) < 2.0
+
+
+def test_every_supply_path_is_within_its_limit(driver: _Driver) -> None:
+    """The decoupling loops and the rails of the built board have a resistance within their limits."""
+    assert checks.check_supply_resistance(supply.measure(driver.dump)) == []
+
+
+def test_the_supply_path_table_covers_every_driver_and_capacitor(driver: _Driver) -> None:
+    """Each driver has six paths; each capacitor of ``design.DECOUPLING`` ends two of them (a capacitor pad per net)."""
+    paths = supply.supply_paths(driver.dump)
+    assert len(paths) == 2 + 6 * len(design.DECOUPLING)
+    for driver_reference, capacitors in design.DECOUPLING.items():
+        driver_paths = [path for path in paths if path.sources[0].startswith(f"{driver_reference}.")]
+        assert len(driver_paths) == 6
+        for capacitor in capacitors:
+            ending = [path for path in driver_paths if all(sink.startswith(f"{capacitor}.") for sink in path.sinks)]
+            assert len(ending) == 2
+    assert {path.kind for path in paths} == set(driver_models.SupplyPathKind)
+    assert set(supply.SUPPLY_LIMITS_MILLIOHM) == set(driver_models.SupplyPathKind)
+
+
+def test_the_supply_check_reports_the_driver_whose_ground_vias_are_removed(driver: _Driver) -> None:
+    """Non-vacuity: without the ground vias around U5 its ground pins no longer reach the capacitors, and only they are reported."""
+    dump = driver.dump.model_copy(deep=True)
+    center = next(item for item in dump.footprints if item.reference == "U5").position
+    dump.vias = [
+        via
+        for via in dump.vias
+        if not (via.net == "GND" and abs(via.position.x - center.x) < 4.0 and abs(via.position.y - center.y) < 6.0)
+    ]
+    problems = checks.check_supply_resistance(supply.measure(dump))
+    assert len(problems) == 2
+    assert all(problem.startswith("U5 ground pins to") and "not connected" in problem for problem in problems)
+    assert any("supply" in problem or "ground pins" in problem for problem in checks.run_all(dump, driver.stored, supply.measure(dump)))
+
+
+def test_the_supply_report_lists_every_path(driver: _Driver) -> None:
+    """The build wrote the report with one line per path, each with its value and limit."""
+    text = (driver.directory / pipeline.REPORT_DIR_NAME / supply.REPORT_NAME).read_text(encoding="utf-8")
+    for path in supply.supply_paths(driver.dump):
+        line = next(line for line in text.splitlines() if line.startswith(f"{path.description}:"))
+        assert f"limit {path.limit_milliohm:.1f} milliohm" in line
+
+
+def test_the_front_pour_passes_between_the_chain_pads_and_the_edge_strips() -> None:
+    """The router keeps tracks and vias out of the strip between each row of pads and the edge strip but allows the pour."""
+    strips = [
+        item
+        for item in router_input.router_request().keepouts
+        if item.layers == [models.Layer.FRONT_COPPER] and item.no_tracks and item.no_vias and item.no_pour is False
+    ]
+    spans = sorted((min(point.x for point in item.outline), max(point.x for point in item.outline)) for item in strips)
+    assert spans == [pytest.approx(span) for span in _FRONT_STRIP_SPANS]
+    assert all(item.forbids_pour("VBUS") is False for item in strips)
+
+
+def test_each_driver_has_its_capacitors_at_the_offsets_from_its_x() -> None:
+    """The VM, VINT and charge pump capacitors of every driver are at the driver's x plus 0, -2.1 and +2.1 mm."""
+    items = {item.reference: item for item in placement.placements()}
+    for driver, x_position in zip(constants.DRIVER_BOARD_DRIVER_REFERENCES, constants.DRIVER_BOARD_DRIVER_X, strict=True):
+        assert items[driver].x == x_position
+        xs = [items[capacitor].x for capacitor in design.DECOUPLING[driver]]
+        assert xs == pytest.approx([x_position, x_position - 2.1, x_position + 2.1])
+
+
+def test_the_name_of_j2_pin_6_is_clear_of_c16_and_the_pad(driver: _Driver) -> None:
+    """The moved name "GND" lies beyond the end of the row, outside the courtyard of C16 and clear of the pad of pin 6."""
+    name = silkscreen.CHAIN_PIN_NAMES[-1]
+    texts = [
+        item
+        for item in driver.dump.texts
+        if item.layer == models.Layer.FRONT_SILK and item.text == name and abs((item.bounds.min_y + item.bounds.max_y) / 2 - 14.6) < 0.5
+    ]
+    assert len(texts) == 1
+    bounds = texts[0].bounds
+    courtyard = _footprint(driver, "C16").courtyard
+    assert courtyard is not None
+    assert bounds.max_x <= courtyard.min_x or bounds.min_x >= courtyard.max_x or bounds.max_y <= courtyard.min_y or bounds.min_y >= courtyard.max_y
+    pad = next(item for item in _footprint(driver, "J2").pads if item.name == str(constants.CHAIN_PIN_COUNT))
+    assert bounds.max_y <= pad.position.y - pad.size.y / 2 - 0.1
+
+
 @pytest.mark.parametrize("layer", [models.Layer.FRONT_COPPER, models.Layer.BACK_COPPER])
 def test_a_net_depends_on_its_pour(driver: _Driver, tmp_path: pathlib.Path, layer: models.Layer) -> None:
     """Without the pour of a layer the DRC reports unconnected items of that net: the pour carries the net, and the
@@ -913,11 +1147,11 @@ def test_bom_excludes_do_not_populate_and_back_parts(driver: _Driver) -> None:
     assert "R3" not in cpl.replace("R3x", "") or not re.search(r"^R[34],", cpl, re.MULTILINE)
 
 
-def test_silkscreen_says_rev_a_and_that_the_back_faces_the_tray(driver: _Driver) -> None:
+def test_silkscreen_says_rev_b_and_that_the_back_faces_the_tray(driver: _Driver) -> None:
     texts = {(item.layer, item.text) for item in driver.dump.texts}
-    assert (models.Layer.FRONT_SILK, "rev A") in texts
+    assert (models.Layer.FRONT_SILK, "rev B") in texts
     assert (models.Layer.BACK_SILK, "BACK - FACES TRAY") in texts
-    assert not [text for _, text in texts if "BOX WALL" in text or (text.startswith("rev ") and text != "rev A")]
+    assert not [text for _, text in texts if "BOX WALL" in text or (text.startswith("rev ") and text != "rev B")]
     link_labels = [item for item in driver.dump.texts if item.layer == models.Layer.BACK_SILK and item.text in _J4_NETS and item.bounds.max_y < 5.0]
     assert sorted(item.text for item in link_labels) == sorted(_J4_NETS)
     by_x = [item.text for item in sorted(link_labels, key=lambda item: item.bounds.min_x)]
@@ -1048,6 +1282,71 @@ def test_test_point_labels_are_on_the_back_beside_above_or_below_their_pads(driv
         if style == "below_rotated":
             assert box.max_y - box.min_y > box.max_x - box.min_x, reference
     assert not [item for item in back_texts if item.text in {"ADDR0", "ADDR1", "ADDR2"}]
+
+
+def test_the_title_is_driver_over_rev_b_at_the_top_left(driver: _Driver) -> None:
+    """The title is "DRIVER" in the large size at (7.2, 38.4) and "rev B" in the small size at (7.2, 36.3), both left-aligned and
+    not mirrored; the four lines of revision A are gone."""
+    front = [item for item in driver.dump.texts if item.layer == models.Layer.FRONT_SILK]
+    title = [item for item in front if item.text == "DRIVER"]
+    revision = [item for item in front if item.text == f"rev {design.BOARD_REVISION}"]
+    assert len(title) == 1 and len(revision) == 1
+    assert title[0].height == pytest.approx(constants.PCB_SILK_TEXT_HEIGHT, abs=_TOLERANCE)
+    assert revision[0].height == pytest.approx(constants.PCB_SILK_MIN_TEXT_HEIGHT, abs=_TOLERANCE)
+    assert title[0].bounds.min_x == pytest.approx(7.2, abs=_TOLERANCE) and revision[0].bounds.min_x == pytest.approx(7.2, abs=_TOLERANCE)
+    assert (title[0].bounds.min_y + title[0].bounds.max_y) / 2 == pytest.approx(38.4, abs=_TOLERANCE)
+    assert (revision[0].bounds.min_y + revision[0].bounds.max_y) / 2 == pytest.approx(36.3, abs=_TOLERANCE)
+    assert not [item for item in driver.dump.texts if item.text in ("LIT CARD", "ROW DRIVER", "3V3 LOGIC")]
+    assert not any(item.mirrored for item in front)
+
+
+def test_the_author_lines_and_the_logo_are_on_the_front_and_clear(driver: _Driver) -> None:
+    """Each author line is on the front silkscreen once, not mirrored and not on the back; the logo is a single graphic on the
+    front silkscreen and none on the back; all lie at least 0.5 mm inside the board edge."""
+    for line in marks.AUTHOR_LINES:
+        on_front = [item for item in driver.dump.texts if item.text == line and item.layer == models.Layer.FRONT_SILK]
+        assert len(on_front) == 1 and not on_front[0].mirrored, line
+        assert not [item for item in driver.dump.texts if item.text == line and item.layer == models.Layer.BACK_SILK], line
+        box = on_front[0].bounds
+        assert min(box.min_x, box.min_y, constants.DRIVER_BOARD_WIDTH - box.max_x, constants.DRIVER_BOARD_HEIGHT - box.max_y) >= 0.5
+    logos = [shape for shape in driver.dump.shapes if shape.layer == models.Layer.FRONT_SILK and shape.bounds.height > 1.0]
+    assert len(logos) == 1 and logos[0].bounds.height == pytest.approx(silkscreen.MARKS.logo_height, abs=_TOLERANCE)
+    box = logos[0].bounds
+    assert min(box.min_x, box.min_y, constants.DRIVER_BOARD_WIDTH - box.max_x, constants.DRIVER_BOARD_HEIGHT - box.max_y) >= 0.5
+    assert not [shape for shape in driver.dump.shapes if shape.layer == models.Layer.BACK_SILK]
+    assert silkscreen.MARKS.layer == models.Layer.FRONT_SILK
+    assert marks.check_marks(driver.dump, silkscreen.MARKS) == []
+
+
+def test_the_repository_address_is_on_the_back_once_and_mirrored(driver: _Driver) -> None:
+    """The back carries "github.com/bmboucher/lit-card-tray" in the minimum size, mirrored, and the front does not."""
+    assert silkscreen.REPOSITORY_TEXT == "github.com/bmboucher/lit-card-tray"
+    found = [item for item in driver.dump.texts if item.text == silkscreen.REPOSITORY_TEXT]
+    assert [item.layer for item in found] == [models.Layer.BACK_SILK]
+    assert found[0].mirrored
+    assert found[0].height == pytest.approx(constants.PCB_SILK_MIN_TEXT_HEIGHT, abs=_TOLERANCE)
+    assert found[0].thickness == pytest.approx(constants.PCB_SILK_MIN_STROKE, abs=_TOLERANCE)
+    assert checks.check_repository_text(driver.dump) == []
+
+
+def test_repository_text_check_finds_a_missing_unmirrored_and_misplaced_text(driver: _Driver) -> None:
+    """Non-vacuity: a missing text, an unmirrored text and a text moved onto the pad SJ4.1 are reported."""
+    missing = driver.dump.model_copy(deep=True)
+    missing.texts = [item for item in missing.texts if item.text != silkscreen.REPOSITORY_TEXT]
+    assert any("0 times" in problem for problem in checks.check_repository_text(missing))
+    doubled = driver.dump.model_copy(deep=True)
+    doubled.texts.append(next(item for item in doubled.texts if item.text == silkscreen.REPOSITORY_TEXT).model_copy(deep=True))
+    assert any("2 times" in problem for problem in checks.check_repository_text(doubled))
+    unmirrored = driver.dump.model_copy(deep=True)
+    next(item for item in unmirrored.texts if item.text == silkscreen.REPOSITORY_TEXT).mirrored = False
+    assert any("not mirrored" in problem for problem in checks.check_repository_text(unmirrored))
+    moved = driver.dump.model_copy(deep=True)
+    pad = next(pad for footprint in moved.footprints if footprint.reference == "SJ4" for pad in footprint.pads)
+    text = next(item for item in moved.texts if item.text == silkscreen.REPOSITORY_TEXT)
+    text.bounds = models.BoundingBox(
+        min_x=pad.position.x - 1.0, min_y=pad.position.y - 0.5, max_x=pad.position.x + 1.0, max_y=pad.position.y + 0.5
+    )
+    assert any("closer than" in problem for problem in checks.check_repository_text(moved))
 
 
 def test_the_back_title_is_at_the_top_left_clear_of_the_driver_row_labels(driver: _Driver) -> None:
@@ -1247,3 +1546,50 @@ def test_every_3d_model_of_the_project_library_exists(driver: _Driver) -> None:
             if not (model_dir / reference.removeprefix(f"{_MODEL_DIR_VARIABLE}/")).is_file():
                 missing.append(f"{footprint.name}: {reference}")
     assert missing == []
+
+
+def _track_key(track: models.TrackSpec | models.TrackDump) -> tuple[str, tuple[float, float], tuple[float, float]]:
+    return (track.net, (round(track.start.x, 4), round(track.start.y, 4)), (round(track.end.x, 4), round(track.end.y, 4)))
+
+
+def test_fixed_tracks_are_the_decoupling_paths() -> None:
+    """Each MCU decoupling capacitor is joined to its U1 pins by a straight run outward and one 45-degree segment, on the
+    front layer, at the power width."""
+    request = router_input.router_request()
+    tracks = fixed_tracks.fixed_tracks(request.pads)
+    assert sorted(_track_key(track) for track in tracks) == sorted(_EXPECTED_FIXED_TRACKS)
+    assert request.kept_tracks == tracks
+    assert {track.layer for track in tracks} == {models.Layer.FRONT_COPPER}
+    assert {track.width for track in tracks} == {constants.POWER_TRACE_WIDTH}
+
+
+def test_c7_sits_beside_u1_pins_18_and_19() -> None:
+    """C7 decouples AVDD (pin 18, ground pin 19): each of its pads is within 2.5 mm of its pin."""
+    pads = {(pad.reference, pad.name): pad for pad in router_input.router_request().pads}
+    assert ("C7", "18", "19") in design.MCU_DECOUPLING
+    for pin, pad_name in (("18", "1"), ("19", "2")):
+        pin_point = pads[("U1", pin)].connection
+        pad_point = pads[("C7", pad_name)].connection
+        assert math.hypot(pin_point.x - pad_point.x, pin_point.y - pad_point.y) < _MAX_DECOUPLING_DISTANCE
+        assert pads[("U1", pin)].net == pads[("C7", pad_name)].net
+
+
+def test_a_decoupling_path_needs_room_for_the_diagonal() -> None:
+    """A capacitor pad closer sideways than it is outward cannot be reached by one 45-degree segment."""
+    with pytest.raises(ValueError):
+        fixed_tracks._path(  # pyright: ignore[reportPrivateUsage]
+            base_models.BoardPoint(x=0.0, y=0.0), base_models.BoardPoint(x=1.0, y=2.0), (1.0, 0.0)
+        )
+
+
+def test_built_board_carries_the_fixed_tracks_on_the_front(driver: _Driver) -> None:
+    """Every fixed path lies on front copper of its net (junction splitting may cut a fixed track into pieces)."""
+    for net, start, end in _EXPECTED_FIXED_TRACKS:
+        track_copper = shapely.ops.unary_union(
+            [
+                shapely.geometry.LineString([(track.start.x, track.start.y), (track.end.x, track.end.y)])
+                for track in driver.dump.tracks
+                if track.layer == models.Layer.FRONT_COPPER and track.net == net
+            ]
+        )
+        assert track_copper.buffer(_PATH_TOLERANCE).contains(shapely.geometry.LineString([start, end])), (net, start, end)

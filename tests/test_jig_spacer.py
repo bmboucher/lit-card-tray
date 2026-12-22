@@ -17,6 +17,7 @@ from lit_card_tray import constants
 from lit_card_tray import models as base_models
 from lit_card_tray.jig import build, checks, geometry, models, scad, spacer
 from lit_card_tray.mechanical import mesh_io, openscad
+from lit_card_tray.pcb.driver_board import testpoints
 
 _PIN_COUNT = 32
 _TEST_POINT_COUNT = 29
@@ -32,8 +33,15 @@ _THROUGH_INSERT_NAMES = ("H1", "H2", "H3", "H4")
 _PIN_AXIS_Z = 4.0
 _BLIND_HOLE_EMPTY_Z = 2.0
 _BLIND_HOLE_SOLID_Z = 5.0
-_SOLID_POINTS = ((2.0, 22.0, 4.0), (2.0, 22.0, 8.5), (68.0, 22.0, 4.0), (35.0, 20.0, 4.0), (10.0, 20.0, 7.5), (35.0, 42.0, 8.5))
+_SOLID_POINTS = ((2.0, 22.0, 4.0), (2.0, 22.0, 8.5), (68.0, 22.0, 4.0), (35.0, 20.0, 4.0), (35.0, 42.0, 8.5))
 """Points inside the left rim, the right rim, the floor and the back rim."""
+_TP1 = testpoints.test_points()[0]
+"""Test pad TP1 of the driver board, from the single table of test points; its pin stands at the board origin plus its place."""
+_RELIEF_SIDE_PROBE_X = 0.5
+"""Distance from the J1 tail relief at which the wall beside it must still be solid. A fixed point cannot do this: J1 moved
+1.65 mm left in revision B, and the old probe at x 10 now lies inside the relief (x 8.75 to 11.75)."""
+_RELIEF_PROBE_Y = 20.0
+_RELIEF_PROBE_Z = 7.5
 _SLOT_PROBE_Y = 1.0
 _SLOT_PROBE_Z = (4.0, 8.5)
 _THIN_GAP = 0.3
@@ -168,7 +176,7 @@ def test_relief_check_reports_a_relief_outside_the_pocket(plan: models.SpacerPla
 
 def test_pins_are_at_the_absolute_positions_of_the_contacts(plan: models.SpacerPlan) -> None:
     positions = {pin.name: (pin.position.x, pin.position.y) for pin in plan.pins}
-    assert positions["TP1"] == pytest.approx((60.5, 28.0), abs=_POSITION_TOLERANCE)
+    assert positions["TP1"] == pytest.approx((constants.TEST_JIG_DUT_X + _TP1.x, _TP1.y), abs=_POSITION_TOLERANCE)
     assert positions["TP29"] == pytest.approx((61.0, 9.2), abs=_POSITION_TOLERANCE)
     assert positions["J5.3"] == pytest.approx((56.28, 37.2), abs=_POSITION_TOLERANCE)
     centers = {hole.name: (hole.center.x, hole.center.y) for hole in plan.inserts}
@@ -338,3 +346,8 @@ def _assert_cuts_are_present(plan: models.SpacerPlan, stl_path: pathlib.Path) ->
         assert not _filled(solid, (slot.area.x_span.center, _SLOT_PROBE_Y, z)), "the J4 wire slot is missing"
     for point in _SOLID_POINTS:
         assert _filled(solid, point), f"no material at {point}"
+    tails = next(relief for relief in plan.reliefs if relief.kind == models.ReliefKind.TAILS).area
+    beside = (tails.x_span.start - _RELIEF_SIDE_PROBE_X, _RELIEF_PROBE_Y, _RELIEF_PROBE_Z)
+    assert _filled(solid, beside), f"no material beside the J1 tail relief at {beside}"
+    inside = (tails.x_span.center, _RELIEF_PROBE_Y, _RELIEF_PROBE_Z)
+    assert not _filled(solid, inside), f"the J1 tail relief is missing at {inside}"

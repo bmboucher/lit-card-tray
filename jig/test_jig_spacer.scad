@@ -24,7 +24,7 @@ insert_diameter = 3.2;
 blind_insert_depth = 3.5;
 circle_segments = 48;
 epsilon = 0.01;  // cuts run this far past the faces they open
-engraved_text = "TEST JIG A";
+engraved_text = "TEST JIG B";
 text_size = 1.8;
 text_depth = 0.4;
 text_center = [68.8, 22];
@@ -32,8 +32,8 @@ text_center = [68.8, 22];
 
 // one guide hole per pin: [x, y], then the contact of the board under test
 pins = [
-    [60.5, 28],  // TP1 PF3
-    [60.5, 31.5],  // TP2 PF4
+    [59.4, 28],  // TP1 PF3
+    [59.4, 31.5],  // TP2 PF4
     [16.6, 26.9],  // TP3 VBUS
     [16.6, 29.5],  // TP4 GND
     [16.6, 24.3],  // TP5 SDA
@@ -68,8 +68,8 @@ pins = [
 
 // round counterbores: [x, y]
 single_counterbores = [
-    [60.5, 28],  // TP1
-    [60.5, 31.5],  // TP2
+    [59.4, 28],  // TP1
+    [59.4, 31.5],  // TP2
     [25.05, 12.6],  // TP8
     [49.4, 12.6],  // TP9
     [35.05, 12.6],  // TP10
@@ -110,8 +110,8 @@ blind_inserts = [
 
 // cuts down from the pocket floor: [x start, x end, y start, y end, z of the bottom]
 reliefs = [
-    [10.4, 13.4, 15.15, 30.85, 4],  // J1 (tails)
-    [62.9, 65.9, 15.15, 30.85, 4],  // J2 (tails)
+    [8.75, 11.75, 15.15, 30.85, 4],  // J1 (tails)
+    [61.25, 64.25, 15.15, 30.85, 4],  // J2 (tails)
     [37.5, 45.58, 33.5, 36.5, 4],  // J3 (tails)
     [47.325, 50.675, 20.725, 29.275, 7.2],  // SJ1+SJ2+SJ3 (jumper)
     [33.925, 37.275, 33.925, 36.475, 7.2],  // SJ4 (jumper)

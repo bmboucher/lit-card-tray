@@ -3,6 +3,8 @@
 MicroPython firmware for the Raspberry Pi Pico 2 W of the test jig. Press START and it programs the driver board over
 UPDI, tests it, and keeps the result in memory as a text report that a web browser can read over WiFi.
 
+This is the software of test jig revision B, for revision B driver boards. In revision B, test pads TP1 and TP2 are at board x 55.4 (revision A: 56.5) and the pogo pins for them moved with them. A jig fits only boards of its own revision once J1 and J2 are fitted, because the reliefs for their tails moved too. A bare board of the other revision does seat, but its TP1 and TP2 are 1.1 mm from the pogo pins, which miss their pads, so the checks that need PF3 and PF4 fail (PF3 period, PF4 toggles and the output tests that need the frame signal on PF3). Check the revision printed on the board ("rev A" or "rev B" at the top left) before testing. The Pico pin map is unchanged.
+
 **Not verified on hardware.** Nothing here has run on a Pico, a jig or a driver board. It has been tested on the PC
 against a simulated board and compiled with `mpy-cross`. Several limits are estimates (see [Limits](#limits)).
 

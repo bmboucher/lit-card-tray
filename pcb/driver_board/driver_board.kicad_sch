@@ -6,7 +6,7 @@
 	(paper "A3")
 	(title_block
 		(title "Card row driver")
-		(rev "A")
+		(rev "B")
 		(comment 1 "One board per card row: drives the L0-L3 and P0-P3 charlieplex lines of two LED boards")
 		(comment 2 "ATmega4808, four DRV8833, 3.3 V logic, I2C client daisy-chained through the 6-pin chain connectors J1 and J2")
 	)
@@ -12807,7 +12807,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "100nF"
+		(property "Value" "1uF"
 			(at 156.21 42.545 270)
 			(show_name no)
 			(do_not_autoplace no)
@@ -12851,7 +12851,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C14663"
+		(property "LCSC" "C15849"
 			(at 160.02 46.99 0)
 			(hide yes)
 			(show_name no)
@@ -15008,7 +15008,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "100nF"
+		(property "Value" "1uF"
 			(at 156.21 31.115 270)
 			(show_name no)
 			(do_not_autoplace no)
@@ -15052,7 +15052,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C14663"
+		(property "LCSC" "C15849"
 			(at 160.02 35.56 0)
 			(hide yes)
 			(show_name no)

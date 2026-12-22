@@ -386,11 +386,16 @@ CHAIN_SUPPLY_NETS = ["GND", "VBUS"];
 // Driver board y of the middle of the pin rows of both chain connectors.
 CHAIN_CENTER_Y = 23.0;
 
-// Driver board x of the row of holes of the pin header (J2); its pins point toward +x, past the right edge.
-CHAIN_HEADER_ROW_X = 60.4;
+// Driver board x of the row of holes of the pin header (J2); its pins point toward +x, past the right edge. The row is
+// far enough from the edge that the front 5 V pour passes between the pads and the edge strip: a strip 1.0 mm wide
+// (60.9 - (58.75 + 0.85 + 0.3), the pour box ending 1.5 mm from the edge and 0.3 mm of pour clearance).
+CHAIN_HEADER_ROW_X = 58.75;
 
-// Driver board x of the row of holes of the socket (J1); it opens toward -x, past the left edge.
-CHAIN_SOCKET_ROW_X = 7.9;
+// Driver board x of the row of holes of the socket (J1); it opens toward -x, past the left edge. It lies 1.65 mm left of
+// its earlier position (7.9), the same shift as ``CHAIN_HEADER_ROW_X``: the socket moves with the header, so the header of
+// one row and the socket of the next keep the mating distance between rows. The socket face therefore stands out of the
+// side face of the tray.
+CHAIN_SOCKET_ROW_X = 6.25;
 
 // Height of the body of both chain connectors above the component face of the driver board.
 CHAIN_BODY_HEIGHT = 2.54;
@@ -920,7 +925,7 @@ CONNECTOR_NOTCH_CUTTER_PROFILE = [[0.29, 20.8], [4.1, 20.8], [4.1, 37.4], [0.29,
 CONNECTOR_NOTCH_Y_SPANS = [[31.69, 33.645], [-33.645, -31.69]];
 
 // Boxes of the two solder reliefs through the compartment wall, socket first; they reach past the wall's back face, which they open, and end exactly at its front face.
-SOLDER_RELIEF_CUTTERS = [[[6.89, 8.5], [21.8, 24.8], [21.25, 36.95]], [[6.89, 8.5], [-30.7, -27.7], [21.25, 36.95]]];
+SOLDER_RELIEF_CUTTERS = [[[6.89, 8.5], [23.45, 26.45], [21.25, 36.95]], [[6.89, 8.5], [-29.05, -26.05], [21.25, 36.95]]];
 
 // The four lugs that seat the driver board: [block, gusset outline (X, Z), empty for a lower lug].
 LUGS = [
@@ -1225,7 +1230,7 @@ DRIVER_BOARD_COMPONENTS = [
     ["C4", 25.0, 36.0, 1.7, 0.9, 0.9],
     ["C5", 18.0, 34.2, 1.7, 0.9, 0.9],
     ["C6", 31.199999, 32.3, 1.7, 0.9, 0.9],
-    ["C7", 50.5, 27.0, 0.9, 1.7, 0.9],
+    ["C7", 37.5, 23.9, 0.9, 1.7, 0.9],
     ["C8", 52.4, 17.0, 0.9, 1.7, 0.9],
     ["C9", 38.4, 17.0, 0.9, 1.7, 0.9],
     ["C10", 15.6, 17.0, 0.9, 1.7, 0.9],
@@ -1251,39 +1256,39 @@ DRIVER_BOARD_COMPONENTS = [
 ];
 
 // Body of the socket (J1) of the driver board's chain connector as a box (row frame).
-CHAIN_SOCKET_BODY_BOX = [[1.26, 3.8], [24.82, 33.33], [21.48, 36.72]];
+CHAIN_SOCKET_BODY_BOX = [[1.26, 3.8], [26.47, 34.98], [21.48, 36.72]];
 
 // Body of the pin header (J2) of the driver board's chain connector as a box (row frame).
-CHAIN_HEADER_BODY_BOX = [[1.26, 3.8], [-33.24, -30.7], [21.48, 36.72]];
+CHAIN_HEADER_BODY_BOX = [[1.26, 3.8], [-31.59, -29.05], [21.48, 36.72]];
 
 // The six pins of the pin header beyond its body, pin 1 first, as boxes (row frame).
 CHAIN_HEADER_PIN_BOXES = [
-    [[2.21, 2.85], [-39.24, -33.24], [35.13, 35.77]],
-    [[2.21, 2.85], [-39.24, -33.24], [32.59, 33.23]],
-    [[2.21, 2.85], [-39.24, -33.24], [30.05, 30.69]],
-    [[2.21, 2.85], [-39.24, -33.24], [27.51, 28.15]],
-    [[2.21, 2.85], [-39.24, -33.24], [24.97, 25.61]],
-    [[2.21, 2.85], [-39.24, -33.24], [22.43, 23.07]]
+    [[2.21, 2.85], [-37.59, -31.59], [35.13, 35.77]],
+    [[2.21, 2.85], [-37.59, -31.59], [32.59, 33.23]],
+    [[2.21, 2.85], [-37.59, -31.59], [30.05, 30.69]],
+    [[2.21, 2.85], [-37.59, -31.59], [27.51, 28.15]],
+    [[2.21, 2.85], [-37.59, -31.59], [24.97, 25.61]],
+    [[2.21, 2.85], [-37.59, -31.59], [22.43, 23.07]]
 ];
 
 // Room for the six solder joints of the socket behind the driver board, as rods along X.
 CHAIN_SOCKET_JOINT_RODS = [
-    [[5.4, 23.3, 35.45], [7.4, 23.3, 35.45], 2.0],
-    [[5.4, 23.3, 32.91], [7.4, 23.3, 32.91], 2.0],
-    [[5.4, 23.3, 30.37], [7.4, 23.3, 30.37], 2.0],
-    [[5.4, 23.3, 27.83], [7.4, 23.3, 27.83], 2.0],
-    [[5.4, 23.3, 25.29], [7.4, 23.3, 25.29], 2.0],
-    [[5.4, 23.3, 22.75], [7.4, 23.3, 22.75], 2.0]
+    [[5.4, 24.95, 35.45], [7.4, 24.95, 35.45], 2.0],
+    [[5.4, 24.95, 32.91], [7.4, 24.95, 32.91], 2.0],
+    [[5.4, 24.95, 30.37], [7.4, 24.95, 30.37], 2.0],
+    [[5.4, 24.95, 27.83], [7.4, 24.95, 27.83], 2.0],
+    [[5.4, 24.95, 25.29], [7.4, 24.95, 25.29], 2.0],
+    [[5.4, 24.95, 22.75], [7.4, 24.95, 22.75], 2.0]
 ];
 
 // Room for the six solder joints of the pin header behind the driver board, as rods along X.
 CHAIN_HEADER_JOINT_RODS = [
-    [[5.4, -29.2, 35.45], [7.4, -29.2, 35.45], 2.0],
-    [[5.4, -29.2, 32.91], [7.4, -29.2, 32.91], 2.0],
-    [[5.4, -29.2, 30.37], [7.4, -29.2, 30.37], 2.0],
-    [[5.4, -29.2, 27.83], [7.4, -29.2, 27.83], 2.0],
-    [[5.4, -29.2, 25.29], [7.4, -29.2, 25.29], 2.0],
-    [[5.4, -29.2, 22.75], [7.4, -29.2, 22.75], 2.0]
+    [[5.4, -27.55, 35.45], [7.4, -27.55, 35.45], 2.0],
+    [[5.4, -27.55, 32.91], [7.4, -27.55, 32.91], 2.0],
+    [[5.4, -27.55, 30.37], [7.4, -27.55, 30.37], 2.0],
+    [[5.4, -27.55, 27.83], [7.4, -27.55, 27.83], 2.0],
+    [[5.4, -27.55, 25.29], [7.4, -27.55, 25.29], 2.0],
+    [[5.4, -27.55, 22.75], [7.4, -27.55, 22.75], 2.0]
 ];
 
 // The 6 fasteners of LED board A, each [insert rod, screw shaft rod, screw head rod].

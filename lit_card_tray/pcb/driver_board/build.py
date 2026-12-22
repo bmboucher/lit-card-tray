@@ -23,7 +23,7 @@ from lit_card_tray.pcb import (
     renders,
     verification,
 )
-from lit_card_tray.pcb.driver_board import board, checks, contact_table, design, notes, parts, reroute, rules, routes, schematic
+from lit_card_tray.pcb.driver_board import board, checks, contact_table, design, notes, parts, reroute, rules, routes, schematic, supply
 from lit_card_tray.pcb.driver_board import models as driver_models
 from lit_card_tray.pcb.schematic import models as sch_models
 from lit_card_tray.pcb.schematic import symbols, writer
@@ -51,10 +51,11 @@ def build(root: pathlib.Path | None = None) -> None:
             raise pipeline.BuildError(f"DRC reported {len(report.unconnected)} unconnected items\n{_STALE_ROUTES_HINT}")
         if not stored.complete:
             print(f"warning: the board is not routed; DRC reports {len(report.unconnected)} unconnected items")
-        problems = checks.run_all(dump, stored)
+        supply_results = supply.measure(dump)
+        problems = checks.run_all(dump, stored, supply_results)
         if problems:
             raise pipeline.BuildError("geometry checks failed:\n" + "\n".join(problems))
-        _write_outputs(paths, dump)
+        _write_outputs(paths, dump, supply_results)
 
 
 def build_sources(library_root: pathlib.Path, board_dir: pathlib.Path, stored: driver_models.StoredRoutes | None) -> None:
@@ -104,7 +105,7 @@ def inspect_board(pcb_path: pathlib.Path) -> models.BoardDump:
 ###### PRIVATE ######
 
 
-def _write_outputs(paths: pipeline.Paths, dump: models.BoardDump) -> None:
+def _write_outputs(paths: pipeline.Paths, dump: models.BoardDump, supply_results: list[driver_models.SupplyResult]) -> None:
     directory = paths.directory
     fabrication.export_gerbers(paths.board, directory / fabrication.GERBER_DIR_NAME, design.BOARD_NAME)
     fabrication.write_bom(fabrication.bom_rows(dump), directory / pipeline.BOM_NAME)
@@ -116,6 +117,7 @@ def _write_outputs(paths: pipeline.Paths, dump: models.BoardDump) -> None:
     )
     pipeline.write_json(placement, directory / pipeline.PLACEMENT_NAME)
     contact_table.write_csv(contact_table.rows(dump), directory / contact_table.CONTACT_TABLE_NAME)
+    paths.report(supply.REPORT_NAME).write_text(supply.report_text(supply_results), encoding="utf-8")
     reroute.write_request(paths)
     fabrication.export_3d(paths.board, directory / f"{design.BOARD_NAME}.step", directory / f"{design.BOARD_NAME}.stl")
     _write_images(paths)

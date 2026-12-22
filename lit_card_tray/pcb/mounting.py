@@ -163,7 +163,7 @@ def check_fill_clear(dump: models.BoardDump, holes: list[base_models.MountingHol
         if zone.is_keepout or not zone.fill:
             continue
         for face in FACES:
-            fill = shapely.unary_union([_fill_polygon(item) for item in zone.fill if item.layer == face.layer])
+            fill = shapely.unary_union([copper.fill_polygon(item) for item in zone.fill if item.layer == face.layer])
             for number, hole in enumerate(holes, start=1):
                 disc = shapely.geometry.Point(hole.center.x, hole.center.y).buffer(hole.keepout_radius(face.side) - constants.PCB_GEOMETRY_TOLERANCE)
                 if fill.intersection(disc).area > _FILL_TOLERANCE:
@@ -245,13 +245,6 @@ def keepout_outline(center: base_models.BoardPoint, radius: float) -> list[base_
 
 def _distance(first: base_models.BoardPoint, second: base_models.BoardPoint) -> float:
     return math.hypot(first.x - second.x, first.y - second.y)
-
-
-def _fill_polygon(item: models.FillPolygon) -> shapely.geometry.Polygon:
-    polygon = shapely.geometry.Polygon(
-        [(point.x, point.y) for point in item.outline], [[(point.x, point.y) for point in ring] for ring in item.holes]
-    )
-    return polygon if polygon.is_valid else polygon.buffer(0)
 
 
 def _body_shapes(footprint: models.FootprintDump) -> list[shapely.geometry.Polygon]:

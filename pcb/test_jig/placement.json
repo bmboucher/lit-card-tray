@@ -261,14 +261,14 @@
     {
       "reference": "P1",
       "footprint": "PogoPin_MillMax_7939",
-      "x": 60.5,
+      "x": 59.4,
       "y": 28.0,
       "rotation": 0.0,
       "side": "front",
       "fabrication": {
-        "min_x": 59.5355,
+        "min_x": 58.4355,
         "min_y": 27.0355,
-        "max_x": 61.4645,
+        "max_x": 60.3645,
         "max_y": 28.9645
       },
       "body_height": 9.627
@@ -276,14 +276,14 @@
     {
       "reference": "P2",
       "footprint": "PogoPin_MillMax_7939",
-      "x": 60.5,
+      "x": 59.4,
       "y": 31.5,
       "rotation": 0.0,
       "side": "front",
       "fabrication": {
-        "min_x": 59.5355,
+        "min_x": 58.4355,
         "min_y": 30.5355,
-        "max_x": 61.4645,
+        "max_x": 60.3645,
         "max_y": 32.4645
       },
       "body_height": 9.627

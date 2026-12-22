@@ -50,6 +50,14 @@ class Placement(pydantic.BaseModel):
     side: base_models.BoardSide = base_models.BoardSide.FRONT
 
 
+class NameAnchor(pydantic.BaseModel):
+    """Where a silkscreen name is anchored and how the text is justified about that point."""
+
+    x: float
+    y: float
+    justify: pcb_models.Justify
+
+
 class LabelStyle(enum.StrEnum):
     """Where the back silkscreen name of a test contact lies relative to its pad (text as seen from the back)."""
 
@@ -125,3 +133,46 @@ class StoredRoutes(pydantic.BaseModel):
     vias: list[pcb_models.ViaSpec]
 
 
+class SupplyPathKind(enum.StrEnum):
+    """Kind of a supply path whose DC resistance the board is checked for; a limit applies to each kind."""
+
+    VBUS_RAIL = "5 V rail, J1 to J2"
+    GND_RAIL = "ground rail, J1 to J2"
+    VM_TO_VM_CAPACITOR = "driver VM pin to VM capacitor"
+    GND_TO_VM_CAPACITOR = "driver ground pins to VM capacitor ground"
+    VINT_TO_VINT_CAPACITOR = "driver VINT pin to VINT capacitor"
+    GND_TO_VINT_CAPACITOR = "driver ground pins to VINT capacitor ground"
+    VCP_TO_VCP_CAPACITOR = "driver VCP pin to charge pump capacitor"
+    VM_TO_VCP_CAPACITOR = "driver VM pin to charge pump capacitor VM pad"
+
+
+class SupplyPath(pydantic.BaseModel):
+    """One path of copper whose resistance is computed: pads at one end, pads at the other, on one net."""
+
+    kind: SupplyPathKind
+    description: str
+    net: str
+    sources: list[str]
+    """Pad names (``REF.PAD``) held at the higher potential."""
+    sinks: list[str]
+    """Pad names (``REF.PAD``) held at the lower potential; empty if the board has no pad of the expected net there, for
+    example when a capacitor pad is missing from the board."""
+    limit_milliohm: float
+
+
+class SupplyResult(pydantic.BaseModel):
+    """A supply path with its computed resistance."""
+
+    path: SupplyPath
+    milliohm: float
+    """Resistance in milliohm; ``math.inf`` when no copper joins the two ends or a path has no pad at one end."""
+
+    @property
+    def has_pads_at_both_ends(self) -> bool:
+        """Whether the path has at least one pad at each end; a path without cannot be measured."""
+        return bool(self.path.sources) and bool(self.path.sinks)
+
+    @property
+    def within_limit(self) -> bool:
+        """Whether the resistance does not exceed the path's limit."""
+        return self.milliohm <= self.path.limit_milliohm

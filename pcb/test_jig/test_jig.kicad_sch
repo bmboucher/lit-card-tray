@@ -6,7 +6,7 @@
 	(paper "A3")
 	(title_block
 		(title "Card tray driver board test jig")
-		(rev "A")
+		(rev "B")
 		(comment 1 "two analog multiplexers, START button, PASS/FAIL LEDs")
 		(comment 2 "5 V supply with current sense, UPDI, I2C, output line monitor,")
 		(comment 3 "Programs and tests the driver board through 32 pogo pins:")

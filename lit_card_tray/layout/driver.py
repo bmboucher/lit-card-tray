@@ -111,8 +111,14 @@ def chain_mating_face_y(kind: models.ChainConnectorKind) -> float:
 
 
 def chain_face_recess(kind: models.ChainConnectorKind) -> float:
-    """How far the mating face of a chain connector is inside the side face of the tray."""
+    """How far the mating face of a chain connector is inside the side face of the tray (negative when it stands out of it,
+    as the entry face of the socket does)."""
     return floor.half_width() - abs(chain_mating_face_y(kind))
+
+
+def chain_socket_protrusion() -> float:
+    """How far the entry face of the socket stands out of the side face of the tray."""
+    return -chain_face_recess(models.ChainConnectorKind.SOCKET)
 
 
 def chain_pin_protrusion() -> float:

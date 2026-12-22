@@ -410,9 +410,10 @@ def _imported_distances(assembly: fit_assembly.Assembly, imported: dict[str, sol
     return checks
 
 
-def _imported_connectors(board_solid: solids.Solid) -> list[mech_models.Expected]:
+def _imported_connectors(board_solid: solids.Solid) -> list[mech_models.Expected] | None:
     """Extents of the two connector models in the imported driver board against the layout's boxes: the part of the mesh
-    beyond the board edge at the height of the pin rows holds only the connector."""
+    beyond the board edge at the height of the pin rows holds only the connector. None when the body of the pin header
+    does not reach beyond the board edge (the board is far from where the layout puts it), so that nothing is measured."""
     edge = constants.DRIVER_BOARD_WIDTH / 2
     socket_box = driver.chain_body(models.ChainConnectorKind.SOCKET)
     header_box = driver.chain_body(models.ChainConnectorKind.HEADER)
@@ -422,6 +423,8 @@ def _imported_connectors(board_solid: solids.Solid) -> list[mech_models.Expected
     header = solids.clip(board_solid, y_range=(-solids.UNBOUNDED, -edge), z_range=rows)
     middle = (pins[0].row_z + pins[1].row_z) / 2
     header_body = solids.clip(header, z_range=(middle - fit_chain.BODY_SLICE / 2, middle + fit_chain.BODY_SLICE / 2))
+    if solids.is_empty(socket) or solids.is_empty(header) or solids.is_empty(header_body):
+        return None
     face_x = frames.driver_face_x(models.BoardSide.FRONT)
     return [
         mech_models.Expected(label="socket entry face Y", measured=solids.bounds(socket).high[1], expected=socket_box.y_span.end),
@@ -464,14 +467,22 @@ def _imported_fit(
             checks.append(fit_results.zero_volume(f"{name} against {label}: overlap", solids.overlap_volume(imported_solid, obstacle)))
     checks += _imported_distances(assembly, imported)
     connectors = _imported_connectors(imported["imported driver board"])
-    checks.append(
-        fit_results.all_match(
-            "imported driver board: the chain connector models against the layout's boxes (socket entry face, header pin tip "
-            "and body face, height above the board; extents of the 3D models)",
-            connectors,
-            MAX_CONNECTOR_MODEL_ERROR,
+    connector_check = "imported driver board: the chain connector models against the layout's boxes"
+    if connectors is None:
+        checks.append(
+            fit_results.check(
+                connector_check, False, "no connector model beyond the board edge at the height of the pin rows (board moved?)"
+            )
         )
-    )
+        connectors = []
+    else:
+        checks.append(
+            fit_results.all_match(
+                f"{connector_check} (socket entry face, header pin tip and body face, height above the board; extents of the 3D models)",
+                connectors,
+                MAX_CONNECTOR_MODEL_ERROR,
+            )
+        )
     names = list(imported)
     for index, first in enumerate(names):
         for second in names[index + 1 :]:

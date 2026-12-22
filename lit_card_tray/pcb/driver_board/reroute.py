@@ -36,9 +36,10 @@ def refresh(*, run_router: bool, root: pathlib.Path | None = None) -> None:
         f"router: {len(result.tracks)} tracks, {len(result.vias)} vias, {result.statistics.total_length:.1f} mm, "
         f"{result.statistics.runtime_seconds:.0f} s"
     )
-    tracks = junctions.split_at_junctions(result.tracks)
-    if len(tracks) != len(result.tracks):
-        print(f"junctions: the router's {len(result.tracks)} tracks became {len(tracks)}")
+    all_tracks = [*request.kept_tracks, *result.tracks]
+    tracks = junctions.split_at_junctions(all_tracks)
+    if len(tracks) != len(all_tracks):
+        print(f"junctions: {len(all_tracks)} tracks (fixed and routed) became {len(tracks)}")
     routes.store(
         models_driver.StoredRoutes(input_hash=routes.input_hash(), complete=not result.failures, tracks=tracks, vias=result.vias)
     )

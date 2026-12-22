@@ -15,6 +15,7 @@ _INTERPRETER_ARGUMENTS = 2
 """The leading ``<python> -m`` of the deploy script's command."""
 _TOP = f"lit-card-tray-{_VERSION}/"
 _EXPECTED_ENTRIES = """
+CHANGELOG.md
 LICENSE
 LICENSES/AVR-LibC.txt
 LICENSES/CC-BY-SA-4.0.txt

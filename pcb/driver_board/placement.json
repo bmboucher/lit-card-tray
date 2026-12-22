@@ -96,15 +96,15 @@
     {
       "reference": "C7",
       "footprint": "C_0603_1608Metric",
-      "x": 50.5,
-      "y": 27.0,
+      "x": 37.5,
+      "y": 23.9,
       "rotation": 90.0,
       "side": "front",
       "fabrication": {
-        "min_x": 50.05,
-        "min_y": 26.15,
-        "max_x": 50.95,
-        "max_y": 27.85
+        "min_x": 37.05,
+        "min_y": 23.05,
+        "max_x": 37.95,
+        "max_y": 24.75
       },
       "body_height": 0.9
     },
@@ -381,14 +381,14 @@
     {
       "reference": "J1",
       "footprint": "PinSocket_1x06_P2.54mm_Horizontal",
-      "x": 7.9,
+      "x": 6.25,
       "y": 29.35,
       "rotation": 0.0,
       "side": "front",
       "fabrication": {
-        "min_x": -2.18,
+        "min_x": -3.83,
         "min_y": 15.33,
-        "max_x": 7.95,
+        "max_x": 6.3,
         "max_y": 30.67
       },
       "body_height": 2.54
@@ -396,14 +396,14 @@
     {
       "reference": "J2",
       "footprint": "PinHeader_1x06_P2.54mm_Horizontal",
-      "x": 60.4,
+      "x": 58.75,
       "y": 29.35,
       "rotation": 0.0,
       "side": "front",
       "fabrication": {
-        "min_x": 60.03,
+        "min_x": 58.38,
         "min_y": 15.33,
-        "max_x": 70.49,
+        "max_x": 68.84,
         "max_y": 30.67
       },
       "body_height": 2.54
@@ -576,14 +576,14 @@
     {
       "reference": "TP1",
       "footprint": "TestPoint_Pad_D1.5mm",
-      "x": 56.5,
+      "x": 55.4,
       "y": 28.0,
       "rotation": 0.0,
       "side": "back",
       "fabrication": {
-        "min_x": 55.225,
+        "min_x": 54.125,
         "min_y": 26.725,
-        "max_x": 57.775,
+        "max_x": 56.675,
         "max_y": 29.275
       },
       "body_height": null
@@ -591,14 +591,14 @@
     {
       "reference": "TP2",
       "footprint": "TestPoint_Pad_D1.5mm",
-      "x": 56.5,
+      "x": 55.4,
       "y": 31.5,
       "rotation": 0.0,
       "side": "back",
       "fabrication": {
-        "min_x": 55.225,
+        "min_x": 54.125,
         "min_y": 30.225,
-        "max_x": 57.775,
+        "max_x": 56.675,
         "max_y": 32.775
       },
       "body_height": null

@@ -423,11 +423,16 @@ short the supply."""
 CHAIN_CENTER_Y: float = 23.0
 """Driver board y of the middle of the pin rows of both chain connectors."""
 
-CHAIN_HEADER_ROW_X: float = 60.4
-"""Driver board x of the row of holes of the pin header (J2); its pins point toward +x, past the right edge."""
+CHAIN_HEADER_ROW_X: float = 58.75
+"""Driver board x of the row of holes of the pin header (J2); its pins point toward +x, past the right edge. The row is
+far enough from the edge that the front 5 V pour passes between the pads and the edge strip: a strip 1.0 mm wide
+(60.9 - (58.75 + 0.85 + 0.3), the pour box ending 1.5 mm from the edge and 0.3 mm of pour clearance)."""
 
-CHAIN_SOCKET_ROW_X: float = 7.9
-"""Driver board x of the row of holes of the socket (J1); it opens toward -x, past the left edge."""
+CHAIN_SOCKET_ROW_X: float = 6.25
+"""Driver board x of the row of holes of the socket (J1); it opens toward -x, past the left edge. It lies 1.65 mm left of
+its earlier position (7.9), the same shift as ``CHAIN_HEADER_ROW_X``: the socket moves with the header, so the header of
+one row and the socket of the next keep the mating distance between rows. The socket face therefore stands out of the
+side face of the tray."""
 
 CHAIN_BODY_HEIGHT: float = 2.54
 """Height of the body of both chain connectors above the component face of the driver board."""
@@ -1011,7 +1016,7 @@ TEST_JIG_POCKET_CHAMFER: float = 0.5
 TEST_JIG_BOTTOM_CHAMFER: float = 0.4
 """Size of the 45 degree chamfer on the outer bottom edge of the spacer (it hides the first-layer squash)."""
 
-TEST_JIG_ENGRAVED_TEXT: str = "TEST JIG A"
+TEST_JIG_ENGRAVED_TEXT: str = "TEST JIG B"
 """Text engraved on the top of the right rim."""
 
 TEST_JIG_TEXT_SIZE: float = 1.8
@@ -1048,13 +1053,16 @@ TEST_JIG_TEXT_ROTATION_DEGREES: float = 90.0
 # The jig PCB: 100 x 100 mm, two layers, all parts through hole. It carries the pogo pins, a Raspberry Pi Pico 2 W and the
 # measurement and switching circuit. The frame is the jig frame above (origin at the lower-left corner, y up).
 
-TEST_JIG_REVISION: str = "A"
-"""Revision letter printed on the jig PCB and written into its title block."""
+TEST_JIG_REVISION: str = "B"
+"""Revision letter printed on the jig PCB and written into its title block. Revision B matches driver board revision B
+(test pads TP1 and TP2 and the through-hole rows of J1 and J2 moved). A jig fits only boards of its own revision once J1 and
+J2 are fitted (the reliefs for their tails moved). A bare board of the other revision seats, but its TP1 and TP2 pogo pins
+miss their pads, so the tests of PF3 and PF4 fail; check the revision printed on the board before testing."""
 
 TEST_JIG_TITLE: str = "Card tray driver board test jig"
 """Title of the jig PCB schematic."""
 
-TEST_JIG_SILK_TEXT: str = "TEST JIG A"
+TEST_JIG_SILK_TEXT: str = "TEST JIG B"
 """Revision text on the front silkscreen (it carries no date)."""
 
 TEST_JIG_CORNER_RADIUS: float = 1.0

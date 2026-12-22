@@ -1,8 +1,11 @@
 """Copper of a board dump as shapely shapes, shared by the geometry checks of the boards."""
 
+import shapely.affinity
 import shapely.geometry
+import shapely.geometry.base
 
 from lit_card_tray.pcb import models
+from lit_card_tray.pcb.router import geometry
 
 COPPER_LAYERS: frozenset[models.Layer] = frozenset({models.Layer.FRONT_COPPER, models.Layer.BACK_COPPER})
 """The two copper layers of the boards."""
@@ -21,6 +24,24 @@ def pad_polygon(pad: models.PadDump) -> shapely.geometry.Polygon:
         pad.position.x + pad.size.x / 2,
         pad.position.y + pad.size.y / 2,
     )
+
+
+def pad_outline(pad: models.PadDump) -> shapely.geometry.Polygon:
+    """Shapely outline of a pad's copper: the circle, oval, rectangle or rounded rectangle of its shape, filling the
+    bounding box that the dump holds (the dump gives the size after rotation, so this is right for pads turned by a
+    multiple of 90 degrees, which all pads of the boards are). Use it where the corners of the box would matter, such as
+    connectivity; ``pad_polygon`` is the box, which errs on the safe side for clearance checks."""
+    outline = geometry.pad_polygon(pad.shape, pad.size, 0.0)
+    return shapely.affinity.translate(outline, pad.position.x, pad.position.y)
+
+
+def fill_polygon(fill: models.FillPolygon) -> shapely.geometry.base.BaseGeometry:
+    """Shapely shape of one filled pour region, with its holes. A region that is not valid as stored is repaired, which can
+    leave several polygons, so the result is a polygon or a multi-polygon."""
+    polygon = shapely.geometry.Polygon(
+        [(point.x, point.y) for point in fill.outline], [[(point.x, point.y) for point in hole] for hole in fill.holes]
+    )
+    return polygon if polygon.is_valid else polygon.buffer(0)
 
 
 def copper_items(dump: models.BoardDump) -> list[models.CopperItem]:

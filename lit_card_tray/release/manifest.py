@@ -5,6 +5,9 @@ from lit_card_tray.release import models
 LICENSE_DIR: str = "LICENSES"
 """Folder of the licence texts; every ``*.txt`` in it is packaged."""
 
+CHANGELOG_NAME: str = "CHANGELOG.md"
+"""List of the changes between releases, at the project root and at the top of the archive."""
+
 FIRMWARE_HEX_NAME: str = "driver_board_firmware.hex"
 """Flash image of the driver board."""
 
@@ -34,7 +37,7 @@ _JIG_BOARD_FILES = ("test_jig_gerbers.zip", "bom_digikey.csv", "fabrication_note
 
 def release_items() -> list[models.ReleaseItem]:
     """Every allowed file with a fixed name."""
-    return [*_license_items(), *_print_items(), *_board_items(), _firmware_item()]
+    return [*_license_items(), _changelog_item(), *_print_items(), *_board_items(), _firmware_item()]
 
 
 ###### PRIVATE #######
@@ -42,6 +45,10 @@ def release_items() -> list[models.ReleaseItem]:
 def _license_items() -> list[models.ReleaseItem]:
     names = ["LICENSE", *(f"{LICENSE_DIR}/{name}" for name in _LICENSE_NAMES)]
     return [models.ReleaseItem(source=name, destination=name) for name in names]
+
+
+def _changelog_item() -> models.ReleaseItem:
+    return models.ReleaseItem(source=CHANGELOG_NAME, destination=CHANGELOG_NAME)
 
 
 def _print_items() -> list[models.ReleaseItem]:

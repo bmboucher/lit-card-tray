@@ -12,7 +12,7 @@ import pytest
 import trimesh
 
 from lit_card_tray import constants, models
-from lit_card_tray.layout import cards, compartment, driver, fasteners, floor, frames, joints, profile, rim
+from lit_card_tray.layout import cards, check_chain, compartment, driver, fasteners, floor, frames, joints, profile, rim
 from lit_card_tray.mechanical import (
     build,
     detailed,
@@ -120,7 +120,7 @@ _FLOOR_POST: tuple[tuple[float, float], tuple[float, float]] = ((100.0, 105.0), 
 _POST_HALF_WIDTH: float = 1.0
 _SIDE_FILL: float = 1.5
 _CARD_SHIFT: float = 2.0
-_HEADER_OUT_SHIFT: float = 1.0
+_HEADER_OUT_SHIFT: float = 3.0
 _BOARD_DROP: float = 0.2
 _SLIT_MARGIN: float = 0.3
 _FILL_MARGIN: float = 0.5
@@ -129,7 +129,7 @@ _FLOOR_SLOT: tuple[tuple[float, float], tuple[float, float], tuple[float, float]
 _SCREW_TO_SOCKET_SHIFT: float = 3.0
 _PIN_CUT_MARGIN: float = 0.5
 _LONGER_PIN: float = 3.0
-_NEIGHBOUR_WALL_BLOCK: float = 0.8
+_NEIGHBOUR_WALL_BLOCK: float = 2.5
 _NEIGHBOUR_WALL_X: tuple[float, float] = (1.0, 4.0)
 _NEIGHBOUR_WALL_Z: tuple[float, float] = (22.0, 32.0)
 _ROD_MARGIN: float = 0.1
@@ -767,6 +767,9 @@ _KEY_CUT_SIDE: float = 40.0
 """Half the width, along Y, of the half space that removes the keys of the back body."""
 _KEY_CUT_BELOW: float = 5.0
 _IMPORTED_SHIFT: float = 2.0
+_CONNECTOR_COMPARISON_SHIFT: float = 0.5
+_CONNECTOR_LOST_SHIFT: float = 1.0
+"""Shift toward +Y that takes the pin header body (0.39 mm past the board edge) out of the part of the mesh that is read."""
 
 
 def _with_added(exported: Exported, name: str, added: solids.Solid) -> fit_assembly.Assembly:
@@ -981,7 +984,7 @@ def test_pins_that_reach_too_far_or_too_little_beyond_the_side_face_are_found(ex
     assert _failures(findings, "pins reach beyond the side face of the tray") != []
     assert _failures(findings, "its body face is inside the side face of the tray") != []
     shifted_socket = _shifted(exported, parts.PART_CHAIN_SOCKET, (0.0, _NOTCH_FILL, 0.0))
-    assert _failures(fit_chain.measure_board(shifted_socket), "socket: its entry face is inside the side face of the tray") != []
+    assert _failures(fit_chain.measure_board(shifted_socket), "socket: its entry face stands out of the side face of the tray") != []
 
 
 @pytest.mark.parametrize(
@@ -1060,22 +1063,30 @@ def test_a_notch_with_a_raised_bottom_and_a_relief_with_a_raised_floor_are_found
     assert _failures(fit_notches.measure(_with_added(exported, _BACK_BODY, base)), "solder reliefs: bottom Z") != []
 
 
-def test_a_filled_pocket_and_a_filled_relief_inside_the_hollow_are_found(exported: Exported) -> None:
-    """A block filling the part of a relief beside the hollow stops the rays inside the compartment wall instead of at its
-    back face; one filling a relief inside the width of the hollow stops its rays too. Each fails its own line."""
+def test_a_filled_relief_inside_the_hollow_is_found(exported: Exported) -> None:
+    """In revision B both reliefs lie inside the width of the hollow and open into it, so there is no relief beside the
+    hollow and that line passes with "no relief lies beside the hollow". A block filling a relief stops its rays inside the
+    compartment wall instead of letting them run into the hollow, and fails the line for reliefs inside the hollow."""
     reliefs = compartment.solder_reliefs()
-    beside = next(relief for relief in reliefs if relief.y_span.start < -floor.inner_half_width())
-    inside = next(relief for relief in reliefs if relief is not beside)
-    pocket = solids.block(
-        (beside.x_span.start, beside.x_span.end),
-        (beside.y_span.start, -floor.inner_half_width() - _SMALL_SHIFT),
-        (beside.z_span.start, beside.z_span.end),
-    )
-    assert _failures(fit_notches.measure(_with_added(exported, _BACK_BODY, pocket)), "solder reliefs beside the hollow") != []
+    assert all(abs(position) <= floor.inner_half_width() for relief in reliefs for position in (relief.y_span.start, relief.y_span.end))
+    assert _failures(fit_notches.measure(exported.assembly), "solder reliefs beside the hollow") == []
+    plug_relief = reliefs[0]
     plug = solids.block(
-        (inside.x_span.start, inside.x_span.end), (inside.y_span.start, inside.y_span.end), (inside.z_span.start, inside.z_span.end)
+        (plug_relief.x_span.start, plug_relief.x_span.end),
+        (plug_relief.y_span.start, plug_relief.y_span.end),
+        (plug_relief.z_span.start, plug_relief.z_span.end),
     )
     assert _failures(fit_notches.measure(_with_added(exported, _BACK_BODY, plug)), "solder reliefs inside the width of the hollow") != []
+
+
+def test_the_pocket_line_fails_when_rays_beside_the_hollow_run_free(exported: Exported, monkeypatch: pytest.MonkeyPatch) -> None:
+    """No relief lies beside the hollow in revision B, so the pocket path is tested with a synthetic width of the hollow:
+    with it narrower than the pin header relief, the rays in the outer strip of that relief count as beside the hollow, and
+    since they run on into the real hollow instead of ending at the back face of the wall, the pocket line fails."""
+    header_relief = min(compartment.solder_reliefs(), key=lambda relief: relief.y_span.center)
+    narrow = abs(header_relief.y_span.center)
+    monkeypatch.setattr(floor, "inner_half_width", lambda: narrow)
+    assert _failures(fit_notches.measure(exported.assembly), "solder reliefs beside the hollow") != []
 
 
 def test_a_missing_foot_changes_the_contact_area_on_the_box_floor(exported: Exported) -> None:
@@ -1119,9 +1130,21 @@ def test_the_driver_components_leave_out_exactly_the_chain_connectors(exported: 
 
 
 def test_an_imported_driver_board_moved_sideways_fails_the_connector_comparison(exported: Exported) -> None:
-    """The imported driver board moved 2 mm across the row has its connector models away from the layout's boxes."""
+    """The imported driver board moved 0.5 mm across the row has its connector models away from the layout's boxes (it is
+    moved toward the pin header side: the header body, now close to the board edge, would leave the part of the mesh beyond
+    the edge that the comparison reads if it moved the other way)."""
     mesh = exported.boards.whole[parts.PART_DRIVER_BOARD].copy()
-    mesh.apply_translation((0.0, _IMPORTED_SHIFT, 0.0))
+    mesh.apply_translation((0.0, -_CONNECTOR_COMPARISON_SHIFT, 0.0))
+    boards = exported.boards.model_copy(update={"whole": {**exported.boards.whole, parts.PART_DRIVER_BOARD: mesh}})
+    findings = fit_pcb.measure(exported.assembly, boards, paths.PCB_DIR)
+    assert _failures(findings, "the chain connector models against the layout's boxes") != []
+
+
+def test_an_imported_driver_board_moved_far_toward_the_header_side_fails_instead_of_raising(exported: Exported) -> None:
+    """Moved 1 mm toward +Y, the header body no longer reaches beyond the board edge (it did by 0.39 mm): the comparison has
+    nothing to measure and reports a failed line instead of raising an error."""
+    mesh = exported.boards.whole[parts.PART_DRIVER_BOARD].copy()
+    mesh.apply_translation((0.0, _CONNECTOR_LOST_SHIFT, 0.0))
     boards = exported.boards.model_copy(update={"whole": {**exported.boards.whole, parts.PART_DRIVER_BOARD: mesh}})
     findings = fit_pcb.measure(exported.assembly, boards, paths.PCB_DIR)
     assert _failures(findings, "the chain connector models against the layout's boxes") != []
@@ -1220,6 +1243,20 @@ def test_a_lid_lowered_onto_the_card_piles_fails(exported: Exported) -> None:
     assert not any(name.startswith("lid clearance over the most upright") for name in failed)
 
 
+def test_a_socket_standing_out_between_the_seventh_row_limit_and_the_old_bound_fails(exported: Exported) -> None:
+    """The socket may stand out of the side face of the tray by the side slack of the box less the margin (1.61 mm). The old
+    bound, the half pitch plus the whole slack, counted the clearance of the tray twice and let it stand out 2.26 mm: a
+    socket moved to between the two protrudes too far for the seventh row and now fails."""
+    name = "every part lies inside the box along X and Z"
+    assert _failures(fit_envelope.measure(exported.assembly), name) == []
+    limit = check_chain.max_socket_protrusion()
+    old_bound = constants.ROW_PITCH / 2 + constants.BOX_INNER_WIDTH - constants.ROW_COUNT * constants.TRAY_WIDTH - constants.TRAY_WIDTH / 2
+    target = (limit + old_bound) / 2
+    assert limit < target < old_bound
+    moved = _shifted(exported, parts.PART_CHAIN_SOCKET, (0.0, target - driver.chain_socket_protrusion(), 0.0))
+    assert _failures(fit_envelope.measure(moved), name) != []
+
+
 def test_a_part_moved_into_another_is_an_interference(exported: Exported) -> None:
     """LED board A moved 1 mm up into the ribs of the tray overlaps the tray: a pair no longer has its expected overlap."""
     assert all(pair.as_expected for pair in fit_interference.measure(exported.assembly))
@@ -1235,7 +1272,7 @@ def test_a_card_stack_moved_into_a_divider_is_an_interference(exported: Exported
 
 
 def test_a_pin_header_pushed_out_of_its_row_is_found(exported: Exported) -> None:
-    """The pin header moved 1 mm toward its side puts its body face outside its row's share of the width."""
+    """The pin header moved 3 mm toward its side puts its body face outside its row's share of the width."""
     moved = _shifted(exported, parts.PART_CHAIN_HEADER, (0.0, -_HEADER_OUT_SHIFT, 0.0))
     assert _failures(fit_chain.measure_board(moved), "pin header: inside the box interior") != []
 
@@ -1426,7 +1463,7 @@ _LAYOUT_DIMENSIONS: list[tuple[str, str, float]] = [
     ("section_joint", "side wall", constants.SIDE_WALL_THICKNESS),
     ("section_joint", "key depth", constants.JOINT_KEY_DEPTH),
     ("section_chain", "pin header face", driver.chain_face_recess(models.ChainConnectorKind.HEADER)),
-    ("section_chain", "socket face", driver.chain_face_recess(models.ChainConnectorKind.SOCKET)),
+    ("section_chain", "socket face", driver.chain_socket_protrusion()),
     ("section_chain", "gap between trays", constants.ROW_PITCH - constants.TRAY_WIDTH),
     ("section_chain", "gap between the faces", driver.chain_face_gap(constants.ROW_PITCH - constants.TRAY_WIDTH)),
     ("section_chain", "pin length in the socket", driver.chain_engagement(constants.ROW_PITCH - constants.TRAY_WIDTH)),

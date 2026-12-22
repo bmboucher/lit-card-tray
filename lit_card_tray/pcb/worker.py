@@ -668,7 +668,7 @@ def dump_footprint(footprint, frame):
 
 
 def dump_pad(pad, frame):
-    """A placed pad: net, absolute centre, size after rotation, layers, kind and drill diameter (None without a hole)."""
+    """A placed pad: net, absolute centre, size after rotation, layers, kind, shape and drill diameter (None without a hole)."""
     size = pad.GetBoundingBox()
     drill = pad.GetDrillSize()
     return {
@@ -678,6 +678,7 @@ def dump_pad(pad, frame):
         "size": {"x": pcbnew.ToMM(size.GetWidth()), "y": pcbnew.ToMM(size.GetHeight())},
         "layers": [LAYER_NAMES[layer] for layer in pad.GetLayerSet().Seq() if layer in LAYER_NAMES],
         "kind": PAD_KIND_NAMES.get(pad.GetAttribute(), "smd"),
+        "shape": PAD_SHAPE_NAMES.get(pad.GetShape(0), "rect"),
         "drill": pcbnew.ToMM(drill.x) if drill.x > 0 else None,
     }
 
@@ -750,6 +751,7 @@ def dump_text(item, frame):
         "bounds": bounds_dict(frame, item.GetBoundingBox()),
         "height": pcbnew.ToMM(item.GetTextHeight()),
         "thickness": pcbnew.ToMM(item.GetTextThickness()),
+        "mirrored": item.IsMirrored(),
     }
 
 

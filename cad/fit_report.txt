@@ -44,7 +44,7 @@ Joints
   [PASS] body pieces: smallest distance between them: 0.065 (expected 0.065)
 
 Box envelope and cards
-  [PASS] every part lies inside the box along X and Z, and inside its own row's share of the width across Y (the box and the lid are not tested; the pin header, whose pins stand out of the row, is checked with the chain connectors): all 46 parts tested are inside (51 parts in the assembly)
+  [PASS] every part lies inside the box along X and Z, and inside its own row's share of the width across Y (the box and the lid are not tested; the pin header, whose pins stand out of the row, is checked with the chain connectors; the socket may stand out of the side face of the tray by the largest protrusion that lets the seventh row be lowered beside it: the side slack of the box less the margin for the print tolerance): all 46 parts tested are inside (51 parts in the assembly)
   [PASS] tray clearance to box_wall_driver_end: 0.300 (expected 0.300)
   [PASS] tray clearance to box_wall_far_end: 0.300 (expected 0.300)
   [PASS] tray width in the row pitch: smaller side clearance (design value: seven trays in the box leave 0.15 at each side): 0.151 (at least 0.150), tray 67.270 wide in a pitch of 67.571
@@ -138,7 +138,7 @@ Driver board in its compartment
   [PASS] driver board screws: screw tip to the end of the hole: 4 items, smallest 0.700 (screw 1), largest 0.700 (screw 1) (expected 0.700)
   [PASS] driver board screws: screw head to the rails: 4 items, smallest 2.561 (screw 1), largest 35.037 (screw 3) (at least 0.400)
   [PASS] driver board screws: plastic wall around the insert hole: 4 items, smallest 1.601 (screw 3), largest 1.601 (screw 1) (at least 1.200)
-  [PASS] driver board screws: head to the parts on the component side: 4 items, smallest 4.180 (screw 2), largest 11.775 (screw 3) (at least 0.500)
+  [PASS] driver board screws: head to the parts on the component side: 4 items, smallest 4.180 (screw 2), largest 13.139 (screw 4) (at least 0.500)
   [PASS] driver board screws: head inside the tray's back plane: 1.900 (at least 0.000), 4 heads found
   [PASS] driver board goes in straight from the back: swept volume 13001.0 mm^3, overlap 0.000000 mm^3 (expected 0)
   [PASS] wire window: narrowest width over the probed X and heights (0.1 mm step): 21.000 (expected 21.000)
@@ -170,31 +170,32 @@ Driver board in its compartment
 
 Chain connectors on the driver board and the openings they use
   [PASS] pin header: six pins beyond the body: 6 found (expected 6)
-  [PASS] chain connectors: socket, pin header body and pins against the layout's boxes (measured minus layout): 23 items, largest error +0.000 (socket Y high: measured 33.330, layout 33.330) (expected within 0.002)
-  [PASS] pin header: inside the box interior along X and Z, and its body inside the width of its row (the pins stand out of the row by design): X 1.26 to 3.80, Z 21.48 to 36.72, body face at |Y| 33.24 (row half width 33.79)
-  [PASS] pin header: pins reach beyond the side face of the tray by: 5.605 (expected 5.605)
-  [PASS] socket: its entry face is inside the side face of the tray by: 0.305 (expected 0.305)
-  [PASS] pin header: its body face is inside the side face of the tray by: 0.395 (expected 0.395)
-  [PASS] connector bodies in the notch: clearance below the body to the notch bottom (measured minus layout): 2 items, largest error +0.000 (socket: measured 0.680, layout 0.680) (expected within 0.002)
-  [PASS] connector bodies in the notch: clearance above the front end of the body to the roof (the roof rises toward the back) (measured minus layout): 2 items, largest error -0.000 (socket: measured 0.980, layout 0.980) (expected within 0.002)
-  [PASS] connector bodies in the notch: vertical distance from the top of the body to the roof at the end of the notch (X 4.1, 0.3 beyond the front face of the body; the roof height there is found from a line through two roof heights) (measured minus layout): 2 items, largest error -0.000 (socket: measured 0.680, layout 0.680) (expected within 0.002)
-  [PASS] connector bodies in the notch: clearance from the front face of the body to the end of the notch (measured minus layout): 2 items, largest error -0.000 (socket: measured 0.300, layout 0.300) (expected within 0.002)
-  [PASS] connector bodies: smallest distance to the tray (the smallest of the three layout clearances) (measured minus layout): 2 items, largest error -0.000 (socket: measured 0.300, layout 0.300) (expected within 0.002)
+  [PASS] chain connectors: socket, pin header body and pins against the layout's boxes (measured minus layout): 23 items, largest error -0.000 (pin 1 Z: measured 35.450, layout 35.450) (expected within 0.002)
+  [PASS] pin header: inside the box interior along X and Z, and its body inside the width of its row (the pins stand out of the row by design): X 1.26 to 3.80, Z 21.48 to 36.72, body face at |Y| 31.59 (row half width 33.79)
+  [PASS] pin header: pins reach beyond the side face of the tray by: 3.955 (expected 3.955)
+  [PASS] socket: its entry face stands out of the side face of the tray by: 1.345 (expected 1.345)
+  [PASS] pin header: its body face is inside the side face of the tray by: 2.045 (expected 2.045)
+  [PASS] socket body in its notch: clearance below the body to the notch bottom (measured minus layout): 1 items, largest error +0.000 (socket: measured 0.680, layout 0.680) (expected within 0.002)
+  [PASS] socket body in its notch: clearance above the front end of the body to the roof (the roof rises toward the back) (measured minus layout): 1 items, largest error -0.000 (socket: measured 0.980, layout 0.980) (expected within 0.002)
+  [PASS] socket body in its notch: vertical distance from the top of the body to the roof at the end of the notch (X 4.1, 0.3 beyond the front face of the body; the roof height there is found from a line through two roof heights) (measured minus layout): 1 items, largest error -0.000 (socket: measured 0.680, layout 0.680) (expected within 0.002)
+  [PASS] socket body in its notch: clearance from the front face of the body to the end of the notch (measured minus layout): 1 items, largest error -0.000 (socket: measured 0.300, layout 0.300) (expected within 0.002)
+  [PASS] connector bodies: smallest distance to the tray (the smallest of the three layout clearances) (measured minus layout): 1 items, largest error -0.000 (socket: measured 0.300, layout 0.300) (expected within 0.002)
+  [PASS] pin header body lies in the driver compartment, inboard of the notch: smallest distance to the tray: 0.320 (at least 0.300)
   [PASS] solder joints: twelve rods: 12 found (expected 12)
   [PASS] solder joints: distance of each to the tray (all round): 12 items, smallest 0.500 (joint 1), largest 0.500 (joint 1) (at least 0.400)
   [PASS] solder joints: how far the far end of each reaches into the relief window past the front face of the compartment wall (measured minus layout): 12 items, largest error -0.000 (joint 1: measured 0.500, layout 0.500) (expected within 0.002)
-  [PASS] driver board screws: head to the chain connectors and their solder joints: 4 items, smallest 3.880 (screw 3), largest 10.253 (screw 2) (at least 0.500)
+  [PASS] driver board screws: head to the chain connectors and their solder joints: 4 items, smallest 3.880 (screw 3), largest 9.957 (screw 2) (at least 0.500)
   [PASS] connector notches: open to the back over the whole height (X of the end wall met by rays along X from X=-1.0, at 5 heights and 3 positions across each side wall): 30 items, smallest 4.100 (Y -31.89, Z 20.85), largest 4.100 (Y -31.89, Z 20.85) (expected 4.100)
   [PASS] connector notches: flat bottom Z (rays down from the middle of the notch height): 30 items, smallest 20.800 (X 0.35, Y -31.89), largest 20.800 (X 0.35, Y -31.89) (expected 20.800)
   [PASS] connector notches: roof against the layout's line (measured minus layout, rays up at several X): 30 items, smallest -0.000 (X 0.35, Y -31.89), largest -0.000 (X 1.27, Y -31.89) (expected 0.000)
   [PASS] connector notches: open through the side wall over the whole section (rays along Y from inside the compartment): 0 of 50 rays meet the body
-  [PASS] solder reliefs inside the width of the hollow: free run along X from 0.5 in front of the compartment wall (the wall is 1.60 thick; the run must be longer than the wall by 1.0): 45 items, smallest 22.533 (socket relief at Y +21.85, Z 36.90), largest 31.540 (socket relief at Y +21.85, Z 21.30) (at least 3.100)
-  [PASS] solder reliefs beside the hollow (a pocket in the compartment wall): free run along X ends at the back face of the wall: 5 items, smallest 2.100 (header relief at Y -30.65, Z 21.30), largest 2.100 (header relief at Y -30.65, Z 21.30) (expected 2.100)
+  [PASS] solder reliefs inside the width of the hollow: free run along X from 0.5 in front of the compartment wall (the wall is 1.60 thick; the run must be longer than the wall by 1.0): 50 items, smallest 22.533 (socket relief at Y +23.50, Z 36.90), largest 31.540 (socket relief at Y +23.50, Z 21.30) (at least 3.100)
+  [PASS] solder reliefs beside the hollow (a pocket in the compartment wall): no relief lies beside the hollow
   [PASS] solder reliefs: top Z of each against the layout: socket relief 36.950 (expected 36.950), header relief 36.950 (expected 36.950)
   [PASS] solder reliefs: bottom Z of each against the layout: socket relief 21.250 (expected 21.250), header relief 21.250 (expected 21.250)
 
 Chain of rows: two rows side by side
-  [PASS] rows at the row pitch: length of each pin inside the socket block (the pin overlaps the socket by design: that is the engagement, not an interference) (measured minus layout): 6 items, largest error -0.000 (pin 1: measured 4.999, layout 4.999) (expected within 0.002)
+  [PASS] rows at the row pitch: length of each pin inside the socket block (the pin overlaps the socket by design: that is the engagement, not an interference) (measured minus layout): 6 items, largest error +0.000 (pin 1: measured 4.999, layout 4.999) (expected within 0.002)
   [PASS] rows at the row pitch: pins inside the socket (smallest engagement): 6 items, smallest 4.999 (pin 1), largest 4.999 (pin 1) (at least 4.000)
   [PASS] rows at the row pitch: each header pin is on the axis of a socket contact, in Z and X (which pin meets which is checked on the board pads, in the PCB cross-checks): 12 items, smallest 0.000 (pin 5 Z), largest 0.000 (pin 1 Z) (at most 0.010)
   [PASS] rows at the row pitch: gap between the body face of the pin header and the entry face of the socket: 1.001 (expected 1.001)
@@ -203,9 +204,9 @@ Chain of rows: two rows side by side
   [PASS] rows at the row pitch: the pins do not reach the closed end of the socket: 3.511 (at least 1.000)
   [PASS] rows at the row pitch: pins to the tray of the row whose socket they enter (the layout's clearance to the end of the notch): 1.250 (expected 1.250)
   [PASS] rows at the row pitch: pins to the driver board of that row (the board face is one pin axis height less a half pin width away): 0.950 (expected 0.950)
-  [PASS] rows at the row pitch: body of the pin header to the tray of the row whose socket the pins enter: 0.758 (at least 0.200)
-  [PASS] rows at the row pitch: body of the socket to the tray of the row whose pins enter it: 0.677 (at least 0.200)
-  [PASS] trays touching: length of each pin inside the socket block (the pin overlaps the socket by design: that is the engagement, not an interference) (measured minus layout): 6 items, largest error -0.000 (pin 1: measured 5.300, layout 5.300) (expected within 0.002)
+  [PASS] rows at the row pitch: body of the pin header to the tray of the row whose socket the pins enter: 2.366 (at least 0.200)
+  [PASS] rows at the row pitch: body of the socket to the tray of the row whose pins enter it: 0.300 (at least 0.200)
+  [PASS] trays touching: length of each pin inside the socket block (the pin overlaps the socket by design: that is the engagement, not an interference) (measured minus layout): 6 items, largest error +0.000 (pin 1: measured 5.300, layout 5.300) (expected within 0.002)
   [PASS] trays touching: pins inside the socket (smallest engagement): 6 items, smallest 5.300 (pin 1), largest 5.300 (pin 1) (at least 4.000)
   [PASS] trays touching: each header pin is on the axis of a socket contact, in Z and X (which pin meets which is checked on the board pads, in the PCB cross-checks): 12 items, smallest 0.000 (pin 5 Z), largest 0.000 (pin 1 Z) (at most 0.010)
   [PASS] trays touching: gap between the body face of the pin header and the entry face of the socket: 0.700 (expected 0.700)
@@ -214,8 +215,8 @@ Chain of rows: two rows side by side
   [PASS] trays touching: the pins do not reach the closed end of the socket: 3.210 (at least 1.000)
   [PASS] trays touching: pins to the tray of the row whose socket they enter (the layout's clearance to the end of the notch): 1.250 (expected 1.250)
   [PASS] trays touching: pins to the driver board of that row (the board face is one pin axis height less a half pin width away): 0.950 (expected 0.950)
-  [PASS] trays touching: body of the pin header to the tray of the row whose socket the pins enter: 0.496 (at least 0.200)
-  [PASS] trays touching: body of the socket to the tray of the row whose pins enter it: 0.428 (at least 0.200)
+  [PASS] trays touching: body of the pin header to the tray of the row whose socket the pins enter: 2.067 (at least 0.200)
+  [PASS] trays touching: body of the socket to the tray of the row whose pins enter it: 0.300 (at least 0.200)
 
 Tool access
   [PASS] screwdriver access to the driver screws: 4 heads, a 4.0 mm path from each straight back past the tray's back plane meets neither the tray nor the driver board with its parts and chain connectors: 4 of 4 heads found; overlap 0.000000 mm^3 (expected 0; most blocked: screw 1)
@@ -287,7 +288,7 @@ Interference (overlap volume, must equal the expected value, which is zero unles
   [PASS] driver wires vs driver board, components and link pads: 0.000000 mm^3
   [PASS] seam links vs LED boards with LEDs, resistors and pads: 0.000000 mm^3
   [PASS] screws vs LED boards and driver board: 0.000000 mm^3
-  [PASS] chain connectors and their solder joints vs driver board, components and link pads: 0.000097 mm^3
+  [PASS] chain connectors and their solder joints vs driver board, components and link pads: 0.000072 mm^3
   [PASS] chain connectors and their solder joints vs screws, inserts, driver wires and seam links: 0.000000 mm^3
   [PASS] chain connectors and their solder joints vs LED boards with their parts: 0.000000 mm^3
   [PASS] chain socket vs chain pin header: 0.000000 mm^3
@@ -308,14 +309,14 @@ Clearances and dimensions (mm)
   wire window: smallest distance from the top of a wire to the roof of the window: 1.950
   wire length from the mesh volume (shortest wire; centre line of the layout is longer by the bends): 44.543
   wire length from the mesh volume (longest wire): 44.543
-  [PASS] pin header: how far the pins reach beyond the side face of the tray: 5.605 (expected 5.605)
+  [PASS] pin header: how far the pins reach beyond the side face of the tray: 3.955 (expected 3.955)
   pins in the socket with all the side slack of the box (2.11) in one gap between two trays (the checks require 4.0 at the row pitch, so keep the rows pushed together): 3.190
   led_board STL: tallest feature above the board top face: 1.115
   driver_board STL: tallest feature above the board top face: 2.555
-  imported driver board: socket entry face Y (layout 33.330): 33.330
+  imported driver board: socket entry face Y (layout 34.980): 34.980
   imported driver board: socket height above the board face (layout 2.540): 2.555
-  imported driver board: pin header pin tip Y (layout -39.240): -39.240
-  imported driver board: pin header body face Y (layout -33.240): -33.240
+  imported driver board: pin header pin tip Y (layout -37.590): -37.590
+  imported driver board: pin header body face Y (layout -31.590): -31.590
   imported driver board: pin header height above the board face (layout 2.540): 2.555
   imported LED board A: tallest feature above the board top face: 1.115
   imported driver board: tallest feature above the component face: 2.555
@@ -388,11 +389,13 @@ Notes
   6.0 mm long beyond a body 2.54 mm deep, a socket 8.51 mm deep, and 2.0 mm of room (radius
   1.0 mm) behind the board for each solder joint. A connector with other dimensions needs
   these constants changed, and the notches and reliefs of the tray with them.
-  Joining two rows takes a sideways travel equal to the length the header pins stand out of the tray's side face, so the
-  last row put into the box cannot be plugged in by sliding: the box has only 2.11 mm
+  Joining two rows takes a sideways travel of 5.300 mm: the header pins stand 3.955 mm out of the side face of their tray and the socket entry face of the neighbour stands 1.345 mm out of its
+  face, and a row is set down more than that from its neighbour. The last row put into the box cannot be plugged in by sliding: the box has only 2.11 mm
   of spare width. No order of putting the rows in avoids this. Plug the rows together outside the box and lower them in
   together, or give the last row put in a connection that needs no sideways travel (a short cable, for example).
   The insert press path assumes a tool 5.0 mm wide and 10 mm long; the screwdriver path is 4.0 mm wide.
   The side clearance of the tray in the box is the design value: seven trays in the box leave 0.15 mm at each side
-  of a tray. The squish of the first layer and the printer's error come out of that clearance, so measure the width
-  of the first printed tray before printing the others.
+  of a tray. The seventh row is lowered beside the socket side of the sixth, so the side slack of 2.11 mm must stay at least the
+  socket protrusion of 1.345 mm. That leaves 0.765 mm for the over-width of all seven trays (the squish of the first layer and the
+  printer's error) plus any shortfall of the inner width of the box: 0.109 mm per tray, 0.055 mm per side. Measure the width of the first printed
+  tray before printing the others.

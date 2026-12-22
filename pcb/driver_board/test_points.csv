@@ -1,6 +1,6 @@
 reference,pad,net,kind,x,y,x_from_back,pad_diameter,drill
-TP1,1,PF3,test pad,56.500,28.000,5.900,1.500,
-TP2,1,PF4,test pad,56.500,31.500,5.900,1.500,
+TP1,1,PF3,test pad,55.400,28.000,7.000,1.500,
+TP2,1,PF4,test pad,55.400,31.500,7.000,1.500,
 TP3,1,VBUS,test pad,12.600,26.900,49.800,1.500,
 TP4,1,GND,test pad,12.600,29.500,49.800,1.500,
 TP5,1,SDA,test pad,12.600,24.300,49.800,1.500,
@@ -42,18 +42,18 @@ J4,8,P3,link hole,40.090,1.550,22.310,1.700,1.000
 J3,1,UPDI,UPDI header hole,35.000,35.000,27.400,1.700,1.000
 J3,2,GND,UPDI header hole,37.540,35.000,24.860,1.700,1.000
 J3,3,+3V3,UPDI header hole,40.080,35.000,22.320,1.700,1.000
-J1,1,GND,chain connector hole,7.900,29.350,54.500,1.700,1.000
-J1,2,VBUS,chain connector hole,7.900,26.810,54.500,1.700,1.000
-J1,3,SDA,chain connector hole,7.900,24.270,54.500,1.700,1.000
-J1,4,SCL,chain connector hole,7.900,21.730,54.500,1.700,1.000
-J1,5,VBUS,chain connector hole,7.900,19.190,54.500,1.700,1.000
-J1,6,GND,chain connector hole,7.900,16.650,54.500,1.700,1.000
-J2,1,GND,chain connector hole,60.400,29.350,2.000,1.700,1.000
-J2,2,VBUS,chain connector hole,60.400,26.810,2.000,1.700,1.000
-J2,3,SDA,chain connector hole,60.400,24.270,2.000,1.700,1.000
-J2,4,SCL,chain connector hole,60.400,21.730,2.000,1.700,1.000
-J2,5,VBUS,chain connector hole,60.400,19.190,2.000,1.700,1.000
-J2,6,GND,chain connector hole,60.400,16.650,2.000,1.700,1.000
+J1,1,GND,chain connector hole,6.250,29.350,56.150,1.700,1.000
+J1,2,VBUS,chain connector hole,6.250,26.810,56.150,1.700,1.000
+J1,3,SDA,chain connector hole,6.250,24.270,56.150,1.700,1.000
+J1,4,SCL,chain connector hole,6.250,21.730,56.150,1.700,1.000
+J1,5,VBUS,chain connector hole,6.250,19.190,56.150,1.700,1.000
+J1,6,GND,chain connector hole,6.250,16.650,56.150,1.700,1.000
+J2,1,GND,chain connector hole,58.750,29.350,3.650,1.700,1.000
+J2,2,VBUS,chain connector hole,58.750,26.810,3.650,1.700,1.000
+J2,3,SDA,chain connector hole,58.750,24.270,3.650,1.700,1.000
+J2,4,SCL,chain connector hole,58.750,21.730,3.650,1.700,1.000
+J2,5,VBUS,chain connector hole,58.750,19.190,3.650,1.700,1.000
+J2,6,GND,chain connector hole,58.750,16.650,3.650,1.700,1.000
 H1,,,mounting hole,3.500,3.500,58.900,2.600,2.600
 H2,,,mounting hole,58.900,3.500,3.500,2.600,2.600
 H3,,,mounting hole,3.500,36.500,58.900,2.600,2.600

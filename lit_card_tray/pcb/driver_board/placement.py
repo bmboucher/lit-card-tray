@@ -60,7 +60,8 @@ def placements() -> list[models.Placement]:
         _place("C4", 25.0, 36.0),
         _place("C5", 18.0, 34.2, 180.0),
         _place("C6", 31.2, 32.3, 180.0),
-        _place("C7", 50.5, 27.0, 90.0),
+        # Right beside U1 pins 18 (AVDD) and 19 (its ground), so that its loop is short (rev B; rev A had it at 50.5, 27.0).
+        _place("C7", 37.5, 23.9, 90.0),
         _place("R1", 36.2, 38.6),
         _place("R2", 43.0, 38.6),
         _place("R3", 45.4, 35.6),

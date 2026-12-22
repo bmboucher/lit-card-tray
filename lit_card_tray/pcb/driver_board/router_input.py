@@ -11,7 +11,8 @@ from lit_card_tray import constants
 from lit_card_tray import models as base_models
 from lit_card_tray.layout import driver as driver_layout
 from lit_card_tray.pcb import catalog, models, mounting
-from lit_card_tray.pcb.driver_board import board, design, placement, rules, silkscreen
+from lit_card_tray.pcb.driver_board import board, design, fixed_tracks, placement, rules, silkscreen
+from lit_card_tray.pcb.driver_board import models as driver_models
 from lit_card_tray.pcb.router import models as router_models
 from lit_card_tray.pcb.router import pads as router_pads
 
@@ -116,6 +117,7 @@ def router_request() -> router_models.RouterRequest:
         ],
         via_drill=constants.VIA_DRILL,
         via_diameter=constants.VIA_DIAMETER,
+        kept_tracks=fixed_tracks.fixed_tracks(router_pad_list),
     )
 
 
@@ -196,12 +198,11 @@ def _strip(min_x: float, min_y: float, max_x: float, max_y: float) -> list[base_
 def _pin_name_keepouts() -> list[router_models.Keepout]:
     """A box over each pin name of J1 and J2 where no via may lie (the text would print over the via's pad)."""
     keepouts: list[router_models.Keepout] = []
-    for reference, direction in (("J1", 1.0), ("J2", -1.0)):
-        row_x = next(item.x for item in placement.placements() if item.reference == reference)
+    for reference in ("J1", "J2"):
         for number, name in enumerate(silkscreen.CHAIN_PIN_NAMES, start=1):
-            near = row_x + direction * silkscreen.CHAIN_NAME_GAP
-            far = near + direction * len(name) * _NAME_CHARACTER_WIDTH
-            y_position = placement.chain_pin_y(number)
+            anchor = silkscreen.chain_name_anchor(reference, number)
+            near, far = _name_extent(name, anchor)
+            y_position = anchor.y
             keepouts.append(
                 router_models.Keepout(
                     outline=_strip(min(near, far), y_position - _NAME_HEIGHT / 2, max(near, far), y_position + _NAME_HEIGHT / 2),
@@ -210,6 +211,36 @@ def _pin_name_keepouts() -> list[router_models.Keepout]:
                 )
             )
     return keepouts
+
+
+def _name_extent(name: str, anchor: driver_models.NameAnchor) -> tuple[float, float]:
+    """The two x ends of a printed pin name from its anchor and justification."""
+    match anchor.justify:
+        case models.Justify.LEFT:
+            return anchor.x, anchor.x + len(name) * _NAME_CHARACTER_WIDTH
+        case models.Justify.RIGHT:
+            return anchor.x, anchor.x - len(name) * _NAME_CHARACTER_WIDTH
+        case models.Justify.CENTER:
+            return anchor.x - len(name) * _NAME_CHARACTER_WIDTH / 2, anchor.x + len(name) * _NAME_CHARACTER_WIDTH / 2
+
+
+def _supply_strip_keepouts() -> list[router_models.Keepout]:
+    """Front-layer boxes that forbid tracks and vias but allow the pour, in the strip between the row of pads of each chain
+    connector and its edge strip, over the span of its six pins. The front 5 V pour passes through this strip and joins the
+    pour pieces on either side of the connector; a track there would cut it."""
+    half_pad = constants.CHAIN_PAD_SIZE / 2
+    clearance = constants.DRIVER_POUR_CLEARANCE
+    edge = constants.DRIVER_EDGE_KEEPOUT
+    low_y = placement.chain_pin_y(constants.CHAIN_PIN_COUNT) - half_pad
+    high_y = placement.chain_pin_y(1) + half_pad
+    strips = (
+        (constants.CHAIN_HEADER_ROW_X + half_pad + clearance, constants.DRIVER_BOARD_WIDTH - edge),
+        (edge, constants.CHAIN_SOCKET_ROW_X - half_pad - clearance),
+    )
+    return [
+        router_models.Keepout(outline=_strip(min_x, low_y, max_x, high_y), layers=[models.Layer.FRONT_COPPER], no_pour=False)
+        for min_x, max_x in strips
+    ]
 
 
 def _part_label_keepouts() -> list[router_models.Keepout]:
@@ -312,7 +343,7 @@ def _keepouts() -> list[router_models.Keepout]:
     edge = constants.DRIVER_EDGE_KEEPOUT
     link = constants.DRIVER_LINK_KEEPOUT_HEIGHT
     link_nets = list(constants.BACK_END_PAD_NAMES)
-    return [*_hole_keepouts(), 
+    return [*_hole_keepouts(), *_supply_strip_keepouts(),
         router_models.Keepout(outline=_strip(0.0, 0.0, edge, height), layers=_ALL_COPPER),
         router_models.Keepout(outline=_strip(width - edge, 0.0, width, height), layers=_ALL_COPPER),
         router_models.Keepout(outline=_strip(0.0, 0.0, width, constants.DRIVER_LINK_TRACK_MIN_HEIGHT), layers=_ALL_COPPER, no_pour=False),

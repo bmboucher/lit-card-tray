@@ -17,8 +17,20 @@ from lit_card_tray.pcb.driver_board import models, testpoints
 BOARD_NAME: str = "driver_board"
 """Project file stem and output directory name."""
 
-BOARD_REVISION: str = "A"
+BOARD_REVISION: str = "B"
 """Revision letter of the board, printed on the silkscreen and in the title block of the schematic."""
+
+MCU_DECOUPLING: tuple[tuple[str, str, str], ...] = (("C6", "28", "29"), ("C7", "18", "19"))
+"""Each decoupling capacitor of the ATmega4808 (U1) with the U1 supply pin and the U1 ground pin it serves. C6 serves VDD
+(pin 28, ground pin 29). C7 serves AVDD (pin 18, ground pin 19), which also supplies PORTD (PD0-PD7), the pins that drive
+U2 and U3. The capacitor sits beside its pin pair and fixed front tracks (``fixed_tracks``) join it to the pins.
+Both are 1 uF, like C4 and C5. The impedance study of revision B found that a 100 nF C7 beside AVDD (pin 18), against the
+roughly 31 nH +3V3 path to C6 and C5, gives an anti-resonance of about 7 ohm at 2.6 MHz, over the 3.3 ohm target. With C6
+and C7 both 1 uF there is no anti-resonance, and |Z| at VDD and AVDD of U1 stays at or below about 1.35 ohm from 0.1 to
+100 MHz."""
+
+MCU_REFERENCE: str = "U1"
+"""Reference of the microcontroller."""
 
 LINK_REFERENCE: str = "J4"
 """Reference of the LED link holes."""
@@ -171,7 +183,7 @@ def parts() -> list[models.PartSpec]:
     test_point = ("Connector", "TestPoint", "TestPoint", "TestPoint_Pad_D1.5mm")
     back = base_models.BoardSide.BACK
     result = [
-        _part("U1", "ATmega4808-AFR", mcu, "C2052755"),
+        _part(MCU_REFERENCE, "ATmega4808-AFR", mcu, "C2052755"),
         *(_part(reference, "DRV8833PWPR", driver, "C50506") for reference in DRIVERS),
         _part("U6", "XC6206P332MR", regulator, "C5446"),
         _part("J1", "Socket 1x06", socket, assembled=False),
@@ -179,8 +191,8 @@ def parts() -> list[models.PartSpec]:
         _part("D1", "SM4007PL", ("Device", "D", "Diode_SMD", "D_SOD-123F"), "C64898"),
         _part("D2", "RED", ("Device", "LED", "LED_SMD", "LED_0603_1608Metric"), "C2286"),
         *(_part(f"C{number}", "10uF 25V", _CAP_0805, "C15850") for number in (1, 2, 3)),
-        *(_part(f"C{number}", "1uF", _CAP_0603, "C15849") for number in (4, 5)),
-        *(_part(f"C{number}", "100nF", _CAP_0603, "C14663") for number in range(6, 12)),
+        *(_part(f"C{number}", "1uF", _CAP_0603, "C15849") for number in (4, 5, 6, 7)),
+        *(_part(f"C{number}", "100nF", _CAP_0603, "C14663") for number in range(8, 12)),
         *(_part(f"C{number}", "2.2uF 16V", _CAP_0603, "C23630") for number in range(12, 16)),
         *(_part(f"C{number}", "10nF 50V", _CAP_0603, "C57112") for number in range(16, 20)),
         _part("R1", "1k", _RES_0603, "C21190"),

@@ -128,7 +128,7 @@ It reads the tables in `src/board.h`, converts the board design's microcontrolle
 
 - TP1 (PF3) toggles at the start of every frame, so it is a 30 Hz square wave at 60 frames per second.
 - TP2 (PF4) is high from just after the handler has saved the registers until just before it restores them, so it leaves out interrupt entry and the register save and restore. It covers the edge, including any wait loop.
-- TP3 to TP29 are further test pads on the back for the test jig: the 5 V supply, GND, SDA, SCL, STATUS, nSLEEP, nFAULT, VM, the three address lines, VINT and VCP of each driver, and the eight outputs L0 to P3. They need no firmware. The main README lists them in a table (section "Test contacts on the back" under "Driver board (revision A)").
+- TP3 to TP29 are further test pads on the back for the test jig: the 5 V supply, GND, SDA, SCL, STATUS, nSLEEP, nFAULT, VM, the three address lines, VINT and VCP of each driver, and the eight outputs L0 to P3. They need no firmware. The main README lists them in a table (section "Test contacts on the back" under "Driver board (revision B)").
 
 ## Not verified
 

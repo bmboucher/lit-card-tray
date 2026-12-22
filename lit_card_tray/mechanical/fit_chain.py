@@ -174,7 +174,8 @@ def _pin_reach(assembly: fit_assembly.Assembly) -> float:
 
 
 def _reach(assembly: fit_assembly.Assembly) -> list[mech_models.CheckResult]:
-    """The pins reach the layout's distance beyond the tray, and the bodies stand back from its side faces."""
+    """The pins reach the layout's distance beyond the tray, the socket face stands out of it by the layout's distance and the
+    pin header body stands back from its side face."""
     tray = solids.bounds(assembly.whole_body())
     socket_recess = tray.high[_Y] - solids.bounds(assembly.solid(parts.PART_CHAIN_SOCKET)).high[_Y]
     header_recess = -tray.low[_Y] - abs(_body_face(assembly.solid(parts.PART_CHAIN_HEADER)))
@@ -198,7 +199,7 @@ def _reach(assembly: fit_assembly.Assembly) -> list[mech_models.CheckResult]:
             "pin header: pins reach beyond the side face of the tray by", _pin_reach(assembly), driver.chain_pin_protrusion(), tolerance
         ),
         fit_results.equals(
-            "socket: its entry face is inside the side face of the tray by", socket_recess, driver.chain_face_recess(_SOCKET), tolerance
+            "socket: its entry face stands out of the side face of the tray by", -socket_recess, driver.chain_socket_protrusion(), tolerance
         ),
         fit_results.equals(
             "pin header: its body face is inside the side face of the tray by", header_recess, driver.chain_face_recess(_HEADER), tolerance
@@ -209,62 +210,97 @@ def _reach(assembly: fit_assembly.Assembly) -> list[mech_models.CheckResult]:
 #### Clearance in the notches ####
 
 
-def _notch_clearances(assembly: fit_assembly.Assembly) -> list[mech_models.CheckResult]:
-    body = assembly.whole_body()
-    bodies = {
-        "socket": (_SOCKET, assembly.solid(parts.PART_CHAIN_SOCKET)),
-        "pin header body": (_HEADER, _header_body(assembly.solid(parts.PART_CHAIN_HEADER))),
-    }
-    below: list[mech_models.Expected] = []
-    above: list[mech_models.Expected] = []
-    end_gaps: list[mech_models.Expected] = []
-    toward: list[mech_models.Expected] = []
-    nearest: list[mech_models.Expected] = []
-    for name, (kind, solid) in bodies.items():
-        box = driver.chain_body(kind)
-        wall_y = math.copysign((constants.DRIVER_COMPARTMENT_HALF_WIDTH + floor.half_width()) / 2, box.y_span.center)
-        extent = solids.bounds(solid)
-        middle = solids.center(solid)
-        front_x = extent.high[_X]
-        down = solids.distance_or_unbounded(solids.first_distance(body, (middle[_X], wall_y, extent.low[_Z]), solids.MINUS_Z))
-        up = solids.distance_or_unbounded(solids.first_distance(body, (front_x, wall_y, extent.high[_Z]), solids.PLUS_Z))
-        at_end = _roof_at_end(body, wall_y) - extent.high[_Z]
-        forward = solids.distance_or_unbounded(solids.first_distance(body, (extent.high[_X], wall_y, middle[_Z]), solids.PLUS_X))
-        wanted = (
-            box.z_span.start - constants.CHAIN_NOTCH_BOTTOM_Z,
-            compartment.connector_notch_roof_z(box.x_span.end) - box.z_span.end,
-            constants.CHAIN_NOTCH_END_X - box.x_span.end,
-        )
-        below.append(mech_models.Expected(label=name, measured=down, expected=wanted[0]))
-        above.append(mech_models.Expected(label=name, measured=up, expected=wanted[1]))
-        end_gaps.append(
-            mech_models.Expected(label=name, measured=at_end, expected=constants.CHAIN_NOTCH_TOP_Z - box.z_span.end)
-        )
-        toward.append(mech_models.Expected(label=name, measured=forward, expected=wanted[2]))
-        nearest.append(mech_models.Expected(label=name, measured=solids.min_gap(solid, body), expected=min(wanted)))
+def _notch_wall_y(box: models.Box) -> float:
+    """Y in the middle of the side wall of the compartment on the side of the connector box, where the rays are cast."""
+    return math.copysign((constants.DRIVER_COMPARTMENT_HALF_WIDTH + floor.half_width()) / 2, box.y_span.center)
+
+
+def _layout_clearances(box: models.Box) -> tuple[float, float, float]:
+    """The layout's clearances of a connector body: below it to the notch bottom, above its front end to the roof, and
+    from its front face to the end of the notch."""
+    return (
+        box.z_span.start - constants.CHAIN_NOTCH_BOTTOM_Z,
+        compartment.connector_notch_roof_z(box.x_span.end) - box.z_span.end,
+        constants.CHAIN_NOTCH_END_X - box.x_span.end,
+    )
+
+
+def _socket_in_notch(body: solids.Solid, socket: solids.Solid) -> list[mech_models.CheckResult]:
+    """The four clearances of the socket body in its connector notch, measured by rays from the body at the middle of the
+    side wall. Only the socket lies in a notch; the body of the pin header is inboard of its notch (see ``_smallest_gaps``)."""
+    box = driver.chain_body(_SOCKET)
+    wall_y = _notch_wall_y(box)
+    extent = solids.bounds(socket)
+    middle = solids.center(socket)
+    down = solids.distance_or_unbounded(solids.first_distance(body, (middle[_X], wall_y, extent.low[_Z]), solids.MINUS_Z))
+    up = solids.distance_or_unbounded(solids.first_distance(body, (extent.high[_X], wall_y, extent.high[_Z]), solids.PLUS_Z))
+    at_end = _roof_at_end(body, wall_y) - extent.high[_Z]
+    forward = solids.distance_or_unbounded(solids.first_distance(body, (extent.high[_X], wall_y, middle[_Z]), solids.PLUS_X))
+    wanted_below, wanted_above, wanted_forward = _layout_clearances(box)
+    beyond = constants.CHAIN_NOTCH_END_X - box.x_span.end
     tolerance = fit_results.ROUND_TOLERANCE_MM
-    beyond = constants.CHAIN_NOTCH_END_X - driver.chain_body(_SOCKET).x_span.end
+    label = "socket"
     return [
-        fit_results.all_match("connector bodies in the notch: clearance below the body to the notch bottom", below, tolerance),
         fit_results.all_match(
-            "connector bodies in the notch: clearance above the front end of the body to the roof (the roof rises toward the back)",
-            above,
+            "socket body in its notch: clearance below the body to the notch bottom",
+            [mech_models.Expected(label=label, measured=down, expected=wanted_below)],
             tolerance,
         ),
         fit_results.all_match(
-            "connector bodies in the notch: vertical distance from the top of the body to the roof at the end of the notch "
+            "socket body in its notch: clearance above the front end of the body to the roof (the roof rises toward the back)",
+            [mech_models.Expected(label=label, measured=up, expected=wanted_above)],
+            tolerance,
+        ),
+        fit_results.all_match(
+            "socket body in its notch: vertical distance from the top of the body to the roof at the end of the notch "
             f"(X {constants.CHAIN_NOTCH_END_X}, {beyond:.1f} beyond the front face of the body; the roof height there is found "
             "from a line through two roof heights)",
-            end_gaps,
+            [mech_models.Expected(label=label, measured=at_end, expected=constants.CHAIN_NOTCH_TOP_Z - box.z_span.end)],
             tolerance,
         ),
         fit_results.all_match(
-            "connector bodies in the notch: clearance from the front face of the body to the end of the notch", toward, tolerance
-        ),
-        fit_results.all_match(
-            "connector bodies: smallest distance to the tray (the smallest of the three layout clearances)", nearest, tolerance
+            "socket body in its notch: clearance from the front face of the body to the end of the notch",
+            [mech_models.Expected(label=label, measured=forward, expected=wanted_forward)],
+            tolerance,
         ),
     ]
+
+
+def _smallest_gaps(body: solids.Solid, bodies: dict[str, tuple[models.ChainConnectorKind, solids.Solid]]) -> list[mech_models.CheckResult]:
+    """The smallest distance of each connector body to the tray. A body that reaches past the side wall of the compartment
+    is in a notch and must keep the smallest of the layout's clearances; one inside the compartment (the pin header body)
+    must keep at least that distance."""
+    nearest: list[mech_models.Expected] = []
+    inboard: list[mech_models.CheckResult] = []
+    for name, (kind, solid) in bodies.items():
+        box = driver.chain_body(kind)
+        gap = solids.min_gap(solid, body)
+        smallest = min(_layout_clearances(box))
+        if max(abs(box.y_span.start), abs(box.y_span.end)) > constants.DRIVER_COMPARTMENT_HALF_WIDTH:
+            nearest.append(mech_models.Expected(label=name, measured=gap, expected=smallest))
+        else:
+            inboard.append(
+                fit_results.at_least(f"{name} lies in the driver compartment, inboard of the notch: smallest distance to the tray", gap, smallest)
+            )
+    return [
+        fit_results.all_match(
+            "connector bodies: smallest distance to the tray (the smallest of the three layout clearances)",
+            nearest,
+            fit_results.ROUND_TOLERANCE_MM,
+        ),
+        *inboard,
+    ]
+
+
+def _notch_clearances(assembly: fit_assembly.Assembly) -> list[mech_models.CheckResult]:
+    """The socket body in its notch, and the smallest distance of both connector bodies to the tray."""
+    body = assembly.whole_body()
+    socket = assembly.solid(parts.PART_CHAIN_SOCKET)
+    bodies = {
+        "socket": (_SOCKET, socket),
+        "pin header body": (_HEADER, _header_body(assembly.solid(parts.PART_CHAIN_HEADER))),
+    }
+    return [*_socket_in_notch(body, socket), *_smallest_gaps(body, bodies)]
 
 
 #### Two rows side by side ####

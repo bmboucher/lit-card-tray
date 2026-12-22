@@ -1,4 +1,4 @@
-# Fabrication notes: Card tray driver board test jig, revision A
+# Fabrication notes: Card tray driver board test jig, revision B
 
 ## Bare board order (no assembly)
 

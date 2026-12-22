@@ -50,8 +50,8 @@ def _fixed_points() -> list[models.TestPoint]:
     left, right = models.LabelStyle.LEFT, models.LabelStyle.RIGHT
     rotated, above = models.LabelStyle.BELOW_ROTATED, models.LabelStyle.ABOVE_HORIZONTAL
     return [
-        _point("PF3", "PF3", left, 56.5, 28.0),
-        _point("PF4", "PF4", left, 56.5, 31.5),
+        _point("PF3", "PF3", left, 55.4, 28.0),
+        _point("PF4", "PF4", left, 55.4, 31.5),
         _point("VBUS", "5V", right, 12.6, 26.9),
         _point("GND", "GND", right, 12.6, 29.5),
         _point("SDA", "SDA", right, 12.6, 24.3),

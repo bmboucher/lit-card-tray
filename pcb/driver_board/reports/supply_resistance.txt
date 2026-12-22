@@ -1,0 +1,34 @@
+Supply path resistance of the driver board
+
+DC resistance of the copper of one net between two groups of pads, from a resistor grid laid over the copper of the
+saved board: 0.1 mm cells, copper 0.035 mm thick, resistivity 1.72e-08 ohm m, front and back layers joined by the plated walls
+of vias and holes (plating 20 um, an assumption), each pad one potential.
+Grid error: the value of a 0.25 mm track is off by -20 to +80 percent of its true resistance; wide copper is within a few percent.
+Values and limits in milliohm.
+
+5 V rail J1 to J2: 8.06 milliohm, limit 10.5 milliohm
+ground rail J1 to J2: 3.94 milliohm, limit 5.0 milliohm
+U4 VM pin to C10: 2.22 milliohm, limit 4.5 milliohm
+U4 ground pins to C10: 5.64 milliohm, limit 13.5 milliohm
+U4 VINT pin to C14: 4.26 milliohm, limit 10.0 milliohm
+U4 ground pins to C14: 3.63 milliohm, limit 17.5 milliohm
+U4 VCP pin to C18: 4.92 milliohm, limit 10.0 milliohm
+U4 VM pin to C18: 5.25 milliohm, limit 10.5 milliohm
+U5 VM pin to C11: 2.22 milliohm, limit 4.5 milliohm
+U5 ground pins to C11: 7.08 milliohm, limit 13.5 milliohm
+U5 VINT pin to C15: 4.79 milliohm, limit 10.0 milliohm
+U5 ground pins to C15: 5.07 milliohm, limit 17.5 milliohm
+U5 VCP pin to C19: 4.92 milliohm, limit 10.0 milliohm
+U5 VM pin to C19: 5.25 milliohm, limit 10.5 milliohm
+U3 VM pin to C9: 2.22 milliohm, limit 4.5 milliohm
+U3 ground pins to C9: 4.84 milliohm, limit 13.5 milliohm
+U3 VINT pin to C13: 5.29 milliohm, limit 10.0 milliohm
+U3 ground pins to C13: 7.06 milliohm, limit 17.5 milliohm
+U3 VCP pin to C17: 4.92 milliohm, limit 10.0 milliohm
+U3 VM pin to C17: 5.25 milliohm, limit 10.5 milliohm
+U2 VM pin to C8: 2.22 milliohm, limit 4.5 milliohm
+U2 ground pins to C8: 5.49 milliohm, limit 13.5 milliohm
+U2 VINT pin to C12: 4.79 milliohm, limit 10.0 milliohm
+U2 ground pins to C12: 3.48 milliohm, limit 17.5 milliohm
+U2 VCP pin to C16: 4.92 milliohm, limit 10.0 milliohm
+U2 VM pin to C16: 5.25 milliohm, limit 10.5 milliohm

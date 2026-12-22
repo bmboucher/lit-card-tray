@@ -27,6 +27,11 @@ Read "Printing", "Before ordering the boards" and "Assembly" in its README
 before you start. The parts that are not in these files (inserts, screws, wires,
 connectors) are listed there. The corresponding source of this release is there.
 
+Changes between releases
+------------------------
+The changes between releases, including the revision of each board, are listed
+in CHANGELOG.md.
+
 What to make for one row of cards
 ---------------------------------
 - 3D print: the four STL files in print/stl/, once each.

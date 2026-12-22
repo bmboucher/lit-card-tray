@@ -116,29 +116,29 @@ _EXPECTED_NOTCH_X: tuple[float, float] = (0.3, 4.1)
 _EXPECTED_NOTCH_Y: tuple[float, float] = (31.7, 33.635)
 _EXPECTED_NOTCH_Z: tuple[float, float] = (20.8, 41.2)
 _EXPECTED_NOTCH_PROFILE: tuple[tuple[float, float], ...] = ((0.3, 20.8), (4.1, 20.8), (4.1, 37.4), (0.3, 41.2))
-_EXPECTED_RELIEFS: tuple[tuple[float, float], ...] = ((21.8, 24.8), (-30.7, -27.7))
+_EXPECTED_RELIEFS: tuple[tuple[float, float], ...] = ((23.45, 26.45), (-29.05, -26.05))
 _EXPECTED_RELIEF_X: tuple[float, float] = (6.9, 8.5)
 _EXPECTED_RELIEF_Z: tuple[float, float] = (21.25, 36.95)
 _EXPECTED_CHAIN_PIN_ROW_Z: tuple[float, ...] = (35.45, 32.91, 30.37, 27.83, 25.29, 22.75)
 _EXPECTED_CHAIN_PIN_BOARD_Y: tuple[float, ...] = (29.35, 26.81, 24.27, 21.73, 19.19, 16.65)
 _EXPECTED_CHAIN_PIN_NETS: tuple[str, ...] = ("GND", "VBUS", "SDA", "SCL", "VBUS", "GND")
-_EXPECTED_CHAIN_ROW_Y: tuple[float, float] = (23.3, -29.2)
-_EXPECTED_CHAIN_BOARD_X: tuple[float, float] = (7.9, 60.4)
+_EXPECTED_CHAIN_ROW_Y: tuple[float, float] = (24.95, -27.55)
+_EXPECTED_CHAIN_BOARD_X: tuple[float, float] = (6.25, 58.75)
 _EXPECTED_CHAIN_BODY_X: tuple[float, float] = (1.26, 3.8)
 _EXPECTED_CHAIN_BODY_Z: tuple[float, float] = (21.48, 36.72)
-_EXPECTED_SOCKET_BODY_Y: tuple[float, float] = (24.82, 33.33)
-_EXPECTED_HEADER_BODY_Y: tuple[float, float] = (-33.24, -30.7)
-_EXPECTED_HEADER_PIN_Y: tuple[float, float] = (-39.24, -33.24)
+_EXPECTED_SOCKET_BODY_Y: tuple[float, float] = (26.47, 34.98)
+_EXPECTED_HEADER_BODY_Y: tuple[float, float] = (-31.59, -29.05)
+_EXPECTED_HEADER_PIN_Y: tuple[float, float] = (-37.59, -31.59)
 _EXPECTED_HEADER_PIN_X: tuple[float, float] = (2.21, 2.85)
 _EXPECTED_JOINT_X: tuple[float, float] = (5.4, 7.4)
 _EXPECTED_JOINT_DIAMETER: float = 2.0
-_EXPECTED_FACE_RECESS: tuple[float, float] = (0.305, 0.395)
-_EXPECTED_PIN_PROTRUSION: float = 5.605
+_EXPECTED_FACE_RECESS: tuple[float, float] = (-1.345, 2.045)
+_EXPECTED_PIN_PROTRUSION: float = 3.955
 _EXPECTED_FACE_GAP_AT_ROW_PITCH: float = 1.001429
 _EXPECTED_ENGAGEMENT_AT_ROW_PITCH: float = 4.998571
 _EXPECTED_FACE_GAP_AT_ZERO_GAP: float = 0.7
 _EXPECTED_ENGAGEMENT_AT_ZERO_GAP: float = 5.3
-_EXPECTED_HEADER_SUPPORT: float = 0.5
+_EXPECTED_HEADER_SUPPORT: float = 2.15
 _EXPECTED_CHAIN_PIN_COUNT: int = 6
 _FACE_GAP_TOLERANCE: float = 1e-5
 _EXPECTED_SIDE_RAIL_Y: tuple[float, float] = (30.235, 33.635)
@@ -485,6 +485,7 @@ def test_chain_connectors_mate_between_rows() -> None:
     assert _close(driver.chain_mating_face_y(socket), _EXPECTED_SOCKET_BODY_Y[1])
     assert _close(driver.chain_mating_face_y(header), _EXPECTED_HEADER_BODY_Y[0])
     assert _close(driver.chain_face_recess(socket), _EXPECTED_FACE_RECESS[0])
+    assert _close(driver.chain_socket_protrusion(), -_EXPECTED_FACE_RECESS[0])
     assert _close(driver.chain_face_recess(header), _EXPECTED_FACE_RECESS[1])
     assert _close(driver.chain_pin_protrusion(), _EXPECTED_PIN_PROTRUSION)
     assert _close(driver.chain_header_body_support(), _EXPECTED_HEADER_SUPPORT)
@@ -819,9 +820,9 @@ _BAD_CONSTANTS: tuple[tuple[str, object, str], ...] = (
     ("DRIVER_WIRE_DIAMETER", 7.0, "top of the wire window"),
     ("WIRE_WINDOW_HALF_WIDTH", 9.4, "gap sides of the board rail"),
     ("BOARD_COMPARTMENT_END_CLEARANCE", 0.0, "clearance to the rail compartment ends"),
-    ("CHAIN_HEADER_ROW_X", 59.0, "length of header pin inside the socket"),
-    ("CHAIN_SOCKET_BODY_OFFSET", 1.9, "recess of the mating face of the socket"),
-    ("CHAIN_NOTCH_TOP_Z", 36.8, "clearance above the header body in its connector notch"),
+    ("CHAIN_HEADER_ROW_X", 57.5, "length of header pin inside the socket"),
+    ("CHAIN_SOCKET_BODY_OFFSET", 1.9, "protrusion of the mating face of the socket"),
+    ("CHAIN_NOTCH_TOP_Z", 36.8, "clearance above the header body in the driver compartment"),
     ("CHAIN_NOTCH_BOTTOM_Z", 21.3, "clearance below the socket body in its connector notch"),
     ("CHAIN_NOTCH_END_X", 3.9, "clearance between the socket body and the end of its connector notch"),
     ("CHAIN_NOTCH_ROOF_ANGLE", 40.0, "angle of the roof of a connector notch"),
@@ -830,7 +831,7 @@ _BAD_CONSTANTS: tuple[tuple[str, object, str], ...] = (
     ("CHAIN_JOINT_LENGTH", 3.5, "length of a solder joint behind the board"),
     ("CHAIN_RELIEF_END_MARGIN", 4.0, "distance of the solder relief of the socket to a lug gusset"),
     ("CHAIN_CENTER_Y", 33.0, "distance of the socket body to the screw head"),
-    ("CHAIN_HEADER_BODY_OFFSET", 2.5, "depth of the pin header body that lies on the board"),
+    ("CHAIN_HEADER_BODY_OFFSET", 3.5, "depth of the pin header body that lies on the board"),
     ("CHAIN_PIN_NETS", ("GND", "VBUS", "SDA", "SCL", "VBUS"), "does not name one net for each pin"),
     ("PRINTER_BUILD_VOLUME", (256.0, 256.0, 50.0), "height of tray_back_body"),
     ("CHAIN_PIN_NETS", ("GND", "VBUS", "SDA", "SCL", "GND", "VBUS"), "mirrored pin"),

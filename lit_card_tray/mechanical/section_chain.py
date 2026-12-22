@@ -295,7 +295,7 @@ def _detail_panel(axes: "matplotlib.axes.Axes", pieces: list[mesh_models.Section
         dimension(axes, (arrow_x["tray gap"], side), (arrow_x["tray gap"], next_side), f"gap between trays {number(tray_gap())}"),
         dimension(
             axes, (arrow_x["socket recess"], next_side), (arrow_x["socket recess"], socket_face),
-            f"socket face {number(driver.chain_face_recess(_SOCKET))} inside the side face",
+            f"socket face {number(driver.chain_socket_protrusion())} outside the side face",
         ),
         dimension(
             axes, (arrow_x["face gap"], header_face), (arrow_x["face gap"], socket_face),

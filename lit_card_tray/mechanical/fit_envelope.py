@@ -5,11 +5,13 @@ import math
 import manifold3d
 
 from lit_card_tray import constants
-from lit_card_tray.layout import cards, profile
+from lit_card_tray.layout import cards, check_chain, profile
 from lit_card_tray.mechanical import fit_assembly, fit_results, parts, solids
 from lit_card_tray.mechanical import models as mech_models
 
 _FIRST_SLOT: int = 0
+_AXIS_Y: int = 1
+"""Index of the axis across the row in a bounds tuple."""
 _MIN_BACK_CARD_WALL_CLEARANCE: float = 1.0
 """Smallest distance accepted between the top of the back card of slot 0 and the box wall."""
 
@@ -87,6 +89,11 @@ def most_upright_lean(tray: solids.Solid) -> float:
 ###### PRIVATE ######
 
 
+def _socket_high_y() -> float:
+    """Largest Y of the socket from the row centre: the side face of the tray plus the largest protrusion of the socket."""
+    return constants.TRAY_WIDTH / 2 + check_chain.max_socket_protrusion()
+
+
 def _envelope_check(assembly: fit_assembly.Assembly) -> mech_models.CheckResult:
     limit = mech_models.Bounds(
         low=(0.0, -constants.ROW_PITCH / 2, 0.0),
@@ -101,11 +108,16 @@ def _envelope_check(assembly: fit_assembly.Assembly) -> mech_models.CheckResult:
             continue
         tested += 1
         extent = assembly.part_bounds(name)
-        if any(extent.low[axis] < limit.low[axis] - tolerance or extent.high[axis] > limit.high[axis] + tolerance for axis in range(3)):
+        high_y = _socket_high_y() if name == parts.PART_CHAIN_SOCKET else limit.high[_AXIS_Y]
+        if any(extent.low[axis] < limit.low[axis] - tolerance for axis in range(3)) or any(
+            extent.high[axis] > (high_y if axis == _AXIS_Y else limit.high[axis]) + tolerance for axis in range(3)
+        ):
             outside.append(name)
     return fit_results.check(
         "every part lies inside the box along X and Z, and inside its own row's share of the width across Y (the box and the lid "
-        "are not tested; the pin header, whose pins stand out of the row, is checked with the chain connectors)",
+        "are not tested; the pin header, whose pins stand out of the row, is checked with the chain connectors; the socket may stand "
+        "out of the side face of the tray by the largest protrusion that lets the seventh row be lowered beside it: the side slack "
+        "of the box less the margin for the print tolerance)",
         not outside,
         f"outside: {', '.join(outside)}" if outside else f"all {tested} parts tested are inside ({len(assembly.items)} parts in the assembly)",
     )

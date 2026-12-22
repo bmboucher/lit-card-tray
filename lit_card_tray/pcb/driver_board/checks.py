@@ -16,7 +16,7 @@ from lit_card_tray import constants
 from lit_card_tray import models as base_models
 from lit_card_tray.layout import driver as driver_layout
 from lit_card_tray.pcb import copper, marks, models, mounting
-from lit_card_tray.pcb.driver_board import board, contact_table, design, models as driver_models, parts, placement, rules, silkscreen, testpoints
+from lit_card_tray.pcb.driver_board import board, contact_table, design, models as driver_models, parts, placement, rules, silkscreen, supply, testpoints
 
 POGO_NETS: tuple[str, str, str] = ("UPDI", "GND", "+3V3")
 """Nets of the J5 pads 1 to 3."""
@@ -38,12 +38,28 @@ _CLEARED_KINDS: tuple[driver_models.ContactKind, ...] = (
 )
 """The holes a test contact keeps its distance from (the jig plate needs reliefs for the connector tails, a fitted J3
 header and the J4 wires, and alignment pins)."""
+
+SUPPLY_POUR_PADS: dict[models.Layer, tuple[str, ...]] = {
+    layer: tuple(pad for reference in design.CHAIN_REFERENCES for pad in supply.chain_pads(reference, net))
+    for layer, net in rules.POUR_NETS.items()
+}
+"""The chain connector pads that one pour piece of each layer must touch, from ``constants.CHAIN_PIN_NETS`` and
+``rules.POUR_NETS``: the 5 V pads on the front, the ground pads on the back. The front 5 V pour is cut into islands by the
+signal copper, and the supply of the next board arrives through the pads of J2 and J1, so all four 5 V pads must lie on one
+piece."""
+
+_POUR_TOUCH_DISTANCE: float = 1e-3
+"""Largest gap between a pour fill polygon and a pad for the pad to count as touching it."""
+
 _CONNECTOR_KINDS: tuple[str, ...] = ("pad", "body", "silkscreen")
 """Items of J1 and J2 that reach into the edge strips on purpose."""
 
 
-def run_all(dump: models.BoardDump, stored: driver_models.StoredRoutes) -> list[str]:
-    """Every check; the list of problems found."""
+def run_all(
+    dump: models.BoardDump, stored: driver_models.StoredRoutes, supply_results: list[driver_models.SupplyResult]
+) -> list[str]:
+    """Every check; the list of problems found. ``supply_results`` are the measured supply paths (``supply.measure``), which
+    the caller also writes into the report, so the board is measured once."""
     problems: list[str] = []
     for check in (
         check_outline,
@@ -61,9 +77,12 @@ def run_all(dump: models.BoardDump, stored: driver_models.StoredRoutes) -> list[
         check_track_widths,
         check_vias,
         check_silkscreen,
+        check_repository_text,
         check_pours,
+        check_chain_supply_pour_pieces,
     ):
         problems += check(dump)
+    problems += check_supply_resistance(supply_results)
     problems += mounting.check_all(dump, driver_layout.mount_holes(), base_models.BoardSide.FRONT)
     problems += check_routes_applied(dump, stored)
     problems += marks.check_marks(dump, silkscreen.MARKS)
@@ -402,6 +421,18 @@ def check_silkscreen(dump: models.BoardDump) -> list[str]:
     return problems
 
 
+def check_repository_text(dump: models.BoardDump) -> list[str]:
+    """The repository address is on the back silkscreen exactly once, mirrored, and at least ``PCB_SILK_PAD_CLEARANCE``
+    from every pad, hole and other back text."""
+    found = [item for item in dump.texts if item.layer == models.Layer.BACK_SILK and item.text == silkscreen.REPOSITORY_TEXT]
+    if len(found) != 1:
+        return [f"the repository address {silkscreen.REPOSITORY_TEXT!r} is on the back {len(found)} times, expected once"]
+    problems: list[str] = []
+    if not found[0].mirrored:
+        problems.append(f"the repository address {silkscreen.REPOSITORY_TEXT!r} is not mirrored on the back")
+    return problems + marks.check_clearance(dump, models.Layer.BACK_SILK, [(found[0].text, found[0].bounds)])
+
+
 def check_pours(dump: models.BoardDump) -> list[str]:
     """Each copper layer has exactly one filled pour, on the net of ``rules.POUR_NETS``, with the expected outline (the
     front one reaches down to ``MIN_COPPER_TO_EDGE``, the back one stops at the link strip)."""
@@ -420,6 +451,48 @@ def check_pours(dump: models.BoardDump) -> list[str]:
         if not zones[0].filled:
             problems.append(f"{net} pour on {layer.value} is not filled")
     return problems
+
+
+def check_chain_supply_pour_pieces(dump: models.BoardDump) -> list[str]:
+    """On each copper layer the pads of ``SUPPLY_POUR_PADS`` are all touched by one and the same fill polygon of the pour
+    (on the front the 5 V pads, on the back the ground pads), so the chain supply does not depend on a single thin track."""
+    problems: list[str] = []
+    for layer, labels in SUPPLY_POUR_PADS.items():
+        net = rules.POUR_NETS[layer]
+        fills = [
+            (index, copper.fill_polygon(fill))
+            for index, fill in enumerate(fill for zone in dump.zones if zone.net == net and not zone.is_keepout for fill in zone.fill)
+            if fill.layer == layer
+        ]
+        touching: dict[str, set[int]] = {}
+        for label in labels:
+            reference, pad_name = label.split(".")
+            pad = next((item for item in _find(dump, reference).pads if item.name == pad_name), None)
+            if pad is None:
+                problems.append(f"{label} does not exist")
+                continue
+            pad_shape = copper.pad_outline(pad)
+            touching[label] = {index for index, polygon in fills if polygon.distance(pad_shape) < _POUR_TOUCH_DISTANCE}
+        if len(touching) < len(labels):
+            continue
+        shared = {index for index, _ in fills}
+        for indexes in touching.values():
+            shared &= indexes
+        if not shared:
+            groups = "; ".join(f"{label}: {sorted(indexes)}" for label, indexes in touching.items())
+            problems.append(f"the {net} pads {', '.join(labels)} on {layer.value} do not touch one pour piece (fill polygons {groups})")
+    return problems
+
+
+def check_supply_resistance(results: list[driver_models.SupplyResult]) -> list[str]:
+    """Each supply path (the rails and the decoupling loops of every driver) has a resistance within the limit of its kind
+    (``supply.SUPPLY_LIMITS_MILLIOHM``); a cut pour or a long detour exceeds it, and so does a path that has no pad at one
+    end."""
+    return [
+        f"{result.path.description} ({result.path.net}): {supply.describe(result)}, limit {result.path.limit_milliohm:.1f} milliohm"
+        for result in results
+        if not result.within_limit
+    ]
 
 
 def check_routes_applied(dump: models.BoardDump, stored: driver_models.StoredRoutes) -> list[str]:

@@ -8,6 +8,13 @@ from lit_card_tray.layout import check_support, compartment, driver, floor, fram
 
 _MIN_ENGAGEMENT: float = 4.0
 _MIN_FACE_RECESS: float = 0.3
+_PROTRUSION_MARGIN: float = 0.5
+"""Margin kept below the side slack of the box when the socket face stands out of the side face of the tray. The last row
+(the seventh, the controller row) is lowered straight down beside the socket side of the sixth row. With all the side slack
+of the box gathered in that gap it clears the protruding socket, and it is then pushed against the sixth row so that the
+socket enters the header notch of the row. The slack is the nominal one: the over-width of the seven printed trays and any
+shortfall of the inner width of the box take away from it, so the slack that remains after the print tolerance must still
+be at least the protrusion. The margin is what is left for that tolerance."""
 _MIN_NOTCH_CLEARANCE_BELOW: float = 0.5
 _MIN_NOTCH_CLEARANCE_ABOVE: float = 0.5
 _MIN_NOTCH_CLEARANCE_TOWARD_BACK_WALL: float = 0.25
@@ -19,6 +26,13 @@ _MIN_BODY_TO_SCREW_HEAD: float = 0.5
 _MIN_HEADER_BODY_SUPPORT: float = 0.4
 _MIN_PIN_TO_SOCKET_END: float = 1.0
 _KINDS: tuple[models.ChainConnectorKind, ...] = (models.ChainConnectorKind.SOCKET, models.ChainConnectorKind.HEADER)
+
+
+def max_socket_protrusion() -> float:
+    """Largest protrusion of the socket entry face out of the side face of the tray that lets the seventh row be lowered
+    beside the sixth: the side slack of the box less ``_PROTRUSION_MARGIN``. The margin is the print tolerance that is
+    left, shared by the seven trays and the box width."""
+    return constants.BOX_INNER_WIDTH - constants.ROW_COUNT * constants.TRAY_WIDTH - _PROTRUSION_MARGIN
 
 
 def problems() -> list[str]:
@@ -46,12 +60,17 @@ def _check_mating() -> list[str]:
         driver.chain_engagement(row_gap),
         _MIN_ENGAGEMENT,
     )
-    for kind in _KINDS:
-        found += check_support.at_least(
-            f"recess of the mating face of the {kind} behind the side face of the tray",
-            driver.chain_face_recess(kind),
-            _MIN_FACE_RECESS,
-        )
+    found += check_support.at_least(
+        "recess of the mating face of the pin header behind the side face of the tray",
+        driver.chain_face_recess(models.ChainConnectorKind.HEADER),
+        _MIN_FACE_RECESS,
+    )
+    found += check_support.at_most(
+        "protrusion of the mating face of the socket out of the side face of the tray, so that the seventh row can be lowered "
+        "beside it (BOX_INNER_WIDTH, ROW_COUNT, TRAY_WIDTH, CHAIN_SOCKET_ROW_X)",
+        driver.chain_socket_protrusion(),
+        max_socket_protrusion(),
+    )
     found += check_support.at_least(
         "gap between the header pin tips and the closed end of the socket with the trays touching "
         "(CHAIN_SOCKET_BODY_DEPTH, CHAIN_HEADER_PIN_LENGTH)",
@@ -67,29 +86,39 @@ def _check_mating() -> list[str]:
 
 
 def _check_notches() -> list[str]:
+    """Clearances of the connector bodies against the Z and X limits of the connector notch. Only the socket body lies in a
+    notch. The pin header body lies in the driver compartment, inboard of its notch (only its pins pass through the notch),
+    but it has the same height and pin axis as the socket (``CHAIN_BODY_HEIGHT``, ``CHAIN_PIN_AXIS_HEIGHT``), so the same
+    limits keep it level with its pins in the notch. The socket protrudes out of its tray and enters the pin header notch
+    of the neighbouring row, and both notches have the same shape, so its clearances also hold in the notch of the
+    neighbour. The pin header body has to lie inside the outer face of the side wall."""
     found: list[str] = []
     for kind in _KINDS:
         body = driver.chain_body(kind)
+        in_notch = kind is models.ChainConnectorKind.SOCKET
+        place = "in its connector notch" if in_notch else "in the driver compartment (level with the notch)"
+        notch = "its connector notch" if in_notch else "the connector notch level with it"
         found += check_support.at_least(
-            f"clearance below the {kind} body in its connector notch (CHAIN_NOTCH_BOTTOM_Z)",
+            f"clearance below the {kind} body {place} (CHAIN_NOTCH_BOTTOM_Z)",
             body.z_span.start - constants.CHAIN_NOTCH_BOTTOM_Z,
             _MIN_NOTCH_CLEARANCE_BELOW,
         )
         found += check_support.at_least(
-            f"clearance above the {kind} body in its connector notch (CHAIN_NOTCH_TOP_Z)",
+            f"clearance above the {kind} body {place} (CHAIN_NOTCH_TOP_Z)",
             constants.CHAIN_NOTCH_TOP_Z - body.z_span.end,
             _MIN_NOTCH_CLEARANCE_ABOVE,
         )
         found += check_support.at_least(
-            f"clearance between the {kind} body and the end of its connector notch (CHAIN_NOTCH_END_X)",
+            f"clearance between the {kind} body and the end of {notch} (CHAIN_NOTCH_END_X)",
             constants.CHAIN_NOTCH_END_X - body.x_span.end,
             _MIN_NOTCH_CLEARANCE_TOWARD_BACK_WALL,
         )
-        found += check_support.at_least(
-            f"distance of the outer face of the {kind} body inside the outer face of the side wall",
-            floor.half_width() - max(abs(body.y_span.start), abs(body.y_span.end)),
-            0.0,
-        )
+    header_body = driver.chain_body(models.ChainConnectorKind.HEADER)
+    found += check_support.at_least(
+        "distance of the outer face of the pin header body inside the outer face of the side wall",
+        floor.half_width() - max(abs(header_body.y_span.start), abs(header_body.y_span.end)),
+        0.0,
+    )
     found += check_support.at_least(
         "angle of the roof of a connector notch (CHAIN_NOTCH_ROOF_ANGLE)",
         constants.CHAIN_NOTCH_ROOF_ANGLE,

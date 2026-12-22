@@ -182,13 +182,20 @@ class Artwork(pydantic.BaseModel):
 
 
 class MarksPlacement(pydantic.BaseModel):
-    """Where a board carries the author lines and the open source hardware logo on its back."""
+    """Where a board carries the author lines and the open source hardware logo."""
 
     text_top: base_models.BoardPoint
     """Centre of the first author line."""
 
     logo_center: base_models.BoardPoint
     logo_height: float
+
+    layer: Layer = Layer.BACK_SILK
+    """Silkscreen layer of the marks: the back (mirrored texts) by default, or the front."""
+
+    author_lines: tuple[str, ...] | None = None
+    """The author lines from top to bottom, when a board needs another order than ``marks.AUTHOR_LINES`` (name, email,
+    date); None keeps that order. The lines must be the same three."""
 
 
 type Shape = typing.Annotated[
@@ -786,6 +793,8 @@ class PadDump(pydantic.BaseModel):
     kind: PadKind
     drill: float | None = None
     """Diameter of the hole of the pad, or None for a pad without one."""
+    shape: PadShape = PadShape.RECT
+    """Copper shape of the pad; a custom shape is dumped as its bounding rectangle."""
 
 
 class FootprintDump(pydantic.BaseModel):
@@ -866,6 +875,40 @@ class CopperItem(pydantic.BaseModel):
     shape: shapely.geometry.base.BaseGeometry
 
 
+class Terminal(pydantic.BaseModel):
+    """A pad that a resistance path starts or ends at: all copper cells under its shape on its layers are one potential."""
+
+    model_config = pydantic.ConfigDict(arbitrary_types_allowed=True)
+
+    name: str
+    layers: frozenset[Layer]
+    shape: shapely.geometry.base.BaseGeometry
+
+
+class Barrel(pydantic.BaseModel):
+    """A plated hole that joins the front and back copper over the area of its shape."""
+
+    model_config = pydantic.ConfigDict(arbitrary_types_allowed=True)
+
+    x: float
+    y: float
+    resistance: float
+    """Resistance of the whole plated wall, in ohm."""
+    shape: shapely.geometry.base.BaseGeometry | None = None
+    """Area in which the front and back cell pairs are joined, shared equally between them; None joins only the cell
+    nearest to (x, y)."""
+
+
+class NetCopper(pydantic.BaseModel):
+    """All copper of one net: shapes per layer, the barrels between the layers, and the pads by name."""
+
+    model_config = pydantic.ConfigDict(arbitrary_types_allowed=True)
+
+    layers: dict[Layer, shapely.geometry.base.BaseGeometry]
+    barrels: list[Barrel]
+    terminals: dict[str, Terminal]
+
+
 class Face(pydantic.BaseModel):
     """One face of a board: its copper layer and the matching side of the layout's per-face values."""
 
@@ -883,6 +926,7 @@ class TextDump(pydantic.BaseModel):
     bounds: BoundingBox
     height: float
     thickness: float
+    mirrored: bool = False
 
 
 class ShapeDump(pydantic.BaseModel):
