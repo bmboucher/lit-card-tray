@@ -15,7 +15,7 @@ import trimesh
 
 from lit_card_tray import constants
 from lit_card_tray import models as base_models
-from lit_card_tray.jig import build, checks, geometry, models, scad, spacer
+from lit_card_tray.jig import build, checks, features, geometry, models, scad, spacer
 from lit_card_tray.mechanical import mesh_io, openscad
 from lit_card_tray.pcb.driver_board import testpoints
 
@@ -24,16 +24,19 @@ _TEST_POINT_COUNT = 29
 _PIN_PITCH_TOLERANCE = 0.01
 _MINIMUM_PIN_PITCH = 2.54
 _POSITION_TOLERANCE = 1e-6
-_EXPECTED_VOLUME = 22949.2
-"""Volume in mm3 of the part as designed; an STL without its cuts measures about 27860."""
+_EXPECTED_VOLUME = 17144.3
+"""Volume in mm3 of the part as designed; an STL without its cuts measures about 21660."""
 _VOLUME_BAND = 5.0
 _PROBE_SIZE = 0.2
-_BLIND_INSERT_NAMES = ("M1", "M2")
-_THROUGH_INSERT_NAMES = ("H1", "H2", "H3", "H4")
+_UNDERSIDE_INSERT_NAMES = ("S1", "S2", "S3", "S4", "M1", "M2")
+_POCKET_FLOOR_INSERT_NAMES = ("H1", "H2", "H3", "H4")
 _PIN_AXIS_Z = 4.0
-_BLIND_HOLE_EMPTY_Z = 2.0
-_BLIND_HOLE_SOLID_Z = 5.0
-_SOLID_POINTS = ((2.0, 22.0, 4.0), (2.0, 22.0, 8.5), (68.0, 22.0, 4.0), (35.0, 20.0, 4.0), (35.0, 42.0, 8.5))
+_UNDERSIDE_HOLE_Z = 2.0
+"""Height at which an underside hole is empty and, above its end at 3.5, the floor is solid at _ABOVE_UNDERSIDE_HOLE_Z."""
+_ABOVE_UNDERSIDE_HOLE_Z = 5.0
+_POCKET_FLOOR_HOLE_Z = 4.5
+_BELOW_POCKET_FLOOR_HOLE_Z = 1.0
+_SOLID_POINTS = ((2.0, 22.0, 4.0), (2.0, 22.0, 6.5), (68.0, 22.0, 4.0), (35.0, 20.0, 4.0), (35.0, 42.0, 6.5))
 """Points inside the left rim, the right rim, the floor and the back rim."""
 _TP1 = testpoints.test_points()[0]
 """Test pad TP1 of the driver board, from the single table of test points; its pin stands at the board origin plus its place."""
@@ -41,9 +44,9 @@ _RELIEF_SIDE_PROBE_X = 0.5
 """Distance from the J1 tail relief at which the wall beside it must still be solid. A fixed point cannot do this: J1 moved
 1.65 mm left in revision B, and the old probe at x 10 now lies inside the relief (x 8.75 to 11.75)."""
 _RELIEF_PROBE_Y = 20.0
-_RELIEF_PROBE_Z = 7.5
+_RELIEF_PROBE_Z = 5.5
 _SLOT_PROBE_Y = 1.0
-_SLOT_PROBE_Z = (4.0, 8.5)
+_SLOT_PROBE_Z = (3.0, 6.5)
 _THIN_GAP = 0.3
 _SKIN_GAP = 0.5
 
@@ -73,13 +76,13 @@ def test_reliefs_and_inserts_as_listed() -> None:
     assert [relief.name for relief in geometry.reliefs()] == ["J1", "J2", "J3", "SJ1+SJ2+SJ3", "SJ4", "J4"]
     assert {relief.name: relief.kind for relief in geometry.reliefs()}["J4"] == models.ReliefKind.WIRES
     inserts = geometry.insert_holes()
-    assert [hole.name for hole in inserts] == ["H1", "H2", "H3", "H4", "M1", "M2"]
-    assert [hole.from_top for hole in inserts] == [True] * 4 + [False] * 2
+    assert [hole.name for hole in inserts] == ["H1", "H2", "H3", "H4", "S1", "S2", "S3", "S4", "M1", "M2"]
+    assert [hole.face for hole in inserts] == [models.InsertFace.POCKET_FLOOR] * 4 + [models.InsertFace.UNDERSIDE] * 6
 
 
 def test_spacer_size_matches_specification() -> None:
     outline = geometry.spacer_outline()
-    assert (outline.x_span.length, outline.y_span.length, geometry.spacer_height()) == pytest.approx((70.4, 44.0, 9.0))
+    assert (outline.x_span.length, outline.y_span.length, geometry.spacer_height()) == pytest.approx((70.4, 44.0, 7.0))
 
 
 def test_plan_has_a_guide_hole_and_counterbore_for_every_pin(plan: models.SpacerPlan) -> None:
@@ -110,8 +113,8 @@ def test_pin_fit_passes_with_the_datasheet_values() -> None:
 def test_pin_fit_reports_a_guide_hole_narrower_than_the_pin(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(constants, "TEST_JIG_GUIDE_HOLE_DIAMETER", _NARROW_GUIDE_DIAMETER)
     problems = checks.check_pin_fit()
-    assert len(problems) == 2
-    assert "body" in problems[0] and "knurl" in problems[1]
+    assert len(problems) == 1
+    assert "body" in problems[0]
 
 
 def test_wall_check_reports_a_thin_wall(plan: models.SpacerPlan) -> None:
@@ -140,7 +143,9 @@ def test_wall_check_reports_a_thin_wall_between_cavities_that_differ_in_z(plan: 
 def test_wall_check_reports_a_thin_skin_over_a_blind_hole(plan: models.SpacerPlan, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(constants, "TEST_JIG_INSERT_HOLE_DEPTH", plan.floor_height - 0.1)
     reported = {(wall.first, wall.second) for wall in checks.walls(plan) if wall.thickness < constants.TEST_JIG_MIN_WALL}
-    assert reported == {("insert M1", checks.POCKET_FLOOR_NAME), ("insert M2", checks.POCKET_FLOOR_NAME)}
+    expected = {(f"insert {name}", checks.POCKET_FLOOR_NAME) for name in _UNDERSIDE_INSERT_NAMES}
+    expected |= {(f"insert {name}", checks.UNDERSIDE_NAME) for name in _POCKET_FLOOR_INSERT_NAMES}
+    assert expected <= reported
     assert len(checks.check_walls(plan)) == len(reported)
 
 
@@ -182,6 +187,7 @@ def test_pins_are_at_the_absolute_positions_of_the_contacts(plan: models.SpacerP
     centers = {hole.name: (hole.center.x, hole.center.y) for hole in plan.inserts}
     assert centers["H1"] == pytest.approx((7.5, 3.5), abs=_POSITION_TOLERANCE)
     assert centers["H4"] == pytest.approx((62.9, 36.5), abs=_POSITION_TOLERANCE)
+    assert [centers[f"S{number}"] for number in range(1, 5)] == [(2.8, 3.5), (67.6, 3.5), (2.8, 40.5), (67.6, 40.5)]
     assert centers["M2"] == pytest.approx((42.0, 26.0), abs=_POSITION_TOLERANCE)
     slot = next(relief for relief in plan.reliefs if relief.kind == models.ReliefKind.WIRES)
     assert (slot.area.x_span.start, slot.area.x_span.end) == pytest.approx((24.31, 46.09), abs=_POSITION_TOLERANCE)
@@ -247,9 +253,45 @@ def test_counterbore_groups_are_ordered_by_first_member() -> None:
     assert spacer.join_counterbores(pins)[0].pins == ["TP0", "TP3", "TP5"]
 
 
+def test_screw_check_passes_on_the_plan(plan: models.SpacerPlan) -> None:
+    assert checks.check_screws(plan) == []
+
+
 def test_screw_check_reports_a_short_blind_hole(plan: models.SpacerPlan, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(constants, "TEST_JIG_INSERT_HOLE_DEPTH", 2.0)
-    assert any("blind hole" in problem for problem in checks.check_screws(plan))
+    problems = checks.check_screws(plan)
+    for hole in plan.inserts:
+        assert any(f"{hole.name} is not deeper than the screw's reach" in problem for problem in problems)
+        assert any(f"{hole.name} is shallower than the insert" in problem for problem in problems)
+
+
+def test_screw_check_reports_a_hole_that_opens_to_both_faces(plan: models.SpacerPlan, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(constants, "TEST_JIG_INSERT_HOLE_DEPTH", plan.floor_height)
+    problems = checks.check_screws(plan)
+    for hole in plan.inserts:
+        assert f"insert hole {hole.name} opens to both faces" in problems
+
+
+def test_screw_check_reports_a_thin_closed_end(plan: models.SpacerPlan, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(constants, "TEST_JIG_INSERT_HOLE_DEPTH", plan.floor_height - 0.2)
+    problems = checks.check_screws(plan)
+    assert len(problems) == len(plan.inserts)
+    assert all("at its closed end" in problem for problem in problems)
+
+
+def test_each_insert_hole_opens_to_one_face_only(plan: models.SpacerPlan) -> None:
+    for feature in features.of_plan(plan):
+        if feature.kind == features.FeatureKind.INSERT:
+            assert feature.opens_top != feature.opens_bottom, feature.name
+            assert (feature.z_start == 0.0) == feature.opens_bottom
+            assert (feature.z_end == plan.floor_height) == feature.opens_top
+
+
+def test_wall_check_reports_opposite_holes_that_meet(plan: models.SpacerPlan) -> None:
+    inserts = [hole.model_copy(deep=True) for hole in plan.inserts]
+    inserts[4].center = inserts[0].center  # S1 under H1: 3.5 + 3.5 mm in a 6 mm floor would make one through hole
+    merged = plan.model_copy(update={"inserts": inserts})
+    assert any("insert H1 and insert S1" in problem for problem in checks.check_walls(merged))
 
 
 def test_scad_lists_every_pin_position_in_order(plan: models.SpacerPlan) -> None:
@@ -336,11 +378,14 @@ def _assert_cuts_are_present(plan: models.SpacerPlan, stl_path: pathlib.Path) ->
     for pin in plan.pins:
         assert not _filled(solid, (pin.position.x, pin.position.y, _PIN_AXIS_Z)), f"guide hole of {pin.name} is missing"
     centers = {hole.name: hole.center for hole in plan.inserts}
-    for name in _THROUGH_INSERT_NAMES:
-        assert not _filled(solid, (centers[name].x, centers[name].y, _PIN_AXIS_Z)), f"insert hole {name} is missing"
-    for name in _BLIND_INSERT_NAMES:
-        assert not _filled(solid, (centers[name].x, centers[name].y, _BLIND_HOLE_EMPTY_Z)), f"insert hole {name} is missing"
-        assert _filled(solid, (centers[name].x, centers[name].y, _BLIND_HOLE_SOLID_Z)), f"insert hole {name} is not blind"
+    for name in _POCKET_FLOOR_INSERT_NAMES:
+        x, y = centers[name].x, centers[name].y
+        assert not _filled(solid, (x, y, _POCKET_FLOOR_HOLE_Z)), f"insert hole {name} is missing"
+        assert _filled(solid, (x, y, _BELOW_POCKET_FLOOR_HOLE_Z)), f"insert hole {name} is not blind"
+    for name in _UNDERSIDE_INSERT_NAMES:
+        x, y = centers[name].x, centers[name].y
+        assert not _filled(solid, (x, y, _UNDERSIDE_HOLE_Z)), f"insert hole {name} is missing"
+        assert _filled(solid, (x, y, _ABOVE_UNDERSIDE_HOLE_Z)), f"insert hole {name} is not blind"
     slot = next(relief for relief in plan.reliefs if relief.kind == models.ReliefKind.WIRES)
     for z in _SLOT_PROBE_Z:
         assert not _filled(solid, (slot.area.x_span.center, _SLOT_PROBE_Y, z)), "the J4 wire slot is missing"

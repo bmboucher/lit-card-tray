@@ -110,8 +110,8 @@ def _insert_features(plan: models.SpacerPlan) -> list[Feature]:
                 members=[],
                 z_start=z_start,
                 z_end=z_end,
-                opens_bottom=True,
-                opens_top=hole.from_top,
+                opens_bottom=hole.face == models.InsertFace.UNDERSIDE,
+                opens_top=hole.face == models.InsertFace.POCKET_FLOOR,
                 opens_front=False,
                 shape=_circle(hole.center, spacer.INSERT_HOLE_RADIUS),
             )

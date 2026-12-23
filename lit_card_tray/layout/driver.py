@@ -20,7 +20,7 @@ def mount_holes() -> list[models.MountingHole]:
 
 
 def mount_hole_row_positions() -> list[models.CrossPoint]:
-    """The row-frame Y and Z of the four mounting holes (+-27.7 and 9.6 or 42.6), in the order of ``mount_holes``."""
+    """The row-frame Y and Z of the four mounting holes (+-27.7 and 8.6 or 41.6), in the order of ``mount_holes``."""
     return [frames.driver_board_to_row(hole.center) for hole in mount_holes()]
 
 

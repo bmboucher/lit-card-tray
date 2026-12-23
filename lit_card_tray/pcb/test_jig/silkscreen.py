@@ -71,7 +71,7 @@ _PRECISION_MARK: str = "0.1%"
 
 
 MARKS: models.MarksPlacement = models.MarksPlacement(
-    text_top=base_models.BoardPoint(x=76.5, y=7.0), logo_center=base_models.BoardPoint(x=51.0, y=4.3), logo_height=5.0
+    text_top=base_models.BoardPoint(x=78.4, y=7.0), logo_center=base_models.BoardPoint(x=51.0, y=4.3), logo_height=5.0
 )
 """The author lines and the open source hardware logo on the back."""
 

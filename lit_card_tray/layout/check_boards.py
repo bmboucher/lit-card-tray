@@ -256,11 +256,7 @@ def _check_driver_in_compartment() -> list[str]:
         constants.DRIVER_COMPARTMENT_HALF_WIDTH - board.y_span.end,
         _MIN_DRIVER_SIDE_CLEARANCE,
     )
-    found += check_support.at_least(
-        "gap between the driver board bottom edge and the body underside (DRIVER_BOARD_BOTTOM_Z)",
-        board.z_span.start - constants.BODY_BOTTOM_Z,
-        _MIN_DRIVER_ABOVE_RIM,
-    )
+    found += _check_driver_above_rails(board)
     found += check_support.at_least(
         "gap between the top edge of the driver board and the compartment ceiling (DRIVER_CEILING_Z)",
         compartment.driver_board_ceiling_clearance(),
@@ -271,6 +267,24 @@ def _check_driver_in_compartment() -> list[str]:
         compartment.ceiling_z(envelope.x_span.end) - envelope.z_span.end,
         _MIN_DRIVER_CEILING_CLEARANCE,
     )
+    return found
+
+
+def _check_driver_above_rails(board: models.Box) -> list[str]:
+    """Nothing of the rails lies in the path of the driver board as it slides in from the back end, apart from the foot blocks, which it clears."""
+    found: list[str] = []
+    path_x = models.Span(start=constants.TRAY_START_X, end=board.x_span.end)
+    foot_blocks = rim.foot_blocks()
+    for solid in rim.rim_solids():
+        if solid.x_span.overlaps(path_x) and solid.y_span.overlaps(board.y_span):
+            overlap_x = max(solid.x_span.start, path_x.start)
+            overlap_y = max(solid.y_span.start, board.y_span.start)
+            kind = "foot block (FOOT_BLOCK_BOARD_CLEARANCE)" if solid in foot_blocks else "rail"
+            found += check_support.at_least(
+                f"gap between the driver board bottom edge and the {kind} under its path at X={overlap_x:.1f}, Y={overlap_y:.1f}",
+                board.z_span.start - solid.z_span.end,
+                _MIN_DRIVER_ABOVE_RIM,
+            )
     return found
 
 

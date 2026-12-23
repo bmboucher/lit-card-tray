@@ -1,5 +1,5 @@
 """
-3D model of the Mill-Max 7939 pogo pin as a VRML 2.0 file, generated from the ``POGO_`` constants.
+3D model of the pogo pin as a VRML 2.0 file, generated from the ``POGO_`` constants.
 
 KiCad reads VRML in units of 0.1 inch, so every length is divided by ``MM_PER_UNIT``. Frame: z up, z = 0 is the top face of
 the board where the flange sits, the pin axis is the origin. Only ``IndexedFaceSet`` geometry is used.
@@ -10,19 +10,13 @@ import pathlib
 
 from lit_card_tray import constants
 
-MODEL_NAME: str = "PogoPin_MillMax_7939.wrl"
+MODEL_NAME: str = "PogoPin_D1.5mm_L9.0mm.wrl"
 MODEL_DIR_NAME: str = f"{constants.PCB_LIBRARY_NAME}.3dshapes"
 MODEL_PATH_IN_FOOTPRINT: str = f"${{KIPRJMOD}}/../lib/{MODEL_DIR_NAME}/{MODEL_NAME}"
 """Model path in the footprint: the project directory is ``pcb/<board>``, the library is ``pcb/lib``."""
 
 MM_PER_UNIT: float = 2.54
 """Length of one VRML unit in KiCad models (0.1 inch)."""
-
-PLUNGER_EXPOSED_MARGIN: float = 0.3
-"""Margin in mm added to the stroke for the length of the plunger that stands out of the barrel. The data sheet does not
-give the split of the free height into barrel and plunger; this is an approximation used only by the model."""
-
-PLUNGER_EXPOSED_LENGTH: float = constants.POGO_STROKE + PLUNGER_EXPOSED_MARGIN
 
 GOLD: tuple[float, float, float] = (0.83, 0.69, 0.22)
 """Diffuse colour of the gold plated parts."""
@@ -47,7 +41,7 @@ def write(library_root: pathlib.Path) -> pathlib.Path:
 
 def vrml() -> str:
     """The VRML 2.0 text of the pin: tail, flange, barrel and plunger with a rounded tip."""
-    barrel_top = constants.POGO_FREE_HEIGHT - PLUNGER_EXPOSED_LENGTH
+    barrel_top = constants.POGO_FREE_HEIGHT - constants.POGO_EXPOSED_LENGTH
     tip_radius = constants.POGO_PLUNGER_DIAMETER / 2
     plunger_rings = [(tip_radius, barrel_top), (tip_radius, constants.POGO_FREE_HEIGHT - tip_radius), *_tip_rings(tip_radius)]
     solids = [

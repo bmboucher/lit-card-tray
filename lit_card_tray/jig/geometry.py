@@ -42,8 +42,12 @@ TAIL_RELIEF_KINDS: tuple[driver_models.ContactKind, ...] = (
 )
 """Contact kinds whose holes may hold pin tails that stand out of the back face (J1, J2, J3)."""
 
+CORNER_INSERT_PREFIX: str = "S"
+"""Name prefix of the corner insert holes in the underside of the spacer."""
+
 CENTRAL_INSERT_PREFIX: str = "M"
-"""Name prefix of the central (underside-only) insert holes; the corner ones take the mounting hole references (H1 to H4)."""
+"""Name prefix of the central insert holes in the underside; the holes in the pocket floor take the mounting hole references
+of the board under test (H1 to H4)."""
 
 
 def pogo_pins(contacts: list[driver_models.ContactRow] | None = None) -> list[models.PogoPin]:
@@ -57,23 +61,34 @@ def pogo_pins(contacts: list[driver_models.ContactRow] | None = None) -> list[mo
 
 
 def insert_holes(contacts: list[driver_models.ContactRow] | None = None) -> list[models.InsertHole]:
-    """The insert holes: one at each mounting hole of the board under test (inserts from both faces), then the central
-    ones (underside only)."""
+    """The insert holes: one in the pocket floor at each mounting hole of the board under test, then the four corner ones
+    and the two central ones in the underside."""
     rows = contact_rows() if contacts is None else contacts
-    corners = [
-        models.InsertHole(name=row.reference, center=dut_point(row.x, row.y), from_top=True)
+    board_screws = [
+        models.InsertHole(name=row.reference, center=dut_point(row.x, row.y), face=models.InsertFace.POCKET_FLOOR)
         for row in rows
         if row.kind == driver_models.ContactKind.MOUNTING_HOLE
     ]
+    corners = [
+        models.InsertHole(
+            name=f"{CORNER_INSERT_PREFIX}{number}",
+            center=transforms.rounded_point(x_jig, y_jig),
+            face=models.InsertFace.UNDERSIDE,
+        )
+        for number, (x_jig, y_jig) in enumerate(constants.TEST_JIG_CORNER_INSERTS, start=1)
+    ]
     central = [
-        models.InsertHole(name=f"{CENTRAL_INSERT_PREFIX}{number}", center=dut_point(x_front, y_front), from_top=False)
+        models.InsertHole(
+            name=f"{CENTRAL_INSERT_PREFIX}{number}", center=dut_point(x_front, y_front), face=models.InsertFace.UNDERSIDE
+        )
         for number, (x_front, y_front) in enumerate(constants.TEST_JIG_CENTRAL_INSERTS, start=1)
     ]
-    return corners + central
+    return board_screws + corners + central
 
 
 def mounting_holes(contacts: list[driver_models.ContactRow] | None = None) -> list[base_models.MountingHole]:
-    """The unplated screw holes of the jig PCB, one under each insert hole of the spacer, in ``insert_holes`` order."""
+    """The unplated screw holes of the jig PCB, one under each insert hole in the underside of the spacer, in
+    ``insert_holes`` order."""
     return [
         base_models.MountingHole(
             center=hole.center,
@@ -82,6 +97,7 @@ def mounting_holes(contacts: list[driver_models.ContactRow] | None = None) -> li
             back_keepout_radius=constants.TEST_JIG_HOLE_BACK_KEEPOUT_RADIUS,
         )
         for hole in insert_holes(contacts)
+        if hole.face == models.InsertFace.UNDERSIDE
     ]
 
 

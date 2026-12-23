@@ -13,7 +13,7 @@ Printed pieces (the four STL files as written)
   [PASS] tray_front_light_pipes is watertight: watertight=True
   [PASS] tray_front_light_pipes is one solid per slot: 12 solids (expected 12)
   [PASS] tray_front_light_pipes bounding box equals the layout's extents: min (167.536, -30.235, 9.000) max (284.464, 30.235, 13.000) (expected min (167.536, -30.235, 9.000) max (284.464, 30.235, 13.000))
-  [PASS] tray back body with light pipes: widest unsupported span: 10.561 (at most 12.000), 25 patches
+  [PASS] tray back body with light pipes: widest unsupported span: 7.510 (at most 12.000), 25 patches
   [PASS] tray back body with light pipes: every horizontal bridge is one the design contains (matched by plan rectangle and height; the number of each kind is the layout's): floor underside 1 of 1, wire window top 1 of 1, solder relief top 2 of 2, hollow roof 1 of 1, cavity ceiling 12 of 12, insert hole end 6 of 6; unexpected: none; missing: none
   [PASS] tray back body with light pipes: every horizontal patch is anchored (at least one boundary edge has material below it): 23 patches, floating: none
   [PASS] tray back body with light pipes: sloped overhangs are only the tops of the round horizontal holes (one each): 4 sloped patches for 4 holes, elsewhere: none; holes without one: 0
@@ -23,7 +23,7 @@ Printed pieces (the four STL files as written)
   [PASS] tray back body with light pipes: the wire window top is one connected patch at its place: 1 patches matched
   [PASS] tray back body with light pipes: area of the wire window top printed on support (mm^2): 33.600 (expected 33.600)
   [PASS] tray back body with light pipes: the space under the wire window top is open down to the bed (volume of the piece in the column under it, mm^3): overlap 0.000000 mm^3 (expected 0) (limit for faces that touch the column's walls)
-  [PASS] tray back body with light pipes: area standing on the bed, the rails and the feet of the lower lugs (mm^2): 1261.064 (expected 1261.065)
+  [PASS] tray back body with light pipes: area standing on the bed, the rails, the foot blocks and the feet of the lower lugs (mm^2): 2885.811 (expected 2885.812)
   [PASS] tray back body with light pipes fits the build volume: extent (164.664, 67.270, 56.000) (at most (256.000, 256.000, 256.000))
   [PASS] tray front body with light pipes: widest unsupported span: 4.000 (at most 12.000), 18 patches
   [PASS] tray front body with light pipes: every horizontal bridge is one the design contains (matched by plan rectangle and height; the number of each kind is the layout's): floor underside 1 of 1, cavity ceiling 12 of 12, insert hole end 6 of 6; unexpected: none; missing: none
@@ -32,7 +32,7 @@ Printed pieces (the four STL files as written)
   [PASS] tray front body with light pipes: the floor underside is one connected patch at its place: 1 patches matched
   [PASS] tray front body with light pipes: area of the floor underside printed on support (mm^2): 4552.382 (expected 4552.278)
   [PASS] tray front body with light pipes: the space under the floor underside is open down to the bed (volume of the piece in the column under it, mm^3): overlap 0.002063 mm^3 (expected 0) (limit for faces that touch the column's walls)
-  [PASS] tray front body with light pipes: area standing on the bed, the rails and the feet of the lower lugs (mm^2): 951.731 (expected 951.730)
+  [PASS] tray front body with light pipes: area standing on the bed, the rails, the foot blocks and the feet of the lower lugs (mm^2): 951.731 (expected 951.730)
   [PASS] tray front body with light pipes fits the build volume: extent (150.794, 67.270, 56.000) (at most (256.000, 256.000, 256.000))
 
 Joints
@@ -61,7 +61,7 @@ Nothing visible from the top, no bin
   [PASS] section 0.5 mm below the wall top against the layout's plan (whole tray less slot openings and joint gap): extra area: 0.005 (at most 0.050)
   [PASS] section 1 mm below the wall top against the layout's plan (whole tray less slot openings and joint gap): missing area: 0.010 (at most 0.050)
   [PASS] section 1 mm below the wall top against the layout's plan (whole tray less slot openings and joint gap): extra area: 0.005 (at most 0.050)
-  [PASS] closed from above over the back deck: 22327 vertical rays at 0.25 mm, 0 do not hit the opaque body at Z 56.0 before anything else (highest part under the deck: Z 46.10)
+  [PASS] closed from above over the back deck: 22327 vertical rays at 0.25 mm, 0 do not hit the opaque body at Z 56.0 before anything else (highest part under the deck: Z 45.10)
   [PASS] closed from above over the front deck: 33087 vertical rays at 0.25 mm, 0 do not hit the opaque body at Z 56.0 before anything else (highest part under the deck: Z 12.92)
   [PASS] plan view between the decks (1 mm sample of vertical rays) shows only side walls, divider tops and slot openings: 15879 rays at 1 mm over X 21.0 to 257.9: 0 differ from the layout (open where a wall or divider top is expected, or closed where a slot opening is), 6 on an edge not classified
   [PASS] slot openings in the plane of the wall tops: 24 slots, length along X: 24 items, smallest 6.920 (slot 0), largest 6.920 (slot 0) (expected 6.928)
@@ -85,8 +85,8 @@ LED boards in their compartment
   [PASS] LED board B underside above the box floor: 4.000 (expected 4.000)
   [PASS] tray on the box floor: overlap: overlap 0.000000 mm^3 (expected 0)
   [PASS] tray on the box floor: distance: 0.000 (at most 0.002)
-  [PASS] tray on the box floor: the whole underside of the rails and lug feet rests on it: contact area 2212.8 mm^2 of 2212.8 mm^2
-  [PASS] tray on the box floor: contact area against the layout (rails less the wire gaps and the joint gap, plus the lug feet; mm^2): 2212.795 (expected 2212.795)
+  [PASS] tray on the box floor: the whole underside of the rails, foot blocks and lug feet rests on it: contact area 3837.5 mm^2 of 3837.5 mm^2
+  [PASS] tray on the box floor: contact area against the layout (rails and foot blocks less the wire gaps and the joint gap, plus the lug feet; mm^2): 3837.542 (expected 3837.542)
   [PASS] leds: smallest margin to the cavity wall: 72 items, smallest 1.600 (LED board A led 6), largest 1.600 (LED board A led 24) (at least 0.500)
   [PASS] leds: smallest distance to the light tile: 72 items, smallest 2.800 (LED board A led 0), largest 2.800 (LED board A led 0) (at least 2.000)
   [PASS] resistors: smallest margin to the cavity wall: 72 items, smallest 1.600 (LED board A resistor 6), largest 1.600 (LED board A resistor 24) (at least 0.500)
@@ -117,18 +117,18 @@ LED boards in their compartment
 
 Driver board in its compartment
   [PASS] driver board assembly to the side walls: 2 items, smallest 0.500 (+Y wall), largest 0.500 (-Y wall) (expected 0.500)
-  [PASS] driver board assembly to the rails below: 0.500 (expected 0.500)
-  [PASS] back end open below the driver board between the side rails (only the lower lugs reach the floor): 2 piece(s) of the tray below the floor underside there (expected the 2 lower lugs); 0.000 mm^3 of other material (at most 0.001)
-  [PASS] driver board top edge to the ceiling: 3.400 (expected 3.400)
-  [PASS] driver parts to the ceiling (each part): 29 items, smallest 4.355 (part 3), largest 30.692 (part 5) (at least 1.000)
-  [PASS] tallest driver part to the tray's back plane: 2.050 (at least 0.525)
-  [PASS] tallest driver part to the box wall: 2.350 (at least 0.300)
+  [PASS] driver board assembly to the foot blocks below: 0.500 (expected 0.500)
+  [PASS] wire passage open below the floor underside between the foot blocks, from the back end to the LED board compartment: 0.000 mm^3 of the tray in the passage (at most 0.001)
+  [PASS] driver board top edge to the ceiling: 1.350 (expected 1.350)
+  [PASS] driver parts to the ceiling (each part): 29 items, smallest 2.561 (part 3), largest 28.645 (part 5) (at least 1.000)
+  [PASS] tallest driver part to the tray's back plane: 5.100 (at least 0.525)
+  [PASS] tallest driver part to the box wall: 5.400 (at least 0.300)
   [PASS] driver board standoff: back face to the compartment wall: 1.500 (expected 1.500)
   [PASS] driver board on the lugs: overlap: overlap 0.000000 mm^3 (expected 0)
   [PASS] driver board on the lugs: distance: 0.000 (at most 0.002)
   [PASS] driver board on the lugs: each of the four lugs touches the back face over its whole face: contact area against the layout's lug face: lug 1 1.001, lug 2 1.001, lug 3 1.001, lug 4 1.001 (expected 1.000 within 0.02)
   [PASS] back-side parts of the placement file: overlap with the tray body (mm^3): 35 items, smallest 0.000 (J4), largest 0.000 (J4) (expected 0.000)
-  [PASS] back-side parts of the placement file: distance to the lugs and the wall: 35 items, smallest 0.336 (TP2), largest 1.626 (J4) (at least 0.250)
+  [PASS] back-side parts of the placement file: distance to the lugs and the wall: 35 items, smallest 0.336 (TP2), largest 1.450 (J5) (at least 0.250)
   [PASS] J4 pad models: overlap with the tray body: overlap 0.000000 mm^3 (expected 0)
   [PASS] driver board screws: every screw and insert is at its layout position: 4 fasteners, not found within 0.01 of the layout: none
   [PASS] driver board screws: radial gap between the screw shaft and the board hole: 4 items, smallest 0.299 (screw 3), largest 0.299 (screw 1) (expected 0.300)
@@ -136,11 +136,11 @@ Driver board in its compartment
   [PASS] driver board screws: insert and body overlap volume: 4 items, smallest 0.000 (screw 1), largest 0.000 (screw 1) (expected 0.000)
   [PASS] driver board screws: screw thread engaged in the insert: 4 items, smallest 2.400 (screw 1), largest 2.400 (screw 1) (at least 2.000)
   [PASS] driver board screws: screw tip to the end of the hole: 4 items, smallest 0.700 (screw 1), largest 0.700 (screw 1) (expected 0.700)
-  [PASS] driver board screws: screw head to the rails: 4 items, smallest 2.561 (screw 1), largest 35.037 (screw 3) (at least 0.400)
+  [PASS] driver board screws: screw head to the rails: 4 items, smallest 1.887 (screw 1), largest 34.038 (screw 3) (at least 0.400)
   [PASS] driver board screws: plastic wall around the insert hole: 4 items, smallest 1.601 (screw 3), largest 1.601 (screw 1) (at least 1.200)
   [PASS] driver board screws: head to the parts on the component side: 4 items, smallest 4.180 (screw 2), largest 13.139 (screw 4) (at least 0.500)
-  [PASS] driver board screws: head inside the tray's back plane: 1.900 (at least 0.000), 4 heads found
-  [PASS] driver board goes in straight from the back: swept volume 13001.0 mm^3, overlap 0.000000 mm^3 (expected 0)
+  [PASS] driver board screws: head inside the tray's back plane: 4.950 (at least 0.000), 4 heads found
+  [PASS] driver board goes in straight from the back: swept volume 20813.3 mm^3, overlap 0.000000 mm^3 (expected 0)
   [PASS] wire window: narrowest width over the probed X and heights (0.1 mm step): 21.000 (expected 21.000)
   [PASS] wall rail gap: narrowest width over the probed X and heights (0.1 mm step): 21.000 (expected 21.000)
   [PASS] board rail gap: narrowest width over the probed X and heights (0.1 mm step): 21.000 (expected 21.000)
@@ -148,13 +148,13 @@ Driver board in its compartment
   [PASS] board rail gap: open down to the box floor over its whole width: 0 of the vertical rays every 0.25 mm from the middle of the gap down meet the tray
   [PASS] J4 pads: eight pads: 8 found
   [PASS] J4 pads: each lies inside the wire window (distance to the nearer side edge; the wire-fit lines carry the margin): 8 items, smallest 0.760 (J4 pad 1 at Y -8.89), largest 8.380 (J4 pad 4 at Y -1.27) (at least 0.000)
-  [PASS] J4 pads: each lies below the roof of the wire window (distance from its top; the wire-fit lines carry the margin): 8 items, smallest 1.500 (J4 pad 1 at Y -8.89), largest 1.500 (J4 pad 1 at Y -8.89) (at least 0.000)
+  [PASS] J4 pads: each lies below the roof of the wire window (distance from its top; the wire-fit lines carry the margin): 8 items, smallest 2.500 (J4 pad 1 at Y -8.89), largest 2.500 (J4 pad 1 at Y -8.89) (at least 0.000)
   [PASS] LED board A: eight back-end pads found: 8 found
   [PASS] LED board A back-end pads: each lies inside the board rail gap (distance to the nearer side edge; the wire-fit lines carry the margin): 8 items, smallest 0.660 (pad at Y -8.89), largest 8.280 (pad at Y -1.27) (at least 0.000)
   [PASS] wires: outermost wire of the eight to the nearer edge of the wire window (narrowest over the probed X): 1.210 (at least 0.500)
   [PASS] wires: outermost wire of the eight to the nearer edge of the wall rail gap (narrowest over the probed X): 1.210 (at least 0.500)
   [PASS] wires: outermost wire of the eight to the nearer edge of the board rail gap (narrowest over the probed X): 1.210 (at least 0.500)
-  [PASS] wires: roof of the wire window above the top of each wire (smallest over the probed X): 1.950 (at least 0.500)
+  [PASS] wires: roof of the wire window above the top of each wire (smallest over the probed X): 2.950 (at least 0.500)
   [PASS] soldering access from below to the 20 back-end and seam pads of LED boards A and B: column under each pad grown 1.0 at each side, straight down to the box floor plane, free of the tray: overlap 0.000000 mm^3 (expected 0) (most blocked: pad at X 47.4, Y -8.89, 0.000 mm^3)
   [PASS] wires: eight wires: 8 wires, 8 nets on J4
   [PASS] wires: every net has a wire, a J4 pad and an LED board A pad at its row Y: missing for: none
@@ -166,18 +166,18 @@ Driver board in its compartment
   [PASS] wires: distance to the driver board (the pad models lie between): 0.050 (expected 0.050)
   [PASS] wires: distance to LED board A (the pad models lie between): 0.050 (expected 0.050)
   [PASS] wires: distance between neighbouring wires: 7 items, smallest 1.740 (wires 4 and 5), largest 1.740 (wires 2 and 3) (expected 1.740)
-  [PASS] wires: length from the mesh volume against the centre line of the layout (ratio): 8 items, smallest 0.997 (wire 1), largest 0.997 (wire 6) (expected 1.000)
+  [PASS] wires: length from the mesh volume against the centre line of the layout (ratio): 8 items, smallest 0.997 (wire 8), largest 0.997 (wire 3) (expected 1.000)
 
 Chain connectors on the driver board and the openings they use
   [PASS] pin header: six pins beyond the body: 6 found (expected 6)
-  [PASS] chain connectors: socket, pin header body and pins against the layout's boxes (measured minus layout): 23 items, largest error -0.000 (pin 1 Z: measured 35.450, layout 35.450) (expected within 0.002)
-  [PASS] pin header: inside the box interior along X and Z, and its body inside the width of its row (the pins stand out of the row by design): X 1.26 to 3.80, Z 21.48 to 36.72, body face at |Y| 31.59 (row half width 33.79)
+  [PASS] chain connectors: socket, pin header body and pins against the layout's boxes (measured minus layout): 23 items, largest error -0.000 (pin 1 Z: measured 34.450, layout 34.450) (expected within 0.002)
+  [PASS] pin header: inside the box interior along X and Z, and its body inside the width of its row (the pins stand out of the row by design): X 4.31 to 6.85, Z 20.48 to 35.72, body face at |Y| 31.59 (row half width 33.79)
   [PASS] pin header: pins reach beyond the side face of the tray by: 3.955 (expected 3.955)
   [PASS] socket: its entry face stands out of the side face of the tray by: 1.345 (expected 1.345)
   [PASS] pin header: its body face is inside the side face of the tray by: 2.045 (expected 2.045)
   [PASS] socket body in its notch: clearance below the body to the notch bottom (measured minus layout): 1 items, largest error +0.000 (socket: measured 0.680, layout 0.680) (expected within 0.002)
   [PASS] socket body in its notch: clearance above the front end of the body to the roof (the roof rises toward the back) (measured minus layout): 1 items, largest error -0.000 (socket: measured 0.980, layout 0.980) (expected within 0.002)
-  [PASS] socket body in its notch: vertical distance from the top of the body to the roof at the end of the notch (X 4.1, 0.3 beyond the front face of the body; the roof height there is found from a line through two roof heights) (measured minus layout): 1 items, largest error -0.000 (socket: measured 0.680, layout 0.680) (expected within 0.002)
+  [PASS] socket body in its notch: vertical distance from the top of the body to the roof at the end of the notch (X 7.15, 0.3 beyond the front face of the body; the roof height there is found from a line through two roof heights) (measured minus layout): 1 items, largest error -0.000 (socket: measured 0.680, layout 0.680) (expected within 0.002)
   [PASS] socket body in its notch: clearance from the front face of the body to the end of the notch (measured minus layout): 1 items, largest error -0.000 (socket: measured 0.300, layout 0.300) (expected within 0.002)
   [PASS] connector bodies: smallest distance to the tray (the smallest of the three layout clearances) (measured minus layout): 1 items, largest error -0.000 (socket: measured 0.300, layout 0.300) (expected within 0.002)
   [PASS] pin header body lies in the driver compartment, inboard of the notch: smallest distance to the tray: 0.320 (at least 0.300)
@@ -185,14 +185,14 @@ Chain connectors on the driver board and the openings they use
   [PASS] solder joints: distance of each to the tray (all round): 12 items, smallest 0.500 (joint 1), largest 0.500 (joint 1) (at least 0.400)
   [PASS] solder joints: how far the far end of each reaches into the relief window past the front face of the compartment wall (measured minus layout): 12 items, largest error -0.000 (joint 1: measured 0.500, layout 0.500) (expected within 0.002)
   [PASS] driver board screws: head to the chain connectors and their solder joints: 4 items, smallest 3.880 (screw 3), largest 9.957 (screw 2) (at least 0.500)
-  [PASS] connector notches: open to the back over the whole height (X of the end wall met by rays along X from X=-1.0, at 5 heights and 3 positions across each side wall): 30 items, smallest 4.100 (Y -31.89, Z 20.85), largest 4.100 (Y -31.89, Z 20.85) (expected 4.100)
-  [PASS] connector notches: flat bottom Z (rays down from the middle of the notch height): 30 items, smallest 20.800 (X 0.35, Y -31.89), largest 20.800 (X 0.35, Y -31.89) (expected 20.800)
-  [PASS] connector notches: roof against the layout's line (measured minus layout, rays up at several X): 30 items, smallest -0.000 (X 0.35, Y -31.89), largest -0.000 (X 1.27, Y -31.89) (expected 0.000)
+  [PASS] connector notches: open to the back over the whole height (X of the end wall met by rays along X from X=-1.0, at 5 heights and 3 positions across each side wall): 30 items, smallest 7.150 (Y -31.89, Z 19.85), largest 7.150 (Y -31.89, Z 19.85) (expected 7.150)
+  [PASS] connector notches: flat bottom Z (rays down from the middle of the notch height): 30 items, smallest 19.800 (X 0.35, Y -31.89), largest 19.800 (X 0.35, Y -31.89) (expected 19.800)
+  [PASS] connector notches: roof against the layout's line (measured minus layout, rays up at several X): 30 items, smallest -0.000 (X 0.35, Y -31.89), largest -0.000 (X 0.35, Y -31.89) (expected 0.000)
   [PASS] connector notches: open through the side wall over the whole section (rays along Y from inside the compartment): 0 of 50 rays meet the body
-  [PASS] solder reliefs inside the width of the hollow: free run along X from 0.5 in front of the compartment wall (the wall is 1.60 thick; the run must be longer than the wall by 1.0): 50 items, smallest 22.533 (socket relief at Y +23.50, Z 36.90), largest 31.540 (socket relief at Y +23.50, Z 21.30) (at least 3.100)
+  [PASS] solder reliefs inside the width of the hollow: free run along X from 0.5 in front of the compartment wall (the wall is 1.60 thick; the run must be longer than the wall by 1.0): 50 items, smallest 20.061 (socket relief at Y +23.50, Z 35.90), largest 29.067 (socket relief at Y +23.50, Z 20.30) (at least 3.100)
   [PASS] solder reliefs beside the hollow (a pocket in the compartment wall): no relief lies beside the hollow
-  [PASS] solder reliefs: top Z of each against the layout: socket relief 36.950 (expected 36.950), header relief 36.950 (expected 36.950)
-  [PASS] solder reliefs: bottom Z of each against the layout: socket relief 21.250 (expected 21.250), header relief 21.250 (expected 21.250)
+  [PASS] solder reliefs: top Z of each against the layout: socket relief 35.950 (expected 35.950), header relief 35.950 (expected 35.950)
+  [PASS] solder reliefs: bottom Z of each against the layout: socket relief 20.250 (expected 20.250), header relief 20.250 (expected 20.250)
 
 Chain of rows: two rows side by side
   [PASS] rows at the row pitch: length of each pin inside the socket block (the pin overlaps the socket by design: that is the engagement, not an interference) (measured minus layout): 6 items, largest error +0.000 (pin 1: measured 4.999, layout 4.999) (expected within 0.002)
@@ -222,7 +222,7 @@ Tool access
   [PASS] screwdriver access to the driver screws: 4 heads, a 4.0 mm path from each straight back past the tray's back plane meets neither the tray nor the driver board with its parts and chain connectors: 4 of 4 heads found; overlap 0.000000 mm^3 (expected 0; most blocked: screw 1)
   [PASS] screwdriver access to the LED screws: 12 heads, a 4.0 mm path from each straight down to the box floor plane meets no part of the rails: 12 of 12 heads found; overlap 0.000000 mm^3 (expected 0; most blocked: board A screw 1)
   [PASS] inserts can be pressed in: the 12 LED board holes, a 5.0 mm wide path (assumed tool) along the hole axis for 10.0 mm outside each mouth is free of the tray (boards not fitted): overlap 0.000139 mm^3 (expected 0; most blocked: hole 4)
-  [PASS] inserts can be pressed in: the 4 driver board holes, a 5.0 mm wide path (assumed tool) along the hole axis for 10.0 mm outside each mouth is free of the tray (boards not fitted): overlap 0.000046 mm^3 (expected 0; most blocked: hole 3)
+  [PASS] inserts can be pressed in: the 4 driver board holes, a 5.0 mm wide path (assumed tool) along the hole axis for 10.0 mm outside each mouth is free of the tray (boards not fitted): overlap 0.000000 mm^3 (expected 0; most blocked: hole 1)
 
 PCB cross-checks
   [PASS] PCB LED board length matches the layout: 119.800 (expected 119.800)
@@ -259,12 +259,12 @@ PCB cross-checks
   [PASS] imported LED board B against the screws and inserts: overlap: overlap 0.000000 mm^3 (expected 0)
   [PASS] imported LED board B against the box wall at the driver end: overlap: overlap 0.000000 mm^3 (expected 0)
   [PASS] imported LED board B against the space behind the tray's back plane: overlap: overlap 0.000000 mm^3 (expected 0)
-  [PASS] imported driver board against the tray body and light pipes: overlap: overlap 0.000143 mm^3 (expected 0)
-  [PASS] imported driver board against the screws and inserts: overlap: overlap 0.000011 mm^3 (expected 0)
+  [PASS] imported driver board against the tray body and light pipes: overlap: overlap 0.000000 mm^3 (expected 0)
+  [PASS] imported driver board against the screws and inserts: overlap: overlap 0.000000 mm^3 (expected 0)
   [PASS] imported driver board against the box wall at the driver end: overlap: overlap 0.000000 mm^3 (expected 0)
   [PASS] imported driver board against the space behind the tray's back plane: overlap: overlap 0.000000 mm^3 (expected 0)
-  [PASS] imported driver board: its tallest part is no higher than the layout's envelope (distance to the tray's back plane at least the layout's margin; the overlap line with the space behind the back plane shows that nothing sticks out): 0.945 (at least 0.525)
-  [PASS] imported driver board: tallest part to the box wall: 1.245 (at least 0.300)
+  [PASS] imported driver board: its tallest part is no higher than the layout's envelope (distance to the tray's back plane at least the layout's margin; the overlap line with the space behind the back plane shows that nothing sticks out): 3.995 (at least 0.525)
+  [PASS] imported driver board: tallest part to the box wall: 4.295 (at least 0.300)
   [PASS] imported LED board A: smallest distance of any part to the light tile: 2.285 (at least 2.000)
   [PASS] imported LED board B: smallest distance of any part to the light tile: 2.285 (at least 2.000)
   [PASS] imported driver board: the chain connector models against the layout's boxes (socket entry face, header pin tip and body face, height above the board; extents of the 3D models) (measured minus layout): 5 items, largest error +0.015 (socket height above the board face: measured 2.555, layout 2.540) (expected within 0.2)
@@ -306,9 +306,9 @@ Clearances and dimensions (mm)
   flattest card of slot 0, lean 36.445 degrees: top X (accepted: it rests on the wall first): -1.326
   visible length of the front card above a pile of 10, viewed from straight above (layout): 14.804
   visible length of the front card above a pile of 10, viewed 30 degrees in front (layout): 8.268
-  wire window: smallest distance from the top of a wire to the roof of the window: 1.950
-  wire length from the mesh volume (shortest wire; centre line of the layout is longer by the bends): 44.543
-  wire length from the mesh volume (longest wire): 44.543
+  wire window: smallest distance from the top of a wire to the roof of the window: 2.950
+  wire length from the mesh volume (shortest wire; centre line of the layout is longer by the bends): 40.839
+  wire length from the mesh volume (longest wire): 40.839
   [PASS] pin header: how far the pins reach beyond the side face of the tray: 3.955 (expected 3.955)
   pins in the socket with all the side slack of the box (2.11) in one gap between two trays (the checks require 4.0 at the row pitch, so keep the rows pushed together): 3.190
   led_board STL: tallest feature above the board top face: 1.115
@@ -331,17 +331,17 @@ Clearances and dimensions (mm)
   distance from the tray top to the lid underside: 37.600
 
 Printed parts
-  tray_back_body: volume 185.984 cm^3, mass 236.2 g at 1.27 g/cm^3, watertight=True
+  tray_back_body: volume 194.176 cm^3, mass 246.6 g at 1.27 g/cm^3, watertight=True
   tray_front_body: volume 221.563 cm^3, mass 281.4 g at 1.27 g/cm^3, watertight=True
   tray_back_light_pipes: volume 12.544 cm^3, mass 15.9 g at 1.27 g/cm^3, watertight=True
   tray_front_light_pipes: volume 12.568 cm^3, mass 16.0 g at 1.27 g/cm^3, watertight=True
-  all four pieces: volume 432.660 cm^3, mass 549.5 g at 1.27 g/cm^3, watertight=True
+  all four pieces: volume 440.852 cm^3, mass 559.9 g at 1.27 g/cm^3, watertight=True
 
 Findings (reported, neither a pass nor a failure)
   tray back body with light pipes: bridges at print Z 8.80: 6 patches, largest span 3.193 (3.200 wide, 3.200 long)
   tray back body with light pipes: bridges at print Z 9.00: 12 patches, largest span 4.000 (4.000 wide, 58.400 long)
-  tray back body with light pipes: bridges at print Z 36.95: 2 patches, largest span 3.000 (1.600 wide, 3.000 long)
-  tray back body with light pipes: bridges at print Z 54.00: 1 patches, largest span 10.561 (10.561 wide, 60.470 long)
+  tray back body with light pipes: bridges at print Z 35.95: 2 patches, largest span 3.000 (1.600 wide, 3.000 long)
+  tray back body with light pipes: bridges at print Z 54.00: 1 patches, largest span 7.510 (7.511 wide, 60.470 long)
   tray back body with light pipes: 4 sloped overhang patches between 45 degrees and horizontal, widest span 2.26
   tray back body with light pipes: needs support for the wire window top at print Z 10.00: 33.6 mm^2
   tray back body with light pipes: the top of the wire window is a bridge 21.0 long and 1.6 wide, longer than the 12.0 accepted for an unsupported bridge, so it is counted as printed on support; the space under it is open down to the bed (checked); a printer that is trusted to bridge it may leave it unsupported
@@ -352,7 +352,7 @@ Findings (reported, neither a pass nor a failure)
   tray front body with light pipes: needs support for the floor underside at print Z 5.60: 4552.4 mm^2
   tray front body with light pipes: nothing else needs support
   Chain of rows: the neighbour on the other side of a row is the same pair of connectors seen from the other row, so one neighbour is measured in each configuration.
-  If the top of the wire window is printed without support and sags, the wires pass 1.95 mm below it (the smallest distance from the top of a wire to the window roof).
+  If the top of the wire window is printed without support and sags, the wires pass 2.95 mm below it (the smallest distance from the top of a wire to the window roof).
 
 Notes
   Every line is measured on the exported meshes (the four STL files as written, and the assembly parts exported by

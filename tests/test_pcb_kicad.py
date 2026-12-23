@@ -627,7 +627,7 @@ def test_notes_and_rotation_table(built_board: conftest.BuiltBoard) -> None:
     for phrase in (
         "2 (front copper", "1.6 mm FR4", "1 oz", "white", "black", "lead-free HASL", "top side only", "paste-free",
         "placement preview", "119.8 x 59.5", "M2", "soldered to the J1 pads on the back", "seam links", "not rotated",
-        "run 45 mm, cut to about 51 mm",
+        "run 41 mm, cut to about 47 mm",
         "Both boards of a row lie the same way round: the end marked TO DRIVER (J1, eight pads) points toward the driver "
         "board and the end marked TO FRONT (J2, four pads) toward the front of the row.",
     ):

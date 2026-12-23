@@ -2,14 +2,16 @@
 //
 // The tray is designed as one shape: a back block, a floor zone and 23 leaning dividers between two side
 // walls, a solid front block, a hollow under the first divider, and a closed driver compartment in the
-// back block. Under the floor zone's underside (Z = BODY_BOTTOM_Z) it has a foot of five rails that stand
-// on the box floor (Z = 0): a rail under each side wall, and rails across the tray under
-// the compartment wall, behind the LED board compartment, and at its front end. The back end is open
-// below the driver board between the side rails. The two rails under the
-// compartment wall and at the back of the LED board compartment have a gap for the wire window. The two
-// lower lugs of the driver board reach down to the box floor. Two connector notches go through the side
-// walls beside the driver compartment, and two solder reliefs go through the compartment wall behind the
-// rows of holes of the chain connectors. The shape is cut into two pieces at the rear face of divider D_12.
+// back block. Under the floor zone's underside (Z = BODY_BOTTOM_Z) it has a foot of rails and foot blocks
+// (nine boxes) that stand on the box floor (Z = 0): a rail under each side wall (beside the driver
+// compartment only as thick as the thinner walls there), rails across the tray under the compartment wall,
+// behind the LED board compartment, and at its front end, and two foot blocks in the open space between
+// the driver board and the board rail, which give the print more contact with the bed. The back end has no rail across it: the
+// wire passage between the foot blocks is open from the back end to the LED boards. The two rails under the
+// compartment wall and at the back of the LED board compartment have a gap for the wire window, as wide as
+// the passage. The two lower lugs of the driver board reach down to the box floor. Two connector notches go
+// through the side walls beside the driver compartment, and two solder reliefs go through the compartment
+// wall behind the rows of holes of the chain connectors. The shape is cut into two pieces at the rear face of divider D_12.
 // Each piece has an opaque BODY and translucent LIGHT PIPES (the tile of each slot and the seat ramp on it).
 //
 // The cards lean toward -X.
@@ -148,7 +150,9 @@ module driver_lugs() {
     }
 }
 
-// The foot of the tray: five rails on the box floor, minus the wire gaps of the board rail and the wall rail.
+// The foot of the tray: the rails and the foot blocks (nine boxes) on the box floor (side rails, rails
+// beside the driver compartment, front, board and wall rails, two foot blocks), minus the wire gaps of the
+// board rail and the wall rail.
 // The gaps cut the rails alone, so their cutters may reach past the rails in every direction.
 module tray_rails() {
     difference() {

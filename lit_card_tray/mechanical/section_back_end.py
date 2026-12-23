@@ -30,6 +30,8 @@ _ROW_STEP: float = 3.4
 """Distance in mm between two texts of a column."""
 _INSIDE_EDGE: float = 0.3
 """How far inside the edge of a part a hint that names a feature on its boundary (the ceiling, a deck, a lug top) lies."""
+_FOOT_BLOCK_HINT_DX: float = 3.0
+"""Distance in X from the back end of the tray of the hint of the foot block label (clear of the lower lug)."""
 _CEILING_HINT_DX: float = 1.0
 """Distance from the back end of the tray to the hint of the ceiling slope label."""
 _DECK_HINT_DX: float = 3.0
@@ -151,6 +153,7 @@ def _screw_panel_labels(
     wall = compartment.compartment_wall_span()
     lug = _lug(screw_plane_y(), upper=True).block
     lower_lug = _lug(screw_plane_y(), upper=False).block
+    foot_block = rim.foot_blocks()[0]
     socket = driver.chain_body(models.ChainConnectorKind.SOCKET)
     body = section_labels.body_name(models.PieceId.BACK)
     on_part = section_labels.point_on
@@ -159,7 +162,8 @@ def _screw_panel_labels(
     deck_x = section_draw.back_deck_span().end - _DECK_HINT_DX
     return [
         label(axes, pieces, body, "upper lug (tray body)", (lug.x_span.center, lug.z_span.end - _INSIDE_EDGE)),
-        label(axes, pieces, body, "lower lug, down to the box floor", (lower_lug.x_span.center, lower_lug.z_span.start + _INSIDE_EDGE)),
+        label(axes, pieces, body, "lower lug, on the foot block", (lower_lug.x_span.center, lower_lug.z_span.end - _INSIDE_EDGE)),
+        label(axes, pieces, body, "foot block, on the box floor", (foot_block.x_span.start + _FOOT_BLOCK_HINT_DX, foot_block.z_span.center)),
         label(
             axes, pieces, parts.PART_CHAIN_SOCKET, "chain connector: socket body (cut)",
             on_part(axes, pieces, parts.PART_CHAIN_SOCKET, horizontal=socket.x_span.center, near=socket.z_span.center),

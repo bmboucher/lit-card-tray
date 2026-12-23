@@ -19,6 +19,7 @@ import shapely.geometry
 from lit_card_tray import constants
 from lit_card_tray import models as base_models
 from lit_card_tray.jig import geometry
+from lit_card_tray.jig import models as jig_models
 from lit_card_tray.pcb import catalog, fabrication, kicad, library, mounting, renders, transforms
 from lit_card_tray.pcb.driver_board import models as driver_models
 from lit_card_tray.pcb.schematic import symbols
@@ -196,15 +197,14 @@ def test_bom_rows_add_up() -> None:
         assert row.quantity > 0
         assert row.digikey
     assert "RP2350" not in " ".join(row.description for row in rows)
-    assert by_mpn[constants.POGO_PART_NUMBER].quantity == _POGO_COUNT + constants.TEST_JIG_POGO_SPARES
     extra_references = {item.references for item in design.BOM_ONLY_ITEMS}
     board_rows = [row for row in rows if row.references not in extra_references]
     for row in board_rows:
-        if row.mpn != constants.POGO_PART_NUMBER:
-            assert row.quantity == len(row.references.split(","))
+        assert row.quantity == len(row.references.split(","))
     listed = [reference.strip() for row in board_rows for reference in row.references.split(",")]
     assert len(listed) == len(set(listed))
-    ordered = {part.reference for part in design.parts() if part.reference != design.PICO}
+    pogo = {contact.reference for contact in design.pogo_contacts()}
+    ordered = {part.reference for part in design.parts() if part.reference != design.PICO} - pogo
     assert set(listed) == ordered, "a part of the design is missing from the BOM, or the BOM lists a part that is not in the design"
 
 
@@ -299,18 +299,43 @@ def test_ground_is_the_only_plane_net_and_the_antenna_is_a_keepout() -> None:
     assert zone.keepout is not None and zone.keepout.no_tracks and zone.keepout.no_vias and zone.keepout.no_pour
 
 
-def test_the_mounting_holes_are_at_the_insert_holes_of_the_spacer() -> None:
+def test_the_mounting_holes_are_at_the_underside_insert_holes_of_the_spacer() -> None:
     holes = geometry.mounting_holes()
-    inserts = geometry.insert_holes()
+    inserts = [hole for hole in geometry.insert_holes() if hole.face == jig_models.InsertFace.UNDERSIDE]
     assert len(holes) == len(inserts) == 6
     assert [mounting.reference(number) for number in range(1, 7)] == ["H1", "H2", "H3", "H4", "H5", "H6"]
     for hole, insert in zip(holes, inserts, strict=True):
         assert (hole.center.x, hole.center.y) == (insert.center.x, insert.center.y)
+    assert [(hole.center.x, hole.center.y) for hole in holes[:4]] == [(2.8, 3.5), (67.6, 3.5), (2.8, 40.5), (67.6, 40.5)]
+
+
+def test_the_jig_board_has_no_hole_under_a_screw_of_the_board_under_test() -> None:
+    top = [hole for hole in geometry.insert_holes() if hole.face == jig_models.InsertFace.POCKET_FLOOR]
     corners = {(row.x, row.y) for row in geometry.contact_rows() if row.kind == driver_models.ContactKind.MOUNTING_HOLE}
-    assert {(insert.center.x, insert.center.y) for insert in inserts[:4]} == {
+    assert {(insert.center.x, insert.center.y) for insert in top} == {
         (geometry.dut_point(x_front, y_front).x, geometry.dut_point(x_front, y_front).y) for x_front, y_front in corners
     }
-    assert [insert.from_top for insert in inserts] == [True] * 4 + [False] * 2
+    screws = {(hole.center.x, hole.center.y) for hole in geometry.mounting_holes()}
+    assert not screws & {(insert.center.x, insert.center.y) for insert in top}
+
+
+def test_nothing_under_the_j2_pins_of_the_board_under_test_reaches_them() -> None:
+    zone = checks.header_overhang()
+    limit = checks.header_underside_height() - constants.TEST_JIG_OVERHANG_HEIGHT_CLEARANCE
+    specs = {part.reference: part for part in design.parts()}
+    for reference, courtyard in _courtyards().items():
+        height = design.BODY_HEIGHTS[specs[reference].footprint]
+        if specs[reference].footprint != design.POGO_FOOTPRINT and height is not None and height > limit:
+            assert not courtyard.intersects(zone), reference
+
+
+def test_the_j2_overhang_is_beyond_the_spacer_and_below_the_dip_height() -> None:
+    zone = checks.header_overhang()
+    assert zone.bounds[2] - constants.TEST_JIG_OVERHANG_PLAN_MARGIN - geometry.dut_outline().x_span.end == pytest.approx(6.39)
+    assert zone.bounds[2] > geometry.spacer_outline().x_span.end
+    assert checks.header_underside_height() == pytest.approx(8.55)
+    dip_height = design.BODY_HEIGHTS["DIP-20_W7.62mm"]
+    assert dip_height is not None and dip_height > checks.header_underside_height()
 
 
 def test_no_pad_lies_inside_the_front_keepout_of_a_hole() -> None:
@@ -329,7 +354,7 @@ def test_the_feet_support_the_board_under_test_and_the_insert_h4() -> None:
     hull = shapely.geometry.MultiPoint(list(constants.TEST_JIG_FOOT_CENTERS)).convex_hull
     dut = geometry.dut_outline()
     assert hull.contains(shapely.geometry.Point((dut.x_span.start + dut.x_span.end) / 2, (dut.y_span.start + dut.y_span.end) / 2))
-    h4 = geometry.mounting_holes()[3].center
+    h4 = next(hole.center for hole in geometry.insert_holes() if hole.name == "H4")
     assert hull.contains(shapely.geometry.Point(h4.x, h4.y))
 
 
@@ -453,6 +478,16 @@ def test_the_3d_model_check_reports_a_missing_model(jig: pathlib.Path, tmp_path:
     footprint.write_text(text, encoding="utf-8")
     problems = checks.check_3d_models(dump, tmp_path)
     assert problems and all("does not exist" in problem for problem in problems)
+
+
+def test_the_overhang_check_passes_and_reports_a_tall_part_under_the_j2_pins(
+    jig: pathlib.Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    dump = build.inspect_board(jig / "test_jig.kicad_pcb")
+    assert checks.check_overhang_clearance(dump) == []
+    monkeypatch.setattr(constants, "TEST_JIG_OVERHANG_PLAN_MARGIN", 6.0)
+    problems = checks.check_overhang_clearance(dump)
+    assert any(problem.startswith("U4 (9.2 mm tall)") for problem in problems)
 
 
 def test_the_led_footprints_differ_only_in_the_model(jig: pathlib.Path) -> None:

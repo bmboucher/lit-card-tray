@@ -17,5 +17,5 @@ symbol are merged with it, the electrical type of some pins is changed to passiv
 or the silkscreen is replaced or removed.
 
 **Parts made for this project** (not from KiCad): the footprints `Edge_Pads_*`, `LinkHoles_1x08_P2.54mm`,
-`Mounting_Hole_2.6mm`, `PogoPads_1x03_P2.54mm`, `PogoPin_MillMax_7939` and `R_Axial_P10.16mm_Open`, and the 3D model in
+`Mounting_Hole_2.6mm`, `PogoPads_1x03_P2.54mm`, `PogoPin_D1.5mm_L9.0mm` and `R_Axial_P10.16mm_Open`, and the 3D model in
 `lit_card_tray.3dshapes/`. They are under CC BY-SA 4.0 too, so that the whole folder has one license.

@@ -12,10 +12,10 @@ from lit_card_tray.mechanical import models as mech_models
 
 MIN_WIRE_SIDE_MARGIN: float = 0.5
 """Smallest distance from the outermost wire to either edge of the wire window or of a rail gap (about the radius of a
-wire, 0.4, plus a tenth: wires are bent by hand and leave the pad at a small angle). The drawn wires have 1.21."""
+wire, 0.4, plus a tenth: wires are bent by hand and leave the pad at a small angle)."""
 
 MIN_WIRE_ROOF_MARGIN: float = 0.5
-"""Smallest distance from the top of a wire to the roof of the wire window (the drawn wires have 2.75)."""
+"""Smallest distance from the top of a wire to the roof of the wire window."""
 
 IRON_MARGIN: float = 1.0
 """Assumption: distance by which the outline of a pad is grown at each side to give a fine soldering iron tip, held

@@ -15,9 +15,8 @@ class PartSpec(driver_models.PartSpec):
     """Digi-Key part number (empty when not known)."""
     description: str = ""
     purchased: bool = True
-    """Whether the part is on the Digi-Key order (False for the Pico, which the user already has)."""
-    quantity_to_buy: int | None = None
-    """Number to order when it differs from the number on the board (the pogo pins, with their spares)."""
+    """Whether the part is on the Digi-Key order (False for the Pico, which the user already has, and for the pogo pins,
+    which are bought elsewhere)."""
 
 
 class PartKind(pydantic.BaseModel):

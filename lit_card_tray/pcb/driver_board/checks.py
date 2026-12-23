@@ -144,7 +144,7 @@ def check_link_strip(dump: models.BoardDump) -> list[str]:
 
 
 def check_heights_and_sides(dump: models.BoardDump) -> list[str]:
-    """Front parts have a known body height of at most 2.95; the back carries only J4, J5, the jumpers and the test pads."""
+    """Front parts have a known body height of at most DRIVER_FRONT_HEIGHT_LIMIT (6.0); the back carries only J4, J5, the jumpers and the test pads."""
     problems: list[str] = []
     for footprint in dump.footprints:
         package = footprint.lib_id.split(":", 1)[-1]

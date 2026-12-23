@@ -25,18 +25,25 @@ class PogoPin(pydantic.BaseModel):
         return self.reference if self.reference.startswith("TP") else f"{self.reference}.{self.pad}"
 
 
+class InsertFace(enum.StrEnum):
+    """The face of the spacer that a heat-set insert hole opens to, and from which its insert is pressed in."""
+
+    POCKET_FLOOR = "pocket floor"
+    """For the screws that hold the board under test."""
+    UNDERSIDE = "underside"
+    """For the screws that come up through the jig PCB."""
+
+
 class InsertHole(pydantic.BaseModel):
-    """A heat-set insert hole of the spacer and the screw hole of the jig PCB under it. An insert is pressed in from the
-    underside of the spacer at every hole (it takes the screw through the jig PCB); a corner hole also takes an insert
-    from the pocket floor for the screw through the board under test."""
+    """A blind heat-set insert hole of the spacer. It opens to one face only."""
 
     name: str
-    """Reference of the mounting hole for a corner hole (``H1`` to ``H4``), ``M1``, ``M2`` for the central ones."""
+    """Reference of the mounting hole of the board under test (``H1`` to ``H4``) for a hole in the pocket floor; ``S1`` to
+    ``S4`` (corners) and ``M1``, ``M2`` (central) for the holes in the underside."""
     center: base_models.BoardPoint
     """Centre in the jig frame."""
-    from_top: bool
-    """Whether the hole also holds an insert pressed in from the pocket floor (the four mounting holes of the board under
-    test). Such a hole runs through the spacer; the others are blind holes in its underside."""
+    face: InsertFace
+    """Face that the hole opens to."""
 
 
 class ReliefKind(enum.StrEnum):

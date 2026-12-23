@@ -137,13 +137,13 @@ def check_compression() -> list[str]:
 
 
 def check_pin_fit() -> list[str]:
-    """The pin's barrel parts fit the guide hole, its flange the counterbore, and its tail the PCB hole and comes through."""
+    """The pin's barrel and plunger fit the guide hole, its flange the counterbore, and its tail the PCB hole and comes
+    through."""
     guide = constants.TEST_JIG_GUIDE_HOLE_DIAMETER
     problems = [
         f"pin {name} diameter {diameter} is not smaller than the guide hole {guide}"
         for name, diameter in (
             ("body", constants.POGO_BODY_DIAMETER),
-            ("knurl", constants.POGO_KNURL_DIAMETER),
             ("plunger", constants.POGO_PLUNGER_DIAMETER),
         )
         if diameter >= guide
@@ -166,17 +166,24 @@ def check_pin_fit() -> list[str]:
 
 
 def check_screws(plan: models.SpacerPlan) -> list[str]:
-    """A through hole holds two inserts and the two screws do not meet; a blind hole is deeper than the screw's reach."""
+    """Every insert hole opens to one face only, is deeper than the reach of its screw, is at least as deep as the insert
+    and leaves the minimum wall at its closed end."""
     problems: list[str] = []
-    reach_from_below = constants.SCREW_LENGTH - constants.TEST_JIG_PCB_THICKNESS
-    reach_from_above = constants.SCREW_LENGTH - constants.DRIVER_BOARD_THICKNESS
-    if 2 * constants.INSERT_LENGTH > plan.floor_height:
-        problems.append("two inserts do not fit in the floor height")
-    if reach_from_below + reach_from_above >= plan.floor_height:
-        problems.append("the screws of a through hole meet")
     for hole in plan.inserts:
-        if not hole.from_top and constants.TEST_JIG_INSERT_HOLE_DEPTH <= reach_from_below:
-            problems.append(f"blind hole {hole.name} is not deeper than the screw's reach")
+        z_start, z_end = spacer.insert_z_range(plan, hole)
+        depth = z_end - z_start
+        underside = hole.face == models.InsertFace.UNDERSIDE
+        passed_through = constants.TEST_JIG_PCB_THICKNESS if underside else constants.DRIVER_BOARD_THICKNESS
+        reach = constants.SCREW_LENGTH - passed_through
+        skin = plan.floor_height - depth
+        if z_start <= 0.0 and z_end >= plan.floor_height:
+            problems.append(f"insert hole {hole.name} opens to both faces")
+        if depth <= reach:
+            problems.append(f"insert hole {hole.name} is not deeper than the screw's reach ({depth:.3f} mm, reach {reach:.3f} mm)")
+        if depth < constants.INSERT_LENGTH:
+            problems.append(f"insert hole {hole.name} is shallower than the insert ({depth:.3f} mm)")
+        if skin < constants.TEST_JIG_MIN_WALL - constants.PCB_GEOMETRY_TOLERANCE:
+            problems.append(f"insert hole {hole.name} leaves {skin:.3f} mm at its closed end (minimum {constants.TEST_JIG_MIN_WALL})")
     return problems
 
 

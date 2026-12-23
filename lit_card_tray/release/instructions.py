@@ -62,7 +62,9 @@ connectors J1 and J2 of the driver board are not assembled; fit them by hand.
 
 Test jig board (optional): order it bare from test_jig_gerbers.zip with the
 settings in fabrication_notes.md, and solder the parts of bom_digikey.csv by
-hand. Print print/jig/test_jig_spacer.stl (underside down, no supports).
+hand, plus 32 pogo pins that are bought separately (fabrication_notes.md). Measure
+a pin before printing print/jig/test_jig_spacer.stl (underside down, no
+supports): the notes say what to change if its height differs.
 
 3. Flashing the driver board (untested)
 ---------------------------------------

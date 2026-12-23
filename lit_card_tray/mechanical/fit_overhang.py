@@ -234,7 +234,7 @@ def _supported_checks(name: str, mesh: trimesh.Trimesh, piece: models.PieceId, m
         )
     checks.append(
         fit_results.equals(
-            f"{name}: area standing on the bed, the rails and the feet of the lower lugs (mm^2)",
+            f"{name}: area standing on the bed, the rails, the foot blocks and the feet of the lower lugs (mm^2)",
             fit_patches.bed_area(mesh),
             fit_plan.standing_area(piece),
             fit_plan.AREA_TOLERANCE,

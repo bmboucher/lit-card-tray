@@ -11228,7 +11228,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "lit_card_tray:PogoPin_MillMax_7939"
+		(property "Footprint" "lit_card_tray:PogoPin_D1.5mm_L9.0mm"
 			(at 218.44 259.08 0)
 			(hide yes)
 			(show_name no)
@@ -11251,17 +11251,6 @@
 			)
 		)
 		(property "Description" ""
-			(at 218.44 259.08 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "MPN" "7939-1-15-20-89-14-11-0"
 			(at 218.44 259.08 0)
 			(hide yes)
 			(show_name no)
@@ -11451,7 +11440,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "lit_card_tray:PogoPin_MillMax_7939"
+		(property "Footprint" "lit_card_tray:PogoPin_D1.5mm_L9.0mm"
 			(at 40.64 245.11 0)
 			(hide yes)
 			(show_name no)
@@ -11474,17 +11463,6 @@
 			)
 		)
 		(property "Description" ""
-			(at 40.64 245.11 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "MPN" "7939-1-15-20-89-14-11-0"
 			(at 40.64 245.11 0)
 			(hide yes)
 			(show_name no)
@@ -11849,7 +11827,7 @@
 				)
 			)
 		)
-		(property "MPN" "C320C104K5R5TA"
+		(property "MPN" "K104K15X7RF53L2"
 			(at 15.24 127 0)
 			(hide yes)
 			(show_name no)
@@ -11908,7 +11886,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "lit_card_tray:PogoPin_MillMax_7939"
+		(property "Footprint" "lit_card_tray:PogoPin_D1.5mm_L9.0mm"
 			(at 40.64 259.08 0)
 			(hide yes)
 			(show_name no)
@@ -11931,17 +11909,6 @@
 			)
 		)
 		(property "Description" ""
-			(at 40.64 259.08 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "MPN" "7939-1-15-20-89-14-11-0"
 			(at 40.64 259.08 0)
 			(hide yes)
 			(show_name no)
@@ -12365,7 +12332,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "lit_card_tray:PogoPin_MillMax_7939"
+		(property "Footprint" "lit_card_tray:PogoPin_D1.5mm_L9.0mm"
 			(at 91.44 245.11 0)
 			(hide yes)
 			(show_name no)
@@ -12388,17 +12355,6 @@
 			)
 		)
 		(property "Description" ""
-			(at 91.44 245.11 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "MPN" "7939-1-15-20-89-14-11-0"
 			(at 91.44 245.11 0)
 			(hide yes)
 			(show_name no)
@@ -12638,7 +12594,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "lit_card_tray:PogoPin_MillMax_7939"
+		(property "Footprint" "lit_card_tray:PogoPin_D1.5mm_L9.0mm"
 			(at 15.24 273.05 0)
 			(hide yes)
 			(show_name no)
@@ -12661,17 +12617,6 @@
 			)
 		)
 		(property "Description" ""
-			(at 15.24 273.05 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "MPN" "7939-1-15-20-89-14-11-0"
 			(at 15.24 273.05 0)
 			(hide yes)
 			(show_name no)
@@ -12727,7 +12672,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "lit_card_tray:PogoPin_MillMax_7939"
+		(property "Footprint" "lit_card_tray:PogoPin_D1.5mm_L9.0mm"
 			(at 116.84 259.08 0)
 			(hide yes)
 			(show_name no)
@@ -12750,17 +12695,6 @@
 			)
 		)
 		(property "Description" ""
-			(at 116.84 259.08 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "MPN" "7939-1-15-20-89-14-11-0"
 			(at 116.84 259.08 0)
 			(hide yes)
 			(show_name no)
@@ -12816,7 +12750,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "lit_card_tray:PogoPin_MillMax_7939"
+		(property "Footprint" "lit_card_tray:PogoPin_D1.5mm_L9.0mm"
 			(at 193.04 273.05 0)
 			(hide yes)
 			(show_name no)
@@ -12839,17 +12773,6 @@
 			)
 		)
 		(property "Description" ""
-			(at 193.04 273.05 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "MPN" "7939-1-15-20-89-14-11-0"
 			(at 193.04 273.05 0)
 			(hide yes)
 			(show_name no)
@@ -13089,7 +13012,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "lit_card_tray:PogoPin_MillMax_7939"
+		(property "Footprint" "lit_card_tray:PogoPin_D1.5mm_L9.0mm"
 			(at 218.44 273.05 0)
 			(hide yes)
 			(show_name no)
@@ -13112,17 +13035,6 @@
 			)
 		)
 		(property "Description" ""
-			(at 218.44 273.05 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "MPN" "7939-1-15-20-89-14-11-0"
 			(at 218.44 273.05 0)
 			(hide yes)
 			(show_name no)
@@ -13496,7 +13408,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "lit_card_tray:PogoPin_MillMax_7939"
+		(property "Footprint" "lit_card_tray:PogoPin_D1.5mm_L9.0mm"
 			(at 66.04 259.08 0)
 			(hide yes)
 			(show_name no)
@@ -13519,17 +13431,6 @@
 			)
 		)
 		(property "Description" ""
-			(at 66.04 259.08 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "MPN" "7939-1-15-20-89-14-11-0"
 			(at 66.04 259.08 0)
 			(hide yes)
 			(show_name no)
@@ -13618,7 +13519,7 @@
 				)
 			)
 		)
-		(property "MPN" "MFR-25FBF52-1K"
+		(property "MPN" "MFR-25FRF52-1K"
 			(at 297.18 30.48 0)
 			(hide yes)
 			(show_name no)
@@ -14592,7 +14493,7 @@
 				)
 			)
 		)
-		(property "MPN" "MFR-25FBF52-1K"
+		(property "MPN" "MFR-25FRF52-1K"
 			(at 254 30.48 0)
 			(hide yes)
 			(show_name no)
@@ -15236,7 +15137,7 @@
 				)
 			)
 		)
-		(property "MPN" "MFR-25FBF52-1K"
+		(property "MPN" "MFR-25FRF52-1K"
 			(at 275.59 30.48 0)
 			(hide yes)
 			(show_name no)
@@ -15328,7 +15229,7 @@
 				)
 			)
 		)
-		(property "MPN" "MFR-25FBF52-1K"
+		(property "MPN" "MFR-25FRF52-1K"
 			(at 318.77 30.48 0)
 			(hide yes)
 			(show_name no)
@@ -15574,7 +15475,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "lit_card_tray:PogoPin_MillMax_7939"
+		(property "Footprint" "lit_card_tray:PogoPin_D1.5mm_L9.0mm"
 			(at 193.04 245.11 0)
 			(hide yes)
 			(show_name no)
@@ -15597,17 +15498,6 @@
 			)
 		)
 		(property "Description" ""
-			(at 193.04 245.11 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "MPN" "7939-1-15-20-89-14-11-0"
 			(at 193.04 245.11 0)
 			(hide yes)
 			(show_name no)
@@ -15696,7 +15586,7 @@
 				)
 			)
 		)
-		(property "MPN" "C320C104K5R5TA"
+		(property "MPN" "K104K15X7RF53L2"
 			(at 36.83 127 0)
 			(hide yes)
 			(show_name no)
@@ -16201,7 +16091,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "lit_card_tray:PogoPin_MillMax_7939"
+		(property "Footprint" "lit_card_tray:PogoPin_D1.5mm_L9.0mm"
 			(at 91.44 259.08 0)
 			(hide yes)
 			(show_name no)
@@ -16224,17 +16114,6 @@
 			)
 		)
 		(property "Description" ""
-			(at 91.44 259.08 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "MPN" "7939-1-15-20-89-14-11-0"
 			(at 91.44 259.08 0)
 			(hide yes)
 			(show_name no)
@@ -16683,7 +16562,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "lit_card_tray:PogoPin_MillMax_7939"
+		(property "Footprint" "lit_card_tray:PogoPin_D1.5mm_L9.0mm"
 			(at 142.24 259.08 0)
 			(hide yes)
 			(show_name no)
@@ -16706,17 +16585,6 @@
 			)
 		)
 		(property "Description" ""
-			(at 142.24 259.08 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "MPN" "7939-1-15-20-89-14-11-0"
 			(at 142.24 259.08 0)
 			(hide yes)
 			(show_name no)
@@ -16772,7 +16640,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "lit_card_tray:PogoPin_MillMax_7939"
+		(property "Footprint" "lit_card_tray:PogoPin_D1.5mm_L9.0mm"
 			(at 66.04 273.05 0)
 			(hide yes)
 			(show_name no)
@@ -16795,17 +16663,6 @@
 			)
 		)
 		(property "Description" ""
-			(at 66.04 273.05 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "MPN" "7939-1-15-20-89-14-11-0"
 			(at 66.04 273.05 0)
 			(hide yes)
 			(show_name no)
@@ -16861,7 +16718,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "lit_card_tray:PogoPin_MillMax_7939"
+		(property "Footprint" "lit_card_tray:PogoPin_D1.5mm_L9.0mm"
 			(at 91.44 273.05 0)
 			(hide yes)
 			(show_name no)
@@ -16884,17 +16741,6 @@
 			)
 		)
 		(property "Description" ""
-			(at 91.44 273.05 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "MPN" "7939-1-15-20-89-14-11-0"
 			(at 91.44 273.05 0)
 			(hide yes)
 			(show_name no)
@@ -16950,7 +16796,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "lit_card_tray:PogoPin_MillMax_7939"
+		(property "Footprint" "lit_card_tray:PogoPin_D1.5mm_L9.0mm"
 			(at 142.24 273.05 0)
 			(hide yes)
 			(show_name no)
@@ -16973,17 +16819,6 @@
 			)
 		)
 		(property "Description" ""
-			(at 142.24 273.05 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "MPN" "7939-1-15-20-89-14-11-0"
 			(at 142.24 273.05 0)
 			(hide yes)
 			(show_name no)
@@ -17223,7 +17058,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "lit_card_tray:PogoPin_MillMax_7939"
+		(property "Footprint" "lit_card_tray:PogoPin_D1.5mm_L9.0mm"
 			(at 142.24 245.11 0)
 			(hide yes)
 			(show_name no)
@@ -17246,17 +17081,6 @@
 			)
 		)
 		(property "Description" ""
-			(at 142.24 245.11 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "MPN" "7939-1-15-20-89-14-11-0"
 			(at 142.24 245.11 0)
 			(hide yes)
 			(show_name no)
@@ -17404,7 +17228,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "lit_card_tray:PogoPin_MillMax_7939"
+		(property "Footprint" "lit_card_tray:PogoPin_D1.5mm_L9.0mm"
 			(at 218.44 245.11 0)
 			(hide yes)
 			(show_name no)
@@ -17427,17 +17251,6 @@
 			)
 		)
 		(property "Description" ""
-			(at 218.44 245.11 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "MPN" "7939-1-15-20-89-14-11-0"
 			(at 218.44 245.11 0)
 			(hide yes)
 			(show_name no)
@@ -17861,7 +17674,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "lit_card_tray:PogoPin_MillMax_7939"
+		(property "Footprint" "lit_card_tray:PogoPin_D1.5mm_L9.0mm"
 			(at 269.24 245.11 0)
 			(hide yes)
 			(show_name no)
@@ -17884,17 +17697,6 @@
 			)
 		)
 		(property "Description" ""
-			(at 269.24 245.11 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "MPN" "7939-1-15-20-89-14-11-0"
 			(at 269.24 245.11 0)
 			(hide yes)
 			(show_name no)
@@ -17950,7 +17752,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "lit_card_tray:PogoPin_MillMax_7939"
+		(property "Footprint" "lit_card_tray:PogoPin_D1.5mm_L9.0mm"
 			(at 269.24 259.08 0)
 			(hide yes)
 			(show_name no)
@@ -17973,17 +17775,6 @@
 			)
 		)
 		(property "Description" ""
-			(at 269.24 259.08 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "MPN" "7939-1-15-20-89-14-11-0"
 			(at 269.24 259.08 0)
 			(hide yes)
 			(show_name no)
@@ -18039,7 +17830,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "lit_card_tray:PogoPin_MillMax_7939"
+		(property "Footprint" "lit_card_tray:PogoPin_D1.5mm_L9.0mm"
 			(at 116.84 245.11 0)
 			(hide yes)
 			(show_name no)
@@ -18062,17 +17853,6 @@
 			)
 		)
 		(property "Description" ""
-			(at 116.84 245.11 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "MPN" "7939-1-15-20-89-14-11-0"
 			(at 116.84 245.11 0)
 			(hide yes)
 			(show_name no)
@@ -18128,7 +17908,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "lit_card_tray:PogoPin_MillMax_7939"
+		(property "Footprint" "lit_card_tray:PogoPin_D1.5mm_L9.0mm"
 			(at 243.84 245.11 0)
 			(hide yes)
 			(show_name no)
@@ -18151,17 +17931,6 @@
 			)
 		)
 		(property "Description" ""
-			(at 243.84 245.11 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "MPN" "7939-1-15-20-89-14-11-0"
 			(at 243.84 245.11 0)
 			(hide yes)
 			(show_name no)
@@ -18309,7 +18078,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "lit_card_tray:PogoPin_MillMax_7939"
+		(property "Footprint" "lit_card_tray:PogoPin_D1.5mm_L9.0mm"
 			(at 40.64 273.05 0)
 			(hide yes)
 			(show_name no)
@@ -18332,17 +18101,6 @@
 			)
 		)
 		(property "Description" ""
-			(at 40.64 273.05 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "MPN" "7939-1-15-20-89-14-11-0"
 			(at 40.64 273.05 0)
 			(hide yes)
 			(show_name no)
@@ -18490,7 +18248,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "lit_card_tray:PogoPin_MillMax_7939"
+		(property "Footprint" "lit_card_tray:PogoPin_D1.5mm_L9.0mm"
 			(at 116.84 273.05 0)
 			(hide yes)
 			(show_name no)
@@ -18513,17 +18271,6 @@
 			)
 		)
 		(property "Description" ""
-			(at 116.84 273.05 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "MPN" "7939-1-15-20-89-14-11-0"
 			(at 116.84 273.05 0)
 			(hide yes)
 			(show_name no)
@@ -18671,7 +18418,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "lit_card_tray:PogoPin_MillMax_7939"
+		(property "Footprint" "lit_card_tray:PogoPin_D1.5mm_L9.0mm"
 			(at 66.04 245.11 0)
 			(hide yes)
 			(show_name no)
@@ -18694,17 +18441,6 @@
 			)
 		)
 		(property "Description" ""
-			(at 66.04 245.11 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "MPN" "7939-1-15-20-89-14-11-0"
 			(at 66.04 245.11 0)
 			(hide yes)
 			(show_name no)
@@ -18760,7 +18496,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "lit_card_tray:PogoPin_MillMax_7939"
+		(property "Footprint" "lit_card_tray:PogoPin_D1.5mm_L9.0mm"
 			(at 15.24 259.08 0)
 			(hide yes)
 			(show_name no)
@@ -18783,17 +18519,6 @@
 			)
 		)
 		(property "Description" ""
-			(at 15.24 259.08 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "MPN" "7939-1-15-20-89-14-11-0"
 			(at 15.24 259.08 0)
 			(hide yes)
 			(show_name no)
@@ -19158,7 +18883,7 @@
 				)
 			)
 		)
-		(property "MPN" "C320C104K5R5TA"
+		(property "MPN" "K104K15X7RF53L2"
 			(at 58.42 127 0)
 			(hide yes)
 			(show_name no)
@@ -19493,7 +19218,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "lit_card_tray:PogoPin_MillMax_7939"
+		(property "Footprint" "lit_card_tray:PogoPin_D1.5mm_L9.0mm"
 			(at 167.64 273.05 0)
 			(hide yes)
 			(show_name no)
@@ -19516,17 +19241,6 @@
 			)
 		)
 		(property "Description" ""
-			(at 167.64 273.05 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "MPN" "7939-1-15-20-89-14-11-0"
 			(at 167.64 273.05 0)
 			(hide yes)
 			(show_name no)
@@ -19582,7 +19296,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "lit_card_tray:PogoPin_MillMax_7939"
+		(property "Footprint" "lit_card_tray:PogoPin_D1.5mm_L9.0mm"
 			(at 167.64 259.08 0)
 			(hide yes)
 			(show_name no)
@@ -19605,17 +19319,6 @@
 			)
 		)
 		(property "Description" ""
-			(at 167.64 259.08 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "MPN" "7939-1-15-20-89-14-11-0"
 			(at 167.64 259.08 0)
 			(hide yes)
 			(show_name no)
@@ -19763,7 +19466,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "lit_card_tray:PogoPin_MillMax_7939"
+		(property "Footprint" "lit_card_tray:PogoPin_D1.5mm_L9.0mm"
 			(at 243.84 259.08 0)
 			(hide yes)
 			(show_name no)
@@ -19786,17 +19489,6 @@
 			)
 		)
 		(property "Description" ""
-			(at 243.84 259.08 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "MPN" "7939-1-15-20-89-14-11-0"
 			(at 243.84 259.08 0)
 			(hide yes)
 			(show_name no)
@@ -19944,7 +19636,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "lit_card_tray:PogoPin_MillMax_7939"
+		(property "Footprint" "lit_card_tray:PogoPin_D1.5mm_L9.0mm"
 			(at 243.84 273.05 0)
 			(hide yes)
 			(show_name no)
@@ -19967,17 +19659,6 @@
 			)
 		)
 		(property "Description" ""
-			(at 243.84 273.05 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "MPN" "7939-1-15-20-89-14-11-0"
 			(at 243.84 273.05 0)
 			(hide yes)
 			(show_name no)
@@ -20125,7 +19806,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "lit_card_tray:PogoPin_MillMax_7939"
+		(property "Footprint" "lit_card_tray:PogoPin_D1.5mm_L9.0mm"
 			(at 15.24 245.11 0)
 			(hide yes)
 			(show_name no)
@@ -20148,17 +19829,6 @@
 			)
 		)
 		(property "Description" ""
-			(at 15.24 245.11 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "MPN" "7939-1-15-20-89-14-11-0"
 			(at 15.24 245.11 0)
 			(hide yes)
 			(show_name no)
@@ -20306,7 +19976,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "lit_card_tray:PogoPin_MillMax_7939"
+		(property "Footprint" "lit_card_tray:PogoPin_D1.5mm_L9.0mm"
 			(at 167.64 245.11 0)
 			(hide yes)
 			(show_name no)
@@ -20329,17 +19999,6 @@
 			)
 		)
 		(property "Description" ""
-			(at 167.64 245.11 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "MPN" "7939-1-15-20-89-14-11-0"
 			(at 167.64 245.11 0)
 			(hide yes)
 			(show_name no)
@@ -20579,7 +20238,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "lit_card_tray:PogoPin_MillMax_7939"
+		(property "Footprint" "lit_card_tray:PogoPin_D1.5mm_L9.0mm"
 			(at 193.04 259.08 0)
 			(hide yes)
 			(show_name no)
@@ -20602,17 +20261,6 @@
 			)
 		)
 		(property "Description" ""
-			(at 193.04 259.08 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "MPN" "7939-1-15-20-89-14-11-0"
 			(at 193.04 259.08 0)
 			(hide yes)
 			(show_name no)
@@ -20701,7 +20349,7 @@
 				)
 			)
 		)
-		(property "MPN" "MFR-25FBF52-1K"
+		(property "MPN" "MFR-25FRF52-1K"
 			(at 340.36 30.48 0)
 			(hide yes)
 			(show_name no)

@@ -212,7 +212,7 @@ def _compartment_panel(axes: "matplotlib.axes.Axes", pieces: list[mesh_models.Se
         label(axes, pieces, body, "side wall of the back piece", on_part(axes, pieces, body, horizontal=wall_y, near=_COMPARTMENT_WALL_HINT_Z)),
         label(axes, pieces, parts.PART_DRIVER_BOARD, "driver PCB (cut)", on_part(axes, pieces, parts.PART_DRIVER_BOARD, horizontal=0.0, near=board.z_span.end)),
         label(axes, pieces, parts.PART_DRIVER_SCREWS, "M2 screws, 4", on_part(axes, pieces, parts.PART_DRIVER_SCREWS, horizontal=upper.row_y, near=upper.row_z)),
-        label(axes, pieces, body, "rail of the tray", (rim.side_rails()[1].y_span.center, rim.side_rails()[1].z_span.center)),
+        label(axes, pieces, body, "foot block of the tray (on the box floor)", (rim.foot_blocks()[1].y_span.center, rim.foot_blocks()[1].z_span.center)),
         label(axes, pieces, parts.PART_BOX_FLOOR, "box floor", on_part(axes, pieces, parts.PART_BOX_FLOOR, horizontal=wall_y)),
         section_labels.point_entry(axes, "lugs behind the cut (dashed)", (lug.y_span.center, lug.z_span.end)),
         section_labels.point_entry(axes, "connector notch (dashed)", (notch.y_span.center, notch.z_span.start)),

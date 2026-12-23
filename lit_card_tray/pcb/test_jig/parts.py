@@ -25,9 +25,10 @@ _GREEN_LED_COPY: str = "LED_D5.0mm_Green"
 _GREEN_LED_MODEL: str = f"{library.MODEL_DIR_VARIABLE}/LED_THT.3dshapes/LED_D5.0mm_Green.step"
 
 POGO_DESCRIPTION: str = (
-    "Mill-Max 7939-1-15-20-89-14-11-0 spring-loaded pin: one plated hole of 0.8 mm for the 0.635 mm tail, "
-    "round pad of 1.6 mm on both copper layers. The fabrication circle is the flange; the courtyard circle is the "
-    "counterbore of the spacer. Not in the position files."
+    f"Generic spring-loaded pin, 9.0 mm long with a 1.5 mm barrel: one plated hole of {constants.POGO_HOLE_DRILL:g} mm for the "
+    f"{constants.POGO_TAIL_DIAMETER:g} mm tail, round pad of {constants.POGO_PAD_DIAMETER:g} mm on both copper layers. The flange "
+    "covers the front pad, so the tail is soldered from the back. The fabrication circle is the flange; the courtyard circle "
+    "is the counterbore of the spacer. Not in the position files."
 )
 
 _COURTYARD_WIDTH: float = 0.05

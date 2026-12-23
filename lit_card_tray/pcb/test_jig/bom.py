@@ -20,7 +20,7 @@ CUSTOMER_REFERENCE: str = "card tray test jig"
 
 
 def rows() -> list[models.BomRow]:
-    """One row per distinct part: the parts of the PCB (one per manufacturer part number, the Pico excluded), then the
+    """One row per distinct part: the parts of the PCB (one per manufacturer part number, the Pico and the pogo pins excluded), then the
     items that have no footprint (sockets, feet)."""
     grouped: dict[str, list[models.PartSpec]] = {}
     for part in design.parts():
@@ -54,7 +54,7 @@ def _part_row(group: list[models.PartSpec]) -> models.BomRow:
     first = group[0]
     ordered = sorted(group, key=lambda part: design.reference_sort_key(part.reference))
     return models.BomRow(
-        quantity=first.quantity_to_buy if first.quantity_to_buy is not None else len(group),
+        quantity=len(group),
         mpn=first.mpn,
         manufacturer=first.manufacturer,
         digikey=first.digikey,

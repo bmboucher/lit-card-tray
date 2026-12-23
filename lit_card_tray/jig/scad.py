@@ -61,10 +61,11 @@ module counterbores() {
             }
 }
 
-// Heat-set insert holes: through ones take an insert from each face, blind ones only from the underside.
+// Blind heat-set insert holes, each open to one face only: down from the pocket floor or up from the underside.
 module insert_holes() {
-    for (center = through_inserts) cylinder_cut(center, insert_diameter, -epsilon, floor_height + epsilon);
-    for (center = blind_inserts) cylinder_cut(center, insert_diameter, -epsilon, blind_insert_depth);
+    for (center = pocket_floor_inserts)
+        cylinder_cut(center, insert_diameter, floor_height - insert_depth, floor_height + epsilon);
+    for (center = underside_inserts) cylinder_cut(center, insert_diameter, -epsilon, insert_depth);
 }
 
 // Room under the parts that stand out of the back of the board under test; the J4 wire slot goes through the whole spacer and out of its front face.
@@ -127,7 +128,8 @@ def _header(command: str) -> str:
 //     {command}
 //
 // Printed spacer of the driver board test jig. It is screwed to the top of the jig PCB (heat-set inserts pressed into its
-// underside) and keeps the pogo pins upright; the driver board under test lies back-down in its pocket on the pins.
+// underside) and keeps the pogo pins upright; the driver board under test lies back-down in its pocket on the pins and is
+// screwed into inserts pressed in from the pocket floor.
 //
 // Frame: x and y as in the jig PCB, z = 0 on the top face of the jig PCB (the underside of the spacer).
 // Print with the underside down. No supports are needed (the counterbores and blind holes are small bridges).
@@ -149,7 +151,7 @@ def _parameters(plan: models.SpacerPlan) -> str:
         f"counterbore_diameter = {number(constants.TEST_JIG_COUNTERBORE_DIAMETER)};",
         f"counterbore_depth = {number(constants.TEST_JIG_COUNTERBORE_DEPTH)};",
         f"insert_diameter = {number(constants.INSERT_HOLE_DIAMETER)};",
-        f"blind_insert_depth = {number(constants.TEST_JIG_INSERT_HOLE_DEPTH)};",
+        f"insert_depth = {number(constants.TEST_JIG_INSERT_HOLE_DEPTH)};",
         f"circle_segments = {constants.TEST_JIG_CIRCLE_SEGMENTS};",
         f"epsilon = {number(constants.TEST_JIG_SCAD_EPSILON)};  // cuts run this far past the faces they open",
     ]
@@ -169,8 +171,8 @@ def _position_lists(plan: models.SpacerPlan) -> str:
         _list("pins", "// one guide hole per pin: [x, y], then the contact of the board under test", _pin_lines(plan)),
         _list("single_counterbores", "// round counterbores: [x, y]", _single_lines(plan)),
         _list("counterbore_slots", "// joined counterbores: a list of centres and the pairs of them joined by a hull", _slot_lines(plan)),
-        _list("through_inserts", "// insert holes through to the pocket floor: [x, y]", _insert_lines(plan, from_top=True)),
-        _list("blind_inserts", "// insert holes blind from the underside: [x, y]", _insert_lines(plan, from_top=False)),
+        _list("pocket_floor_inserts", "// blind insert holes open to the pocket floor: [x, y]", _insert_lines(plan, models.InsertFace.POCKET_FLOOR)),
+        _list("underside_inserts", "// blind insert holes open to the underside: [x, y]", _insert_lines(plan, models.InsertFace.UNDERSIDE)),
         _list("reliefs", "// cuts down from the pocket floor: [x start, x end, y start, y end, z of the bottom]", _relief_lines(plan)),
     ]
     return "\n\n".join(blocks)
@@ -200,8 +202,8 @@ def _slot_lines(plan: models.SpacerPlan) -> list[str]:
     return lines
 
 
-def _insert_lines(plan: models.SpacerPlan, from_top: bool) -> list[str]:
-    return [f"{point_text(hole.center)},  // {hole.name}" for hole in plan.inserts if hole.from_top == from_top]
+def _insert_lines(plan: models.SpacerPlan, face: models.InsertFace) -> list[str]:
+    return [f"{point_text(hole.center)},  // {hole.name}" for hole in plan.inserts if hole.face == face]
 
 
 def _relief_lines(plan: models.SpacerPlan) -> list[str]:

@@ -78,8 +78,8 @@ def render_pieces_underside(items: list[mesh_models.PartMesh], path: pathlib.Pat
     shots += [mesh_models.Shot(items=scene, view=closeup, window=_CLOSEUP_WINDOW) for closeup in closeups]
     titles = [
         f"Underside of the two halves (driver end on the left; front half moved {_PIECE_GAP_X:.0f} mm along X): "
-        "the rails, the lugs that reach the box floor, and the cut through the rails",
-        "Back end of the back half:\ndriver compartment, hollow, LED cavities, lugs",
+        "the rails, the foot blocks, the lugs that reach the box floor, and the cut through the rails",
+        "Back end of the back half:\ndriver compartment, hollow, LED cavities, foot blocks, lugs",
         "Joint: key of the back half (left),\nsocket of the front half (right), cut through the rails",
         "Front end of the front half:\nLED cavities, front block",
     ]

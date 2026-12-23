@@ -1254,7 +1254,7 @@
    "board_only": true
   },
   {
-   "lib_id": "lit_card_tray:PogoPin_MillMax_7939",
+   "lib_id": "lit_card_tray:PogoPin_D1.5mm_L9.0mm",
    "pads": [
     {
      "name": "1",
@@ -1265,8 +1265,8 @@
       "y": -0.0
      },
      "size": {
-      "x": 1.6,
-      "y": 1.6
+      "x": 2.0,
+      "y": 2.0
      },
      "rotation": 0.0,
      "layers": [
@@ -1275,7 +1275,7 @@
       "B.Cu",
       "B.Mask"
      ],
-     "drill": 0.8
+     "drill": 1.2
     }
    ],
    "courtyard": {
@@ -1285,10 +1285,10 @@
     "max_y": 1.225
    },
    "fabrication": {
-    "min_x": -0.9645,
-    "min_y": -0.9645,
-    "max_x": 0.9645,
-    "max_y": 0.9645
+    "min_x": -1.05,
+    "min_y": -1.05,
+    "max_x": 1.05,
+    "max_y": 1.05
    },
    "silkscreen": null,
    "exclude_from_bom": false,

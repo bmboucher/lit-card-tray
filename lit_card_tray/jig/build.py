@@ -81,7 +81,11 @@ def print_summary(plan: models.SpacerPlan, mesh: trimesh.Trimesh, mesh_problems:
     slots = [slot for slot in plan.counterbores if slot.joins]
     print(f"guide holes: {len(plan.pins)}")
     print(f"counterbores: {len(plan.counterbores) - len(slots)} round, {len(slots)} joined slots")
-    print(f"insert holes: {sum(hole.from_top for hole in plan.inserts)} through, {sum(not hole.from_top for hole in plan.inserts)} blind")
+    faces = [hole.face for hole in plan.inserts]
+    print(
+        f"insert holes: {faces.count(models.InsertFace.POCKET_FLOOR)} from the pocket floor, "
+        f"{faces.count(models.InsertFace.UNDERSIDE)} from the underside"
+    )
     print(f"reliefs: {len(plan.reliefs)}")
     print(f"smallest wall: {wall.thickness:.3f} mm between {wall.first} and {wall.second}")
     print(f"mesh checks: {'PASS' if not mesh_problems else 'FAIL'}")

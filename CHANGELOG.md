@@ -7,6 +7,7 @@ revision once J1 and J2 are fitted: the tails of J1 and J2 of the other revision
 board of the other revision (J1 and J2 not fitted) does seat, but its TP1 and TP2 are 1.1 mm from the pogo pins, which miss
 their pads, so the tests that read them fail (PF3 period, PF4 toggles, and the output tests that need the PF3 frame signal).
 Check the revision printed on the board ("rev A" or "rev B" at the top left) before testing.
+The tray's driver compartment is deeper, and the back end of the tray has two foot blocks.
 
 ### Driver board (revision B)
 
@@ -48,13 +49,73 @@ Check the revision printed on the board ("rev A" or "rev B" at the top left) bef
   and counterbores.
 - The reliefs under the tails of J1 and J2 in the spacer moved 1.65 mm: J1 from x 10.4 to 13.4 to x 8.75 to 11.75, J2 from
   62.9 to 65.9 to x 61.25 to 64.25.
+- **Pogo pins:** the Mill-Max 7939 is replaced by a generic 9.0 mm pin sold in packs of 100 (7.0 mm high above the jig PCB,
+  2.0 mm of plunger exposed; dimensions from the seller's drawing, stroke and spring force not known). The footprint and 3D
+  model are now `PogoPin_D1.5mm_L9.0mm`, with a 1.2 mm hole and a 2.0 mm pad. The pocket floor is 6.0 mm above the jig PCB
+  instead of 8.0 mm and the spacer 7.0 mm high instead of 9.0 mm; each pin is pressed 1.0 mm. Measure a pin before printing
+  the spacer and set `TEST_JIG_FLOOR_HEIGHT` to the measured height minus 1.0.
+- **Screw holes:** no insert hole takes inserts from both faces any more. The four holes under the mounting holes of the
+  driver board are blind and open to the pocket floor only, and the jig PCB has no holes under them. The spacer is held to
+  the jig PCB by four new holes at (2.8, 3.5), (67.6, 3.5), (2.8, 40.5) and (67.6, 40.5) and the two central ones. Still 10
+  inserts and 10 screws.
+- **Assembly:** the pins are soldered with a driver board screwed into the pocket, because they no longer stand above the rim.
+  U2, U3 and U4 are soldered straight into the board, without sockets.
+- **New build check:** no part of the jig PCB under the J2 pins of the board under test is tall enough to reach them
+  (`check_overhang_clearance`), since that board now sits 2 mm lower.
+- **Parts list:** the pogo pins and the DIP sockets (ED16DT, ED20DT) are no longer in `bom_digikey.csv`. The 1 kohm resistors
+  are MFR-25FRF52-1K, the 100 nF capacitors C2 to C4 are Vishay K104K15X7RF53L2, the feet are Bumper Specialties
+  BS02BL02X02RP (5.08 mm tall), and the Digi-Key number of the male headers is 35-PRPC020SAAN-RC-ND.
 - The jig PCB was routed again; ERC and DRC report no violations. The silkscreen and the engraved text read "TEST JIG B".
   The Pico pin map is unchanged.
 
 ### Tray
 
 - The solder reliefs for the chain connector joints moved 1.65 mm along Y (`SOLDER_RELIEF_CUTTERS`). Only
-  `stl/tray_back_body.stl` changes; the other three STL files are the same. The connector notches are unchanged.
+  `stl/tray_back_body.stl` changes; the other three STL files are the same. The connector notches are unchanged by this
+  move (the next two bullets move them along X).
+- **Deeper driver compartment** (`DRIVER_FRONT_HEIGHT_LIMIT` 2.95 to 6.0). Parts on the component face of the driver board
+  may now be up to 6.0 mm tall, which admits SMD electrolytic capacitors 5.4 mm tall (the common 4 x 5.4, 5 x 5.4 and
+  6.3 x 5.4 mm cans) with their tolerance. The parts envelope on that face is 6.025 deep (was 2.975); the back end of the
+  tray still lies 0.525 beyond it. The driver board design is unchanged (revision B has no electrolytic capacitor); the
+  driver board build checks the limit. The driver board moved 3.05 mm deeper (+X) and 1.0 mm lower (old to new, in
+  mm):
+
+  | Measure | Before | After |
+  | --- | --- | --- |
+  | Board back face, X | 5.4 | 8.45 |
+  | Board component face, X | 3.8 | 6.85 |
+  | Board bottom edge, Z | 6.1 | 5.1 |
+  | Board top edge, Z | 46.1 | 45.1 |
+  | Compartment wall, X | 6.9 to 8.5 | 9.95 to 11.55 |
+  | Ceiling at the wall, Z (the 45 degree plane did not move: Z 54.6 at the back end) | 48.0 | 44.95 |
+  | Board top edge to the ceiling | 3.4 | 1.35 |
+  | Lower / upper lug holes, Z | 9.6 / 42.6 | 8.6 / 41.6 |
+  | Connector notch end wall X, flat bottom Z, roof Z at the end wall | 4.1, 20.8, 37.4 | 7.15, 19.8, 36.4 |
+  | Solder reliefs, Z | 21.25 to 36.95 | 20.25 to 35.95 |
+  | Hollow, X | 8.5 to 43.5 | 11.55 to 43.5 |
+  | Hollow roof bridge, span | 10.561 | 7.510 |
+  | Roof of the wire window above the wires | 1.950 | 2.950 |
+  | J4 pads below the roof of the wire window | 1.500 | 2.500 |
+  | Tallest part to the tray's back plane / to the box wall | 2.050 / 2.350 | 5.100 / 5.400 |
+  | Imported board, tallest part to the back plane / to the box wall | 0.945 / 1.245 | 3.995 / 4.295 |
+
+- **Foot blocks.** The owner printed a test piece of the tray from the earlier geometry. Only the rails touched the bed,
+  and it lifted from the bed in places; bed adhesive mostly fixed that. Two foot blocks now stand on the box floor (and on
+  the bed) under the back end, one at each side: X 0.3 to 43.5, |Y| 10.5 to 33.635, Z 0 to 4.6 (0.5 below the lower edge
+  of the driver board, `FOOT_BLOCK_BOARD_CLEARANCE`). Between them the wire passage stays open below the floor underside
+  from the back end to the LED board compartment. Beside the driver compartment (X 0.3 to 9.95) the side rails are only as
+  thick as the compartment side walls (|Y| 31.7 to 33.635), so that the edges of the lowered board clear them; from X 9.95
+  to the front end they are as before. The lower lugs (Z 0 to 11.8) now stand in the foot blocks. Area of the back half
+  standing on the bed 1261.1 to 2885.8 mm2 (the front half is unchanged at 951.7); contact on the box floor 2212.8 to
+  3837.5 mm2.
+- **Wires.** The run is 41 mm (was 45) and the wires are cut to about 47 mm (was 51), in the fabrication notes of both
+  boards. The board designs and their Gerber files are unchanged.
+- **Checks.** The layout check of the driver board against the body underside is now a check of every rail and foot block
+  in the board's path (at least 0.4 below the lower edge of the board). A new layout check keeps the wires at least 0.3 mm
+  clear of the foot blocks and rails in plan. The fit check of the open back end is now a check of the open wire passage
+  between the foot blocks, and the fit check of the board against the rails below is now one against the foot blocks.
+- Of these two changes, only `stl/tray_back_body.stl` changes (194.176 cm3, 246.6 g; was 185.984 cm3, 236.2 g); the
+  other three STL files are the same. All four pieces: 440.852 cm3, 559.9 g (was 432.660 cm3, 549.5 g).
 - Effect of the connector move on the fit (revision A to revision B, from `cad/fit_report.txt`):
 
   | Measure (mm) | Revision A | Revision B |
@@ -79,7 +140,8 @@ Check the revision printed on the board ("rev A" or "rev B" at the top left) bef
 
 - This file is new and is packed into the release archive.
 - The README describes the revision B boards, the new connector positions and protrusions, the decoupling and supply
-  impedance study, and the new checks. 670 tests pass (2 skipped).
+  impedance study, the deeper driver compartment and the foot blocks of the tray, and the new checks. 682 tests pass
+  (2 skipped).
 - The fit report has 283 `[PASS]` lines.
 
 ## 1.0.0 (2026-12-22)

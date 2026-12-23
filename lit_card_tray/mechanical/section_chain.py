@@ -23,18 +23,20 @@ _ROW_PART_NAMES: tuple[str, ...] = (
 )
 _PIN_FOR_PLAN: int = 2
 """Index of the pin (pin 3) whose height is the plane of the plan cut."""
-_PLAN_X: tuple[float, float] = (0.0, 9.0)
-"""X extent of the overview panel: from just behind the back end of the tray to past the end of the connector notch."""
-_DETAIL_X: tuple[float, float] = (0.0, 5.0)
-"""X extent of the detail of the gap: the connector bodies and the start of the side walls."""
+_PLAN_BACK_OFFSET: float = -0.3
+"""X of the back of the overview panel relative to the tray's back end: just behind it."""
+_PLAN_FRONT_OFFSET: float = 4.9
+"""X of the front of the overview panel relative to the end of the connector notch: past it."""
+_DETAIL_X_OFFSETS: tuple[float, float] = (-3.8, 1.2)
+"""X extent of the detail of the gap relative to the front face of the connector bodies: the bodies and the start of the side walls."""
 _PLAN_Y_MARGIN: float = 3.0
 """Distance below the end of the socket body of the neighbouring row, and above the board edge, of the overview panel."""
 _DETAIL_Y_MARGIN: tuple[float, float] = (1.7, 1.9)
 """Distance above the mating face of the header body and below the mating face of the socket of the detail panel."""
 _ACROSS_Y_MARGIN: float = 2.5
 """Distance beyond the pin tips and beyond the wall of the panel across the row."""
-_ALONG_X: tuple[float, float] = (-1.0, 12.0)
-"""X extent of the panel along the row."""
+_ALONG_X_OFFSETS: tuple[float, float] = (-1.3, 3.5)
+"""X extent of the panel along the row: from this far behind the tray's back end to this far in front of the compartment wall."""
 _Z_MARGIN: float = 6.0
 """Distance above and below the connector (bodies and notch) of the Z extent of the panels across and along the row."""
 _LEFT_MARGINS: tuple[float, float, float, float] = (3.5, 0.6, 3.5, 3.5)
@@ -46,20 +48,20 @@ _PLOT_MARGINS: tuple[float, float, float, float] = (0.05, 0.99, 0.975, 0.03)
 _PLOT_SPACE: float = 0.24
 _ROW_STEPS: tuple[float, float, float, float] = (1.25, 0.36, 1.2, 1.2)
 """Distance in mm between two texts of the column of each panel."""
-_OVERVIEW_ARROW_X: dict[str, float] = {"pin stands out": 0.5, "pin in socket": 3.3}
-"""X in the overview panel of the arrows that dimension the pin."""
-_DETAIL_ARROW_X: dict[str, float] = {"header recess": 1.6, "tray gap": 3.3, "socket recess": 1.6, "face gap": 0.7}
-"""X in the detail panel of the arrows that dimension the Y distances at the gap."""
+_OVERVIEW_ARROW_DX: dict[str, float] = {"pin stands out": -3.3, "pin in socket": -0.5}
+"""X of the arrows that dimension the pin in the overview panel, relative to the front face of the connector bodies."""
+_DETAIL_ARROW_DX: dict[str, float] = {"header recess": -2.2, "tray gap": -0.5, "socket recess": -2.2, "face gap": -3.1}
+"""X of the arrows that dimension the Y distances at the gap in the detail panel, relative to the front face of the connector bodies."""
 _SOCKET_LABEL_DX: float = 1.2
 """Distance in X beyond the face gap arrow of the hint of the label of the next row's socket in the overview panel."""
-_GUIDE_X_END: float = 4.1
+_GUIDE_X_END: float = constants.CHAIN_NOTCH_END_X
 """X to which the dotted lines that mark the side faces and the mating faces run in the plan panels."""
 _BOARD_HINT_DY: float = 0.5
 """Distance inside the board edge of the line along which the hints of the board labels are taken."""
-_WALL_HINT: tuple[float, float] = (6.0, 0.7)
-"""Offset (X, Y) from the side face of a tray, into the wall, of the hint of the side wall labels in the overview panel."""
-_DETAIL_HINT_X: tuple[float, float, float] = (3.0, 4.6, 3.5)
-"""X of the hints in the detail panel of the header body, of the side walls, and of the socket body."""
+_WALL_HINT: tuple[float, float] = (1.9, 0.7)
+"""Offset (X, Y) from the end of the connector notch and from the side face of a tray, into the wall, of the hint of the side wall labels in the overview panel."""
+_DETAIL_HINT_DX: tuple[float, float, float] = (-0.8, 0.8, -0.3)
+"""X of the hints in the detail panel of the header body, of the side walls, and of the socket body, relative to the front face of the connector bodies."""
 _DETAIL_PIN_HINT_Y: float = -34.0
 """Y of the hint of the pin label in the detail panel (on the pin, between the two bodies)."""
 _ACROSS_ARROW_DY: float = 1.2
@@ -136,10 +138,10 @@ def draw(items: list[mesh_models.PartMesh], path: pathlib.Path) -> mech_models.S
     along_cut = section_slicing.slice_parts(items, along_plane, along_at)
     z_range = _z_range()
     specs = [
-        (_PLAN_X, _plan_y_range()),
-        (_DETAIL_X, _detail_y_range()),
+        (_plan_x(), _plan_y_range()),
+        (_detail_x(), _detail_y_range()),
         (_across_y_range(), z_range),
-        (_ALONG_X, z_range),
+        (_along_x(), z_range),
     ]
     ratios = [
         abs(vertical[1] - vertical[0]) / (abs(horizontal[1] - horizontal[0]) + left + right)
@@ -222,6 +224,36 @@ def _across_y_range() -> tuple[float, float]:
     return (-floor.inner_half_width() + _ACROSS_Y_MARGIN, tip - _ACROSS_Y_MARGIN)
 
 
+def _body_front_x() -> float:
+    """X of the front face of the connector bodies, from which the arrows and hints of the panels are placed."""
+    return driver.chain_body(_SOCKET).x_span.end
+
+
+def _plan_x() -> tuple[float, float]:
+    return constants.TRAY_START_X + _PLAN_BACK_OFFSET, constants.CHAIN_NOTCH_END_X + _PLAN_FRONT_OFFSET
+
+
+def _detail_x() -> tuple[float, float]:
+    return _body_front_x() + _DETAIL_X_OFFSETS[0], _body_front_x() + _DETAIL_X_OFFSETS[1]
+
+
+def _along_x() -> tuple[float, float]:
+    return constants.TRAY_START_X + _ALONG_X_OFFSETS[0], compartment.compartment_wall_span().end + _ALONG_X_OFFSETS[1]
+
+
+def _overview_arrow_x() -> dict[str, float]:
+    return {name: _body_front_x() + offset for name, offset in _OVERVIEW_ARROW_DX.items()}
+
+
+def _detail_arrow_x() -> dict[str, float]:
+    return {name: _body_front_x() + offset for name, offset in _DETAIL_ARROW_DX.items()}
+
+
+def _detail_hint_x() -> tuple[float, float, float]:
+    first, second, third = (_body_front_x() + offset for offset in _DETAIL_HINT_DX)
+    return first, second, third
+
+
 def _guides(axes: "matplotlib.axes.Axes") -> tuple[float, float, float, float, float]:
     """Dotted lines at the side faces of the two trays and at the two mating faces; returns the Y of the header face, the
     side face of this tray, the side face of the next tray, the socket face and the pin tips."""
@@ -230,12 +262,13 @@ def _guides(axes: "matplotlib.axes.Axes") -> tuple[float, float, float, float, f
     socket_face = driver.chain_mating_face_y(_SOCKET) - constants.ROW_PITCH
     next_side = half - constants.ROW_PITCH
     for row_y in (-half, next_side, header_face, socket_face):
-        section_draw.guide_line(axes, (_PLAN_X[0], row_y), (_GUIDE_X_END, row_y))
+        section_draw.guide_line(axes, (_plan_x()[0], row_y), (_GUIDE_X_END, row_y))
     tip = min(pin.y_span.start for pin in driver.chain_header_pins())
     return header_face, -half, next_side, socket_face, tip
 
 
 def _overview_panel(axes: "matplotlib.axes.Axes", pieces: list[mesh_models.SectionPiece]) -> None:
+    overview_arrow_x = _overview_arrow_x()
     header_face, side, next_side, socket_face, tip = _guides(axes)
     label = section_labels.part_entry
     dimension = section_labels.dimension_entry
@@ -243,8 +276,8 @@ def _overview_panel(axes: "matplotlib.axes.Axes", pieces: list[mesh_models.Secti
     next_name = f"{NEXT_ROW_PREFIX}{{}}"
     board_edge = -frames.driver_board_box().y_span.end
     entries: list[section_labels.Entry] = [
-        label(axes, pieces, _BODY_NAME, "side wall of this tray (notch ends at the line X 4.1)", (_WALL_HINT[0], side + _WALL_HINT[1])),
-        label(axes, pieces, next_name.format(_BODY_NAME), "side wall of the next tray", (_WALL_HINT[0], next_side - _WALL_HINT[1])),
+        label(axes, pieces, _BODY_NAME, f"side wall of this tray (notch ends at the line X {section_draw.fmt_decimal(constants.CHAIN_NOTCH_END_X)})", (constants.CHAIN_NOTCH_END_X + _WALL_HINT[0], side + _WALL_HINT[1])),
+        label(axes, pieces, next_name.format(_BODY_NAME), "side wall of the next tray", (constants.CHAIN_NOTCH_END_X + _WALL_HINT[0], next_side - _WALL_HINT[1])),
         label(axes, pieces, parts.PART_DRIVER_BOARD, "driver PCB of this row", on_part(axes, pieces, parts.PART_DRIVER_BOARD, vertical=board_edge + _BOARD_HINT_DY)),
         label(
             axes, pieces, next_name.format(parts.PART_DRIVER_BOARD), "driver PCB of the next row",
@@ -256,14 +289,14 @@ def _overview_panel(axes: "matplotlib.axes.Axes", pieces: list[mesh_models.Secti
         ),
         label(
             axes, pieces, next_name.format(parts.PART_CHAIN_SOCKET), "socket of the next row",
-            on_part(axes, pieces, next_name.format(parts.PART_CHAIN_SOCKET), horizontal=_DETAIL_ARROW_X["face gap"] + _SOCKET_LABEL_DX, near=tip),
+            on_part(axes, pieces, next_name.format(parts.PART_CHAIN_SOCKET), horizontal=_detail_arrow_x()["face gap"] + _SOCKET_LABEL_DX, near=tip),
         ),
         dimension(
-            axes, (_OVERVIEW_ARROW_X["pin stands out"], side), (_OVERVIEW_ARROW_X["pin stands out"], tip),
+            axes, (overview_arrow_x["pin stands out"], side), (overview_arrow_x["pin stands out"], tip),
             f"pins stand out of the tray {section_draw.fmt_decimal(driver.chain_pin_protrusion())}",
         ),
         dimension(
-            axes, (_OVERVIEW_ARROW_X["pin in socket"], socket_face), (_OVERVIEW_ARROW_X["pin in socket"], tip),
+            axes, (overview_arrow_x["pin in socket"], socket_face), (overview_arrow_x["pin in socket"], tip),
             f"pin length in the socket {section_draw.fmt_decimal(driver.chain_engagement(tray_gap()))}",
         ),
     ]
@@ -275,7 +308,8 @@ def _detail_panel(axes: "matplotlib.axes.Axes", pieces: list[mesh_models.Section
     label = section_labels.part_entry
     dimension = section_labels.dimension_entry
     next_name = f"{NEXT_ROW_PREFIX}{{}}"
-    arrow_x = _DETAIL_ARROW_X
+    arrow_x = _detail_arrow_x()
+    hint_x = _detail_hint_x()
     pin_x = header_axis_x()
     body = driver.chain_body(_HEADER)
 
@@ -283,11 +317,11 @@ def _detail_panel(axes: "matplotlib.axes.Axes", pieces: list[mesh_models.Section
         return f"{value:.{_DECIMALS}f}"
 
     entries: list[section_labels.Entry] = [
-        label(axes, pieces, parts.PART_CHAIN_HEADER, "pin header body", (_DETAIL_HINT_X[0], body.y_span.start + _BOARD_HINT_DY)),
+        label(axes, pieces, parts.PART_CHAIN_HEADER, "pin header body", (hint_x[0], body.y_span.start + _BOARD_HINT_DY)),
         label(axes, pieces, parts.PART_CHAIN_HEADER, "pin 3 (cut lengthwise)", (pin_x, _DETAIL_PIN_HINT_Y)),
-        label(axes, pieces, _BODY_NAME, "side wall of this tray", (_DETAIL_HINT_X[1], side + _BOARD_HINT_DY)),
-        label(axes, pieces, next_name.format(_BODY_NAME), "side wall of the next tray", (_DETAIL_HINT_X[1], next_side - _BOARD_HINT_DY)),
-        label(axes, pieces, next_name.format(parts.PART_CHAIN_SOCKET), "socket body of the next row", (_DETAIL_HINT_X[2], socket_face - _BOARD_HINT_DY)),
+        label(axes, pieces, _BODY_NAME, "side wall of this tray", (hint_x[1], side + _BOARD_HINT_DY)),
+        label(axes, pieces, next_name.format(_BODY_NAME), "side wall of the next tray", (hint_x[1], next_side - _BOARD_HINT_DY)),
+        label(axes, pieces, next_name.format(parts.PART_CHAIN_SOCKET), "socket body of the next row", (hint_x[2], socket_face - _BOARD_HINT_DY)),
         dimension(
             axes, (arrow_x["header recess"], header_face), (arrow_x["header recess"], side),
             f"pin header face {number(driver.chain_face_recess(_HEADER))} inside the side face",

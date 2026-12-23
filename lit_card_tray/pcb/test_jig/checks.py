@@ -2,8 +2,8 @@
 Geometry checks of the finished jig board, run on the dump of the saved board file.
 
 Each check returns a list of problem descriptions (empty when it passes): the pogo pads, the mounting holes, the spacer
-area, the antenna keep-out, the rubber feet, the through-hole rule, the part heights near the USB plug, the netlist and
-the track widths.
+area, the antenna keep-out, the rubber feet, the through-hole rule, the part heights near the USB plug and under the J2
+pins of the board under test, the netlist and the track widths.
 """
 
 import math
@@ -15,6 +15,7 @@ import shapely.geometry
 from lit_card_tray import constants
 from lit_card_tray import models as base_models
 from lit_card_tray.jig import geometry
+from lit_card_tray.jig import models as jig_models
 from lit_card_tray.pcb import copper, kicad, library, marks, models, mounting
 from lit_card_tray.pcb.test_jig import board, bom, design, placement, rules, silkscreen
 
@@ -22,8 +23,8 @@ UNCONNECTED_PREFIX: str = "unconnected-"
 """KiCad names the net of a pad left unconnected by a no-connect flag this way."""
 _COPPER_TOLERANCE: float = 1e-6
 _PROJECT_VARIABLE: str = "${KIPRJMOD}"
-_PRESSED_INSERT_INDEX: int = 3
-"""Index of H4 in the mounting holes (H1 to H4 are the corner inserts, in the order of the contact table)."""
+_PRESSED_INSERT_NAME: str = "H4"
+"""Insert of a screw through the board under test that must lie between the feet."""
 
 
 def run_all(dump: models.BoardDump) -> list[str]:
@@ -40,6 +41,7 @@ def run_all(dump: models.BoardDump) -> list[str]:
         check_through_hole,
         check_bom_flags,
         check_usb_zone,
+        check_overhang_clearance,
         check_netlist,
         check_track_widths,
         check_edge_clearance,
@@ -93,7 +95,7 @@ def check_pogo_pads(dump: models.BoardDump) -> list[str]:
 
 
 def check_mounting_holes(dump: models.BoardDump) -> list[str]:
-    """H1 to H6 against the spacer's insert holes, with the keep-outs on both faces (screw heads on the back)."""
+    """H1 to H6 against the insert holes in the underside of the spacer, with the keep-outs on both faces (screw heads on the back)."""
     return mounting.check_all(dump, geometry.mounting_holes(), base_models.BoardSide.BACK)
 
 
@@ -166,12 +168,16 @@ def check_feet_support(dump: models.BoardDump) -> list[str]:
     hull = shapely.geometry.MultiPoint(list(constants.TEST_JIG_FOOT_CENTERS)).convex_hull
     dut = geometry.dut_outline()
     centre = shapely.geometry.Point((dut.x_span.start + dut.x_span.end) / 2, (dut.y_span.start + dut.y_span.end) / 2)
-    insert = geometry.mounting_holes()[_PRESSED_INSERT_INDEX].center
+    insert = next(
+        hole.center
+        for hole in geometry.insert_holes()
+        if hole.name == _PRESSED_INSERT_NAME and hole.face == jig_models.InsertFace.POCKET_FLOOR
+    )
     problems: list[str] = []
     if not hull.contains(centre):
         problems.append("the centre of the board under test is outside the polygon of the feet")
     if not hull.contains(shapely.geometry.Point(insert.x, insert.y)):
-        problems.append(f"{mounting.reference(_PRESSED_INSERT_INDEX + 1)} is outside the polygon of the feet")
+        problems.append(f"insert {_PRESSED_INSERT_NAME} is outside the polygon of the feet")
     return problems
 
 
@@ -249,6 +255,54 @@ def usb_zone() -> shapely.geometry.Polygon:
         constants.TEST_JIG_USB_ZONE_MIN_Y,
         constants.TEST_JIG_USB_ZONE_MAX_X,
         constants.TEST_JIG_USB_ZONE_MAX_Y,
+    )
+
+
+def check_overhang_clearance(dump: models.BoardDump) -> list[str]:
+    """The pins of J2 of the board under test reach past the spacer; every jig PCB part near them in plan is lower than
+    their underside by ``TEST_JIG_OVERHANG_HEIGHT_CLEARANCE``."""
+    zone = header_overhang()
+    limit = header_underside_height() - constants.TEST_JIG_OVERHANG_HEIGHT_CLEARANCE
+    problems: list[str] = []
+    for footprint in dump.footprints:
+        if _is_pogo(footprint) or mounting.is_hole(footprint):
+            continue
+        name = footprint.lib_id.split(":", 1)[-1]
+        height = design.BODY_HEIGHTS.get(name)
+        if height is None or height <= limit:
+            continue
+        shapes = [copper.pad_polygon(pad) for pad in footprint.pads]
+        if footprint.courtyard is not None:
+            shapes.append(copper.box_polygon(footprint.courtyard))
+        if any(shape.intersects(zone) for shape in shapes):
+            problems.append(f"{footprint.reference} ({height} mm tall) is under the J2 pins of the board under test (limit {limit:.2f} mm)")
+    return problems
+
+
+def header_overhang() -> shapely.geometry.Polygon:
+    """Plan of the J2 pins of the board under test beyond its right edge, grown by the plan margin, in the jig frame."""
+    tip_x = (
+        constants.TEST_JIG_DUT_X
+        + constants.CHAIN_HEADER_ROW_X
+        + constants.CHAIN_HEADER_BODY_OFFSET
+        + constants.CHAIN_HEADER_BODY_DEPTH
+        + constants.CHAIN_HEADER_PIN_LENGTH
+    )
+    half_row = constants.CHAIN_PIN_COUNT * constants.CHAIN_PIN_PITCH / 2
+    center_y = constants.TEST_JIG_DUT_Y + constants.CHAIN_CENTER_Y
+    margin = constants.TEST_JIG_OVERHANG_PLAN_MARGIN
+    return shapely.geometry.box(
+        geometry.dut_outline().x_span.end, center_y - half_row - margin, tip_x + margin, center_y + half_row + margin
+    )
+
+
+def header_underside_height() -> float:
+    """Height above the jig PCB of the underside of the J2 pins of a board that lies on the pocket floor."""
+    return (
+        constants.TEST_JIG_FLOOR_HEIGHT
+        + constants.DRIVER_BOARD_THICKNESS
+        + constants.CHAIN_PIN_AXIS_HEIGHT
+        - constants.CHAIN_HEADER_PIN_WIDTH / 2
     )
 
 

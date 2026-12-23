@@ -134,12 +134,12 @@ def _ribs_and_floor(assembly: fit_assembly.Assembly) -> mech_models.Findings:
         fit_results.zero_volume("tray on the box floor: overlap", solids.overlap_volume(rails, box_floor)),
         fit_results.at_most("tray on the box floor: distance", solids.min_gap(layer, box_floor), fit_results.ROUND_TOLERANCE_MM),
         fit_results.check(
-            "tray on the box floor: the whole underside of the rails and lug feet rests on it",
+            "tray on the box floor: the whole underside of the rails, foot blocks and lug feet rests on it",
             resting >= solids.MIN_CONTACT_FRACTION * underside,
             f"contact area {resting:.1f} mm^2 of {underside:.1f} mm^2",
         ),
         fit_results.equals(
-            "tray on the box floor: contact area against the layout (rails less the wire gaps and the joint gap, plus the lug feet; mm^2)",
+            "tray on the box floor: contact area against the layout (rails and foot blocks less the wire gaps and the joint gap, plus the lug feet; mm^2)",
             resting,
             sum(fit_plan.standing_area(piece) for piece in parts.pieces()),
             fit_plan.AREA_TOLERANCE,

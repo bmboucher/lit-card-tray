@@ -1,12 +1,11 @@
-"""The rails of the tray: its foot, from the box floor (Z 0) to the underside of the floor of the tray (Z 5.6). They are printed as part of the tray body."""
+"""The rails of the tray: its foot, from the box floor (Z 0) to the underside of the floor of the tray (Z 5.6). They are printed as part of the tray body.
+
+There is no rail across the back end. Beside the driver compartment the side rails are only as thick as the compartment
+side walls, and two foot blocks between the driver board and the board rail give the print more contact with the bed
+while keeping the wire passage (|Y| below the wire gaps) open from the back end to the LED boards."""
 
 from lit_card_tray import constants, models
 from lit_card_tray.layout import compartment, floor
-
-
-def rim_x_span() -> models.Span:
-    """X extent of the rails: the same as the tray (0.3 to 288.7)."""
-    return models.Span(start=constants.TRAY_START_X, end=constants.TRAY_END_X)
 
 
 def rim_z_span() -> models.Span:
@@ -15,13 +14,45 @@ def rim_z_span() -> models.Span:
 
 
 def side_rails() -> list[models.Box]:
-    """The two side rails under the side walls, over the whole length of the tray (part of the tray)."""
+    """The two side rails under the side walls, from the compartment wall to the front end of the tray (part of the tray)."""
     rail = models.Box(
-        x_span=rim_x_span(),
+        x_span=models.Span(start=compartment.compartment_wall_span().start, end=constants.TRAY_END_X),
         y_span=models.Span(start=floor.inner_half_width(), end=floor.half_width()),
         z_span=rim_z_span(),
     )
     return [rail, rail.mirrored_y()]
+
+
+def compartment_side_rails() -> list[models.Box]:
+    """The two rails under the thinner side walls beside the driver compartment (X 0.3 to the compartment wall).
+
+    They continue those walls down to the box floor, so that nothing of the rails lies in the path of the driver
+    board's edges as the board slides in from the back end.
+    """
+    rail = models.Box(
+        x_span=models.Span(start=constants.TRAY_START_X, end=compartment.compartment_wall_span().start),
+        y_span=models.Span(start=constants.DRIVER_COMPARTMENT_HALF_WIDTH, end=floor.half_width()),
+        z_span=rim_z_span(),
+    )
+    return [rail, rail.mirrored_y()]
+
+
+def foot_blocks() -> list[models.Box]:
+    """The two foot blocks that give the print more contact with the bed (part of the tray).
+
+    They run from the tray's back end to the board rail, from the edge of the larger wire gap out to the side of the
+    tray, and from the box floor up to ``FOOT_BLOCK_BOARD_CLEARANCE`` below the driver board's bottom edge. The
+    passage below the gap edge stays open from the back end to the LED boards, so the wires are not obstructed.
+    """
+    inner_edge = max(gap.y_span.end for gap in rail_gaps())
+    block = models.Box(
+        x_span=models.Span(start=constants.TRAY_START_X, end=board_rail().x_span.start),
+        y_span=models.Span(start=inner_edge, end=floor.half_width()),
+        z_span=models.Span(
+            start=constants.BOX_FLOOR_Z, end=constants.DRIVER_BOARD_BOTTOM_Z - constants.FOOT_BLOCK_BOARD_CLEARANCE
+        ),
+    )
+    return [block, block.mirrored_y()]
 
 
 def front_rail() -> models.Box:
@@ -35,7 +66,7 @@ def board_rail() -> models.Box:
 
 
 def wall_rail() -> models.Box:
-    """The rail under the compartment wall (6.9 to 8.5; part of the tray)."""
+    """The rail under the compartment wall (9.95 to 11.55; part of the tray)."""
     return _cross_rail(compartment.compartment_wall_span())
 
 
@@ -63,8 +94,13 @@ def board_compartment_box() -> models.Box:
 
 
 def rim_solids() -> list[models.Box]:
-    """The five rails of the tray before the wire gaps are cut: two side rails and the front, board and wall rails. There is no rail across the back end: the driver compartment is open below the board between the side rails."""
-    return [*side_rails(), front_rail(), board_rail(), wall_rail()]
+    """The rails and the foot blocks of the tray (nine boxes) before the wire gaps are cut: the two side rails, the two rails beside the driver compartment, the front, board and wall rails, and the two foot blocks. There is no rail across the back end: the wire passage between the foot blocks is open from the back end to the LED board compartment."""
+    return [*ungapped_solids(), board_rail(), wall_rail()]
+
+
+def ungapped_solids() -> list[models.Box]:
+    """The boxes of ``rim_solids`` that the wire gaps do not cut: all but the board rail and the wall rail."""
+    return [*side_rails(), *compartment_side_rails(), front_rail(), *foot_blocks()]
 
 
 ###### PRIVATE ######

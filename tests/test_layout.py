@@ -56,16 +56,16 @@ _EXPECTED_DIVIDER_5: tuple[tuple[float, float], ...] = (
     (67.905988, 56.0),
 )
 _EXPECTED_HOLLOW: tuple[tuple[float, float], ...] = (
-    (8.5, 5.6),
+    (11.55, 5.6),
     (43.5, 5.6),
     (43.5, 11.669873),
     (19.060688, 54.0),
-    (8.5, 54.0),
+    (11.55, 54.0),
 )
-_EXPECTED_COMPARTMENT: tuple[tuple[float, float], ...] = ((0.3, 5.6), (6.9, 5.6), (6.9, 48.0), (0.3, 54.6))
-_EXPECTED_HOLLOW_ROOF: tuple[float, float] = (2.0, 10.560688)
+_EXPECTED_COMPARTMENT: tuple[tuple[float, float], ...] = ((0.3, 5.6), (9.95, 5.6), (9.95, 44.95), (0.3, 54.6))
+_EXPECTED_HOLLOW_ROOF: tuple[float, float] = (2.0, 7.510688)
 _EXPECTED_CEILING_AT_BACK: float = 54.6
-_EXPECTED_WALL_SPAN: tuple[float, float] = (6.9, 8.5)
+_EXPECTED_WALL_SPAN: tuple[float, float] = (9.95, 11.55)
 _EXPECTED_SIDE_WALL_AT_COMPARTMENT: float = 1.935
 _EXPECTED_RIB_SAMPLES: tuple[tuple[int, float, float], ...] = ((0, 43.5, 49.0), (1, 53.0, 59.0), (12, 163.0, 169.0))
 _EXPECTED_LAST_RIB: tuple[float, float] = (283.0, 288.7)
@@ -98,39 +98,39 @@ _EXPECTED_FRONT_PADS: tuple[tuple[str, float], ...] = (("P0", 8.89), ("P1", 3.81
 _EXPECTED_SEAM_PAD_GAP: float = 0.8
 _EXPECTED_SEAM_LINK_X: tuple[float, float] = (164.5, 167.5)
 _EXPECTED_BACK_KEEPOUT_RADII: tuple[float, float] = (1.6, 2.5)
-_EXPECTED_DRIVER_FACES: tuple[float, float] = (3.8, 5.4)
+_EXPECTED_DRIVER_FACES: tuple[float, float] = (6.85, 8.45)
 _EXPECTED_DRIVER_PART_X: float = 0.825
-_EXPECTED_DRIVER_ROW_Z: tuple[float, float] = (6.1, 46.1)
+_EXPECTED_DRIVER_ROW_Z: tuple[float, float] = (5.1, 45.1)
 _EXPECTED_DRIVER_HOLES_BOARD: tuple[tuple[float, float], ...] = ((3.5, 3.5), (58.9, 3.5), (3.5, 36.5), (58.9, 36.5))
-_EXPECTED_DRIVER_HOLES_ROW: tuple[tuple[float, float], ...] = ((27.7, 9.6), (-27.7, 9.6), (27.7, 42.6), (-27.7, 42.6))
+_EXPECTED_DRIVER_HOLES_ROW: tuple[tuple[float, float], ...] = ((27.7, 8.6), (-27.7, 8.6), (27.7, 41.6), (-27.7, 41.6))
 _EXPECTED_DRIVER_BACK_KEEPOUT_RADII: tuple[float, float] = (2.5, 1.8)
 _EXPECTED_J4_BOARD_X: tuple[float, ...] = (22.31, 24.85, 27.39, 29.93, 32.47, 35.01, 37.55, 40.09)
-_EXPECTED_J4_Z: tuple[float, float] = (6.8, 8.5)
+_EXPECTED_J4_Z: tuple[float, float] = (5.8, 7.5)
 _EXPECTED_LUG_Y: tuple[float, float] = (24.5, 31.7)
-_EXPECTED_LUG_Z: tuple[tuple[float, float], tuple[float, float]] = ((0.0, 12.8), (39.4, 45.8))
-_EXPECTED_GUSSET: tuple[tuple[float, float], ...] = ((6.9, 37.9), (6.9, 39.4), (5.4, 39.4))
-_EXPECTED_SCREW_HOLE_X: tuple[float, float] = (5.4, 8.5)
-_EXPECTED_WINDOW: tuple[tuple[float, float], float, tuple[float, float]] = ((6.9, 8.5), 10.5, (5.6, 10.0))
+_EXPECTED_LUG_Z: tuple[tuple[float, float], tuple[float, float]] = ((0.0, 11.8), (38.4, 44.8))
+_EXPECTED_GUSSET: tuple[tuple[float, float], ...] = ((9.95, 36.9), (9.95, 38.4), (8.45, 38.4))
+_EXPECTED_SCREW_HOLE_X: tuple[float, float] = (8.45, 11.55)
+_EXPECTED_WINDOW: tuple[tuple[float, float], float, tuple[float, float]] = ((9.95, 11.55), 10.5, (5.6, 10.0))
 _EXPECTED_NOTCH_COUNT: int = 2
-_EXPECTED_NOTCH_X: tuple[float, float] = (0.3, 4.1)
+_EXPECTED_NOTCH_X: tuple[float, float] = (0.3, 7.15)
 _EXPECTED_NOTCH_Y: tuple[float, float] = (31.7, 33.635)
-_EXPECTED_NOTCH_Z: tuple[float, float] = (20.8, 41.2)
-_EXPECTED_NOTCH_PROFILE: tuple[tuple[float, float], ...] = ((0.3, 20.8), (4.1, 20.8), (4.1, 37.4), (0.3, 41.2))
+_EXPECTED_NOTCH_Z: tuple[float, float] = (19.8, 43.25)
+_EXPECTED_NOTCH_PROFILE: tuple[tuple[float, float], ...] = ((0.3, 19.8), (7.15, 19.8), (7.15, 36.4), (0.3, 43.25))
 _EXPECTED_RELIEFS: tuple[tuple[float, float], ...] = ((23.45, 26.45), (-29.05, -26.05))
-_EXPECTED_RELIEF_X: tuple[float, float] = (6.9, 8.5)
-_EXPECTED_RELIEF_Z: tuple[float, float] = (21.25, 36.95)
-_EXPECTED_CHAIN_PIN_ROW_Z: tuple[float, ...] = (35.45, 32.91, 30.37, 27.83, 25.29, 22.75)
+_EXPECTED_RELIEF_X: tuple[float, float] = (9.95, 11.55)
+_EXPECTED_RELIEF_Z: tuple[float, float] = (20.25, 35.95)
+_EXPECTED_CHAIN_PIN_ROW_Z: tuple[float, ...] = (34.45, 31.91, 29.37, 26.83, 24.29, 21.75)
 _EXPECTED_CHAIN_PIN_BOARD_Y: tuple[float, ...] = (29.35, 26.81, 24.27, 21.73, 19.19, 16.65)
 _EXPECTED_CHAIN_PIN_NETS: tuple[str, ...] = ("GND", "VBUS", "SDA", "SCL", "VBUS", "GND")
 _EXPECTED_CHAIN_ROW_Y: tuple[float, float] = (24.95, -27.55)
 _EXPECTED_CHAIN_BOARD_X: tuple[float, float] = (6.25, 58.75)
-_EXPECTED_CHAIN_BODY_X: tuple[float, float] = (1.26, 3.8)
-_EXPECTED_CHAIN_BODY_Z: tuple[float, float] = (21.48, 36.72)
+_EXPECTED_CHAIN_BODY_X: tuple[float, float] = (4.31, 6.85)
+_EXPECTED_CHAIN_BODY_Z: tuple[float, float] = (20.48, 35.72)
 _EXPECTED_SOCKET_BODY_Y: tuple[float, float] = (26.47, 34.98)
 _EXPECTED_HEADER_BODY_Y: tuple[float, float] = (-31.59, -29.05)
 _EXPECTED_HEADER_PIN_Y: tuple[float, float] = (-37.59, -31.59)
-_EXPECTED_HEADER_PIN_X: tuple[float, float] = (2.21, 2.85)
-_EXPECTED_JOINT_X: tuple[float, float] = (5.4, 7.4)
+_EXPECTED_HEADER_PIN_X: tuple[float, float] = (5.26, 5.9)
+_EXPECTED_JOINT_X: tuple[float, float] = (8.45, 10.45)
 _EXPECTED_JOINT_DIAMETER: float = 2.0
 _EXPECTED_FACE_RECESS: tuple[float, float] = (-1.345, 2.045)
 _EXPECTED_PIN_PROTRUSION: float = 3.955
@@ -145,7 +145,7 @@ _EXPECTED_SIDE_RAIL_Y: tuple[float, float] = (30.235, 33.635)
 _EXPECTED_RAILS: tuple[tuple[float, float], tuple[float, float], tuple[float, float]] = (
     (286.9, 288.7),
     (43.5, 45.1),
-    (6.9, 8.5),
+    (9.95, 11.55),
 )
 _EXPECTED_GAP_Z: tuple[float, float] = (0.0, 5.6)
 _EXPECTED_PIECES: tuple[tuple[str, float, float, float, float, float], ...] = (
@@ -196,9 +196,9 @@ _EXPECTED_LED_SCREW_Z: tuple[tuple[float, float], tuple[float, float], tuple[flo
     (2.4, 4.0),
 )
 _EXPECTED_DRIVER_SCREW_X: tuple[tuple[float, float], tuple[float, float], tuple[float, float]] = (
-    (5.4, 8.4),
-    (3.8, 7.8),
-    (2.2, 3.8),
+    (8.45, 11.45),
+    (6.85, 10.85),
+    (5.25, 6.85),
 )
 _EXPECTED_FASTENER_COUNTS: tuple[int, int] = (12, 4)
 _EXPECTED_SEAT_DIAMETERS: tuple[float, float, float] = (3.2, 2.0, 4.0)
@@ -402,15 +402,46 @@ def test_lugs_screw_holes_window_and_notches() -> None:
 _RAISED_RUN_HEIGHT: float = 3.9
 _PATCH_OFFSET: float = 10.0
 _PATCH_LENGTH: float = 6.0
-_EXPECTED_RAIL_COUNT: int = 5
-"""Two side rails and the front, board and wall rails; nothing else (no rail across the back end)."""
+_WIDE_FOOT_BLOCK_INNER_Y: float = 8.0
+"""Inner face of the patched foot blocks of the wire test: inside the |Y| 8.89 of the outermost wires."""
+_EXPECTED_RAIL_COUNT: int = 9
+"""Two side rails, two rails beside the driver compartment, the front, board and wall rails and two foot blocks; nothing
+else (no rail across the back end)."""
+
+_EXPECTED_COMPARTMENT_SIDE_RAIL: tuple[tuple[float, float], tuple[float, float], tuple[float, float]] = (
+    (0.3, 9.95),
+    (31.7, 33.635),
+    (0.0, 5.6),
+)
+_EXPECTED_FOOT_BLOCK: tuple[tuple[float, float], tuple[float, float], tuple[float, float]] = (
+    (0.3, 43.5),
+    (10.5, 33.635),
+    (0.0, 4.6),
+)
+_EXPECTED_SIDE_RAIL_X: tuple[float, float] = (9.95, 288.7)
+
+
+def _assert_mirrored_boxes(
+    pair: list[models.Box], expected: tuple[tuple[float, float], tuple[float, float], tuple[float, float]]
+) -> None:
+    """The +Y box has the expected X, Y and Z spans and the -Y box is its mirror image."""
+    assert len(pair) == 2
+    assert _span(pair[0].x_span) == pytest.approx(expected[0], abs=_TOLERANCE)
+    assert _span(pair[0].y_span) == pytest.approx(expected[1], abs=_TOLERANCE)
+    assert _span(pair[0].z_span) == pytest.approx(expected[2], abs=_TOLERANCE)
+    assert _span(pair[1].x_span) == pytest.approx(expected[0], abs=_TOLERANCE)
+    assert _span(pair[1].y_span) == pytest.approx((-expected[1][1], -expected[1][0]), abs=_TOLERANCE)
+    assert _span(pair[1].z_span) == pytest.approx(expected[2], abs=_TOLERANCE)
 
 
 def test_rim_blocks() -> None:
-    """The five rails of the tray and the full-height gaps of the board rail and the wall rail."""
+    """The nine boxes of the tray's foot and the full-height gaps of the board rail and the wall rail."""
     side = rim.side_rails()
     assert _span(side[0].y_span) == pytest.approx(_EXPECTED_SIDE_RAIL_Y, abs=_TOLERANCE)
-    assert _span(side[0].x_span) == pytest.approx((constants.TRAY_START_X, constants.TRAY_END_X), abs=_TOLERANCE)
+    assert _span(side[0].x_span) == pytest.approx(_EXPECTED_SIDE_RAIL_X, abs=_TOLERANCE)
+    assert _span(side[1].y_span) == pytest.approx((-_EXPECTED_SIDE_RAIL_Y[1], -_EXPECTED_SIDE_RAIL_Y[0]), abs=_TOLERANCE)
+    _assert_mirrored_boxes(rim.compartment_side_rails(), _EXPECTED_COMPARTMENT_SIDE_RAIL)
+    _assert_mirrored_boxes(rim.foot_blocks(), _EXPECTED_FOOT_BLOCK)
     rails = (rim.front_rail(), rim.board_rail(), rim.wall_rail())
     for rail, expected in zip(rails, _EXPECTED_RAILS, strict=True):
         assert _span(rail.x_span) == pytest.approx(expected, abs=_TOLERANCE)
@@ -618,7 +649,7 @@ def test_seam_links() -> None:
 
 
 def test_driver_board_placement() -> None:
-    """Faces at X 3.8 and 5.4, the tallest part at 0.825, Z 6.1 to 46.1, row Y = 31.2 - x and Z = 6.1 + y."""
+    """Faces at X 6.85 and 8.45, the tallest part at 0.825, Z 5.1 to 45.1, row Y = 31.2 - x and Z = 5.1 + y."""
     assert (frames.driver_face_x(models.BoardSide.FRONT), frames.driver_face_x(models.BoardSide.BACK)) == pytest.approx(
         _EXPECTED_DRIVER_FACES, abs=_TOLERANCE
     )
@@ -649,8 +680,8 @@ def test_driver_j4_pads() -> None:
     assert all(pads[index].board_x < pads[index + 1].board_x for index in range(len(pads) - 1))
 
 
-_EXPECTED_WIRE_X: tuple[float, ...] = (5.45, 10.0, 14.0, 48.4)
-_EXPECTED_WIRE_Z: tuple[float, ...] = (7.65, 7.65, 3.55, 3.55)
+_EXPECTED_WIRE_X: tuple[float, ...] = (8.5, 13.05, 17.05, 48.4)
+_EXPECTED_WIRE_Z: tuple[float, ...] = (6.65, 6.65, 3.55, 3.55)
 _EXPECTED_WIRE_DIAMETER: float = 0.8
 _EXPECTED_WIRE_SLOPE_X: float = 4.0
 
@@ -791,11 +822,12 @@ _BAD_CONSTANTS: tuple[tuple[str, object, str], ...] = (
     ("LED_INSERT_HOLE_DEPTH", 3.5, "skin above the insert hole"),
     ("SCREW_HEAD_HEIGHT", 4.0, "clearance between a screw head"),
     ("DRIVER_COMPONENT_MARGIN", 0.3, "tallest driver board part and the tray's back end"),
-    ("DRIVER_FRONT_HEIGHT_LIMIT", 3.4, "height limit of the driver board's parts"),
+    ("DRIVER_FRONT_HEIGHT_LIMIT", 6.5, "height limit of the driver board's parts"),
     ("DRIVER_STANDOFF", 0.8, "space behind the driver board"),
-    ("DRIVER_CEILING_Z", 42.0, "top edge of the driver board and the compartment ceiling"),
+    ("DRIVER_CEILING_Z", 44.5, "top edge of the driver board and the compartment ceiling"),
     ("DRIVER_COMPARTMENT_HALF_WIDTH", 31.4, "driver board and the side walls"),
-    ("DRIVER_BOARD_BOTTOM_Z", 5.8, "driver board bottom edge and the body underside"),
+    ("DRIVER_BOARD_BOTTOM_Z", 5.8, "top edge of the driver board and the compartment ceiling"),
+    ("FOOT_BLOCK_BOARD_CLEARANCE", 0.2, "driver board bottom edge and the foot block"),
     ("WIRE_WINDOW_HALF_WIDTH", 9.0, "wire window around driver pad"),
     ("DRIVER_LUG_HALF_SIZE", 2.0, "wall of the lug"),
     ("HOLLOW_ROOF_THICKNESS", 1.0, "roof of the hollow"),
@@ -811,8 +843,8 @@ _BAD_CONSTANTS: tuple[tuple[str, object, str], ...] = (
     ("LED_BOARD_WIDTH", 62.0, "width of the LED board against the tray pocket"),
     ("MOUNT_HOLE_DIAMETER", 2.0, "clearance of the screw in the board mounting hole"),
     ("EDGE_PAD_LENGTH", 1.0, "overlap of a seam link beyond the length of a pad"),
-    ("DRIVER_BOARD_BOTTOM_Z", 4.8, "driver board bottom edge and the body underside"),
-    ("DRIVER_CEILING_Z", 52.0, "plastic left above the compartment ceiling"),
+    ("DRIVER_BOARD_BOTTOM_Z", 4.5, "wire window around driver pad"),
+    ("DRIVER_CEILING_Z", 49.0, "plastic left above the compartment ceiling"),
     ("LED_SCREW_Y", 29.0, "distance of a mounting hole"),
     ("LED_SCREW_CELLS", (1, 6, 12), "mounting hole of LED board A"),
     ("CROSS_RAIL_WIDTH", 0.8, "board rail of the tray"),
@@ -822,9 +854,9 @@ _BAD_CONSTANTS: tuple[tuple[str, object, str], ...] = (
     ("BOARD_COMPARTMENT_END_CLEARANCE", 0.0, "clearance to the rail compartment ends"),
     ("CHAIN_HEADER_ROW_X", 57.5, "length of header pin inside the socket"),
     ("CHAIN_SOCKET_BODY_OFFSET", 1.9, "protrusion of the mating face of the socket"),
-    ("CHAIN_NOTCH_TOP_Z", 36.8, "clearance above the header body in the driver compartment"),
-    ("CHAIN_NOTCH_BOTTOM_Z", 21.3, "clearance below the socket body in its connector notch"),
-    ("CHAIN_NOTCH_END_X", 3.9, "clearance between the socket body and the end of its connector notch"),
+    ("CHAIN_NOTCH_TOP_Z", 35.8, "clearance above the header body in the driver compartment"),
+    ("CHAIN_NOTCH_BOTTOM_Z", 20.3, "clearance below the socket body in its connector notch"),
+    ("CHAIN_NOTCH_END_X", 6.95, "clearance between the socket body and the end of its connector notch"),
     ("CHAIN_NOTCH_ROOF_ANGLE", 40.0, "angle of the roof of a connector notch"),
     ("CHAIN_RELIEF_HALF_WIDTH", 1.2, "room beside a solder joint across the relief"),
     ("CHAIN_RELIEF_END_MARGIN", 1.2, "room beyond the end solder joints"),
@@ -896,3 +928,28 @@ def test_rail_under_a_board_is_reported(monkeypatch: pytest.MonkeyPatch) -> None
     monkeypatch.setattr(rim, "rim_solids", lambda: [*solids, under_board])
     problems = checks.all_problems()
     assert any("lies under LED board A in plan" in problem for problem in problems), problems
+
+
+def test_rail_in_the_path_of_the_driver_board_is_reported(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The foot blocks clear the driver board's bottom edge; a rail as tall as the floor of the tray across its path is reported."""
+    assert not any("under its path" in problem for problem in checks.all_problems())
+    board_box = frames.driver_board_box()
+    across_path = models.Box(
+        x_span=models.Span(start=constants.TRAY_START_X, end=constants.TRAY_START_X + _PATCH_LENGTH),
+        y_span=floor.symmetric_span(board_box.y_span.end),
+        z_span=rim.rim_z_span(),
+    )
+    solids = rim.rim_solids()
+    monkeypatch.setattr(rim, "rim_solids", lambda: [*solids, across_path])
+    problems = checks.all_problems()
+    assert any("rail under its path" in problem for problem in problems), problems
+
+
+def test_wire_inside_a_foot_block_is_reported(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The foot blocks keep their margin to the wires; blocks whose inner face lies at |Y| 8.0 reach over the outer wires."""
+    assert not any("rail or foot block" in problem for problem in checks.all_problems())
+    original = rim.foot_blocks()[0]
+    moved = original.model_copy(update={"y_span": models.Span(start=_WIDE_FOOT_BLOCK_INNER_Y, end=original.y_span.end)})
+    monkeypatch.setattr(rim, "foot_blocks", lambda: [moved, moved.mirrored_y()])
+    problems = checks.all_problems()
+    assert any("rail or foot block" in problem and "WIRE_WINDOW_HALF_WIDTH" in problem for problem in problems), problems

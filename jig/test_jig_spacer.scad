@@ -3,7 +3,8 @@
 //     .venv\Scripts\python -m lit_card_tray.jig.build
 //
 // Printed spacer of the driver board test jig. It is screwed to the top of the jig PCB (heat-set inserts pressed into its
-// underside) and keeps the pogo pins upright; the driver board under test lies back-down in its pocket on the pins.
+// underside) and keeps the pogo pins upright; the driver board under test lies back-down in its pocket on the pins and is
+// screwed into inserts pressed in from the pocket floor.
 //
 // Frame: x and y as in the jig PCB, z = 0 on the top face of the jig PCB (the underside of the spacer).
 // Print with the underside down. No supports are needed (the counterbores and blind holes are small bridges).
@@ -11,8 +12,8 @@
 // ---- Parameters (mm) ----
 body_x = [0, 70.4];
 body_y = [0, 44];
-body_height = 9;
-floor_height = 8;  // top of the pocket floor, where the back of the board rests
+body_height = 7;
+floor_height = 6;  // top of the pocket floor, where the back of the board rests
 pocket_x = [3.7, 66.7];
 pocket_y = [-1, 40.3];  // runs out through the front face
 pocket_chamfer = 0.5;
@@ -21,7 +22,7 @@ guide_diameter = 1.8;
 counterbore_diameter = 2.4;
 counterbore_depth = 1.2;
 insert_diameter = 3.2;
-blind_insert_depth = 3.5;
+insert_depth = 3.5;
 circle_segments = 48;
 epsilon = 0.01;  // cuts run this far past the faces they open
 engraved_text = "TEST JIG B";
@@ -94,29 +95,33 @@ counterbore_slots = [
     [[[55.1, 12.6], [57.7, 12.6]], [[0, 1]]],  // TP20 TP21
 ];
 
-// insert holes through to the pocket floor: [x, y]
-through_inserts = [
+// blind insert holes open to the pocket floor: [x, y]
+pocket_floor_inserts = [
     [7.5, 3.5],  // H1
     [62.9, 3.5],  // H2
     [7.5, 36.5],  // H3
     [62.9, 36.5],  // H4
 ];
 
-// insert holes blind from the underside: [x, y]
-blind_inserts = [
+// blind insert holes open to the underside: [x, y]
+underside_inserts = [
+    [2.8, 3.5],  // S1
+    [67.6, 3.5],  // S2
+    [2.8, 40.5],  // S3
+    [67.6, 40.5],  // S4
     [28, 26],  // M1
     [42, 26],  // M2
 ];
 
 // cuts down from the pocket floor: [x start, x end, y start, y end, z of the bottom]
 reliefs = [
-    [8.75, 11.75, 15.15, 30.85, 4],  // J1 (tails)
-    [61.25, 64.25, 15.15, 30.85, 4],  // J2 (tails)
-    [37.5, 45.58, 33.5, 36.5, 4],  // J3 (tails)
-    [47.325, 50.675, 20.725, 29.275, 7.2],  // SJ1+SJ2+SJ3 (jumper)
-    [33.925, 37.275, 33.925, 36.475, 7.2],  // SJ4 (jumper)
+    [8.75, 11.75, 15.15, 30.85, 2],  // J1 (tails)
+    [61.25, 64.25, 15.15, 30.85, 2],  // J2 (tails)
+    [37.5, 45.58, 33.5, 36.5, 2],  // J3 (tails)
+    [47.325, 50.675, 20.725, 29.275, 5.2],  // SJ1+SJ2+SJ3 (jumper)
+    [33.925, 37.275, 33.925, 36.475, 5.2],  // SJ4 (jumper)
     [24.31, 46.09, -1, 4.5, 0],  // J4 (wires)
-    [37.275, 37.5, 33.925, 36.475, 7.2],  // J3+SJ4 (jumper)
+    [37.275, 37.5, 33.925, 36.475, 5.2],  // J3+SJ4 (jumper)
 ];
 // ---- Modules ----
 module cylinder_cut(center, diameter, z_start, z_end) {
@@ -170,10 +175,11 @@ module counterbores() {
             }
 }
 
-// Heat-set insert holes: through ones take an insert from each face, blind ones only from the underside.
+// Blind heat-set insert holes, each open to one face only: down from the pocket floor or up from the underside.
 module insert_holes() {
-    for (center = through_inserts) cylinder_cut(center, insert_diameter, -epsilon, floor_height + epsilon);
-    for (center = blind_inserts) cylinder_cut(center, insert_diameter, -epsilon, blind_insert_depth);
+    for (center = pocket_floor_inserts)
+        cylinder_cut(center, insert_diameter, floor_height - insert_depth, floor_height + epsilon);
+    for (center = underside_inserts) cylinder_cut(center, insert_diameter, -epsilon, insert_depth);
 }
 
 // Room under the parts that stand out of the back of the board under test; the J4 wire slot goes through the whole spacer and out of its front face.

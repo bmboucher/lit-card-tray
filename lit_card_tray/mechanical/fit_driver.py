@@ -120,6 +120,12 @@ def _clearances(assembly: fit_assembly.Assembly) -> mech_models.Findings:
         for index, piece in enumerate(assembly.pieces_of(parts.PART_DRIVER_COMPONENTS))
     ]
     wall_face = solids.clip(body, x_range=(back_face, solids.UNBOUNDED), y_range=_WALL_PROBE_Y, z_range=_WALL_PROBE_Z)
+    foot_blocks = solids.clip(
+        body,
+        x_range=(-solids.UNBOUNDED, back_face - solids.CONTACT_PROBE),
+        y_range=(-inner + solids.CONTACT_PROBE, inner - solids.CONTACT_PROBE),
+        z_range=(-solids.UNBOUNDED, solids.bounds(board).low[2]),
+    )
     tray_back = solids.bounds(body).low[0]
     components = assembly.part_bounds(parts.PART_DRIVER_COMPONENTS)
     return mech_models.Findings(
@@ -131,12 +137,12 @@ def _clearances(assembly: fit_assembly.Assembly) -> mech_models.Findings:
                 fit_results.ROUND_TOLERANCE_MM,
             ),
             fit_results.equals(
-                "driver board assembly to the rails below",
-                solids.min_gap(everything, assembly.rails()),
-                constants.DRIVER_BOARD_BOTTOM_Z - constants.BODY_BOTTOM_Z,
+                "driver board assembly to the foot blocks below",
+                solids.min_gap(everything, foot_blocks),
+                constants.FOOT_BLOCK_BOARD_CLEARANCE,
                 fit_results.ROUND_TOLERANCE_MM,
             ),
-            _open_back_check(assembly),
+            _wire_passage_check(assembly),
             fit_results.equals(
                 "driver board top edge to the ceiling",
                 solids.min_gap(board, ceiling),
@@ -162,36 +168,21 @@ def _clearances(assembly: fit_assembly.Assembly) -> mech_models.Findings:
     )
 
 
-def _open_back_check(assembly: fit_assembly.Assembly) -> mech_models.CheckResult:
-    """Between the inner faces of the two side rails, from the tray's back end to the compartment wall and below the floor
-    underside, the only tray material is the two lower lugs: the back end is open below the driver board, so that the
-    wires can be wrapped around the base and the board comes out with them attached. A tray with a rail across the back
-    end fails the line."""
-    inner = floor.inner_half_width() - solids.CONTACT_PROBE
-    wall_start = compartment.compartment_wall_span().start
-    below_floor = solids.clip(
-        assembly.rails(), x_range=(-solids.UNBOUNDED, wall_start - solids.CONTACT_PROBE), y_range=(-inner, inner)
+def _wire_passage_check(assembly: fit_assembly.Assembly) -> mech_models.CheckResult:
+    """Over the width of the wire notches (|Y| below ``WIRE_WINDOW_HALF_WIDTH``), from the tray's back end to the LED
+    board compartment and below the floor underside, there is no tray material: the wires run through there from the
+    driver board's window to the LED boards. A rail or a foot block reaching into the passage fails the line."""
+    passage_half_width = constants.WIRE_WINDOW_HALF_WIDTH - solids.CONTACT_PROBE
+    in_passage = solids.clip(
+        assembly.rails(),
+        x_range=(-solids.UNBOUNDED, floor.board_compartment_span().start),
+        y_range=(-passage_half_width, passage_half_width),
     )
-    lower_lugs = [
-        _grown(lug.block) for lug in compartment.lugs() if lug.block.z_span.start == constants.BOX_FLOOR_Z
-    ]
-    remainder = solids.difference(below_floor, solids.union(lower_lugs))
-    leftover = 0.0 if solids.is_empty(remainder) else solids.volume(remainder)
-    reaching = len(solids.pieces(below_floor))
+    leftover = 0.0 if solids.is_empty(in_passage) else solids.volume(in_passage)
     return fit_results.check(
-        "back end open below the driver board between the side rails (only the lower lugs reach the floor)",
-        leftover <= constants.INTERFERENCE_TOLERANCE_MM3 and reaching == len(lower_lugs),
-        f"{reaching} piece(s) of the tray below the floor underside there (expected the {len(lower_lugs)} lower lugs); "
-        f"{leftover:.3f} mm^3 of other material (at most {constants.INTERFERENCE_TOLERANCE_MM3:.3f})",
-    )
-
-
-def _grown(box: models.Box) -> solids.Solid:
-    """The box of a lug grown by ``CONTACT_PROBE`` on every side, so that mesh noise on its faces is not counted as material."""
-    return solids.block(
-        (box.x_span.start - solids.CONTACT_PROBE, box.x_span.end + solids.CONTACT_PROBE),
-        (box.y_span.start - solids.CONTACT_PROBE, box.y_span.end + solids.CONTACT_PROBE),
-        (box.z_span.start - solids.CONTACT_PROBE, box.z_span.end + solids.CONTACT_PROBE),
+        "wire passage open below the floor underside between the foot blocks, from the back end to the LED board compartment",
+        leftover <= constants.INTERFERENCE_TOLERANCE_MM3,
+        f"{leftover:.3f} mm^3 of the tray in the passage (at most {constants.INTERFERENCE_TOLERANCE_MM3:.3f})",
     )
 
 

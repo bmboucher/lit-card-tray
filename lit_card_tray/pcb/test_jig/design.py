@@ -165,10 +165,11 @@ BODY_HEIGHTS: dict[str, float | None] = {
     "C_Rect_L4.0mm_W2.5mm_P2.50mm": 4.7,
     RESISTOR_FOOTPRINT: 2.5,
     "R_Axial_DIN0414_L11.9mm_D4.5mm_P15.24mm_Horizontal": 4.5,
-    "PogoPin_MillMax_7939": constants.POGO_FREE_HEIGHT,
+    "PogoPin_D1.5mm_L9.0mm": constants.POGO_FREE_HEIGHT,
     mounting.FOOTPRINT_NAME: None,
 }
-"""Height of the body above the board of each footprint (datasheet maximum, rounded up; a DIP includes its socket)."""
+"""Height of the body above the board of each footprint (datasheet maximum, rounded up). The DIP values include a socket;
+the ICs are soldered without one, so these are upper limits."""
 
 BOM_ONLY_ITEMS: tuple[models.BomOnlyItem, ...] = (
     models.BomOnlyItem(
@@ -176,25 +177,17 @@ BOM_ONLY_ITEMS: tuple[models.BomOnlyItem, ...] = (
         description="1x20 female header, 2.54 mm pitch, for the Pico", references="U1 sockets",
     ),
     models.BomOnlyItem(
-        quantity=2, manufacturer="Sullins Connector Solutions", mpn="PRPC020SAAN-RC", digikey="S1011EC-20-ND",
+        quantity=2, manufacturer="Sullins Connector Solutions", mpn="PRPC020SAAN-RC", digikey="35-PRPC020SAAN-RC-ND",
         description="1x20 male header, 2.54 mm, for the Pico (not needed for a Pico 2 WH)", references="U1 headers",
     ),
     models.BomOnlyItem(
-        quantity=2, manufacturer="On Shore Technology", mpn="ED16DT", digikey="ED3046-5-ND",
-        description="DIP socket, 16 positions", references="U2 U3 sockets",
-    ),
-    models.BomOnlyItem(
-        quantity=1, manufacturer="On Shore Technology", mpn="ED20DT", digikey="ED3054-5-ND",
-        description="DIP socket, 20 positions", references="U4 socket",
-    ),
-    models.BomOnlyItem(
-        quantity=4, manufacturer="3M", mpn="SJ-5003", digikey="SJ5003-0-ND",
-        description="Adhesive rubber foot, black, 11.18 mm diameter, 5.0 mm tall", references="feet",
+        quantity=4, manufacturer="Bumper Specialties Inc.", mpn="BS02BL02X02RP", digikey="2042-1006-ND",
+        description="Adhesive rubber foot, 11.18 mm diameter, 5.08 mm tall", references="feet",
     ),
 )
 """Parts that are bought for the jig and have no footprint on the PCB."""
 
-POGO_FOOTPRINT: str = "PogoPin_MillMax_7939"
+POGO_FOOTPRINT: str = "PogoPin_D1.5mm_L9.0mm"
 """Custom footprint of a pogo pin: one plated hole with a round pad on both layers."""
 
 type _Connect = collections.abc.Callable[..., None]
@@ -215,7 +208,7 @@ _CAP_LARGE = models.PartKind(
 _YAGEO = "Yageo"
 _RESISTOR_FAMILIES: tuple[models.ResistorFamily, ...] = (
     models.ResistorFamily(
-        value="1k", numbers=(1, 2, 3, 4, 7), mpn="MFR-25FBF52-1K", digikey="1.00KXBK-ND", description="1 kohm 1 % 0.25 W axial"
+        value="1k", numbers=(1, 2, 3, 4, 7), mpn="MFR-25FRF52-1K", digikey="13-MFR-25FRF52-1KCT-ND", description="1 kohm 1 % 0.25 W axial"
     ),
     models.ResistorFamily(
         value="4.7k", numbers=(5, 6, 16), mpn="MFR-25FRF52-4K7", digikey="13-MFR-25FRF52-4K7CT-ND",
@@ -409,7 +402,6 @@ def _part(
     digikey: str = "",
     description: str,
     purchased: bool = True,
-    quantity_to_buy: int | None = None,
 ) -> models.PartSpec:
     return models.PartSpec(
         reference=reference,
@@ -423,7 +415,6 @@ def _part(
         digikey=digikey,
         description=description,
         purchased=purchased,
-        quantity_to_buy=quantity_to_buy,
         side=base_models.BoardSide.FRONT,
     )
 
@@ -435,11 +426,10 @@ def _pogo_parts() -> list[models.PartSpec]:
             contact.reference,
             f"{contact.contact} {contact.dut_net}",
             kind,
-            manufacturer=constants.POGO_MANUFACTURER,
-            mpn=constants.POGO_PART_NUMBER,
-            digikey="54-7939-1-15-20-89-14-11-0-ND",
-            description="Pogo pin, round plunger, solder tail",
-            quantity_to_buy=POGO_COUNT + constants.TEST_JIG_POGO_SPARES,
+            manufacturer="",
+            mpn="",
+            description="Pogo pin, generic, 9.0 mm long, 1.5 mm barrel, solder tail",
+            purchased=False,
         )
         for contact in pogo_contacts()
     ]
@@ -497,10 +487,10 @@ def _capacitor_parts() -> list[models.PartSpec]:
                 f"C{number}",
                 "100nF",
                 _CAP_LARGE,
-                manufacturer="KEMET",
-                mpn="C320C104K5R5TA",
-                digikey="399-4264-ND",
-                description="100 nF 50 V radial ceramic, 2.54 mm pitch",
+                manufacturer="Vishay",
+                mpn="K104K15X7RF53L2",
+                digikey="BC3324-ND",
+                description="100 nF 50 V X7R radial ceramic, 2.5 mm lead spacing, body 4.0 x 2.6 mm",
             )
             for number in (2, 3, 4)
         ),

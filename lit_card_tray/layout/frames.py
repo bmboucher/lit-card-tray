@@ -58,7 +58,7 @@ def led_board_box(board: models.LedBoardId) -> models.Box:
 
 
 def driver_face_x(side: models.BoardSide) -> float:
-    """Row-frame X of a face of the driver board: the component face (FRONT, 3.8) or the back face on the lugs (BACK, 5.4)."""
+    """Row-frame X of a face of the driver board: the component face (FRONT, 6.85) or the back face on the lugs (BACK, 8.45)."""
     if side == models.BoardSide.BACK:
         return constants.DRIVER_BOARD_BACK_X
     return constants.DRIVER_BOARD_BACK_X - constants.DRIVER_BOARD_THICKNESS

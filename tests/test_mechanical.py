@@ -86,7 +86,7 @@ _PINNED_RESISTOR_TO_TILE: float = 2.95
 _PINNED_PILE_LID_CLEARANCE: float = 3.2917
 _PINNED_SCREW_HEAD_CLEARANCE: float = 2.4
 _PINNED_J4_SIDE_MARGIN: float = 0.76
-_PINNED_J4_TOP_MARGIN: float = 1.5
+_PINNED_J4_TOP_MARGIN: float = 2.5
 _NUMBER = re.compile(r"-?\d+\.\d+")
 _MISSING_BAR: float = 1.0
 _MIN_PICTURE_COLORS: int = 40
@@ -104,10 +104,12 @@ _PILLAR_HEIGHT: float = 5.0
 _PILLAR_WIDTH: float = 5.0
 _BAR_THICKNESS: float = 0.2
 _BIG: float = 100.0
-_EXPECTED_BRIDGE_HEIGHTS: tuple[float, ...] = (8.8, 9.0, 10.0, 36.95, 54.0)
+_EXPECTED_BRIDGE_HEIGHTS: tuple[float, ...] = (8.8, 9.0, 10.0, 35.95, 54.0)
 _SPAN_TOLERANCE: float = 0.05
 _STRIP_WIDTH: float = constants.COMPARTMENT_WALL_THICKNESS
 _FLOATING_SLAB_LENGTH: float = 40.0
+_FLOATING_SLAB_X: float = compartment.compartment_wall_span().end + 1.5
+"""X of the back of a floating slab: 1.5 mm in front of the compartment wall, inside the hollow."""
 _FLOATING_SLABS: tuple[tuple[float, float], ...] = (
     (constants.COMPARTMENT_WALL_THICKNESS, compartment.solder_reliefs()[0].z_span.end),
     (floor.cavities()[0].x_span.length, profile.rib_top_z()),
@@ -130,7 +132,7 @@ _SCREW_TO_SOCKET_SHIFT: float = 3.0
 _PIN_CUT_MARGIN: float = 0.5
 _LONGER_PIN: float = 3.0
 _NEIGHBOUR_WALL_BLOCK: float = 2.5
-_NEIGHBOUR_WALL_X: tuple[float, float] = (1.0, 4.0)
+_NEIGHBOUR_WALL_X: tuple[float, float] = (4.0, 7.0)
 _NEIGHBOUR_WALL_Z: tuple[float, float] = (22.0, 32.0)
 _ROD_MARGIN: float = 0.1
 _ROD_SHORTENING: float = 0.3
@@ -620,7 +622,7 @@ def test_a_slab_floating_in_the_hollow_is_found(exported: Exported, width: float
     design contains, whatever its width, and it is not anchored."""
     body = fit_print.print_objects(exported.printed)[models.PieceId.BACK]
     slab = solids.block(
-        (10.0, 10.0 + width), (-_FLOATING_SLAB_LENGTH / 2, _FLOATING_SLAB_LENGTH / 2), (height, height + 1.0)
+        (_FLOATING_SLAB_X, _FLOATING_SLAB_X + width), (-_FLOATING_SLAB_LENGTH / 2, _FLOATING_SLAB_LENGTH / 2), (height, height + 1.0)
     )
     failed = _failed(fit_overhang.analyse("piece", fit_print.mesh_of(solids.union([body, slab])), models.PieceId.BACK))
     assert any("every horizontal bridge is one the design contains" in name for name in failed)
@@ -747,11 +749,11 @@ def test_findings_merge_and_take_a_heading() -> None:
 
 ###### Checks that can fail: altered copies of the meshes or of the input ######
 
-_COMPARTMENT_WALL_HOLE: tuple[tuple[float, float], tuple[float, float]] = ((7.2, 8.2), (-3.0, 3.0))
+_COMPARTMENT_WALL_HOLE: tuple[tuple[float, float], tuple[float, float]] = ((10.25, 11.25), (-3.0, 3.0))
 """X and Y of a 1 x 6 mm hole through the deck above the compartment wall."""
 _SIDE_WALL_HOLE: tuple[tuple[float, float], tuple[float, float]] = ((1.0, 3.0), (32.0, 33.4))
 """X and Y of a 2 x 1.4 mm hole through a side-wall top above a connector notch."""
-_HOLLOW_SLOT: tuple[tuple[float, float], tuple[float, float]] = ((11.1, 11.9), (-25.0, 25.0))
+_HOLLOW_SLOT: tuple[tuple[float, float], tuple[float, float]] = ((14.1, 14.9), (-25.0, 25.0))
 """X and Y of a 0.8 x 50 mm slot through the deck over the hollow."""
 _DECK_THICKNESS: float = 12.0
 """Depth below the wall top over which the cuts in the deck go."""
@@ -1283,11 +1285,11 @@ def test_a_socket_moved_along_x_changes_its_smallest_distance_to_the_tray(export
     assert _failures(fit_chain.measure_board(moved), "connector bodies: smallest distance to the tray") != []
 
 
-def test_a_driver_board_assembly_lowered_toward_the_rails_is_found(exported: Exported) -> None:
-    """The driver board moved down 0.2 mm is 0.3 mm from the rails below, not the layout's 0.5 mm."""
-    assert _failures(fit_driver.measure(exported.assembly, paths.PCB_DIR), "driver board assembly to the rails below") == []
+def test_a_driver_board_assembly_lowered_toward_the_foot_blocks_is_found(exported: Exported) -> None:
+    """The driver board moved down 0.2 mm is 0.3 mm from the foot blocks below, not the layout's 0.5 mm."""
+    assert _failures(fit_driver.measure(exported.assembly, paths.PCB_DIR), "driver board assembly to the foot blocks below") == []
     moved = _shifted(exported, parts.PART_DRIVER_BOARD, (0.0, 0.0, -_BOARD_DROP))
-    assert _failures(fit_driver.measure(moved, paths.PCB_DIR), "driver board assembly to the rails below") != []
+    assert _failures(fit_driver.measure(moved, paths.PCB_DIR), "driver board assembly to the foot blocks below") != []
 
 
 def test_an_imported_board_mesh_moved_into_the_tray_fails(exported: Exported) -> None:
@@ -1343,12 +1345,18 @@ _DIVIDER_SLIT: tuple[float, float] = (68.75, 69.35)
 """X extent of a slit 0.6 wide cut across the whole inner width through the top of divider 5."""
 _JOINT_HOLE: tuple[tuple[float, float], tuple[float, float]] = ((137.9, 138.5), (31.0, 33.0))
 """X and Y of a hole 0.6 x 2 in the side-wall top, in the band of the glued joint."""
-_POST: tuple[tuple[float, float], tuple[float, float], tuple[float, float]] = ((7.15, 7.45), (9.6, 10.6), (5.6, 10.0))
+_POST: tuple[tuple[float, float], tuple[float, float], tuple[float, float]] = ((10.2, 10.5), (9.6, 10.6), (5.6, 10.0))
 """X, Y and Z of a post 0.3 thick that narrows the wire window between coarsely spaced probe positions."""
 _SLIT_DEPTH: float = 4.0
-_OPEN_BACK_LINE: str = "back end open below the driver board between the side rails"
+_WIRE_PASSAGE_LINE: str = "wire passage open below the floor underside"
 _BACK_RAIL_WIDTH: float = 1.6
-"""Length along X of the rail added across the back end in the open-back test."""
+"""Length along X of the rail added across the back end in the wire passage test."""
+_INTRUDING_FOOT_BLOCK: tuple[tuple[float, float], tuple[float, float], tuple[float, float]] = (
+    (2.0, 40.0),
+    (constants.WIRE_WINDOW_HALF_WIDTH - 1.0, constants.WIRE_WINDOW_HALF_WIDTH + 1.0),
+    (0.0, 4.6),
+)
+"""X, Y and Z of a block like a foot block whose inner face lies 1 mm inside the wire passage."""
 
 
 def _cut_from_bodies(exported: Exported, cut: solids.Solid) -> fit_assembly.Assembly:
@@ -1378,21 +1386,23 @@ def test_a_slit_through_a_divider_top_and_a_hole_in_the_joint_band_are_found(exp
 
 
 def test_a_post_between_the_old_probe_positions_narrows_the_window(exported: Exported) -> None:
-    """A post 0.3 thick at X 7.15 to 7.45 narrows the wire window to Y 9.6; the edges are measured every 0.1 mm along X."""
+    """A post 0.3 thick at X 10.2 to 10.5 narrows the wire window to Y 9.6; the edges are measured every 0.1 mm along X."""
     post = solids.block(*_POST)
     findings = fit_openings.measure(_with_added(exported, _BACK_BODY, post))
     assert _failures(findings, "wire window: narrowest width") != []
     assert _failures(findings, "wires: outermost wire of the eight to the nearer edge of the wire window") != []
 
 
-def test_the_back_end_is_open_below_the_driver_board_and_a_rail_across_it_is_found(exported: Exported) -> None:
-    """On the real tray only the two lower lugs reach the floor between the side rails at the back end; a rail added
-    across the back end fails the line."""
-    assert _failures(fit_driver.measure(exported.assembly, paths.PCB_DIR), _OPEN_BACK_LINE) == []
+def test_the_wire_passage_is_open_and_a_rail_or_a_block_in_it_is_found(exported: Exported) -> None:
+    """On the real tray nothing lies in the wire passage (|Y| below the wire notch half width), from the back end to the
+    LED board compartment; a rail added across the back end, or a foot block reaching into the passage, fails the line."""
+    assert _failures(fit_driver.measure(exported.assembly, paths.PCB_DIR), _WIRE_PASSAGE_LINE) == []
     inner = floor.inner_half_width()
     rail = solids.block((constants.TRAY_START_X, constants.TRAY_START_X + _BACK_RAIL_WIDTH), (-inner, inner), (0.0, constants.BODY_BOTTOM_Z))
     broken = _with_added(exported, _BACK_BODY, rail)
-    assert _failures(fit_driver.measure(broken, paths.PCB_DIR), _OPEN_BACK_LINE) != []
+    assert _failures(fit_driver.measure(broken, paths.PCB_DIR), _WIRE_PASSAGE_LINE) != []
+    intruding = _with_added(exported, _BACK_BODY, solids.block(*_INTRUDING_FOOT_BLOCK))
+    assert _failures(fit_driver.measure(intruding, paths.PCB_DIR), _WIRE_PASSAGE_LINE) != []
 
 
 ###### The pictures ######

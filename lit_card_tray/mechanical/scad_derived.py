@@ -238,7 +238,7 @@ def _front_ring(row_z: float) -> list[list[float]]:
 def _rail_values() -> list[mech_models.DerivedValue]:
     return [
         _derived(
-            "Boxes of the five rails of the tray before the wire gaps are cut: two side rails, front rail, board rail, wall rail.",
+            "Boxes of the rails and the foot blocks of the tray (nine boxes) before the wire gaps are cut: two side rails, two rails beside the driver compartment, front rail, board rail, wall rail, two foot blocks.",
             "RAIL_SOLIDS",
             [_box(item) for item in rim.rim_solids()],
         ),

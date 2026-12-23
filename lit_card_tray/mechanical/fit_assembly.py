@@ -74,8 +74,8 @@ class Assembly:
         return self._cache[_BODY]
 
     def rails(self) -> solids.Solid:
-        """The part of the tray below the underside of its floor (Z 0 to ``BODY_BOTTOM_Z``): the rails and the feet of the lower
-        lugs (cached).
+        """The part of the tray below the underside of its floor (Z 0 to ``BODY_BOTTOM_Z``): the rails, the foot blocks and the feet of
+        the lower lugs (cached).
 
         The floor underside in the meshes lies a few millionths of a millimetre below ``BODY_BOTTOM_Z`` (the 3MF files have six
         decimals), so a clip at that height would keep a sliver of floor. The tray is clipped ``CONTACT_PROBE`` lower and the

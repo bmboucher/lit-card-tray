@@ -179,6 +179,10 @@ in the board rail and the wall rail of the tray."""
 WIRE_WINDOW_TOP_Z: float = 10.0
 """Row-frame Z of the top of the wire window in the compartment wall."""
 
+FOOT_BLOCK_BOARD_CLEARANCE: float = 0.5
+"""Gap between the top of the foot blocks (the two blocks on the box floor between the driver board and the board
+rail, which give the print more contact with the bed) and the bottom edge of the driver board."""
+
 ###### HEAT-SET INSERTS AND SCREWS (M2) ######
 
 INSERT_HOLE_DIAMETER: float = 3.2
@@ -332,21 +336,22 @@ DRIVER_BOARD_WIDTH: float = 62.4
 DRIVER_BOARD_HEIGHT: float = 40.0
 """Driver board dimension up the row frame Z."""
 
-DRIVER_BOARD_BOTTOM_Z: float = 6.1
-"""Row-frame Z of the bottom (J4) edge of the driver board: 0.5 above the body underside, so that the board slides in
-over the side rails that lie under its edges."""
+DRIVER_BOARD_BOTTOM_Z: float = 5.1
+"""Row-frame Z of the bottom (J4) edge of the driver board: FOOT_BLOCK_BOARD_CLEARANCE above the foot blocks, so that
+the board slides in over them. Beside the compartment the side rails are only as thick as the compartment side walls,
+so no rail lies under the board's edges."""
 
 DRIVER_COMPONENT_MARGIN: float = 0.525
 """Gap between the tray's back end and the tallest part on the driver board's component side."""
 
-DRIVER_COMPONENT_HEIGHT: float = 2.975
+DRIVER_COMPONENT_HEIGHT: float = 6.025
 """Height of the tallest part envelope above the component face of the driver board."""
 
 DRIVER_STANDOFF: float = 1.5
 """How far the lugs stand proud of the compartment wall: the distance from the driver board's back face to the wall."""
 
 DRIVER_BOARD_BACK_X: float = TRAY_START_X + DRIVER_COMPONENT_MARGIN + DRIVER_COMPONENT_HEIGHT + DRIVER_BOARD_THICKNESS
-"""Row-frame X of the driver board's back (non-component) face, which rests on the lugs (5.4)."""
+"""Row-frame X of the driver board's back (non-component) face, which rests on the lugs (8.45)."""
 
 DRIVER_HOLE_INSET: float = 3.5
 """Distance of the driver board's mounting holes from its edges."""
@@ -472,14 +477,14 @@ joint. KiCad's 3D models put the tails 1.4 mm (pin header) and 1.7 mm (socket) b
 CHAIN_JOINT_RADIUS: float = 1.0
 """Radius of that room around the axis of each hole (the pads are 1.7 in diameter)."""
 
-CHAIN_NOTCH_END_X: float = 4.1
+CHAIN_NOTCH_END_X: float = 7.15
 """Row-frame X where the connector notch through each side wall ends. The notch is open at the tray's back end, so
 the driver board slides in with its connectors soldered on."""
 
-CHAIN_NOTCH_BOTTOM_Z: float = 20.8
+CHAIN_NOTCH_BOTTOM_Z: float = 19.8
 """Row-frame Z of the flat bottom of the connector notches."""
 
-CHAIN_NOTCH_TOP_Z: float = 37.4
+CHAIN_NOTCH_TOP_Z: float = 36.4
 """Row-frame Z of the top of the connector notches at CHAIN_NOTCH_END_X; from there the roof rises toward the back end."""
 
 CHAIN_NOTCH_ROOF_ANGLE: float = 45.0
@@ -501,8 +506,9 @@ COMPARTMENT_WALL_THICKNESS: float = 1.6
 DRIVER_COMPARTMENT_HALF_WIDTH: float = 31.7
 """Half-width across the row of the driver compartment (the side walls are thinner there)."""
 
-DRIVER_CEILING_Z: float = 48.0
-"""Row-frame Z of the ceiling of the driver compartment where it meets the compartment wall."""
+DRIVER_CEILING_Z: float = 44.95
+"""Row-frame Z of the ceiling of the driver compartment where it meets the compartment wall (X 9.95). The ceiling rises at
+DRIVER_CEILING_ANGLE from this height to Z 54.6 at the tray's back end, 1.4 below the top of the deck."""
 
 DRIVER_CEILING_ANGLE: float = 45.0
 """Angle from horizontal at which the compartment ceiling rises toward the back (toward -X)."""
@@ -765,9 +771,10 @@ DRIVER_POUR_SPOKE_WIDTH: float = 0.4
 DRIVER_LINK_TRACK_MIN_HEIGHT: float = 1.0
 """Lowest a track may run above the bottom edge of the driver board (it is hand-soldered to the LED board there)."""
 
-DRIVER_FRONT_HEIGHT_LIMIT: float = 2.95
-"""Tallest a part on the component side of the driver board may be (the component face is at X 3.8: 3.5 from the
-tray's back end and 3.8 from the box wall)."""
+DRIVER_FRONT_HEIGHT_LIMIT: float = 6.0
+"""Tallest a part on the component side of the driver board may be (the component face is at X 6.85: 6.55 from the
+tray's back end and 6.85 from the box wall). It admits 5.4 mm SMD electrolytic capacitors (4x5.4, 5x5.4, 6.3x5.4) with
+their tolerance."""
 
 DRIVER_ROUTE_HASH_LENGTH: int = 16
 """Hex digits of the input hash stored with the routed copper."""
@@ -896,9 +903,11 @@ TEST_JIG_SPACER_WALL: float = 4.0
 """Distance from an edge of the board under test to the spacer's outer face on the left, right and top (the pocket
 clearance included). The spacer has no wall along the J4 edge."""
 
-TEST_JIG_FLOOR_HEIGHT: float = 8.0
+TEST_JIG_FLOOR_HEIGHT: float = 6.0
 """Height of the spacer's pocket floor above the jig PCB, where the back face of the board under test rests. The pins
-stand POGO_FREE_HEIGHT above the jig PCB, so a screwed-down board compresses them by the difference."""
+stand POGO_FREE_HEIGHT above the jig PCB, so a screwed-down board compresses them by the difference. The pin dimensions
+come from a seller's drawing: measure a pin before printing the spacer and set this to the measured height from the
+underside of the flange to the plunger tip, minus 1.0."""
 
 TEST_JIG_POCKET_DEPTH: float = 1.0
 """Depth of the pocket that locates the board under test. Less than DRIVER_BOARD_THICKNESS, so the chain connector bodies
@@ -908,7 +917,7 @@ TEST_JIG_POCKET_CLEARANCE: float = 0.3
 """Gap between each edge of the board under test and the pocket wall."""
 
 TEST_JIG_GUIDE_HOLE_DIAMETER: float = 1.8
-"""Diameter of the spacer holes that keep the pogo pins upright (pin body 1.499, knurl 1.626)."""
+"""Diameter of the spacer holes that keep the pogo pins upright (pin barrel 1.5)."""
 
 TEST_JIG_COUNTERBORE_DIAMETER: float = 2.4
 """Diameter of the recess in the underside of the spacer around each pin, for its flange and solder fillet."""
@@ -943,10 +952,14 @@ TEST_JIG_EDGE_OVERRUN: float = 1.0
 
 TEST_JIG_CENTRAL_INSERTS: tuple[tuple[float, float], ...] = ((24.0, 26.0), (38.0, 26.0))
 """Front-frame positions (on the board under test) of the two extra inserts that hold the middle of the jig PCB against
-the spacer; they are pressed in from the underside only, in the area free of contacts and reliefs."""
+the spacer; they are pressed in from the underside, in the area free of contacts and reliefs."""
+
+TEST_JIG_CORNER_INSERTS: tuple[tuple[float, float], ...] = ((2.8, 3.5), (67.6, 3.5), (2.8, 40.5), (67.6, 40.5))
+"""Jig-frame positions of the four corner inserts in the underside of the spacer, which hold it to the jig PCB. They are
+separate from the holes at the mounting holes of the board under test, whose inserts are pressed in from the pocket side."""
 
 TEST_JIG_INSERT_HOLE_DEPTH: float = INSERT_LENGTH + 0.5
-"""Depth of a blind insert hole (the central ones): the insert length and room for the displaced plastic."""
+"""Depth of every insert hole (all are blind): the insert length and room for the displaced plastic."""
 
 TEST_JIG_HOLE_FRONT_KEEPOUT_RADIUS: float = 2.0
 """Copper keep-out radius around each screw hole of the jig PCB on its top face (under the spacer)."""
@@ -957,47 +970,41 @@ TEST_JIG_HOLE_BACK_KEEPOUT_RADIUS: float = SCREW_HEAD_DIAMETER / 2 + 0.5
 TEST_JIG_MIN_WALL: float = 0.7
 """Thinnest printed wall the spacer checks accept between two holes or a hole and a cut."""
 
-POGO_MANUFACTURER: str = "Mill-Max"
-"""Maker of the pogo pins."""
+POGO_FREE_HEIGHT: float = 7.0
+"""Height of an uncompressed pogo pin from the underside of its flange (on the jig PCB) to the plunger tip. The pin is a
+generic part without a maker's part number (9.0 mm overall); every POGO_ dimension is from the seller's drawing."""
 
-POGO_PART_NUMBER: str = "7939-1-15-20-89-14-11-0"
-"""Maker's part number of the pogo pins: round plunger, solder tail."""
+POGO_EXPOSED_LENGTH: float = 2.0
+"""Length of the plunger that stands out of the barrel of an uncompressed pin."""
 
-POGO_FREE_HEIGHT: float = 9.627
-"""Height of an uncompressed pin from the underside of its flange (on the jig PCB) to the plunger tip."""
+POGO_STROKE: float = POGO_EXPOSED_LENGTH
+"""Upper bound of the plunger travel. The seller states neither the stroke nor the spring force; the plunger cannot
+travel farther than the length that stands out of the barrel."""
 
-POGO_STROKE: float = 2.997
-"""Largest travel of the plunger."""
-
-POGO_RATED_TRAVEL: float = 1.499
-"""Travel at which the maker states the spring force (mid stroke)."""
-
-POGO_PLUNGER_DIAMETER: float = 1.067
+POGO_PLUNGER_DIAMETER: float = 0.9
 """Diameter of the plunger."""
 
-POGO_BODY_DIAMETER: float = 1.499
-"""Diameter of the barrel."""
+POGO_BODY_DIAMETER: float = 1.5
+"""Diameter of the barrel (the drawing shows no knurl)."""
 
-POGO_KNURL_DIAMETER: float = 1.626
-"""Diameter of the knurl on the barrel."""
-
-POGO_FLANGE_DIAMETER: float = 1.829
+POGO_FLANGE_DIAMETER: float = 2.0
 """Diameter of the flange at the foot of the barrel."""
 
-POGO_FLANGE_THICKNESS: float = 0.406
-"""Thickness of the flange."""
+POGO_FLANGE_THICKNESS: float = 0.7
+"""Thickness of the flange. The drawing does not dimension it; this is scaled from the picture."""
 
-POGO_TAIL_DIAMETER: float = 0.635
+POGO_TAIL_DIAMETER: float = 1.0
 """Diameter of the solder tail."""
 
-POGO_TAIL_LENGTH: float = 2.997
+POGO_TAIL_LENGTH: float = 2.0
 """Length of the solder tail below the flange."""
 
-POGO_HOLE_DRILL: float = 0.8
-"""Drill of the plated hole for a pin tail in the jig PCB (the maker asks for at least 0.737 finished)."""
+POGO_HOLE_DRILL: float = 1.2
+"""Drill of the plated hole for a pin tail in the jig PCB (the 1.0 mm tail with room for the plated-hole tolerance of
++0.13 / -0.08 mm)."""
 
-POGO_PAD_DIAMETER: float = 1.6
-"""Diameter of the round pad around each pin hole, on both faces of the jig PCB."""
+POGO_PAD_DIAMETER: float = 2.0
+"""Diameter of the round pad around each pin hole, on both faces of the jig PCB. It equals the flange diameter."""
 
 # Spacer
 
@@ -1099,7 +1106,8 @@ TEST_JIG_BARE_BOARD_QUANTITY: int = 5
 """Number of bare boards to order (the smallest run of the board houses)."""
 
 TEST_JIG_INSERT_COUNT: int = 10
-"""Heat-set inserts of the jig: six in the underside of the spacer and four from the pocket side."""
+"""Heat-set inserts of the jig: six in the underside of the spacer and four from the pocket side, each in its own blind
+hole."""
 
 TEST_JIG_SCREW_COUNT: int = 10
 """M2 x 4 screws of the jig: six hold the spacer to the board, four hold the board under test."""
@@ -1145,7 +1153,7 @@ TEST_JIG_TALL_PART_HEIGHT: float = 8.0
 """Parts taller than this stay out of the USB plug zone (the plug underside is about 9.5 mm above the board)."""
 
 TEST_JIG_FOOT_DIAMETER: float = 12.0
-"""Diameter of the disc kept free for each adhesive rubber foot on the underside (3M SJ-5003 is 11.18 mm)."""
+"""Diameter of the disc kept free for each adhesive rubber foot on the underside (Bumper Specialties BS02BL02X02RP is 11.18 mm)."""
 
 TEST_JIG_FOOT_CLEARANCE: float = 0.5
 """Smallest gap between a foot and any pad, hole or screw-head disc on the underside."""
@@ -1158,14 +1166,18 @@ TEST_JIG_FOOT_CENTERS: tuple[tuple[float, float], ...] = (
 )
 """Centres of the four rubber feet on the underside of the jig PCB."""
 
-TEST_JIG_POGO_SPARES: int = 4
-"""Pogo pins ordered beyond the 32 fitted."""
-
 TEST_JIG_POGO_COURTYARD_DIAMETER: float = 2.4
 """Diameter of the courtyard circle of a pogo pin footprint (the counterbore of the spacer)."""
 
 TEST_JIG_BACK_SILK_TEXT: str = "solder pogo pins first, with the spacer screwed on"
 """Assembly hint printed on the underside near the spacer area."""
+
+TEST_JIG_OVERHANG_PLAN_MARGIN: float = 2.0
+"""Distance round the plan of the J2 pins of the board under test, where they reach past the spacer, within which the
+height of jig PCB parts is checked."""
+
+TEST_JIG_OVERHANG_HEIGHT_CLEARANCE: float = 0.5
+"""Smallest gap between the top of a jig PCB part and the underside of the J2 pins above it."""
 
 TEST_JIG_GROUND_CORRIDORS: tuple[tuple[float, float, float, float], ...] = (
     (79.0, 42.0, 93.0, 43.8),
@@ -1178,13 +1190,17 @@ TEST_JIG_GROUND_CORRIDORS: tuple[tuple[float, float, float, float], ...] = (
     (53.0, 37.2, 54.5, 47.5),
     (72.7, 61.0, 74.3, 67.5),
     (79.5, 61.0, 82.3, 67.5),
+    (81.8, 38.0, 84.8, 39.0),
+    (81.8, 17.6, 82.8, 39.0),
+    (76.9, 17.6, 82.8, 18.7),
 )
 """Rectangles (min x, min y, max x, max y) on the back layer that only the ground net may cross. The first three let the
 pour pass between the signal tracks that run up and down the right side of the board, so that they cannot cut off the
 ground pads in the middle. The others join a ground pad to another one, so that the pour around either pad always
 reaches a second ground item: KiCad does not count thermal spokes that end in a piece of pour touching nothing else (a
 starved thermal). They join U1.13 to U1.28 under the Pico, R24.2 to C4.2, R26.2 to R28.2 past the right side of the
-pad R25.1, R22.2 to P31.1 (two rectangles that form an L), D2.1 to SW1 pad 2 at x 73.5 and D3.1 to SW1 pad 2 at x 80."""
+pad R25.1, R22.2 to P31.1 (two rectangles that form an L), D2.1 to SW1 pad 2 at x 73.5 and D3.1 to SW1 pad 2 at x 80.
+The last three rectangles join U4.19 to U4.10 between the two pin rows of U4."""
 
 TEST_JIG_ROUTER_EXPANSIONS: int = 2_000_000
 """Search effort limit of one connection when routing the jig board (``constants.ROUTER_MAX_EXPANSIONS`` is 200 000): its

@@ -258,6 +258,7 @@ def _check_driver_wires() -> list[str]:
             gap.y_span.end - abs(wire.row_y) - radius,
             _MIN_WIRE_GAP_MARGIN,
         )
+        found += _check_wire_clear_of_ungapped_solids(wire, label)
         found += check_support.at_least(
             f"margin of {label} to the body underside above the board rail gap (DRIVER_WIRE_DIAMETER)",
             gap.z_span.end - wiring.highest_top_z(wire, gap.x_span),
@@ -276,6 +277,22 @@ def _check_driver_wires() -> list[str]:
         found += check_support.at_least(
             f"overlap of {label} with its LED board pad along X", wire.points[-1].x - pad_x_span.start, _MIN_WIRE_PAD_OVERLAP
         )
+    return found
+
+
+def _check_wire_clear_of_ungapped_solids(wire: models.DriverWire, label: str) -> list[str]:
+    """In plan, the wire keeps its margin to every rail or foot block that the wire gaps do not cut, wherever their X extents overlap."""
+    found: list[str] = []
+    wire_x_span = models.Span(start=wire.points[0].x, end=wire.points[-1].x)
+    wire_y_span = models.Span(start=wire.row_y - wire.diameter / 2, end=wire.row_y + wire.diameter / 2)
+    for solid in rim.ungapped_solids():
+        if solid.x_span.overlaps(wire_x_span):
+            found += check_support.at_least(
+                f"margin of {label} to the rail or foot block at X={solid.x_span.start:.1f}..{solid.x_span.end:.1f}, "
+                f"Y={solid.y_span.start:.1f}..{solid.y_span.end:.1f} (WIRE_WINDOW_HALF_WIDTH, DRIVER_WIRE_DIAMETER)",
+                check_support.span_gap(solid.y_span, wire_y_span),
+                _MIN_WIRE_GAP_MARGIN,
+            )
     return found
 
 

@@ -144,6 +144,10 @@ WIRE_WINDOW_HALF_WIDTH = 10.5;
 // Row-frame Z of the top of the wire window in the compartment wall.
 WIRE_WINDOW_TOP_Z = 10.0;
 
+// Gap between the top of the foot blocks (the two blocks on the box floor between the driver board and the board
+// rail, which give the print more contact with the bed) and the bottom edge of the driver board.
+FOOT_BLOCK_BOARD_CLEARANCE = 0.5;
+
 // ===== HEAT-SET INSERTS AND SCREWS (M2) =====
 
 // Diameter of the holes in the tray for the M2 heat-set inserts (and of an installed insert).
@@ -295,21 +299,22 @@ DRIVER_BOARD_WIDTH = 62.4;
 // Driver board dimension up the row frame Z.
 DRIVER_BOARD_HEIGHT = 40.0;
 
-// Row-frame Z of the bottom (J4) edge of the driver board: 0.5 above the body underside, so that the board slides in
-// over the side rails that lie under its edges.
-DRIVER_BOARD_BOTTOM_Z = 6.1;
+// Row-frame Z of the bottom (J4) edge of the driver board: FOOT_BLOCK_BOARD_CLEARANCE above the foot blocks, so that
+// the board slides in over them. Beside the compartment the side rails are only as thick as the compartment side walls,
+// so no rail lies under the board's edges.
+DRIVER_BOARD_BOTTOM_Z = 5.1;
 
 // Gap between the tray's back end and the tallest part on the driver board's component side.
 DRIVER_COMPONENT_MARGIN = 0.525;
 
 // Height of the tallest part envelope above the component face of the driver board.
-DRIVER_COMPONENT_HEIGHT = 2.975;
+DRIVER_COMPONENT_HEIGHT = 6.025;
 
 // How far the lugs stand proud of the compartment wall: the distance from the driver board's back face to the wall.
 DRIVER_STANDOFF = 1.5;
 
-// Row-frame X of the driver board's back (non-component) face, which rests on the lugs (5.4).
-DRIVER_BOARD_BACK_X = 5.4;
+// Row-frame X of the driver board's back (non-component) face, which rests on the lugs (8.45).
+DRIVER_BOARD_BACK_X = 8.45;
 
 // Distance of the driver board's mounting holes from its edges.
 DRIVER_HOLE_INSET = 3.5;
@@ -437,13 +442,13 @@ CHAIN_JOINT_RADIUS = 1.0;
 
 // Row-frame X where the connector notch through each side wall ends. The notch is open at the tray's back end, so
 // the driver board slides in with its connectors soldered on.
-CHAIN_NOTCH_END_X = 4.1;
+CHAIN_NOTCH_END_X = 7.15;
 
 // Row-frame Z of the flat bottom of the connector notches.
-CHAIN_NOTCH_BOTTOM_Z = 20.8;
+CHAIN_NOTCH_BOTTOM_Z = 19.8;
 
 // Row-frame Z of the top of the connector notches at CHAIN_NOTCH_END_X; from there the roof rises toward the back end.
-CHAIN_NOTCH_TOP_Z = 37.4;
+CHAIN_NOTCH_TOP_Z = 36.4;
 
 // Angle from horizontal at which the roof of the connector notches rises toward the tray's back end (toward -X), so
 // that it prints without support.
@@ -464,8 +469,9 @@ COMPARTMENT_WALL_THICKNESS = 1.6;
 // Half-width across the row of the driver compartment (the side walls are thinner there).
 DRIVER_COMPARTMENT_HALF_WIDTH = 31.7;
 
-// Row-frame Z of the ceiling of the driver compartment where it meets the compartment wall.
-DRIVER_CEILING_Z = 48.0;
+// Row-frame Z of the ceiling of the driver compartment where it meets the compartment wall (X 9.95). The ceiling rises at
+// DRIVER_CEILING_ANGLE from this height to Z 54.6 at the tray's back end, 1.4 below the top of the deck.
+DRIVER_CEILING_Z = 44.95;
 
 // Angle from horizontal at which the compartment ceiling rises toward the back (toward -X).
 DRIVER_CEILING_ANGLE = 45.0;
@@ -897,7 +903,7 @@ LIGHT_PIPE_PROFILES = [
 ];
 
 // Outline (X, Z) of the hollow under the first divider; it reaches below the body underside, which it opens.
-HOLLOW_CUTTER_PROFILE = [[8.5, 5.59], [43.5, 5.59], [43.5, 11.669872981], [19.060689771, 54.0], [8.5, 54.0]];
+HOLLOW_CUTTER_PROFILE = [[11.55, 5.59], [43.5, 5.59], [43.5, 11.669872981], [19.060689771, 54.0], [11.55, 54.0]];
 
 // The 12 insert holes of the LED boards in the ribs, as rods; they start at the body underside.
 LED_INSERT_HOLES = [
@@ -916,35 +922,35 @@ LED_INSERT_HOLES = [
 ];
 
 // Outline (X, Z) of the driver compartment; it reaches past the back face and below the underside, which it opens.
-COMPARTMENT_CUTTER_PROFILE = [[0.29, 5.59], [6.9, 5.59], [6.9, 48.0], [0.29, 54.61]];
+COMPARTMENT_CUTTER_PROFILE = [[0.29, 5.59], [9.95, 5.59], [9.95, 44.95], [0.29, 54.61]];
 
 // Outline (X, Z) of a connector notch; it reaches past the back face, which it opens.
-CONNECTOR_NOTCH_CUTTER_PROFILE = [[0.29, 20.8], [4.1, 20.8], [4.1, 37.4], [0.29, 41.21]];
+CONNECTOR_NOTCH_CUTTER_PROFILE = [[0.29, 19.8], [7.15, 19.8], [7.15, 36.4], [0.29, 43.26]];
 
 // Y spans of the two connector notches, from inside the compartment to past the outer face of the side wall.
 CONNECTOR_NOTCH_Y_SPANS = [[31.69, 33.645], [-33.645, -31.69]];
 
 // Boxes of the two solder reliefs through the compartment wall, socket first; they reach past the wall's back face, which they open, and end exactly at its front face.
-SOLDER_RELIEF_CUTTERS = [[[6.89, 8.5], [23.45, 26.45], [21.25, 36.95]], [[6.89, 8.5], [-29.05, -26.05], [21.25, 36.95]]];
+SOLDER_RELIEF_CUTTERS = [[[9.94, 11.55], [23.45, 26.45], [20.25, 35.95]], [[9.94, 11.55], [-29.05, -26.05], [20.25, 35.95]]];
 
 // The four lugs that seat the driver board: [block, gusset outline (X, Z), empty for a lower lug].
 LUGS = [
-    [[[5.4, 6.9], [24.5, 31.7], [0.0, 12.8]], []],
-    [[[5.4, 6.9], [-31.7, -24.5], [0.0, 12.8]], []],
-    [[[5.4, 6.9], [24.5, 31.7], [39.4, 45.8]], [[6.9, 37.9], [6.9, 39.4], [5.4, 39.4]]],
-    [[[5.4, 6.9], [-31.7, -24.5], [39.4, 45.8]], [[6.9, 37.9], [6.9, 39.4], [5.4, 39.4]]]
+    [[[8.45, 9.95], [24.5, 31.7], [0.0, 11.8]], []],
+    [[[8.45, 9.95], [-31.7, -24.5], [0.0, 11.8]], []],
+    [[[8.45, 9.95], [24.5, 31.7], [38.4, 44.8]], [[9.95, 36.9], [9.95, 38.4], [8.45, 38.4]]],
+    [[[8.45, 9.95], [-31.7, -24.5], [38.4, 44.8]], [[9.95, 36.9], [9.95, 38.4], [8.45, 38.4]]]
 ];
 
 // The four insert holes of the driver board through the lugs and the compartment wall, as rods.
 DRIVER_SCREW_HOLES = [
-    [[5.4, 27.7, 9.6], [8.5, 27.7, 9.6], 3.2],
-    [[5.4, -27.7, 9.6], [8.5, -27.7, 9.6], 3.2],
-    [[5.4, 27.7, 42.6], [8.5, 27.7, 42.6], 3.2],
-    [[5.4, -27.7, 42.6], [8.5, -27.7, 42.6], 3.2]
+    [[8.45, 27.7, 8.6], [11.55, 27.7, 8.6], 3.2],
+    [[8.45, -27.7, 8.6], [11.55, -27.7, 8.6], 3.2],
+    [[8.45, 27.7, 41.6], [11.55, 27.7, 41.6], 3.2],
+    [[8.45, -27.7, 41.6], [11.55, -27.7, 41.6], 3.2]
 ];
 
 // Box of the wire window through the compartment wall.
-WIRE_WINDOW = [[6.9, 8.5], [-10.5, 10.5], [5.6, 10.0]];
+WIRE_WINDOW = [[9.95, 11.55], [-10.5, 10.5], [5.6, 10.0]];
 
 // Z levels of the cut regions that define the printed pieces: below the body, card seat, wall top, just above it.
 CUT_LEVELS = [-14.4, 10.0, 56.0, 56.01];
@@ -1107,17 +1113,21 @@ BACK_PIECE_SLOTS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
 // Slots whose light pipes belong to the front piece.
 FRONT_PIECE_SLOTS = [12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23];
 
-// Boxes of the five rails of the tray before the wire gaps are cut: two side rails, front rail, board rail, wall rail.
+// Boxes of the rails and the foot blocks of the tray (nine boxes) before the wire gaps are cut: two side rails, two rails beside the driver compartment, front rail, board rail, wall rail, two foot blocks.
 RAIL_SOLIDS = [
-    [[0.3, 288.7], [30.235, 33.635], [0.0, 5.6]],
-    [[0.3, 288.7], [-33.635, -30.235], [0.0, 5.6]],
+    [[9.95, 288.7], [30.235, 33.635], [0.0, 5.6]],
+    [[9.95, 288.7], [-33.635, -30.235], [0.0, 5.6]],
+    [[0.3, 9.95], [31.7, 33.635], [0.0, 5.6]],
+    [[0.3, 9.95], [-33.635, -31.7], [0.0, 5.6]],
     [[286.9, 288.7], [-30.235, 30.235], [0.0, 5.6]],
+    [[0.3, 43.5], [10.5, 33.635], [0.0, 4.6]],
+    [[0.3, 43.5], [-33.635, -10.5], [0.0, 4.6]],
     [[43.5, 45.1], [-30.235, 30.235], [0.0, 5.6]],
-    [[6.9, 8.5], [-30.235, 30.235], [0.0, 5.6]]
+    [[9.95, 11.55], [-30.235, 30.235], [0.0, 5.6]]
 ];
 
 // Boxes of the two wire gaps (the board rail and the wall rail), over the full height of the rails and past it in every direction, so that they cut the rails alone.
-RAIL_GAP_CUTTERS = [[[43.49, 45.11], [-10.5, 10.5], [-0.01, 5.61]], [[6.89, 8.51], [-10.5, 10.5], [-0.01, 5.61]]];
+RAIL_GAP_CUTTERS = [[[43.49, 45.11], [-10.5, 10.5], [-0.01, 5.61]], [[9.94, 11.56], [-10.5, 10.5], [-0.01, 5.61]]];
 
 // Row-frame X of the origin of the LED board A frame.
 BOARD_A_ORIGIN_X = 46.1;
@@ -1193,33 +1203,33 @@ SEAM_LINK_BOXES = [
 ];
 
 // The driver board as a box (row frame).
-DRIVER_BOARD_BOX = [[3.8, 5.4], [-31.2, 31.2], [6.1, 46.1]];
+DRIVER_BOARD_BOX = [[6.85, 8.45], [-31.2, 31.2], [5.1, 45.1]];
 
 // Mounting holes of the driver board [row Y, row Z]; the axes run along X.
-DRIVER_HOLE_POSITIONS = [[27.7, 9.6], [-27.7, 9.6], [27.7, 42.6], [-27.7, 42.6]];
+DRIVER_HOLE_POSITIONS = [[27.7, 8.6], [-27.7, 8.6], [27.7, 41.6], [-27.7, 41.6]];
 
 // J4 pads on the back of the driver board: [net, row Y, Z start, Z end].
 DRIVER_LINK_PADS = [
-    ["L0", 8.89, 6.8, 8.5],
-    ["P0", 6.35, 6.8, 8.5],
-    ["L1", 3.81, 6.8, 8.5],
-    ["P1", 1.27, 6.8, 8.5],
-    ["L2", -1.27, 6.8, 8.5],
-    ["P2", -3.81, 6.8, 8.5],
-    ["L3", -6.35, 6.8, 8.5],
-    ["P3", -8.89, 6.8, 8.5]
+    ["L0", 8.89, 5.8, 7.5],
+    ["P0", 6.35, 5.8, 7.5],
+    ["L1", 3.81, 5.8, 7.5],
+    ["P1", 1.27, 5.8, 7.5],
+    ["L2", -1.27, 5.8, 7.5],
+    ["P2", -3.81, 5.8, 7.5],
+    ["L3", -6.35, 5.8, 7.5],
+    ["P3", -8.89, 5.8, 7.5]
 ];
 
 // Driver link wires: [net, row Y, diameter, [[X, Z] of the four centre line points]].
 DRIVER_WIRES = [
-    ["L0", 8.89, 0.8, [[5.45, 7.65], [10.0, 7.65], [14.0, 3.55], [48.4, 3.55]]],
-    ["P0", 6.35, 0.8, [[5.45, 7.65], [10.0, 7.65], [14.0, 3.55], [48.4, 3.55]]],
-    ["L1", 3.81, 0.8, [[5.45, 7.65], [10.0, 7.65], [14.0, 3.55], [48.4, 3.55]]],
-    ["P1", 1.27, 0.8, [[5.45, 7.65], [10.0, 7.65], [14.0, 3.55], [48.4, 3.55]]],
-    ["L2", -1.27, 0.8, [[5.45, 7.65], [10.0, 7.65], [14.0, 3.55], [48.4, 3.55]]],
-    ["P2", -3.81, 0.8, [[5.45, 7.65], [10.0, 7.65], [14.0, 3.55], [48.4, 3.55]]],
-    ["L3", -6.35, 0.8, [[5.45, 7.65], [10.0, 7.65], [14.0, 3.55], [48.4, 3.55]]],
-    ["P3", -8.89, 0.8, [[5.45, 7.65], [10.0, 7.65], [14.0, 3.55], [48.4, 3.55]]]
+    ["L0", 8.89, 0.8, [[8.5, 6.65], [13.05, 6.65], [17.05, 3.55], [48.4, 3.55]]],
+    ["P0", 6.35, 0.8, [[8.5, 6.65], [13.05, 6.65], [17.05, 3.55], [48.4, 3.55]]],
+    ["L1", 3.81, 0.8, [[8.5, 6.65], [13.05, 6.65], [17.05, 3.55], [48.4, 3.55]]],
+    ["P1", 1.27, 0.8, [[8.5, 6.65], [13.05, 6.65], [17.05, 3.55], [48.4, 3.55]]],
+    ["L2", -1.27, 0.8, [[8.5, 6.65], [13.05, 6.65], [17.05, 3.55], [48.4, 3.55]]],
+    ["P2", -3.81, 0.8, [[8.5, 6.65], [13.05, 6.65], [17.05, 3.55], [48.4, 3.55]]],
+    ["L3", -6.35, 0.8, [[8.5, 6.65], [13.05, 6.65], [17.05, 3.55], [48.4, 3.55]]],
+    ["P3", -8.89, 0.8, [[8.5, 6.65], [13.05, 6.65], [17.05, 3.55], [48.4, 3.55]]]
 ];
 
 // Driver board components from pcb/driver_board/placement.json: [reference, centre x, centre y, size x, size y, height] (driver board frame).
@@ -1256,39 +1266,39 @@ DRIVER_BOARD_COMPONENTS = [
 ];
 
 // Body of the socket (J1) of the driver board's chain connector as a box (row frame).
-CHAIN_SOCKET_BODY_BOX = [[1.26, 3.8], [26.47, 34.98], [21.48, 36.72]];
+CHAIN_SOCKET_BODY_BOX = [[4.31, 6.85], [26.47, 34.98], [20.48, 35.72]];
 
 // Body of the pin header (J2) of the driver board's chain connector as a box (row frame).
-CHAIN_HEADER_BODY_BOX = [[1.26, 3.8], [-31.59, -29.05], [21.48, 36.72]];
+CHAIN_HEADER_BODY_BOX = [[4.31, 6.85], [-31.59, -29.05], [20.48, 35.72]];
 
 // The six pins of the pin header beyond its body, pin 1 first, as boxes (row frame).
 CHAIN_HEADER_PIN_BOXES = [
-    [[2.21, 2.85], [-37.59, -31.59], [35.13, 35.77]],
-    [[2.21, 2.85], [-37.59, -31.59], [32.59, 33.23]],
-    [[2.21, 2.85], [-37.59, -31.59], [30.05, 30.69]],
-    [[2.21, 2.85], [-37.59, -31.59], [27.51, 28.15]],
-    [[2.21, 2.85], [-37.59, -31.59], [24.97, 25.61]],
-    [[2.21, 2.85], [-37.59, -31.59], [22.43, 23.07]]
+    [[5.26, 5.9], [-37.59, -31.59], [34.13, 34.77]],
+    [[5.26, 5.9], [-37.59, -31.59], [31.59, 32.23]],
+    [[5.26, 5.9], [-37.59, -31.59], [29.05, 29.69]],
+    [[5.26, 5.9], [-37.59, -31.59], [26.51, 27.15]],
+    [[5.26, 5.9], [-37.59, -31.59], [23.97, 24.61]],
+    [[5.26, 5.9], [-37.59, -31.59], [21.43, 22.07]]
 ];
 
 // Room for the six solder joints of the socket behind the driver board, as rods along X.
 CHAIN_SOCKET_JOINT_RODS = [
-    [[5.4, 24.95, 35.45], [7.4, 24.95, 35.45], 2.0],
-    [[5.4, 24.95, 32.91], [7.4, 24.95, 32.91], 2.0],
-    [[5.4, 24.95, 30.37], [7.4, 24.95, 30.37], 2.0],
-    [[5.4, 24.95, 27.83], [7.4, 24.95, 27.83], 2.0],
-    [[5.4, 24.95, 25.29], [7.4, 24.95, 25.29], 2.0],
-    [[5.4, 24.95, 22.75], [7.4, 24.95, 22.75], 2.0]
+    [[8.45, 24.95, 34.45], [10.45, 24.95, 34.45], 2.0],
+    [[8.45, 24.95, 31.91], [10.45, 24.95, 31.91], 2.0],
+    [[8.45, 24.95, 29.37], [10.45, 24.95, 29.37], 2.0],
+    [[8.45, 24.95, 26.83], [10.45, 24.95, 26.83], 2.0],
+    [[8.45, 24.95, 24.29], [10.45, 24.95, 24.29], 2.0],
+    [[8.45, 24.95, 21.75], [10.45, 24.95, 21.75], 2.0]
 ];
 
 // Room for the six solder joints of the pin header behind the driver board, as rods along X.
 CHAIN_HEADER_JOINT_RODS = [
-    [[5.4, -27.55, 35.45], [7.4, -27.55, 35.45], 2.0],
-    [[5.4, -27.55, 32.91], [7.4, -27.55, 32.91], 2.0],
-    [[5.4, -27.55, 30.37], [7.4, -27.55, 30.37], 2.0],
-    [[5.4, -27.55, 27.83], [7.4, -27.55, 27.83], 2.0],
-    [[5.4, -27.55, 25.29], [7.4, -27.55, 25.29], 2.0],
-    [[5.4, -27.55, 22.75], [7.4, -27.55, 22.75], 2.0]
+    [[8.45, -27.55, 34.45], [10.45, -27.55, 34.45], 2.0],
+    [[8.45, -27.55, 31.91], [10.45, -27.55, 31.91], 2.0],
+    [[8.45, -27.55, 29.37], [10.45, -27.55, 29.37], 2.0],
+    [[8.45, -27.55, 26.83], [10.45, -27.55, 26.83], 2.0],
+    [[8.45, -27.55, 24.29], [10.45, -27.55, 24.29], 2.0],
+    [[8.45, -27.55, 21.75], [10.45, -27.55, 21.75], 2.0]
 ];
 
 // The 6 fasteners of LED board A, each [insert rod, screw shaft rod, screw head rod].
@@ -1362,24 +1372,24 @@ FASTENERS_BOARD_B = [
 // The 4 fasteners of the driver board, each [insert rod, screw shaft rod, screw head rod].
 FASTENERS_DRIVER = [
     [
-        [[5.4, 27.7, 9.6], [8.4, 27.7, 9.6], 3.2],
-        [[3.8, 27.7, 9.6], [7.8, 27.7, 9.6], 2.0],
-        [[2.2, 27.7, 9.6], [3.8, 27.7, 9.6], 4.0]
+        [[8.45, 27.7, 8.6], [11.45, 27.7, 8.6], 3.2],
+        [[6.85, 27.7, 8.6], [10.85, 27.7, 8.6], 2.0],
+        [[5.25, 27.7, 8.6], [6.85, 27.7, 8.6], 4.0]
     ],
     [
-        [[5.4, -27.7, 9.6], [8.4, -27.7, 9.6], 3.2],
-        [[3.8, -27.7, 9.6], [7.8, -27.7, 9.6], 2.0],
-        [[2.2, -27.7, 9.6], [3.8, -27.7, 9.6], 4.0]
+        [[8.45, -27.7, 8.6], [11.45, -27.7, 8.6], 3.2],
+        [[6.85, -27.7, 8.6], [10.85, -27.7, 8.6], 2.0],
+        [[5.25, -27.7, 8.6], [6.85, -27.7, 8.6], 4.0]
     ],
     [
-        [[5.4, 27.7, 42.6], [8.4, 27.7, 42.6], 3.2],
-        [[3.8, 27.7, 42.6], [7.8, 27.7, 42.6], 2.0],
-        [[2.2, 27.7, 42.6], [3.8, 27.7, 42.6], 4.0]
+        [[8.45, 27.7, 41.6], [11.45, 27.7, 41.6], 3.2],
+        [[6.85, 27.7, 41.6], [10.85, 27.7, 41.6], 2.0],
+        [[5.25, 27.7, 41.6], [6.85, 27.7, 41.6], 4.0]
     ],
     [
-        [[5.4, -27.7, 42.6], [8.4, -27.7, 42.6], 3.2],
-        [[3.8, -27.7, 42.6], [7.8, -27.7, 42.6], 2.0],
-        [[2.2, -27.7, 42.6], [3.8, -27.7, 42.6], 4.0]
+        [[8.45, -27.7, 41.6], [11.45, -27.7, 41.6], 3.2],
+        [[6.85, -27.7, 41.6], [10.85, -27.7, 41.6], 2.0],
+        [[5.25, -27.7, 41.6], [6.85, -27.7, 41.6], 4.0]
     ]
 ];
 

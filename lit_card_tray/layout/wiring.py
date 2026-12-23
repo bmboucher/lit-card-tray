@@ -12,7 +12,7 @@ def run_height() -> float:
 
 
 def start_x() -> float:
-    """Row-frame X of the wire's first point: the outer face of the J4 pad model on the driver board's back face (5.45)."""
+    """Row-frame X of the wire's first point: the outer face of the J4 pad model on the driver board's back face (8.5)."""
     return frames.driver_face_x(models.BoardSide.BACK) + constants.PAD_MODEL_THICKNESS
 
 
@@ -44,7 +44,7 @@ def driver_wires() -> list[models.DriverWire]:
 
 
 def wire_length(wire: models.DriverWire) -> float:
-    """Length of the centre line of a wire (44.678)."""
+    """Length of the centre line of a wire (40.961)."""
     return sum(
         math.hypot(second.x - first.x, second.z - first.z) for first, second in zip(wire.points, wire.points[1:], strict=False)
     )

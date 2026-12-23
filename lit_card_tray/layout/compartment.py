@@ -7,13 +7,13 @@ from lit_card_tray.layout import driver, floor, frames, profile
 
 
 def compartment_wall_span() -> models.Span:
-    """X extent of the wall between the driver compartment and the hollow (6.9 to 8.5)."""
+    """X extent of the wall between the driver compartment and the hollow (9.95 to 11.55)."""
     start = constants.DRIVER_BOARD_BACK_X + constants.DRIVER_STANDOFF
     return models.Span(start=start, end=start + constants.COMPARTMENT_WALL_THICKNESS)
 
 
 def compartment_x_span() -> models.Span:
-    """X extent of the driver compartment: from the tray's back end to the compartment wall (0.3 to 6.9)."""
+    """X extent of the driver compartment: from the tray's back end to the compartment wall (0.3 to 9.95)."""
     return models.Span(start=constants.TRAY_START_X, end=compartment_wall_span().start)
 
 
@@ -72,7 +72,7 @@ def hollow_roof_thickness() -> float:
 
 
 def hollow_roof_length() -> float:
-    """Length along X of the printed bridge over the hollow (10.56)."""
+    """Length along X of the printed bridge over the hollow (7.51)."""
     return profile.divider_back_x(0, hollow_roof_z()) - compartment_wall_span().end
 
 
@@ -116,7 +116,7 @@ def lugs() -> list[models.Lug]:
 
 
 def driver_screw_holes() -> list[models.Cylinder]:
-    """The four horizontal insert holes through the lugs and the compartment wall (X 5.4 to 8.5), in lug order."""
+    """The four horizontal insert holes through the lugs and the compartment wall (X 8.45 to 11.55), in lug order."""
     x_span = models.Span(start=constants.DRIVER_BOARD_BACK_X, end=compartment_wall_span().end)
     return [
         floor.row_cylinder(constants.INSERT_HOLE_DIAMETER, x_span, hole.row_y, hole.row_z)

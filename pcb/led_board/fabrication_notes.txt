@@ -19,7 +19,7 @@ Mounting:
   The back copper is kept clear within 2.5 mm of each hole centre (screw head) and the front copper within 1.6 mm.
 
 Wiring:
-  Eight wires from J4 of the driver board are soldered to the J1 pads on the back, in the order printed there (L0, P0, L1, P1, L2, P2, L3, P3 from +y to -y); run 45 mm, cut to about 51 mm.
+  Eight wires from J4 of the driver board are soldered to the J1 pads on the back, in the order printed there (L0, P0, L1, P1, L2, P2, L3, P3 from +y to -y); run 41 mm, cut to about 47 mm.
   Both boards of a row lie the same way round: the end marked TO DRIVER (J1, eight pads) points toward the driver board and the end marked TO FRONT (J2, four pads) toward the front of the row.
   Where two boards lie in line, 4 seam links join the J2 pads (P0-P3) of the first board to the J1 pads L0-L3 of the second board across the 0.8 mm gap: a solder bridge or a 3 mm wire on the back.
   The J1 pads P0-P3 and J2 pads of the second board stay unused.

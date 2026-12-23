@@ -81,8 +81,10 @@ def relief_z_range(plan: models.SpacerPlan, relief: models.Relief) -> tuple[floa
 
 
 def insert_z_range(plan: models.SpacerPlan, hole: models.InsertHole) -> tuple[float, float]:
-    """Lowest and highest z of an insert hole: through to the pocket floor, or blind from the underside."""
-    return 0.0, plan.floor_height if hole.from_top else constants.TEST_JIG_INSERT_HOLE_DEPTH
+    """Lowest and highest z of an insert hole: down from the pocket floor, or up from the underside."""
+    if hole.face == models.InsertFace.POCKET_FLOOR:
+        return plan.floor_height - constants.TEST_JIG_INSERT_HOLE_DEPTH, plan.floor_height
+    return 0.0, constants.TEST_JIG_INSERT_HOLE_DEPTH
 
 
 ###### PRIVATE ######

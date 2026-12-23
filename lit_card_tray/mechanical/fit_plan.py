@@ -74,7 +74,7 @@ def floor_bounds(piece: models.PieceId) -> tuple[float, float, float, float]:
 
 def standing_area(piece: models.PieceId) -> float:
     """Plan area on which one piece stands on the bed or the box floor: the rails less their wire gaps and the cut between
-    the pieces, plus the feet of the lower lugs."""
+    the pieces (the rails include the two foot blocks), plus the feet of the lower lugs."""
     shapes = [box_plan(box) for box in rim.rim_solids()]
     shapes += [box_plan(lug.block) for lug in compartment.lugs() if lug.block.z_span.start <= constants.BOX_FLOOR_Z]
     union = manifold3d.CrossSection.batch_boolean(shapes, manifold3d.OpType.Add)
