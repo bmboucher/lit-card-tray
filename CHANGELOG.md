@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.0.1 (not yet released)
+## 1.0.1 (2026-12-22)
 
 Driver board revision B and test jig revision B. The LED board is unchanged (revision A). A jig fits only boards of its own
 revision once J1 and J2 are fitted: the tails of J1 and J2 of the other revision do not fit the reliefs in the spacer. A bare

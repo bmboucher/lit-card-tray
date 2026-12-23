@@ -62,7 +62,7 @@ connector stand out of the side wall at the back end, at the left of the picture
 
 ## Status
 
-This is version 1.0.1 of the design, not yet released (the latest release is 1.0.0): LED board revision A
+This is version 1.0.1 of the design: LED board revision A
 (1.6 mm thick), driver board revision B, a tray of four STL files, and a test jig for the driver board (jig PCB
 revision B and a printed spacer). What changed from 1.0.0 is in [CHANGELOG.md](CHANGELOG.md).
 **The LED boards have been ordered by the owner, at 1.6 mm. The owner has printed a test piece of the
