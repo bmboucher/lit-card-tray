@@ -21,10 +21,11 @@ module driver_board_plate() {
     }
 }
 
-// The placeholder components on the component face (toward -X).
-module driver_board_components() {
+// The placeholder components on the component face (toward -X). The controller board, which has the outline of the
+// driver board and lies in the same place, passes its own list.
+module driver_board_components(components = DRIVER_BOARD_COMPONENTS) {
     driver_frame()
-        for (part = DRIVER_BOARD_COMPONENTS)
+        for (part = components)
             translate([part[1] - part[3] / 2, part[2] - part[4] / 2, DRIVER_BOARD_THICKNESS])
                 cube([part[3], part[4], part[5]]);
 }

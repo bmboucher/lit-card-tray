@@ -11,6 +11,9 @@ CHANGELOG_NAME: str = "CHANGELOG.md"
 FIRMWARE_HEX_NAME: str = "driver_board_firmware.hex"
 """Flash image of the driver board."""
 
+CONTROLLER_HEX_NAME: str = "controller_firmware.hex"
+"""Flash image of the controller board."""
+
 JIG_STAGE_DESTINATION: str = "firmware/test_jig"
 """Folder of the archive that receives the staged jig firmware."""
 
@@ -27,17 +30,19 @@ _TRAY_COMMAND = "python -m lit_card_tray.mechanical.build"
 _SPACER_COMMAND = "python -m lit_card_tray.jig.build"
 _BOARD_COMMAND = "python -m lit_card_tray.pcb.build"
 _FIRMWARE_COMMAND = "python firmware/tools/build.py"
+_CONTROLLER_FIRMWARE_COMMAND = "python firmware/controller/tools/build.py"
 
 _LICENSE_NAMES = ("GPL-3.0-or-later.txt", "CERN-OHL-S-2.0.txt", "CC-BY-SA-4.0.txt", "AVR-LibC.txt")
 _TRAY_STL_NAMES = ("tray_back_body.stl", "tray_back_light_pipes.stl", "tray_front_body.stl", "tray_front_light_pipes.stl")
-_ASSEMBLED_BOARDS = ("led_board", "driver_board")
+_CONTROLLER_TRAY_STL_NAMES = ("controller_tray_back_body.stl", "controller_tray_front_body.stl")
+_ASSEMBLED_BOARDS = ("led_board", "driver_board", "controller_board")
 _ASSEMBLED_BOARD_FILES = ("bom_jlcpcb.csv", "cpl_jlcpcb.csv", "fabrication_notes.txt")
 _JIG_BOARD_FILES = ("test_jig_gerbers.zip", "bom_digikey.csv", "fabrication_notes.md", "jig_pinout.md")
 
 
 def release_items() -> list[models.ReleaseItem]:
     """Every allowed file with a fixed name."""
-    return [*_license_items(), _changelog_item(), *_print_items(), *_board_items(), _firmware_item()]
+    return [*_license_items(), _changelog_item(), *_print_items(), *_board_items(), *_firmware_items()]
 
 
 ###### PRIVATE #######
@@ -54,7 +59,7 @@ def _changelog_item() -> models.ReleaseItem:
 def _print_items() -> list[models.ReleaseItem]:
     tray = [
         models.ReleaseItem(source=f"stl/{name}", destination=f"print/stl/{name}", generator=_TRAY_COMMAND)
-        for name in _TRAY_STL_NAMES
+        for name in (*_TRAY_STL_NAMES, *_CONTROLLER_TRAY_STL_NAMES)
     ]
     spacer = models.ReleaseItem(
         source="jig/test_jig_spacer.stl", destination="print/jig/test_jig_spacer.stl", generator=_SPACER_COMMAND)
@@ -73,9 +78,15 @@ def _board_items() -> list[models.ReleaseItem]:
     ]
 
 
-def _firmware_item() -> models.ReleaseItem:
-    return models.ReleaseItem(
+def _firmware_items() -> list[models.ReleaseItem]:
+    driver = models.ReleaseItem(
         source=f"firmware/build/{FIRMWARE_HEX_NAME}",
         destination=f"firmware/driver_board/{FIRMWARE_HEX_NAME}",
         generator=_FIRMWARE_COMMAND,
     )
+    controller = models.ReleaseItem(
+        source=f"firmware/controller/build/{CONTROLLER_HEX_NAME}",
+        destination=f"firmware/controller_board/{CONTROLLER_HEX_NAME}",
+        generator=_CONTROLLER_FIRMWARE_COMMAND,
+    )
+    return [driver, controller]

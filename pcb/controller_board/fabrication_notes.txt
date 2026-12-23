@@ -1,0 +1,44 @@
+Fabrication notes: controller_board, revision A
+
+Layers: 2 (front copper = component side, faces the box wall; the back faces the tray)
+Board thickness: 1.6 mm FR4
+Copper weight: 1 oz
+Outline: 62.4 x 40.0 mm, 0.5 mm corner radius (the outline of the driver board)
+Solder mask: green; silkscreen: white
+Surface finish: lead-free HASL
+Minimum clearance 0.15 mm; vias 0.3 mm drill, 0.6 mm pad (tented)
+Mounting: four non-plated 2.6 mm holes at (3.5, 3.5), (58.9, 3.5), (3.5, 36.5), (58.9, 36.5) mm from the lower-left corner, M2 x 4 mm screws from the component side
+
+Assembly: front side only, 30 parts from 18 BOM lines
+Do not populate: C12, R14 (parts of the second push button)
+Not assembled (no BOM or placement entry): J2, J3, J4 (right-angle pin headers, fitted by hand), J5 (wire pads), JP1-JP8 (solder jumpers), TP1-TP5 (test pads)
+
+LCSC parts (confirm library status and stock on the JLCPCB parts search; extended parts carry a setup fee):
+  C22843  1.5k  (R7,R8)
+  C22775  100R  (R1)
+  C25803  100k  (R3,R11,R12)
+  C14663  100nF  (C5,C11)
+  C99838  100uF 16V  (C1,C9)
+  C25804  10k  (R5)
+  C57112  10nF 50V  (C13)
+  C15850  10uF 25V  (C2,C3,C8)
+  C22935  1M  (R10)
+  C21190  1k  (R6,R9,R13,R15)
+  C15849  1uF  (C4,C6,C7)
+  C28323  1uF 50V  (C10)
+  C8545  2N7002  (Q2)
+  C25819  47k  (R4)
+  C15127  AO3401A  (Q1)
+  C2052755  ATmega4808-AFR  (U1)
+  C2286  RED  (D1)
+  C5446  XC6206P332MR  (U2)
+
+Off the board: a momentary push button with a 7 mm bush and a body of at most 10 mm; a 5 mm light dependent resistor (GL5528 class); 2.54 mm jumper wires; a 5 V supply on two wires to J5 (+5V and GND). The input has no reverse polarity or short circuit protection.
+
+J2 (right-angle 1x6 pin header) plugs into J1 of the first driver board; pins from the top: GND, VBUS, SDA, SCL, VBUS, GND.
+J4 (right-angle 1x6 pin header, pins pointing into the board) takes the deck wires; pins from the top: BTN1_RAW, GND, LIGHT_RAW, GND, BTN2_RAW, GND. The button goes between BTN1_RAW and GND, the light sensor between LIGHT_RAW and GND.
+J3 (right-angle 1x3 pin header) is the UPDI programming port: UPDI, GND, 3V3.
+Count jumpers JP1-JP8 (front): the number of card slots in use is the sum of the values of the closed jumpers.
+
+Rotation: the CPL rotations include per-footprint offsets (fabrication.JLCPCB_ROTATION_OFFSETS). The offsets of CP_Elec (C1, C9), SOT-23 (U2, Q1, Q2) and TQFP-32 (U1) are community values and all UNVERIFIED.
+Check every polarised part (U1, U2, Q1, Q2, D1, C1, C9) in JLCPCB's placement preview before ordering. A reversed C1 is across the 5 V input and can overheat: check the polarity of C1 and C9 there.

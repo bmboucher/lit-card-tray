@@ -479,6 +479,54 @@ DRIVER_CEILING_ANGLE = 45.0;
 // Half the size of a lug around its screw hole, in Y and Z.
 DRIVER_LUG_HALF_SIZE = 3.2;
 
+// ===== CONTROLLER TRAY =====
+
+// Length along X of the control chamber under the deck, from the compartment wall to the chamber front wall.
+CONTROLLER_CHAMBER_LENGTH = 11.6;
+
+// Thickness along X of the front wall of the control chamber, which is also the back wall of the card bin.
+CONTROLLER_CHAMBER_WALL_THICKNESS = 2.0;
+
+// Thickness of the deck over the control chamber.
+CONTROLLER_DECK_THICKNESS = 3.0;
+
+// Thickness of the floor of the card bin, which lies on the box floor.
+CONTROLLER_FLOOR_THICKNESS = 2.0;
+
+// Thickness along X of the front wall of the card bin.
+CONTROLLER_FRONT_WALL_THICKNESS = 3.4;
+
+// Push buttons fitted in the deck, taken in the order of CONTROLLER_BUTTON_ROW_Y.
+CONTROLLER_BUTTON_COUNT = 1;
+
+// Row-frame Y of the positions of the push buttons in the deck.
+CONTROLLER_BUTTON_ROW_Y = [-16.0, 16.0];
+
+// Diameter of the hole through the deck for the bush of a push button.
+CONTROLLER_BUTTON_HOLE_DIAMETER = 7.2;
+
+// Largest diameter of the body of a push button, under the deck.
+CONTROLLER_BUTTON_BODY_DIAMETER = 10.0;
+
+// Room for the body and the wires of a push button below the deck.
+CONTROLLER_BUTTON_BODY_DEPTH = 20.0;
+
+// Row-frame Y of the light sensor in the deck.
+CONTROLLER_SENSOR_ROW_Y = 0.0;
+
+// Diameter of the counterbore in the top of the deck that holds the 5 mm light sensor.
+CONTROLLER_SENSOR_SEAT_DIAMETER = 5.4;
+
+// Depth of the counterbore of the light sensor below the top of the deck.
+CONTROLLER_SENSOR_SEAT_DEPTH = 2.2;
+
+// Diameter of the hole for the sensor leads, from the bottom of the counterbore through the deck.
+CONTROLLER_SENSOR_LEAD_HOLE_DIAMETER = 4.0;
+
+// Row-frame Z of the top of the vertical sides of the supply window in the chamber front wall; above it the window
+// closes in a gable.
+CONTROLLER_SUPPLY_WINDOW_SIDE_Z = 6.0;
+
 // ===== MECHANICAL FIT-CHECK MODEL =====
 
 // Placeholder LED body size along its long axis (along y on the board).
@@ -1391,5 +1439,118 @@ FASTENERS_DRIVER = [
         [[6.85, -27.7, 41.6], [10.85, -27.7, 41.6], 2.0],
         [[5.25, -27.7, 41.6], [6.85, -27.7, 41.6], 4.0]
     ]
+];
+
+// Controller tray: the block at the back end, before the compartment is cut.
+CONTROLLER_BACK_BLOCK_BOX = [[0.3, 11.55], [-30.235, 30.235], [5.6, 56.0]];
+
+// Controller tray: the deck over the control chamber, before its holes.
+CONTROLLER_DECK_BOX = [[11.55, 23.15], [-30.235, 30.235], [53.0, 56.0]];
+
+// Controller tray: the front wall of the control chamber, before the supply window.
+CONTROLLER_CHAMBER_WALL_BOX = [[23.15, 25.15], [-30.235, 30.235], [0.0, 56.0]];
+
+// Controller tray: the floor of the card bin.
+CONTROLLER_BIN_FLOOR_BOX = [[25.15, 285.3], [-30.235, 30.235], [0.0, 2.0]];
+
+// Controller tray: the front wall of the card bin.
+CONTROLLER_FRONT_WALL_BOX = [[285.3, 288.7], [-30.235, 30.235], [0.0, 56.0]];
+
+// Controller tray: rails and foot blocks before the wire gap is cut.
+CONTROLLER_RAIL_SOLIDS = [
+    [[9.95, 288.7], [30.235, 33.635], [0.0, 5.6]],
+    [[9.95, 288.7], [-33.635, -30.235], [0.0, 5.6]],
+    [[0.3, 9.95], [31.7, 33.635], [0.0, 5.6]],
+    [[0.3, 9.95], [-33.635, -31.7], [0.0, 5.6]],
+    [[0.3, 11.55], [10.5, 33.635], [0.0, 4.6]],
+    [[0.3, 11.55], [-33.635, -10.5], [0.0, 4.6]],
+    [[9.95, 11.55], [-30.235, 30.235], [0.0, 5.6]]
+];
+
+// Controller tray: the wire gap of the rail under the compartment wall, past the rail along X and Z.
+CONTROLLER_RAIL_GAP_CUTTER = [[9.94, 11.56], [-10.5, 10.5], [-0.01, 5.61]];
+
+// Controller tray: Y span of its one connector notch (-Y side).
+CONTROLLER_NOTCH_Y_SPAN = [-33.645, -31.69];
+
+// Controller tray: outline (Y, Z) of the supply window through the chamber front wall.
+CONTROLLER_WINDOW_PROFILE = [[-10.5, 2.0], [10.5, 2.0], [10.5, 6.0], [0.0, 16.5], [-10.5, 6.0]];
+
+// Controller tray: X span of the cutter of the supply window.
+CONTROLLER_WINDOW_CUTTER_X_SPAN = [23.14, 25.16];
+
+// Controller tray: the holes through the deck, as vertical rods: button holes, then the sensor's counterbore and lead hole.
+CONTROLLER_DECK_HOLES = [
+    [[17.35, -16.0, 53.0], [17.35, -16.0, 56.0], 7.2],
+    [[17.35, 0.0, 53.8], [17.35, 0.0, 56.0], 5.4],
+    [[17.35, 0.0, 53.0], [17.35, 0.0, 53.8], 4.0]
+];
+
+// Controller tray: each push button as [body rod, bush rod] (display models).
+CONTROLLER_BUTTONS = [
+    [
+        [[17.35, -16.0, 33.0], [17.35, -16.0, 53.0], 10.0],
+        [[17.35, -16.0, 53.0], [17.35, -16.0, 56.0], 7.2]
+    ]
+];
+
+// Controller tray: the light sensor in its counterbore (display model).
+CONTROLLER_SENSOR = [[17.35, 0.0, 53.8], [17.35, 0.0, 56.0], 5.0];
+
+// Controller board parts from pcb/controller_board/placement.json: [reference, centre x, centre y, size x, size y, height] (driver board frame).
+CONTROLLER_BOARD_COMPONENTS = [
+    ["C1", 46.8, 5.4, 6.7, 6.7, 5.7],
+    ["C2", 39.8, 9.9, 2.1, 1.35, 1.45],
+    ["C3", 35.0, 6.2, 2.1, 1.35, 1.45],
+    ["C4", 35.0, 12.6, 1.7, 0.9, 0.9],
+    ["C5", 44.2, 14.6, 1.7, 0.9, 0.9],
+    ["C6", 40.0, 30.8, 1.7, 0.9, 0.9],
+    ["C7", 46.3, 22.4, 0.9, 1.7, 0.9],
+    ["C8", 52.3, 19.4, 2.1, 1.35, 1.45],
+    ["C9", 52.0, 14.0, 6.7, 6.7, 5.7],
+    ["C10", 44.2, 16.9, 2.1, 1.35, 1.45],
+    ["C11", 30.8, 29.2, 1.7, 0.9, 0.9],
+    ["C13", 30.8, 26.8, 1.7, 0.9, 0.9],
+    ["D1", 50.0, 36.0, 1.7, 0.9, 0.8],
+    ["J3", 28.14, 7.36, 7.72, 10.46, 2.54],
+    ["J4", 11.11, 23.0, 10.46, 15.34, 2.54],
+    ["Q1", 44.6, 11.8, 1.4, 3.0, 1.3],
+    ["Q2", 39.5, 16.0, 1.4, 3.0, 1.3],
+    ["R1", 39.0, 6.4, 1.7, 0.925, 0.55],
+    ["R3", 48.8, 18.7, 1.7, 0.925, 0.55],
+    ["R4", 40.4, 12.6, 1.7, 0.925, 0.55],
+    ["R5", 36.0, 15.6, 0.925, 1.7, 0.55],
+    ["R6", 52.4, 25.6, 1.7, 0.925, 0.55],
+    ["R7", 52.2, 30.2, 1.7, 0.925, 0.55],
+    ["R8", 52.2, 28.0, 1.7, 0.925, 0.55],
+    ["R9", 50.0, 33.900001, 1.7, 0.925, 0.55],
+    ["R10", 27.0, 24.4, 1.7, 0.925, 0.55],
+    ["R11", 50.0, 21.6, 1.7, 0.925, 0.55],
+    ["R12", 50.0, 23.6, 1.7, 0.925, 0.55],
+    ["R13", 27.0, 29.2, 1.7, 0.925, 0.55],
+    ["R15", 27.0, 26.8, 1.7, 0.925, 0.55],
+    ["U1", 40.0, 24.0, 7.1, 7.1, 1.2],
+    ["U2", 35.0, 9.5, 1.4, 3.0, 1.3]
+];
+
+// Room for the solder joint of every plated hole of the controller board behind it, as rods along X.
+CONTROLLER_JOINT_RODS = [
+    [[8.45, -27.55, 21.75], [10.45, -27.55, 21.75], 2.0],
+    [[8.45, -27.55, 24.29], [10.45, -27.55, 24.29], 2.0],
+    [[8.45, -27.55, 26.83], [10.45, -27.55, 26.83], 2.0],
+    [[8.45, -27.55, 29.37], [10.45, -27.55, 29.37], 2.0],
+    [[8.45, -27.55, 31.91], [10.45, -27.55, 31.91], 2.0],
+    [[8.45, -27.55, 34.45], [10.45, -27.55, 34.45], 2.0],
+    [[8.45, -8.4, 8.1], [10.45, -8.4, 8.1], 2.0],
+    [[8.45, -3.8, 8.1], [10.45, -3.8, 8.1], 2.0],
+    [[8.45, 0.52, 7.6], [10.45, 0.52, 7.6], 2.0],
+    [[8.45, 3.06, 7.6], [10.45, 3.06, 7.6], 2.0],
+    [[8.45, 5.6, 7.6], [10.45, 5.6, 7.6], 2.0],
+    [[8.45, 24.95, 21.75], [10.45, 24.95, 21.75], 2.0],
+    [[8.45, 24.95, 24.29], [10.45, 24.95, 24.29], 2.0],
+    [[8.45, 24.95, 26.83], [10.45, 24.95, 26.83], 2.0],
+    [[8.45, 24.95, 29.37], [10.45, 24.95, 29.37], 2.0],
+    [[8.45, 24.95, 31.91], [10.45, 24.95, 31.91], 2.0],
+    [[8.45, 24.95, 34.45], [10.45, 24.95, 34.45], 2.0]
 ];
 

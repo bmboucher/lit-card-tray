@@ -8,13 +8,9 @@ from lit_card_tray.layout import check_support, compartment, driver, floor, fram
 
 _MIN_ENGAGEMENT: float = 4.0
 _MIN_FACE_RECESS: float = 0.3
-_PROTRUSION_MARGIN: float = 0.5
-"""Margin kept below the side slack of the box when the socket face stands out of the side face of the tray. The last row
-(the seventh, the controller row) is lowered straight down beside the socket side of the sixth row. With all the side slack
-of the box gathered in that gap it clears the protruding socket, and it is then pushed against the sixth row so that the
-socket enters the header notch of the row. The slack is the nominal one: the over-width of the seven printed trays and any
-shortfall of the inner width of the box take away from it, so the slack that remains after the print tolerance must still
-be at least the protrusion. The margin is what is left for that tolerance."""
+_MIN_FACE_GAP: float = 0.2
+"""Smallest distance kept between the entry face of the socket and the face of the pin header body of the next row, with
+the trays touching."""
 _MIN_NOTCH_CLEARANCE_BELOW: float = 0.5
 _MIN_NOTCH_CLEARANCE_ABOVE: float = 0.5
 _MIN_NOTCH_CLEARANCE_TOWARD_BACK_WALL: float = 0.25
@@ -29,10 +25,11 @@ _KINDS: tuple[models.ChainConnectorKind, ...] = (models.ChainConnectorKind.SOCKE
 
 
 def max_socket_protrusion() -> float:
-    """Largest protrusion of the socket entry face out of the side face of the tray that lets the seventh row be lowered
-    beside the sixth: the side slack of the box less ``_PROTRUSION_MARGIN``. The margin is the print tolerance that is
-    left, shared by the seven trays and the box width."""
-    return constants.BOX_INNER_WIDTH - constants.ROW_COUNT * constants.TRAY_WIDTH - _PROTRUSION_MARGIN
+    """Largest protrusion of the socket entry face out of the side face of the tray. The socket enters the header notch of
+    the next row, up to the face of the pin header body, which is recessed behind the side face of that row: the recess
+    less ``_MIN_FACE_GAP``. All seven trays are plugged together outside the box and lowered in as one block, so the spare
+    width of the box does not limit the protrusion."""
+    return driver.chain_face_recess(models.ChainConnectorKind.HEADER) - _MIN_FACE_GAP
 
 
 def problems() -> list[str]:
@@ -66,10 +63,16 @@ def _check_mating() -> list[str]:
         _MIN_FACE_RECESS,
     )
     found += check_support.at_most(
-        "protrusion of the mating face of the socket out of the side face of the tray, so that the seventh row can be lowered "
-        "beside it (BOX_INNER_WIDTH, ROW_COUNT, TRAY_WIDTH, CHAIN_SOCKET_ROW_X)",
+        "protrusion of the mating face of the socket out of the side face of the tray, which must stay short of the pin header "
+        "body in the header notch of the next row (CHAIN_SOCKET_ROW_X, CHAIN_SOCKET_BODY_OFFSET, CHAIN_HEADER_ROW_X)",
         driver.chain_socket_protrusion(),
         max_socket_protrusion(),
+    )
+    found += check_support.at_most(
+        "width of the seven trays touching, which are lowered into the box as one block (ROW_COUNT, TRAY_WIDTH, "
+        "BOX_INNER_WIDTH)",
+        constants.ROW_COUNT * constants.TRAY_WIDTH,
+        constants.BOX_INNER_WIDTH,
     )
     found += check_support.at_least(
         "gap between the header pin tips and the closed end of the socket with the trays touching "

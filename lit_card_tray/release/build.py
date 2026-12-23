@@ -3,8 +3,8 @@ Entry point: ``python -m lit_card_tray.release.build --version 1.0.0`` writes
 ``dist/lit-card-tray-<version>.zip`` and its ``.sha256`` file.
 
 The existing outputs are packaged; ``--rebuild`` runs every generator first. The driver firmware is always rebuilt,
-because the jig firmware holds a copy of its image. The archive is deterministic: the same input files give the same
-bytes.
+because the jig firmware holds a copy of its image, and the controller firmware is always rebuilt too, so that neither
+image can be older than its source. The archive is deterministic: the same input files give the same bytes.
 """
 
 import argparse
@@ -27,11 +27,14 @@ PROJECT_ROOT: pathlib.Path = pathlib.Path(__file__).resolve().parents[2]
 type JigStager = collections.abc.Callable[[pathlib.Path, pathlib.Path], None]
 """Fills the folder given second with the jig firmware of the project given first."""
 
+type FirmwareBuilder = collections.abc.Callable[[pathlib.Path], None]
+"""Compiles a firmware of the project given."""
+
 _README_NAME = "README.txt"
 _FORBIDDEN_NAMES = ("wifi_config.py",)
 _FORBIDDEN_SUFFIXES = (".uf2", ".3mf", ".elf")
 _BINARY_SUFFIXES = (".bin", ".hex")
-_OWN_BINARIES = (manifest.FIRMWARE_HEX_NAME, manifest.JIG_IMAGE_NAME)
+_OWN_BINARIES = (manifest.FIRMWARE_HEX_NAME, manifest.CONTROLLER_HEX_NAME, manifest.JIG_IMAGE_NAME)
 _ZIP_TIMESTAMP = (1980, 1, 1, 0, 0, 0)
 _ZIP_UNIX_SYSTEM = 3
 _ZIP_PERMISSIONS = 0o100644 << 16
@@ -46,17 +49,18 @@ def build_release(
     options: models.ReleaseOptions,
     project_root: pathlib.Path = PROJECT_ROOT,
     stage_jig: JigStager = generators.stage_jig_firmware,
+    build_controller: FirmwareBuilder = generators.build_controller_firmware,
 ) -> models.ReleaseResult:
     """Collect and verify the files, then write the archive and its checksum; nothing is written on failure."""
     if options.rebuild:
         generators.rebuild_all(project_root)
 
-    files, problems = _collect_files(project_root, stage_jig)
+    files, problems = _collect_files(project_root, stage_jig, build_controller)
     problems += _forbidden_problems(files)
     if problems:
         raise ReleaseError("the release was not built:\n" + "\n".join(f"- {problem}" for problem in problems))
 
-    readme = instructions.render(options.version, manifest.FIRMWARE_HEX_NAME)
+    readme = instructions.render(options.version, manifest.FIRMWARE_HEX_NAME, manifest.CONTROLLER_HEX_NAME)
     files.append(models.PackagedFile(destination=_README_NAME, content=readme.encode("utf-8")))
 
     top_folder = f"{constants.PROJECT_SLUG}-{options.version}"
@@ -87,10 +91,17 @@ def main(arguments: list[str] | None = None) -> int:
 
 #### Collecting ####
 
-def _collect_files(project_root: pathlib.Path, stage_jig: JigStager) -> tuple[list[models.PackagedFile], list[str]]:
+def _collect_files(
+    project_root: pathlib.Path, stage_jig: JigStager, build_controller: FirmwareBuilder
+) -> tuple[list[models.PackagedFile], list[str]]:
     """The files found and the problems with those that were not."""
     files: list[models.PackagedFile] = []
     problems: list[str] = []
+
+    try:
+        build_controller(project_root)
+    except generators.GeneratorError as error:
+        problems.append(f"the controller firmware could not be built: {error}")
 
     # Staging rebuilds the driver firmware, so it runs before the hex file of the allowlist is read.
     with tempfile.TemporaryDirectory() as temporary:

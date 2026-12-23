@@ -81,18 +81,33 @@ def driver_hole_tops(piece: models.PieceId) -> list[models.Cylinder]:
     return [hole for hole in compartment.driver_screw_holes() if joints.body_piece_at_underside(hole.x_span.end) == piece]
 
 
-def analyse(name: str, mesh: trimesh.Trimesh, piece: models.PieceId | None = None) -> mech_models.Findings:
+def regular_design(piece: models.PieceId) -> mech_models.PrintDesign:
+    """What the layout says one body piece of the regular tray has on its downward faces and on the bed."""
+    return mech_models.PrintDesign(
+        bridges=expected_bridges(piece), standing_area=fit_plan.standing_area(piece), hole_tops=driver_hole_tops(piece)
+    )
+
+
+def analyse(
+    name: str,
+    mesh: trimesh.Trimesh,
+    piece: models.PieceId | None = None,
+    design: mech_models.PrintDesign | None = None,
+) -> mech_models.Findings:
     """The checks and findings on the support a printed object needs (print frame, bed at Z = 0).
 
     For a body piece (``piece`` given) the floor underside and, on the back piece, the top of the wire window are printed
     on support: each must be found once at its place with the layout's area, and the area standing on the bed is compared
     with the layout's. Every other horizontal patch must be an expected face (by plan rectangle and height), the number of
-    faces of each kind must be the layout's, and none may float.
+    faces of each kind must be the layout's, and none may float. ``design`` gives the faces of a piece that is not one of
+    the regular tray; without it they are those of the regular piece ``piece``.
     """
+    if design is None and piece is not None:
+        design = regular_design(piece)
     found = patches(mesh)
     horizontal = [patch for patch in found if patch.horizontal]
     sloped = [patch for patch in found if not patch.horizontal]
-    expected = expected_bridges(piece) if piece is not None else []
+    expected = design.bridges if design is not None else []
     matches = _match(horizontal, expected)
     supported = [patch for patch, item in matches.matched if item.supported]
     others = [patch for patch in found if patch not in supported]
@@ -101,7 +116,7 @@ def analyse(name: str, mesh: trimesh.Trimesh, piece: models.PieceId | None = Non
         fit_results.at_most(f"{name}: widest unsupported span", widest, MAX_BRIDGE_SPAN, f", {len(others)} patches"),
         _contained(name, matches, expected),
         _floating(name, horizontal),
-        _sloped_check(name, sloped, piece),
+        _sloped_check(name, sloped, design.hole_tops if design is not None else []),
     ]
     passed = all(check.passed for check in checks)
     notes = [f"{name}: bridges at print Z {height:.2f}: {text}" for height, text in _group_by_height(horizontal, supported)]
@@ -110,8 +125,8 @@ def analyse(name: str, mesh: trimesh.Trimesh, piece: models.PieceId | None = Non
             f"{name}: {len(sloped)} sloped overhang patches between 45 degrees and horizontal, widest span "
             f"{max(patch.span for patch in sloped):.2f}"
         )
-    if piece is not None:
-        checks += _supported_checks(name, mesh, piece, matches)
+    if piece is not None and design is not None:
+        checks += _supported_checks(name, mesh, piece, design, matches)
         notes += _support_notes(name, matches, passed)
     return mech_models.Findings(checks=checks, notes=notes)
 
@@ -206,10 +221,16 @@ def _floating(name: str, horizontal: list[mech_models.BridgePatch]) -> mech_mode
     )
 
 
-def _supported_checks(name: str, mesh: trimesh.Trimesh, piece: models.PieceId, matches: mech_models.BridgeMatches) -> list[mech_models.CheckResult]:
+def _supported_checks(
+    name: str,
+    mesh: trimesh.Trimesh,
+    piece: models.PieceId,
+    design: mech_models.PrintDesign,
+    matches: mech_models.BridgeMatches,
+) -> list[mech_models.CheckResult]:
     """Each face printed on support is found once, with the layout's area; the area on the bed is the layout's."""
     checks: list[mech_models.CheckResult] = []
-    for item in expected_bridges(piece):
+    for item in design.bridges:
         if not item.supported or item.area is None:
             continue
         found = [patch for patch, each in matches.matched if each == item]
@@ -236,7 +257,7 @@ def _supported_checks(name: str, mesh: trimesh.Trimesh, piece: models.PieceId, m
         fit_results.equals(
             f"{name}: area standing on the bed, the rails, the foot blocks and the feet of the lower lugs (mm^2)",
             fit_patches.bed_area(mesh),
-            fit_plan.standing_area(piece),
+            design.standing_area,
             fit_plan.AREA_TOLERANCE,
         )
     )
@@ -285,9 +306,8 @@ def _group_by_height(
     return lines
 
 
-def _sloped_check(name: str, sloped: list[mech_models.BridgePatch], piece: models.PieceId | None) -> mech_models.CheckResult:
+def _sloped_check(name: str, sloped: list[mech_models.BridgePatch], holes: list[models.Cylinder]) -> mech_models.CheckResult:
     """The sloped patches are the tops of the round horizontal holes of the piece, one each."""
-    holes = driver_hole_tops(piece) if piece is not None else []
     unused = list(holes)
     stray: list[mech_models.BridgePatch] = []
     for patch in sloped:

@@ -116,8 +116,8 @@ def _envelope_check(assembly: fit_assembly.Assembly) -> mech_models.CheckResult:
     return fit_results.check(
         "every part lies inside the box along X and Z, and inside its own row's share of the width across Y (the box and the lid "
         "are not tested; the pin header, whose pins stand out of the row, is checked with the chain connectors; the socket may stand "
-        "out of the side face of the tray by the largest protrusion that lets the seventh row be lowered beside it: the side slack "
-        "of the box less the margin for the print tolerance)",
+        "out of the side face of the tray into the header notch of the next row, by at most the recess of the pin header body face "
+        "less the gap kept between the two faces)",
         not outside,
         f"outside: {', '.join(outside)}" if outside else f"all {tested} parts tested are inside ({len(assembly.items)} parts in the assembly)",
     )

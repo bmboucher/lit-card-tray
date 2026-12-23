@@ -1,0 +1,366 @@
+"""
+Geometry checks of the finished controller board, run on the dump of the saved board file.
+
+Each check returns a list of problem descriptions (empty when it passes). The checks that hold for every board of the
+driver board's outline (outline, side edge strips, vias, silkscreen size and overlap, stored routes) are those of the
+driver board.
+"""
+
+import itertools
+import typing
+
+import shapely.geometry
+import shapely.geometry.base
+
+from lit_card_tray import constants
+from lit_card_tray import models as base_models
+from lit_card_tray.layout import compartment, frames
+from lit_card_tray.layout import driver as driver_layout
+from lit_card_tray.pcb import copper, marks, models, mounting
+from lit_card_tray.pcb.controller_board import board, design, rules, silkscreen, supply
+from lit_card_tray.pcb.controller_board import models as controller_models
+from lit_card_tray.pcb.driver_board import checks as driver_checks
+from lit_card_tray.pcb.driver_board import models as driver_models
+from lit_card_tray.pcb.driver_board import placement as driver_placement
+
+UNCONNECTED_PREFIX: str = "unconnected-"
+"""KiCad names the net of a pad left unconnected by a no-connect flag this way."""
+
+PLUG_ZONES: dict[str, tuple[float, float, float, float]] = {
+    design.DECK_HEADER_REFERENCE: constants.CONTROLLER_BOARD_J4_PLUG_ZONE,
+    design.UPDI_HEADER_REFERENCE: constants.CONTROLLER_BOARD_J3_PLUG_ZONE,
+}
+"""Area of the plug of each header that is plugged in on the board."""
+
+_TOLERANCE: float = 1e-6
+_POUR_TOUCH_DISTANCE: float = 1e-3
+_MILLIOHM_PER_OHM: float = 1e3
+_POUR_PADS: dict[models.Layer, tuple[str, ...]] = {
+    layer: tuple(
+        f"{design.HEADER_REFERENCE}.{number}"
+        for number, pin_net in enumerate(constants.CHAIN_PIN_NETS, start=1)
+        if pin_net == net
+    )
+    for layer, net in rules.POUR_NETS.items()
+}
+"""The pads of J2 that one piece of the pour of each layer touches."""
+
+
+def run_all(
+    dump: models.BoardDump,
+    stored: driver_models.StoredRoutes,
+    supply_results: list[controller_models.SupplyResult],
+) -> list[str]:
+    """Every check; the list of problems found. A board that is not routed has no supply results and no pour checks."""
+    problems: list[str] = []
+    for check in (
+        driver_checks.check_outline,
+        driver_checks.check_edge_keepout,
+        driver_checks.check_vias,
+        driver_checks.check_silkscreen,
+        check_netlist,
+        check_parts_front_and_low,
+        check_nothing_past_left_edge,
+        check_header,
+        check_jumper_labels,
+        check_iron_clearance,
+        check_plug_zones,
+        check_through_hole_joints,
+        check_courtyards,
+        check_track_widths,
+        check_pours,
+    ):
+        problems += check(dump)
+    if stored.complete:
+        problems += check_supply_pour_pieces(dump)
+    problems += check_supply_resistance(supply_results)
+    problems += mounting.check_all(dump, driver_layout.mount_holes(), base_models.BoardSide.FRONT)
+    problems += driver_checks.check_routes_applied(dump, stored)
+    return problems + marks.check_marks(dump, silkscreen.MARKS)
+
+
+def check_netlist(dump: models.BoardDump) -> list[str]:
+    """The pad nets of the board are those of the design table."""
+    expected = design.net_of_pin()
+    found = {
+        f"{footprint.reference}.{pad.name}": pad.net
+        for footprint in dump.footprints
+        for pad in footprint.pads
+        if pad.net and not pad.net.startswith(UNCONNECTED_PREFIX)
+    }
+    problems = [f"{pin} is on {found.get(pin)!r}, expected {net!r}" for pin, net in expected.items() if found.get(pin) != net]
+    return problems + [f"{pin} is on net {net!r}, which the design table does not list" for pin, net in found.items() if pin not in expected]
+
+
+def check_parts_front_and_low(dump: models.BoardDump) -> list[str]:
+    """Every footprint is on the front and has a known height of at most ``DRIVER_FRONT_HEIGHT_LIMIT``."""
+    problems: list[str] = []
+    for footprint in dump.footprints:
+        package = footprint.lib_id.split(":", 1)[-1]
+        if footprint.side != base_models.BoardSide.FRONT:
+            problems.append(f"{footprint.reference} is not on the front")
+        if package not in design.BODY_HEIGHTS:
+            problems.append(f"{footprint.reference} ({package}) has no body height")
+            continue
+        height = design.BODY_HEIGHTS[package]
+        if height is not None and height > constants.DRIVER_FRONT_HEIGHT_LIMIT:
+            problems.append(f"{footprint.reference} is {height} mm tall (limit {constants.DRIVER_FRONT_HEIGHT_LIMIT})")
+    return problems
+
+
+def check_nothing_past_left_edge(dump: models.BoardDump) -> list[str]:
+    """The board has no J1, and no pad, body, courtyard or text reaches past x 0."""
+    problems = [f"{item.reference} is on the board" for item in dump.footprints if item.reference == "J1"]
+    for footprint in dump.footprints:
+        if any(shape.bounds[0] < -constants.PCB_GEOMETRY_TOLERANCE for shape in _body_shapes(footprint)):
+            problems.append(f"{footprint.reference} reaches past the left edge")
+    problems += [f"text {item.text!r} reaches past the left edge" for item in dump.texts if item.bounds.min_x < 0.0]
+    return problems
+
+
+def check_header(dump: models.BoardDump) -> list[str]:
+    """J2 is the header of the driver board: its footprint, place, rotation, pads and pad nets."""
+    footprint = _find(dump, design.HEADER_REFERENCE)
+    problems: list[str] = []
+    if footprint.lib_id.split(":", 1)[-1] != design.HEADER_FOOTPRINT:
+        problems.append(f"J2 uses {footprint.lib_id}, expected {design.HEADER_FOOTPRINT}")
+    if abs(footprint.rotation) > constants.PCB_GEOMETRY_TOLERANCE:
+        problems.append(f"J2 is rotated by {footprint.rotation}")
+    pads = {pad.name: pad for pad in footprint.pads}
+    for number, net in enumerate(constants.CHAIN_PIN_NETS, start=1):
+        pad = pads.get(str(number))
+        if pad is None:
+            problems.append(f"J2 has no pad {number}")
+            continue
+        expected = (constants.CHAIN_HEADER_ROW_X, driver_placement.chain_pin_y(number))
+        if max(abs(pad.position.x - expected[0]), abs(pad.position.y - expected[1])) > constants.PCB_GEOMETRY_TOLERANCE:
+            problems.append(f"J2 pad {number} is at {pad.position.x:.3f}, {pad.position.y:.3f}, expected {expected}")
+        if pad.net != net:
+            problems.append(f"J2 pad {number} is on net {pad.net!r}, expected {net!r}")
+    return problems
+
+
+def check_jumper_labels(dump: models.BoardDump) -> list[str]:
+    """Each count jumper has its value printed below it, nearer to it than to any other jumper, and the legend is
+    printed once above the row."""
+    problems: list[str] = []
+    front = [item for item in dump.texts if item.layer == models.Layer.FRONT_SILK]
+    jumpers = {reference: _find(dump, reference).position for reference, _, _ in design.COUNT_JUMPERS}
+    for reference, _, value in design.COUNT_JUMPERS:
+        position = jumpers[reference]
+        labels = [item for item in front if item.text == str(value)]
+        if len(labels) != 1:
+            problems.append(f"the value {value} of {reference} is printed {len(labels)} times")
+            continue
+        center = labels[0].bounds.center
+        nearest = min(jumpers, key=lambda other: abs(jumpers[other].x - center.x))
+        if nearest != reference or center.y >= position.y:
+            problems.append(f"the value {value} is not below {reference}")
+    legend = [item for item in front if item.text == silkscreen.JUMPER_LEGEND]
+    if len(legend) != 1:
+        problems.append(f"the jumper legend is printed {len(legend)} times")
+    elif legend[0].bounds.min_y <= max(position.y for position in jumpers.values()):
+        problems.append("the jumper legend is not above the jumpers")
+    return problems
+
+
+def check_iron_clearance(dump: models.BoardDump) -> list[str]:
+    """No part taller than ``CONTROLLER_BOARD_JUMPER_LOW_HEIGHT``, and no screw head, lies within
+    ``CONTROLLER_BOARD_JUMPER_IRON_DISTANCE`` of a count jumper's pads."""
+    references = {reference for reference, _, _ in design.COUNT_JUMPERS}
+    reach = constants.CONTROLLER_BOARD_JUMPER_IRON_DISTANCE
+    zone = shapely.union_all(
+        [copper.pad_polygon(pad) for reference in references for pad in _find(dump, reference).pads]
+    ).buffer(reach)
+    heights = {
+        footprint.reference: design.BODY_HEIGHTS.get(footprint.lib_id.split(":", 1)[-1]) for footprint in dump.footprints
+    }
+    problems = [
+        f"{reference} ({heights[reference]} mm tall) is within {reach} mm of a count jumper"
+        for reference in tall_parts_in_zone(zone, _shapes_by_reference(dump), heights)
+    ]
+    for hole in driver_layout.mount_holes():
+        head = shapely.geometry.Point(hole.center.x, hole.center.y).buffer(constants.SCREW_HEAD_DIAMETER / 2)
+        if head.intersects(zone):
+            problems.append(f"the screw head at {hole.center.x}, {hole.center.y} is within {reach} mm of a count jumper")
+    return problems
+
+
+def tall_parts_in_zone(
+    zone: shapely.geometry.base.BaseGeometry,
+    shapes: typing.Mapping[str, typing.Sequence[shapely.geometry.Polygon]],
+    heights: typing.Mapping[str, float | None],
+) -> list[str]:
+    """The references of the parts taller than ``CONTROLLER_BOARD_JUMPER_LOW_HEIGHT`` that have a shape in the zone."""
+    result: list[str] = []
+    for reference, outlines in shapes.items():
+        height = heights.get(reference)
+        if height is None or height <= constants.CONTROLLER_BOARD_JUMPER_LOW_HEIGHT:
+            continue
+        if any(shape.intersects(zone) for shape in outlines):
+            result.append(reference)
+    return result
+
+
+def check_plug_zones(dump: models.BoardDump) -> list[str]:
+    """No other part stands in the area of the plug of J4 or J3."""
+    return [
+        f"{reference} is in the plug area of {header}"
+        for header, reference in plug_zone_intruders(_shapes_by_reference(dump))
+    ]
+
+
+def plug_zone_intruders(shapes: typing.Mapping[str, typing.Sequence[shapely.geometry.Polygon]]) -> list[tuple[str, str]]:
+    """(header, part) for every part with a shape in the plug area of a header other than itself."""
+    result: list[tuple[str, str]] = []
+    for header, limits in PLUG_ZONES.items():
+        zone = shapely.geometry.box(*limits)
+        result += [
+            (header, reference)
+            for reference, outlines in shapes.items()
+            if reference != header and any(shape.intersection(zone).area > _TOLERANCE for shape in outlines)
+        ]
+    return result
+
+
+def check_through_hole_joints(dump: models.BoardDump) -> list[str]:
+    """Every through-hole pad lies wholly over the wire window or a solder relief of the compartment wall, so that its
+    joint on the back of the board has room."""
+    return [
+        f"{footprint.reference}.{pad.name} is not over the wire window or a solder relief"
+        for footprint in dump.footprints
+        for pad in footprint.pads
+        if pad.drill is not None
+        and pad.kind == models.PadKind.THROUGH_HOLE
+        and not joint_has_room(base_models.BoardPoint(x=pad.position.x, y=pad.position.y), pad.size.x, pad.size.y)
+    ]
+
+
+def joint_has_room(center: base_models.BoardPoint, size_x: float, size_y: float) -> bool:
+    """Whether a pad of this size lies wholly over one opening of the compartment wall."""
+    corners = [
+        frames.driver_board_to_row(base_models.BoardPoint(x=center.x + dx, y=center.y + dy))
+        for dx in (-size_x / 2, size_x / 2)
+        for dy in (-size_y / 2, size_y / 2)
+    ]
+    openings = [compartment.wire_window(), *compartment.solder_reliefs()]
+    return any(all(_inside(opening, corner) for corner in corners) for opening in openings)
+
+
+def check_courtyards(dump: models.BoardDump) -> list[str]:
+    """No two courtyards overlap."""
+    boxes = {
+        item.reference: copper.box_polygon(item.courtyard)
+        for item in dump.footprints
+        if item.courtyard is not None and not mounting.is_hole(item)
+    }
+    return [f"courtyards of {first} and {second} overlap" for first, second in overlapping_pairs(boxes)]
+
+
+def overlapping_pairs(shapes: typing.Mapping[str, shapely.geometry.Polygon]) -> list[tuple[str, str]]:
+    """The pairs of references whose shapes overlap."""
+    return [
+        (first, second)
+        for (first, first_shape), (second, second_shape) in itertools.combinations(shapes.items(), 2)
+        if first_shape.intersection(second_shape).area > _TOLERANCE
+    ]
+
+
+def check_track_widths(dump: models.BoardDump) -> list[str]:
+    """No track is narrower than the width of its net class."""
+    return [
+        f"track on {track.net} is {track.width} wide, class {rules.class_of(track.net)} needs {rules.track_width(track.net)}"
+        for track in dump.tracks
+        if track.width < rules.track_width(track.net) - _TOLERANCE
+    ]
+
+
+def check_pours(dump: models.BoardDump) -> list[str]:
+    """Each copper layer has exactly one filled pour, on the net of ``rules.POUR_NETS``, with the expected outline."""
+    outline = board.pour_outline()
+    expected = (outline[0].x, outline[0].y, outline[2].x, outline[2].y)
+    problems: list[str] = []
+    for layer, net in rules.POUR_NETS.items():
+        zones = [zone for zone in dump.zones if zone.layers == [layer] and not zone.is_keepout]
+        if len(zones) != 1 or zones[0].net != net:
+            problems.append(f"expected one {net} pour on {layer.value}, found {[zone.net for zone in zones]}")
+            continue
+        bounds = zones[0].bounds
+        found = (bounds.min_x, bounds.min_y, bounds.max_x, bounds.max_y)
+        if any(abs(actual - wanted) > constants.PCB_GEOMETRY_TOLERANCE for actual, wanted in zip(found, expected, strict=True)):
+            problems.append(f"{net} pour on {layer.value} spans {found}, expected {expected}")
+        if not zones[0].filled:
+            problems.append(f"{net} pour on {layer.value} is not filled")
+    return problems
+
+
+def check_supply_pour_pieces(dump: models.BoardDump) -> list[str]:
+    """On each layer the two supply pads of J2 of the pour's net are touched by one and the same piece of the pour."""
+    problems: list[str] = []
+    for layer, labels in _POUR_PADS.items():
+        net = rules.POUR_NETS[layer]
+        fills = [
+            copper.fill_polygon(fill)
+            for zone in dump.zones
+            if zone.net == net and not zone.is_keepout
+            for fill in zone.fill
+            if fill.layer == layer
+        ]
+        touching: list[set[int]] = []
+        for label in labels:
+            reference, pad_name = label.split(".")
+            pad = next(item for item in _find(dump, reference).pads if item.name == pad_name)
+            outline = copper.pad_outline(pad)
+            touching.append({index for index, fill in enumerate(fills) if fill.distance(outline) < _POUR_TOUCH_DISTANCE})
+        if not set[int].intersection(*touching):
+            problems.append(f"the {net} pads {', '.join(labels)} do not touch one pour piece on {layer.value}")
+    return problems
+
+
+def check_supply_resistance(results: list[controller_models.SupplyResult]) -> list[str]:
+    """Each supply path has a resistance within the limit of its kind, and the three kinds in series drop at most
+    ``CONTROLLER_BOARD_COPPER_DROP_LIMIT`` at ``CONTROLLER_BOARD_SUPPLY_CURRENT``."""
+    problems = [
+        f"{result.path.description} ({result.path.net}): {supply.describe(result)}, limit {result.path.limit_milliohm:.1f} milliohm"
+        for result in results
+        if not result.within_limit
+    ]
+    drop = supply_drop(results)
+    if drop > constants.CONTROLLER_BOARD_COPPER_DROP_LIMIT:
+        problems.append(
+            f"the supply copper drops {drop:.3f} V at {constants.CONTROLLER_BOARD_SUPPLY_CURRENT} A, "
+            f"limit {constants.CONTROLLER_BOARD_COPPER_DROP_LIMIT} V"
+        )
+    return problems
+
+
+def supply_drop(results: list[controller_models.SupplyResult]) -> float:
+    """Voltage drop in volt over the worst path of each kind in series at ``CONTROLLER_BOARD_SUPPLY_CURRENT``; 0 without
+    results."""
+    worst: dict[controller_models.SupplyPathKind, float] = {}
+    for result in results:
+        worst[result.path.kind] = max(worst.get(result.path.kind, 0.0), result.milliohm)
+    return sum(worst.values()) / _MILLIOHM_PER_OHM * constants.CONTROLLER_BOARD_SUPPLY_CURRENT
+
+
+###### PRIVATE ######
+
+
+def _shapes_by_reference(dump: models.BoardDump) -> dict[str, list[shapely.geometry.Polygon]]:
+    return {footprint.reference: _body_shapes(footprint) for footprint in dump.footprints}
+
+
+def _find(dump: models.BoardDump, reference: str) -> models.FootprintDump:
+    return next(item for item in dump.footprints if item.reference == reference)
+
+
+def _body_shapes(footprint: models.FootprintDump) -> list[shapely.geometry.Polygon]:
+    boxes = [box for box in (footprint.fabrication, footprint.courtyard) if box is not None]
+    return [copper.box_polygon(box) for box in boxes] + [copper.pad_polygon(pad) for pad in footprint.pads]
+
+
+def _inside(opening: base_models.Box, point: base_models.CrossPoint) -> bool:
+    return (
+        opening.y_span.start - _TOLERANCE <= point.row_y <= opening.y_span.end + _TOLERANCE
+        and opening.z_span.start - _TOLERANCE <= point.row_z <= opening.z_span.end + _TOLERANCE
+    )

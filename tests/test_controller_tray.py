@@ -1,0 +1,141 @@
+"""The controller tray: its layout checks, its fit checks, their reaction to mistakes, and its pictures."""
+
+# pyright: reportUnknownMemberType=false, reportUnknownArgumentType=false, reportUnknownVariableType=false
+# (matplotlib ships incomplete type information)
+
+import pathlib
+from typing import NamedTuple
+
+import matplotlib.image
+import numpy
+import pytest
+
+from lit_card_tray import constants
+from lit_card_tray.layout import check_controller, controller_tray
+from lit_card_tray.mechanical import (
+    controller_parts,
+    detailed,
+    fit_assembly,
+    fit_checks,
+    fit_controller,
+    fit_print,
+    mesh_models,
+    parts,
+    paths,
+    pcb_data,
+    renders_controller,
+    solids,
+)
+from lit_card_tray.mechanical import models as mech_models
+
+_MIN_PICTURE_COLORS: int = 20
+
+
+class Exported(NamedTuple):
+    """The exported controller tray and card row, with the fit report."""
+
+    controller: mesh_models.ControllerMeshes
+    row: list[mesh_models.PartMesh]
+    report: mech_models.FitReport
+    printed: mesh_models.ControllerMeshes
+
+
+def test_the_layout_of_the_controller_tray_has_no_problems() -> None:
+    """Every design check of the layout passes."""
+    assert check_controller.problems() == []
+
+
+@pytest.mark.parametrize(
+    "name, value",
+    [("CONTROLLER_CHAMBER_LENGTH", 14.0), ("CONTROLLER_BUTTON_HOLE_DIAMETER", 14.0), ("CONTROLLER_SENSOR_SEAT_DEPTH", 3.5)],
+)
+def test_a_wrong_constant_is_reported(monkeypatch: pytest.MonkeyPatch, name: str, value: float) -> None:
+    """A chamber roof too long to bridge, a button hole too large or a sensor seat deeper than the deck is found."""
+    monkeypatch.setattr(constants, name, value)
+    assert check_controller.problems()
+
+
+def test_the_controller_tray_has_no_opening_toward_the_box_wall() -> None:
+    """The only notch for a connector is in the -Y side wall."""
+    assert controller_tray.connector_notch().y_span.end < 0
+
+
+@pytest.fixture(scope="module")
+def exported() -> Exported:
+    """Export everything once (reusing the mesh cache) and run every fit check.
+
+    Skipped in a fresh clone, which has no board STL files, until the boards have been built."""
+    try:
+        for board in (pcb_data.LED_BOARD, pcb_data.DRIVER_BOARD, pcb_data.CONTROLLER_BOARD):
+            pcb_data.stl_path(board, paths.PCB_DIR)
+    except pcb_data.PcbDataMissingError as error:
+        pytest.skip(str(error))
+    row = parts.export_all(paths.CAD_DIR, paths.CACHE_DIR).assembly
+    controller = controller_parts.export_all(paths.CAD_DIR, paths.CACHE_DIR)
+    printed = fit_print.load_stls(paths.STL_DIR)
+    report = fit_checks.run(row, printed, detailed.load(paths.PCB_DIR), paths.PCB_DIR)
+    reloaded = fit_controller.load(paths.CAD_DIR, paths.CACHE_DIR, paths.STL_DIR)
+    return Exported(controller=controller, row=row, report=report, printed=reloaded)
+
+
+def test_every_check_of_the_controller_tray_passes(exported: Exported) -> None:
+    """The report holds checks under each controller heading, and none of them fails."""
+    headings = (
+        fit_checks.HEADING_CONTROLLER_PRINTED,
+        fit_checks.HEADING_CONTROLLER_TRAY,
+        fit_checks.HEADING_CONTROLLER_BOARD,
+        fit_checks.HEADING_CONTROLLER_CHAIN,
+    )
+    for heading in headings:
+        checks = [check for check in exported.report.checks if check.heading == heading]
+        assert checks, heading
+        assert [check.name for check in checks if not check.passed] == []
+
+
+def test_the_bridges_of_the_controller_tray_are_the_chamber_roof_and_the_wire_window(exported: Exported) -> None:
+    """The printed back piece bridges the control chamber, the wire window and the solder reliefs, and nothing unexpected;
+    the front piece bridges nothing."""
+    bridges = {
+        check.name.split(":")[0]: check
+        for check in exported.report.checks
+        if check.heading == fit_checks.HEADING_CONTROLLER_PRINTED and "every horizontal bridge" in check.name
+    }
+    assert set(bridges) == {"controller tray back body", "controller tray front body"}
+    assert all(check.passed for check in bridges.values())
+    assert f"{fit_controller.KIND_CHAMBER_ROOF} 1 of 1" in bridges["controller tray back body"].detail
+    assert "none expected" in bridges["controller tray front body"].detail
+
+
+def test_pieces_are_watertight_and_fit_the_box(exported: Exported) -> None:
+    """Both pieces are single closed solids inside the width of a row."""
+    assert set(exported.printed.printed) == set(controller_parts.printed_piece_names())
+    for mesh in exported.printed.printed.values():
+        assert mesh.is_watertight
+        assert len(mesh.split()) == 1
+        assert mesh.extents[1] <= constants.ROW_PITCH
+
+
+def test_a_compartment_with_filled_sides_is_refused(exported: Exported) -> None:
+    """A back end that differs from that of the regular tray, with no room for the board, fails a check."""
+    items = exported.controller.assembly
+    body = next(item for item in items if item.name == controller_parts.PART_BACK_BODY)
+    block = controller_tray.back_block_box()
+    filled = solids.union([solids.from_mesh(body.mesh), solids.block(
+        (block.x_span.start, block.x_span.end),
+        (block.y_span.start, block.y_span.end),
+        (block.z_span.start, block.z_span.end),
+    )])
+    changed = mesh_models.PartMesh(spec=body.spec, mesh=solids.to_mesh(filled))
+    model = fit_assembly.Assembly([changed if item.name == body.name else item for item in items])
+    regular = fit_assembly.Assembly(exported.row)
+    assert [check.name for check in fit_controller.measure_tray(model, regular).checks if not check.passed]
+
+
+def test_the_pictures_of_the_controller_tray_are_drawn(exported: Exported, tmp_path: pathlib.Path) -> None:
+    """Each render is written, is not blank, and shows everything its legend names."""
+    records = renders_controller.render_all(exported.controller.assembly, exported.row, tmp_path)
+    assert set(records) == set(renders_controller.RENDER_NAMES)
+    for name, record in records.items():
+        pixels = numpy.asarray(matplotlib.image.imread(str(tmp_path / f"{name}.png")))
+        assert len(numpy.unique(pixels.reshape(-1, pixels.shape[2]), axis=0)) >= _MIN_PICTURE_COLORS
+        assert set(record.legend_kinds) == set(record.visible_kinds)

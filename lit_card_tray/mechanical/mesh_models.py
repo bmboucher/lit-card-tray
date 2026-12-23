@@ -60,6 +60,30 @@ class DetailedBoards(pydantic.BaseModel, arbitrary_types_allowed=True):
     """Plate, copper and component pieces of every board."""
 
 
+class ControllerMeshes(pydantic.BaseModel, arbitrary_types_allowed=True):
+    """Everything the OpenSCAD export produced for the controller tray, loaded."""
+
+    printed: dict[str, trimesh.Trimesh]
+    """The two printed pieces in their print frames, by piece name (the stem of the STL file)."""
+    assembly: list[PartMesh]
+    """The controller tray with its board and what is on it, in the row frame of the controller tray."""
+
+
+class HeaderRow(pydantic.BaseModel, arbitrary_types_allowed=True):
+    """A row of the chain as the owner of a pin header: its tray and its header, in the row's own frame."""
+
+    body: manifold3d.Manifold
+    header: manifold3d.Manifold
+
+
+class SocketRow(pydantic.BaseModel, arbitrary_types_allowed=True):
+    """A row of the chain as the owner of a socket: its tray, its socket and its board with parts, in the row's own frame."""
+
+    body: manifold3d.Manifold
+    socket: manifold3d.Manifold
+    board: manifold3d.Manifold
+
+
 class Shot(pydantic.BaseModel, arbitrary_types_allowed=True):
     """One picture of a 3D render: the parts in the scene, the camera and the window size in pixels."""
 

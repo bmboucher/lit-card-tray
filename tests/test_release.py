@@ -23,12 +23,17 @@ LICENSES/CERN-OHL-S-2.0.txt
 LICENSES/Extra.txt
 LICENSES/GPL-3.0-or-later.txt
 README.txt
+firmware/controller_board/controller_firmware.hex
 firmware/driver_board/driver_board_firmware.hex
 firmware/test_jig/driver_image.bin
 firmware/test_jig/jig_firmware/__init__.py
 firmware/test_jig/jig_firmware/checks/power.py
 firmware/test_jig/jig_firmware/wifi_config.py.example
 firmware/test_jig/main.py
+pcb/controller_board/bom_jlcpcb.csv
+pcb/controller_board/controller_board_gerbers.zip
+pcb/controller_board/cpl_jlcpcb.csv
+pcb/controller_board/fabrication_notes.txt
 pcb/driver_board/bom_jlcpcb.csv
 pcb/driver_board/cpl_jlcpcb.csv
 pcb/driver_board/driver_board_gerbers.zip
@@ -42,6 +47,8 @@ pcb/test_jig/fabrication_notes.md
 pcb/test_jig/jig_pinout.md
 pcb/test_jig/test_jig_gerbers.zip
 print/jig/test_jig_spacer.stl
+print/stl/controller_tray_back_body.stl
+print/stl/controller_tray_front_body.stl
 print/stl/tray_back_body.stl
 print/stl/tray_back_light_pipes.stl
 print/stl/tray_front_body.stl
@@ -93,7 +100,7 @@ def test_forbidden_staged_files_are_rejected(tmp_path: pathlib.Path, name: str) 
         _write(stage_dir / name)
 
     with pytest.raises(build.ReleaseError, match=f"must not be published: firmware/test_jig/{name}"):
-        build.build_release(models.ReleaseOptions(version=_VERSION), tmp_path, stage_with_extra)
+        build.build_release(models.ReleaseOptions(version=_VERSION), tmp_path, stage_with_extra, _fake_firmware)
     assert not (tmp_path / "dist").exists()
 
 
@@ -105,9 +112,20 @@ def test_staging_failure_is_reported_with_the_other_problems(tmp_path: pathlib.P
         raise generators.GeneratorError("no avr-gcc")
 
     with pytest.raises(build.ReleaseError) as failure:
-        build.build_release(models.ReleaseOptions(version=_VERSION), tmp_path, failing_stage)
+        build.build_release(models.ReleaseOptions(version=_VERSION), tmp_path, failing_stage, _fake_firmware)
     assert "no avr-gcc" in str(failure.value)
     assert "missing: LICENSE" in str(failure.value)
+
+
+def test_a_failing_controller_firmware_build_is_reported(tmp_path: pathlib.Path) -> None:
+    _make_project(tmp_path)
+
+    def failing_build(project_root: pathlib.Path) -> None:
+        raise generators.GeneratorError("no avr-gcc")
+
+    with pytest.raises(build.ReleaseError, match="controller firmware could not be built: no avr-gcc"):
+        build.build_release(models.ReleaseOptions(version=_VERSION), tmp_path, _fake_stage, failing_build)
+    assert not (tmp_path / "dist").exists()
 
 
 def test_identical_inputs_give_identical_bytes_and_a_correct_checksum(tmp_path: pathlib.Path) -> None:
@@ -144,7 +162,7 @@ def test_readme_names_the_version_and_the_deploy_copy_command(tmp_path: pathlib.
         readme = archive.read(_TOP + "README.txt").decode("utf-8")
 
     assert f"release {_VERSION}" in readme
-    assert readme == instructions.render(_VERSION, manifest.FIRMWARE_HEX_NAME)
+    assert readme == instructions.render(_VERSION, manifest.FIRMWARE_HEX_NAME, manifest.CONTROLLER_HEX_NAME)
     copy_command = deploy.mpremote_command(None)[_INTERPRETER_ARGUMENTS:]
     assert " ".join(copy_command) in readme
 
@@ -167,5 +185,9 @@ def _fake_stage(project_root: pathlib.Path, stage_dir: pathlib.Path) -> None:
         _write(stage_dir / name)
 
 
+def _fake_firmware(project_root: pathlib.Path) -> None:
+    pass
+
+
 def _build(root: pathlib.Path) -> models.ReleaseResult:
-    return build.build_release(models.ReleaseOptions(version=_VERSION), root, _fake_stage)
+    return build.build_release(models.ReleaseOptions(version=_VERSION), root, _fake_stage, _fake_firmware)

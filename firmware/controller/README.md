@@ -1,0 +1,182 @@
+# Controller board firmware
+
+Firmware for the ATmega4808 on the controller board. It is plain C (avr-gcc) with no Arduino framework. The controller
+is the I2C master of the six [driver boards](../README.md), reads the push button and the light sensor, and switches
+the driver boards' 5 V rail.
+
+Nothing here has run on hardware. See "Not verified" at the end.
+
+## What it does
+
+| State (number in the log) | What happens | Leaves when |
+|---|---|---|
+| CLOSED (0) | Driver rail off, power-down sleep, light read twice a second. No selection. | Light, or any press (also in a dark room): to WAKE. |
+| WAKE (1) | Rail on, a light runs over the slots. | Short press or 8 s: to IDLE. Long press: DRAW. |
+| IDLE (2) | Rail off, asleep, light read once a second. | Short press: DRAW if there is no selection, else SHOW. Long press: DRAW. Dark for 60 s: to CLOSED. |
+| DRAW (3) | Ten new slots are picked and a selection animation plays. Presses do nothing. | The animation ends: to SHOW. |
+| SHOW (4) | The picked slots are lit. | Short press or 10 minutes: to IDLE, keeping the selection. Long press: DRAW. |
+
+- The box starts in WAKE when power is applied.
+- A long press acts when the button has been held for 800 ms, not on release.
+- A press is judged by the state in which it began. One that began in DRAW or CLOSED does nothing. A short press is
+  ignored if the state has changed before the release (a time limit ran out). A long press that began in WAKE, IDLE
+  or SHOW draws a new ten even if the state has changed meanwhile.
+- The press that wakes the box from CLOSED does nothing else, however long it is held.
+- The dark time of 60 s starts again on entering IDLE and on every press.
+- The light sensor is read only when the driver rail is off and has decayed. A closed lid is therefore noticed only
+  in IDLE: after closing it during WAKE or SHOW, the state times out first.
+
+### Slots in use
+
+The eight solder jumpers give the number of slots in use in binary; a closed jumper adds its value (JP1 = PA0 = 1 ...
+JP8 = PA7 = 128). 0 or a value above 144 means 144. With 1 to 9, all of them are lit as the selection. The jumpers
+are read on every entry to WAKE and before every draw, with their pull-ups on only while reading. The animations and
+the draw use only the slots in use.
+
+Slot 0 is at the driver end of the tray furthest from the controller. Slot s is on the driver board at address
+`0x20 + s / 24`, register `s % 24`.
+
+### Driver rail
+
+Switch-on: SW_EN high, wait for the rail (VSENSE at 4.5 V), release SDA and SCL, power the pull-ups (PF3), free a
+stuck bus, enable the TWI host, then send zeros to all six addresses every 20 ms until all answer, for at most 600 ms.
+The driver firmware waits 200 ms after start before it listens.
+
+Switch-off: all brightness to zero, 20 ms, TWI disabled, then PF3, SDA and SCL driven low, then SW_EN low. Then wait
+for the rail to fall below 0.3 V, for at most 3 s.
+
+The sequence never blocks, so a press during switch-off is handled. If the rail is still above 4.5 V it is switched on
+again at once. If it has already started to fall, the fall is completed first so that the driver boards reset
+cleanly, and the rail then comes up again.
+
+### Faults
+
+- A driver board that does not answer is skipped; the others are still written. Every wait on the bus has a time
+  limit (estimated at about 4 ms per wait). A board that holds SDA or SCL low for good stops the whole bus: no software can prevent that.
+- If the rail is below 3.0 V after 300 ms, it is switched off again and the states run on without LEDs. It is tried
+  again the next time the LEDs are needed.
+- The status LED is on while the LEDs are wanted and a driver board or the rail has failed.
+
+### Random selection
+
+A partial Fisher-Yates shuffle with rejection sampling, so there are no repeats and no modulo bias. The numbers come
+from a 32-bit xorshift generator. It is stirred at each button event with the millisecond time and with the TCB0
+count that the pin interrupt took at the last edge (0.1 us steps at 10 MHz), and with each light reading. Its state
+is saved in EEPROM after each draw.
+
+The count is unpredictable for edges that arrive while TCB0 runs: the release of a short press, and presses during
+the animations. An edge that wakes the processor from power-down finds TCB0 where it stopped, so it adds little; a
+long press from IDLE or SHOW therefore relies mostly on the state carried over from earlier events.
+
+### Sleep
+
+In CLOSED, IDLE and SHOW the processor is in power-down and wakes on the button (PD2) or the periodic interrupt of the
+RTC (every 1/16 s). It uses idle sleep with a 1 ms timer while a press is being timed, during the two animations and
+while the rail is switching. Unused and analog pins have their input buffers off, the ADC is enabled only for a
+reading, and the sensor divider is powered only around a sample.
+
+## Constants to tune
+
+All are in `src/config.h`.
+
+| Constant | Value | Meaning |
+|---|---|---|
+| `CONFIG_LIGHT_DARK_READING` | 460 | Dark at or above this reading (0.45 of 1023). |
+| `CONFIG_LIGHT_LIGHT_READING` | 297 | Light at or below this reading (0.29 of 1023). |
+| `CONFIG_DARK_HOLD_MS` | 60000 | Dark time in IDLE before CLOSED. |
+| `CONFIG_LONG_PRESS_MS`, `CONFIG_DEBOUNCE_MS` | 800, 30 | Button timing. |
+| `CONFIG_WAKE_TIMEOUT_MS`, `CONFIG_SHOW_TIMEOUT_MS` | 8000, 600000 | State time limits. |
+| `CONFIG_SHOW_BRIGHTNESS` | 180 | Brightness of the picked slots. |
+| `CONFIG_BUS_HZ` | 400000 | Set to 100000 if the bus is unreliable. |
+| `CONFIG_DEBUG_UART_ENABLE` | 1 | Set to 0 after tuning: see below. |
+
+The two light thresholds are estimates for a 1 Mohm resistor and a common 5 mm light dependent resistor. They have to
+be set on the real box.
+
+### Reading the light level
+
+Connect the RX line of a 3.3 V USB serial adapter to TP1 (PC0) and its ground to TP5, at 115200 baud, 8 data bits, no
+parity, 1 stop bit. The board only sends.
+
+- `L=412 D=0`: a light reading (0 to 1023, more dark = higher) and the answer (1 = dark).
+- `S=2 N=144`: a new state (numbers in the table above) and the slots in use.
+
+**Set `CONFIG_DEBUG_UART_ENABLE` to 0 after tuning.** The debug output is estimated to add about 6 uA in CLOSED,
+more than the rest of the microcontroller draws there (calculated, not measured).
+
+Readings come only in CLOSED and IDLE. Wake the box, press once to reach IDLE, and read the values with the lid open
+in your dimmest room, then with the lid closed. Set the dark threshold below the closed reading and the light
+threshold above the open reading, with the light one lower than the dark one. If the closed reading is not clearly
+above the dim room reading, the sensor or the 1 Mohm resistor needs changing.
+
+## Files
+
+| File | Purpose |
+|---|---|
+| `src/config.h` | Constants, including those to tune. Portable. |
+| `src/board.h` | Pin tables and fixed numbers. Portable. |
+| `src/controller.h/.c` | Joins everything below. Portable. |
+| `src/state.h/.c` | State machine. Portable. |
+| `src/power.h/.c` | Rail and bus sequencer. Portable. |
+| `src/button.h/.c`, `src/light.h/.c` | Press classifier, light filter. Portable. |
+| `src/slots.h`, `src/draw.h/.c`, `src/rng.h/.c`, `src/animation.h/.c` | Slot count and map, draw, generator, frames. Portable. |
+| `src/twi_baud.h` | TWI baud value. Portable. |
+| `src/hal.h` | What the portable code asks of the hardware. |
+| `src/hal_avr.h/.c` | Pins, ADC, debug UART, EEPROM (AVR). |
+| `src/twi.h/.c` | TWI0 host on PC2/PC3 (AVR). |
+| `src/main.c` | Clock, timers, interrupts and sleep (AVR). |
+| `host_tests/` | Tests of the portable code against a model of the board. |
+| `tools/build.py` | Builds the firmware with avr-gcc. |
+| `tools/check_pin_map.py` | Compares `src/board.h` with the board design. |
+
+There is no PlatformIO project for this firmware.
+
+## Building
+
+All commands are run from the project folder (the parent of `firmware/`).
+
+```
+.venv\Scripts\python.exe firmware\controller\tools\build.py
+```
+
+The tools are found as for the driver firmware (`AVR_GCC_BIN`, else the Arduino IDE's toolchain). The outputs are
+`firmware/controller/build/controller_firmware.elf`, `.hex` and `.lss`. Warnings fail the build.
+
+Host tests (CMake and the MSVC build tools) and pin check:
+
+```
+cmake -S firmware\controller\host_tests -B firmware\controller\host_tests\build
+cmake --build firmware\controller\host_tests\build --config Debug
+ctest --test-dir firmware\controller\host_tests\build -C Debug --output-on-failure
+.venv\Scripts\python.exe firmware\controller\tools\check_pin_map.py
+```
+
+The pin check imports the `lit_card_tray` package, so the package must be installed in the virtual environment
+(`pip install -e .`), or `PYTHONPATH` must name the project folder.
+
+## Flashing
+
+Untested. Use a serial UPDI adapter switched to 3.3 V, as for the driver board, on J3: UPDI, GND, 3V3 in the driver
+board's order. Connect 3V3 only when the board has no 5 V input. With `pymcuprog` (`COM3` is an example port):
+
+```
+pymcuprog write -t uart -u COM3 -d atmega4808 -f firmware\controller\build\controller_firmware.hex --erase --verify
+```
+
+No fuse changes are needed: the firmware divides the 20 MHz (or 16 MHz) oscillator by two. A chip erase also erases
+the saved generator state, which does no harm.
+
+## Not verified
+
+- Nothing has run on hardware. The AVR files (`main.c`, `hal_avr.c`, `twi.c`) have no tests; they were written from
+  the data sheet (DS40002173C) and compile without warnings. The host tests use a simple model of the rail, the
+  driver boards and the sensor.
+- Errata: a review read Microchip's online errata for revision B and found nothing that affects this firmware
+  (RTC.CTRLA is never written, and the ADC clock is below 1.5 MHz).
+- Current consumption in each state. The periodic interrupt, the debug output and a button held down (the pull-up
+  draws about 0.1 mA) all add to the sleep current.
+- The rail thresholds and time limits against the real switch circuit, and whether the driver boards restart cleanly.
+- The bus at 400 kHz over the chain of six boards; the rise time used for the baud rate (200 ns) is assumed.
+- The light thresholds, the debounce time, and how the animations look.
+- Brown-out detection is off (the factory fuse setting). Removing power during the EEPROM write can corrupt the saved
+  generator state; any value is accepted at the next start.

@@ -1,0 +1,4 @@
+(fp_lib_table
+  (version 7)
+  (lib (name "lit_card_tray")(type "KiCad")(uri "${KIPRJMOD}/../lib/lit_card_tray.pretty")(options "")(descr ""))
+)

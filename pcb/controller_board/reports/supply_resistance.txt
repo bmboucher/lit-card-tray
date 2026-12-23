@@ -1,0 +1,10 @@
+Supply path resistance of the controller board
+
+DC resistance of the copper of one net between two pads, from a resistor grid laid over the copper of the saved
+board (0.1 mm cells, copper 0.035 mm thick). Values and limits in milliohm.
+
+J5 to Q1 (+5V): 5.56 milliohm, limit 7.0 milliohm
+J2 pin 1 to J5 (GND): 1.89 milliohm, limit 2.5 milliohm
+Q1 to J2 pin 2 (VBUS): 4.58 milliohm, limit 6.0 milliohm
+Q1 to J2 pin 5 (VBUS): 2.04 milliohm, limit 6.0 milliohm
+J2 pin 6 to J5 (GND): 1.53 milliohm, limit 2.5 milliohm

@@ -15,6 +15,8 @@ from lit_card_tray.mechanical import (
     fit_assembly,
     fit_chain,
     fit_closed,
+    fit_controller,
+    fit_controller_board,
     fit_driver,
     fit_envelope,
     fit_interference,
@@ -29,6 +31,7 @@ from lit_card_tray.mechanical import (
     fit_results,
     fit_wiring,
     mesh_models,
+    paths,
     solids,
 )
 from lit_card_tray.mechanical import models as mech_models
@@ -43,6 +46,10 @@ HEADING_CHAIN: str = "Chain connectors on the driver board and the openings they
 HEADING_ROWS: str = "Chain of rows: two rows side by side"
 HEADING_ACCESS: str = "Tool access"
 HEADING_PCB: str = "PCB cross-checks"
+HEADING_CONTROLLER_PRINTED: str = "Controller tray: printed pieces (the two STL files as written)"
+HEADING_CONTROLLER_TRAY: str = "Controller tray: joint, deck, card bin and faces"
+HEADING_CONTROLLER_BOARD: str = "Controller tray: the controller board, the button and the sensor"
+HEADING_CONTROLLER_CHAIN: str = "Controller tray beside the first row"
 
 
 class FitCheckError(RuntimeError):
@@ -57,6 +64,8 @@ def run(
 ) -> mech_models.FitReport:
     """Run every check on the printed pieces (as reloaded from the STL files) and the assembly parts."""
     assembly = fit_assembly.Assembly(items)
+    controller = fit_controller.load(paths.CAD_DIR, paths.CACHE_DIR, paths.STL_DIR)
+    model = fit_assembly.Assembly(controller.assembly)
     groups = [
         (HEADING_PRINTED, lambda: fit_print.measure(printed)),
         (HEADING_JOINTS, lambda: fit_joint.measure(assembly)),
@@ -68,6 +77,10 @@ def run(
         (HEADING_ROWS, lambda: fit_chain.measure_rows(assembly)),
         (HEADING_ACCESS, lambda: fit_access.measure(assembly)),
         (HEADING_PCB, lambda: fit_pcb.measure(assembly, boards, pcb_dir)),
+        (HEADING_CONTROLLER_PRINTED, lambda: fit_controller.measure_printed(controller.printed)),
+        (HEADING_CONTROLLER_TRAY, lambda: fit_controller.measure_tray(model, assembly)),
+        (HEADING_CONTROLLER_BOARD, lambda: fit_controller_board.measure(model, assembly, pcb_dir)),
+        (HEADING_CONTROLLER_CHAIN, lambda: fit_controller.measure_chain(model, assembly)),
     ]
     found = mech_models.Findings()
     for heading, group in groups:

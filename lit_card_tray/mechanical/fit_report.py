@@ -8,13 +8,12 @@ _SIDE_SLACK: float = constants.BOX_INNER_WIDTH - constants.ROW_COUNT * constants
 """Spare width of the box with the seven trays in it (nominal)."""
 
 _SET_DOWN_GAP: float = driver.chain_pin_protrusion() + driver.chain_socket_protrusion()
-"""Sideways travel to join two rows, and the gap at which a row must be set down from its neighbour: the pins stand out of
-the side face of their tray by ``chain_pin_protrusion`` and must clear the socket, which stands out of the face of the
-neighbouring tray by ``chain_socket_protrusion``."""
+"""Sideways travel to join two rows: the pins stand out of the side face of their tray by ``chain_pin_protrusion`` and must
+clear the socket, which stands out of the face of the neighbouring tray by ``chain_socket_protrusion``."""
 
-_PRINT_TOLERANCE: float = _SIDE_SLACK - driver.chain_socket_protrusion()
-"""What the seventh row leaves for the over-width of the seven printed trays and any shortfall of the inner width of the
-box: the slack must stay at least the protrusion of the socket, because that row is lowered beside it."""
+_PRINT_TOLERANCE: float = _SIDE_SLACK
+"""Room for the over-width of the seven printed trays and any shortfall of the inner width of the box: the trays are
+lowered in as one block, so all the spare width is available."""
 
 _NOTES: tuple[str, ...] = (
     "Every line is measured on the exported meshes (the four STL files as written, and the assembly parts exported by",
@@ -55,15 +54,21 @@ _NOTES: tuple[str, ...] = (
     "these constants changed, and the notches and reliefs of the tray with them.",
     f"Joining two rows takes a sideways travel of {_SET_DOWN_GAP:.3f} mm: the header pins stand {driver.chain_pin_protrusion():.3f} mm out of the "
     f"side face of their tray and the socket entry face of the neighbour stands {driver.chain_socket_protrusion():.3f} mm out of its",
-    f"face, and a row is set down more than that from its neighbour. The last row put into the box cannot be plugged in by sliding: the box has only {_SIDE_SLACK:.2f} mm",
-    "of spare width. No order of putting the rows in avoids this. Plug the rows together outside the box and lower them in",
-    "together, or give the last row put in a connection that needs no sideways travel (a short cable, for example).",
+    f"face. The box has only {_SIDE_SLACK:.2f} mm of spare width, less than that travel, so a row cannot be plugged in by sliding it inside",
+    "the box: all seven trays are plugged together outside the box and lowered in as one block. The driver board of the",
+    "far-right row (seen from the back) is built without the pin header J2 and the controller board of the seventh row",
+    "without the socket J1, so no connector stands out of either outer face of the block.",
     "The insert press path assumes a tool 5.0 mm wide and 10 mm long; the screwdriver path is 4.0 mm wide.",
     "The side clearance of the tray in the box is the design value: seven trays in the box leave 0.15 mm at each side",
-    f"of a tray. The seventh row is lowered beside the socket side of the sixth, so the side slack of {_SIDE_SLACK:.2f} mm must stay at least the",
-    f"socket protrusion of {driver.chain_socket_protrusion():.3f} mm. That leaves {_PRINT_TOLERANCE:.3f} mm for the over-width of all seven trays (the squish of the first layer and the",
-    f"printer's error) plus any shortfall of the inner width of the box: {_PRINT_TOLERANCE / constants.ROW_COUNT:.3f} mm per tray, {_PRINT_TOLERANCE / constants.ROW_COUNT / 2:.3f} mm per side. Measure the width of the first printed",
+    f"of a tray. The seven trays plugged together must fit the box, so the side slack of {_SIDE_SLACK:.2f} mm leaves {_PRINT_TOLERANCE:.3f} mm for the",
+    "over-width of all seven trays (the squish of the first layer and the printer's error) plus any shortfall of the inner",
+    f"width of the box: {_PRINT_TOLERANCE / constants.ROW_COUNT:.3f} mm per tray, {_PRINT_TOLERANCE / constants.ROW_COUNT / 2:.3f} mm per side. Measure the width of the first printed",
     "tray before printing the others.",
+    "The controller tray is the seventh tray. Its two pieces are printed from the body material alone, standing on their rails,",
+    "bin floor and walls. Only the top of the wire window of the back piece is printed on support; the roof of the control",
+    "chamber is a bridge between the compartment wall and the chamber front wall, and the gable of the supply window is at 45",
+    "degrees. The push button and the light sensor are display models of the sizes in the constants; no bush, nut or lead of a",
+    "real part is modelled, and the fitting of the button from below by hand is not tested.",
 )
 
 

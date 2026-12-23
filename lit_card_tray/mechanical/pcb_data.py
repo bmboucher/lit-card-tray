@@ -5,6 +5,7 @@ Each board folder under ``pcb/`` holds ``placement.json`` (the placed parts with
 fabrication boxes and body heights) and an STL of the assembled board.
 """
 
+import math
 import pathlib
 
 from lit_card_tray import models as base_models
@@ -18,6 +19,12 @@ LED_BOARD: str = "led_board"
 
 DRIVER_BOARD: str = "driver_board"
 """Folder and file stem of the driver board."""
+
+CONTROLLER_BOARD: str = "controller_board"
+"""Folder and file stem of the controller board."""
+
+CONTROLLER_HEADER_REFERENCE: str = "J2"
+"""Reference of the controller board's pin header of the chain, which the mechanical model draws from the layout."""
 
 PLACEMENT_FILE_NAME: str = "placement.json"
 """Name of the placement file in each board folder."""
@@ -84,24 +91,14 @@ def load_placement(board: str, pcb_dir: pathlib.Path) -> pcb_models.PlacementFil
 
 
 def driver_components(pcb_dir: pathlib.Path) -> list[mech_models.DriverComponent]:
-    """Boxes for every front-side driver board part that has a body (fabrication box times body height)."""
-    placement = load_placement(DRIVER_BOARD, pcb_dir)
-    return [
-        mech_models.DriverComponent(
-            name=part.reference,
-            center_x=(part.fabrication.min_x + part.fabrication.max_x) / 2,
-            center_y=(part.fabrication.min_y + part.fabrication.max_y) / 2,
-            size_x=part.fabrication.max_x - part.fabrication.min_x,
-            size_y=part.fabrication.max_y - part.fabrication.min_y,
-            height=part.body_height,
-        )
-        for part in placement.parts
-        if part.reference not in DRIVER_CHAIN_REFERENCES
-        and part.side == base_models.BoardSide.FRONT
-        and part.fabrication is not None
-        and part.body_height is not None
-        and part.body_height > 0.0
-    ]
+    """Boxes for every front-side driver board part that has a body (fabrication box times body height), without the two
+    chain connectors."""
+    return _front_components(DRIVER_BOARD, pcb_dir, DRIVER_CHAIN_REFERENCES)
+
+
+def controller_components(pcb_dir: pathlib.Path) -> list[mech_models.DriverComponent]:
+    """Boxes for every front-side controller board part that has a body, without the pin header of the chain."""
+    return _front_components(CONTROLLER_BOARD, pcb_dir, (CONTROLLER_HEADER_REFERENCE,))
 
 
 def driver_back_parts(pcb_dir: pathlib.Path) -> list[mech_models.DriverComponent]:
@@ -120,6 +117,35 @@ def driver_back_parts(pcb_dir: pathlib.Path) -> list[mech_models.DriverComponent
         for part in placement.parts
         if part.side == base_models.BoardSide.BACK and part.fabrication is not None
     ]
+
+
+def read_plated_holes(board: str, pcb_dir: pathlib.Path) -> list[mech_models.BoardHole]:
+    """The plated holes of the footprints of a board file, centres in the placement frame. Footprints may be rotated."""
+    root, origin = _read_board(board, pcb_dir)
+    holes: list[mech_models.BoardHole] = []
+    for footprint in sexpr.children(root, _TAG_FOOTPRINT):
+        at = sexpr.child(footprint, _TAG_AT)
+        if at is None:
+            raise ValueError("footprint without a position")
+        position = (float(sexpr.atom(at, 1)), float(sexpr.atom(at, 2)))
+        angle = math.radians(float(sexpr.atom(at, _ROTATION_INDEX))) if len(at) > _ROTATION_INDEX else 0.0
+        for pad in sexpr.children(footprint, _TAG_PAD):
+            drill = sexpr.child(pad, _TAG_DRILL)
+            if drill is None or pad[_PAD_KIND_INDEX] == _NON_PLATED:
+                continue
+            local_x, local_y = _point_of(pad)
+            # KiCad turns a footprint counterclockwise on the screen, with the page Y axis pointing down.
+            page_x = position[0] + local_x * math.cos(angle) + local_y * math.sin(angle)
+            page_y = position[1] - local_x * math.sin(angle) + local_y * math.cos(angle)
+            holes.append(
+                mech_models.BoardHole(
+                    reference=_reference_of(footprint),
+                    center_x=page_x - origin[0],
+                    center_y=origin[1] - page_y,
+                    diameter=float(sexpr.atom(drill, 1)),
+                )
+            )
+    return holes
 
 
 def pcb_path(board: str, pcb_dir: pathlib.Path) -> pathlib.Path:
@@ -184,6 +210,28 @@ def read_holes(board: str, pcb_dir: pathlib.Path) -> list[mech_models.BoardHole]
 
 
 ###### PRIVATE ######
+
+
+def _front_components(board: str, pcb_dir: pathlib.Path, skipped: tuple[str, ...]) -> list[mech_models.DriverComponent]:
+    """Boxes for the front-side parts of a board that have a body, without the skipped references."""
+    placement = load_placement(board, pcb_dir)
+    return [
+        mech_models.DriverComponent(
+            name=part.reference,
+            center_x=(part.fabrication.min_x + part.fabrication.max_x) / 2,
+            center_y=(part.fabrication.min_y + part.fabrication.max_y) / 2,
+            size_x=part.fabrication.max_x - part.fabrication.min_x,
+            size_y=part.fabrication.max_y - part.fabrication.min_y,
+            height=part.body_height,
+        )
+        for part in placement.parts
+        if part.reference not in skipped
+        and part.side == base_models.BoardSide.FRONT
+        and part.fabrication is not None
+        and part.body_height is not None
+        and part.body_height > 0.0
+    ]
+
 
 def _read_board(board: str, pcb_dir: pathlib.Path) -> tuple[list[sexpr.SExpr], tuple[float, float]]:
     """The parsed board file and the placement frame origin in KiCad page coordinates (the drill origin)."""

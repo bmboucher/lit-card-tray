@@ -23,11 +23,11 @@ def measure(printed: dict[str, trimesh.Trimesh]) -> mech_models.Findings:
     result = mech_models.Findings()
     for piece in joints.printed_pieces():
         mesh = printed[piece.name]
-        result += mech_models.Findings(checks=_piece_checks(piece, mesh))
+        result += mech_models.Findings(checks=piece_checks(piece, mesh))
     for piece, mesh in print_objects(printed).items():
         name = f"tray {piece.value} body with light pipes"
         result += fit_overhang.analyse(name, mesh_of(mesh), piece)
-        result += mech_models.Findings(checks=[_build_volume_check(name, mesh)])
+        result += mech_models.Findings(checks=[build_volume_check(name, mesh)])
     result += mech_models.Findings(interferences=[body_pipe_overlap(printed, piece) for piece in parts.pieces()])
     return result
 
@@ -61,7 +61,7 @@ def body_pipe_overlap(printed: dict[str, trimesh.Trimesh], piece: models.PieceId
 
 def mesh_stats(printed: dict[str, trimesh.Trimesh]) -> list[mech_models.MeshStats]:
     """Volume and mass of each printed piece, and of everything printed."""
-    stats = [_stats(name, printed[name]) for name in parts.printed_piece_names()]
+    stats = [piece_stats(name, printed[name]) for name in parts.printed_piece_names()]
     total = mech_models.MeshStats(
         name="all four pieces",
         watertight=all(item.watertight for item in stats),
@@ -71,18 +71,8 @@ def mesh_stats(printed: dict[str, trimesh.Trimesh]) -> list[mech_models.MeshStat
     return [*stats, total]
 
 
-###### PRIVATE ######
-
-
-def _expected_bounds(piece: models.PrintedPiece) -> mech_models.Bounds:
-    half = floor.inner_half_width() if piece.kind == models.PieceKind.LIGHT_PIPES else floor.half_width()
-    return mech_models.Bounds(
-        low=(piece.x_span.start, -half, piece.z_span.start - piece.print_z_offset),
-        high=(piece.x_span.end, half, piece.z_span.end - piece.print_z_offset),
-    )
-
-
-def _piece_checks(piece: models.PrintedPiece, mesh: trimesh.Trimesh) -> list[mech_models.CheckResult]:
+def piece_checks(piece: models.PrintedPiece, mesh: trimesh.Trimesh) -> list[mech_models.CheckResult]:
+    """Whether one piece is watertight, holds the layout's number of solids and has the layout's extents."""
     solid = solids.from_mesh(mesh)
     actual = solids.bounds(solid)
     expected = _expected_bounds(piece)
@@ -108,7 +98,8 @@ def _piece_checks(piece: models.PrintedPiece, mesh: trimesh.Trimesh) -> list[mec
     ]
 
 
-def _build_volume_check(name: str, solid: solids.Solid) -> mech_models.CheckResult:
+def build_volume_check(name: str, solid: solids.Solid) -> mech_models.CheckResult:
+    """Whether one printed object fits the printer."""
     size = solids.bounds(solid).size
     limit = constants.PRINTER_BUILD_VOLUME
     return fit_results.check(
@@ -118,13 +109,25 @@ def _build_volume_check(name: str, solid: solids.Solid) -> mech_models.CheckResu
     )
 
 
-def _stats(name: str, mesh: trimesh.Trimesh) -> mech_models.MeshStats:
+def piece_stats(name: str, mesh: trimesh.Trimesh) -> mech_models.MeshStats:
+    """Volume and mass of one printed piece."""
     volume_cm3 = float(mesh.volume) * _CM3_PER_MM3
     return mech_models.MeshStats(
         name=name,
         watertight=bool(mesh.is_watertight),
         volume_cm3=volume_cm3,
         mass_g=volume_cm3 * constants.PETG_DENSITY_G_PER_CM3,
+    )
+
+
+###### PRIVATE ######
+
+
+def _expected_bounds(piece: models.PrintedPiece) -> mech_models.Bounds:
+    half = floor.inner_half_width() if piece.kind == models.PieceKind.LIGHT_PIPES else floor.half_width()
+    return mech_models.Bounds(
+        low=(piece.x_span.start, -half, piece.z_span.start - piece.print_z_offset),
+        high=(piece.x_span.end, half, piece.z_span.end - piece.print_z_offset),
     )
 
 

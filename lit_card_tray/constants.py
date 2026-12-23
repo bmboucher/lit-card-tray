@@ -516,6 +516,56 @@ DRIVER_CEILING_ANGLE: float = 45.0
 DRIVER_LUG_HALF_SIZE: float = 3.2
 """Half the size of a lug around its screw hole, in Y and Z."""
 
+###### CONTROLLER TRAY ######
+# The seventh tray. Its back end holds the controller board in a compartment like the driver compartment; behind the
+# compartment wall are the control chamber under its deck and then the open card bin.
+
+CONTROLLER_CHAMBER_LENGTH: float = 11.6
+"""Length along X of the control chamber under the deck, from the compartment wall to the chamber front wall."""
+
+CONTROLLER_CHAMBER_WALL_THICKNESS: float = 2.0
+"""Thickness along X of the front wall of the control chamber, which is also the back wall of the card bin."""
+
+CONTROLLER_DECK_THICKNESS: float = 3.0
+"""Thickness of the deck over the control chamber."""
+
+CONTROLLER_FLOOR_THICKNESS: float = 2.0
+"""Thickness of the floor of the card bin, which lies on the box floor."""
+
+CONTROLLER_FRONT_WALL_THICKNESS: float = 3.4
+"""Thickness along X of the front wall of the card bin."""
+
+CONTROLLER_BUTTON_COUNT: int = 1
+"""Push buttons fitted in the deck, taken in the order of CONTROLLER_BUTTON_ROW_Y."""
+
+CONTROLLER_BUTTON_ROW_Y: tuple[float, float] = (-16.0, 16.0)
+"""Row-frame Y of the positions of the push buttons in the deck."""
+
+CONTROLLER_BUTTON_HOLE_DIAMETER: float = 7.2
+"""Diameter of the hole through the deck for the bush of a push button."""
+
+CONTROLLER_BUTTON_BODY_DIAMETER: float = 10.0
+"""Largest diameter of the body of a push button, under the deck."""
+
+CONTROLLER_BUTTON_BODY_DEPTH: float = 20.0
+"""Room for the body and the wires of a push button below the deck."""
+
+CONTROLLER_SENSOR_ROW_Y: float = 0.0
+"""Row-frame Y of the light sensor in the deck."""
+
+CONTROLLER_SENSOR_SEAT_DIAMETER: float = 5.4
+"""Diameter of the counterbore in the top of the deck that holds the 5 mm light sensor."""
+
+CONTROLLER_SENSOR_SEAT_DEPTH: float = 2.2
+"""Depth of the counterbore of the light sensor below the top of the deck."""
+
+CONTROLLER_SENSOR_LEAD_HOLE_DIAMETER: float = 4.0
+"""Diameter of the hole for the sensor leads, from the bottom of the counterbore through the deck."""
+
+CONTROLLER_SUPPLY_WINDOW_SIDE_Z: float = 6.0
+"""Row-frame Z of the top of the vertical sides of the supply window in the chamber front wall; above it the window
+closes in a gable."""
+
 ###### 3D PRINTING ######
 
 PRINT_LAYER_HEIGHT: float = 0.2
@@ -1208,6 +1258,38 @@ nets reach across the whole board, and a search towards a long track of its own 
 
 TEST_JIG_ROUTER_REPAIR_EXPANSIONS: int = 4_000_000
 """Search effort limit of one connection in the repair of failed nets of the jig board."""
+
+###### PCB CONTROLLER BOARD ######
+# The controller board has the outline, mounting holes, pin header (J2), mask colour and pour settings of the driver board.
+
+CONTROLLER_BOARD_INPUT_TRACK_WIDTH: float = 1.0
+"""Width of the tracks of the +5V input net, which carry the supply of every row."""
+
+CONTROLLER_BOARD_J4_PLUG_ZONE: tuple[float, float, float, float] = (10.3, 15.4, 24.3, 30.6)
+"""Area (min x, min y, max x, max y, board frame) that the plug of the deck wires on J4 takes; no part stands in it."""
+
+CONTROLLER_BOARD_J3_PLUG_ZONE: tuple[float, float, float, float] = (24.3, 7.0, 32.0, 20.6)
+"""Area (min x, min y, max x, max y, board frame) that the programming plug on J3 takes; no part stands in it."""
+
+CONTROLLER_BOARD_JUMPER_IRON_DISTANCE: float = 3.0
+"""Distance from the pads of a count jumper within which no part is taller than CONTROLLER_BOARD_JUMPER_LOW_HEIGHT, so
+that a soldering iron reaches the jumper."""
+
+CONTROLLER_BOARD_JUMPER_LOW_HEIGHT: float = 1.5
+"""Tallest a part near a count jumper may be."""
+
+CONTROLLER_BOARD_SUPPLY_LIMITS_MILLIOHM: tuple[float, float, float] = (7.0, 6.0, 2.5)
+"""Largest DC resistance of the copper, in milliohm: of the +5V input (J5 to Q1), of the switched rail (Q1 to either
+5 V pin of J2) and of the ground return (either ground pin of J2 to J5). Each is 1.25 times the largest value of its
+kind on the routed revision A board, rounded up to the next 0.5 milliohm, so that a cut pour or a long detour fails."""
+
+CONTROLLER_BOARD_SUPPLY_CURRENT: float = 1.8
+"""Current in ampere that the 5 V supply of the driver boards is checked for."""
+
+CONTROLLER_BOARD_COPPER_DROP_LIMIT: float = 0.05
+"""Largest voltage drop in volt (1 percent of 5 V) over the copper of the controller board at
+CONTROLLER_BOARD_SUPPLY_CURRENT: the input, the switched rail and the ground return in series. The on resistance of Q1
+is not part of it."""
 
 ###### PUBLICATION AND RELEASE ######
 

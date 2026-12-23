@@ -72,6 +72,7 @@ _PRINTED_PIECES: int = 4
 _PRINT_OBJECTS: int = 2
 _SMALL_SHIFT: float = 0.05
 _PIN_SHIFT: float = 2.0
+_PROTRUSION_STEP: float = 0.1
 _HEADER_INTO_TRAY_SHIFT: float = 0.6
 _AXIS_SHIFT: float = 0.5
 _NOTCH_END_SHIFT: float = 0.2
@@ -411,7 +412,11 @@ def test_bridges_found_are_the_ones_the_design_contains(exported: Exported) -> N
     notes = " ".join(exported.report.notes)
     for height in _EXPECTED_BRIDGE_HEIGHTS:
         assert f"print Z {height:.2f}" in notes
-    bridge_checks = [check for check in exported.report.checks if "every horizontal bridge is one the design contains" in check.name]
+    bridge_checks = [
+        check
+        for check in exported.report.checks
+        if check.heading == fit_checks.HEADING_PRINTED and "every horizontal bridge is one the design contains" in check.name
+    ]
     assert len(bridge_checks) == _PRINT_OBJECTS and all(check.passed for check in bridge_checks)
 
 
@@ -1245,18 +1250,15 @@ def test_a_lid_lowered_onto_the_card_piles_fails(exported: Exported) -> None:
     assert not any(name.startswith("lid clearance over the most upright") for name in failed)
 
 
-def test_a_socket_standing_out_between_the_seventh_row_limit_and_the_old_bound_fails(exported: Exported) -> None:
-    """The socket may stand out of the side face of the tray by the side slack of the box less the margin (1.61 mm). The old
-    bound, the half pitch plus the whole slack, counted the clearance of the tray twice and let it stand out 2.26 mm: a
-    socket moved to between the two protrudes too far for the seventh row and now fails."""
+def test_a_socket_standing_out_past_its_limit_fails(exported: Exported) -> None:
+    """The socket may stand out of the side face of the tray up to the limit of the check chain, which keeps it short of the
+    pin header body of the next row: just inside the limit the envelope check passes, just past it the check fails."""
     name = "every part lies inside the box along X and Z"
     assert _failures(fit_envelope.measure(exported.assembly), name) == []
     limit = check_chain.max_socket_protrusion()
-    old_bound = constants.ROW_PITCH / 2 + constants.BOX_INNER_WIDTH - constants.ROW_COUNT * constants.TRAY_WIDTH - constants.TRAY_WIDTH / 2
-    target = (limit + old_bound) / 2
-    assert limit < target < old_bound
-    moved = _shifted(exported, parts.PART_CHAIN_SOCKET, (0.0, target - driver.chain_socket_protrusion(), 0.0))
-    assert _failures(fit_envelope.measure(moved), name) != []
+    for target, passes in ((limit - _PROTRUSION_STEP, True), (limit + _PROTRUSION_STEP, False)):
+        moved = _shifted(exported, parts.PART_CHAIN_SOCKET, (0.0, target - driver.chain_socket_protrusion(), 0.0))
+        assert (_failures(fit_envelope.measure(moved), name) == []) is passes
 
 
 def test_a_part_moved_into_another_is_an_interference(exported: Exported) -> None:

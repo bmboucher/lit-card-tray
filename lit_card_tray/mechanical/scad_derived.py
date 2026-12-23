@@ -17,7 +17,7 @@ from lit_card_tray import constants, models
 from lit_card_tray.layout import board as board_layout
 from lit_card_tray.layout import compartment, driver, fasteners, floor, frames, joints, profile, rim, wiring
 from lit_card_tray.mechanical import models as mech_models
-from lit_card_tray.mechanical import pcb_data
+from lit_card_tray.mechanical import pcb_data, scad_controller
 
 
 def derived_values(pcb_dir: pathlib.Path) -> list[mech_models.DerivedValue]:
@@ -32,6 +32,7 @@ def derived_values(pcb_dir: pathlib.Path) -> list[mech_models.DerivedValue]:
         *_driver_values(pcb_dir),
         *_chain_values(),
         *_fastener_values(),
+        *scad_controller.derived_values(pcb_dir),
     ]
 
 

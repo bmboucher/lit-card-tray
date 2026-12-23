@@ -185,13 +185,18 @@ def check_text_clear(dump: models.BoardDump, holes: list[base_models.MountingHol
     return problems
 
 
+def head_clearance() -> float:
+    """Smallest distance from a hole centre to the body of a part on the face of the screw heads."""
+    return constants.SCREW_HEAD_DIAMETER / 2 + constants.PCB_HEAD_PART_MARGIN
+
+
 def check_parts_clear_of_heads(
     dump: models.BoardDump, holes: list[base_models.MountingHole], head_side: base_models.BoardSide
 ) -> list[str]:
     """No part on the face of the screw heads has its body (fabrication box, courtyard or a pad) within
     ``PCB_HEAD_PART_MARGIN`` of a head disc (radius ``SCREW_HEAD_DIAMETER / 2``)."""
     problems: list[str] = []
-    clearance = constants.SCREW_HEAD_DIAMETER / 2 + constants.PCB_HEAD_PART_MARGIN
+    clearance = head_clearance()
     for footprint in dump.footprints:
         if is_hole(footprint) or footprint.side != head_side:
             continue

@@ -38,6 +38,10 @@ class PartKind(enum.StrEnum):
     LINK = "link"
     WIRE = "wire"
     CHAIN_CONNECTOR = "chain_connector"
+    CONTROLLER_BOARD = "controller_board"
+    CONTROLLER_COMPONENT = "controller_component"
+    BUTTON = "button"
+    SENSOR = "sensor"
     BOX = "box"
     LID = "lid"
 
@@ -324,6 +328,17 @@ class InterferencePair(ExpectedOverlap):
 
     first_names: list[str]
     second_names: list[str]
+
+
+class PrintDesign(pydantic.BaseModel):
+    """What the layout says one printed piece has on its downward faces and on the bed."""
+
+    bridges: list[ExpectedBridge]
+    """The horizontal downward faces."""
+    standing_area: float
+    """Plan area on which the piece stands."""
+    hole_tops: list[models.Cylinder]
+    """The round horizontal holes, whose tops are sloped overhangs."""
 
 
 class Findings(pydantic.BaseModel):

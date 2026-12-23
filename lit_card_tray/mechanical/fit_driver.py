@@ -60,7 +60,7 @@ def swept_volume(assembly: fit_assembly.Assembly) -> solids.Solid:
         assembly.solid(parts.PART_CHAIN_HEADER),
         assembly.solid(parts.PART_CHAIN_JOINTS),
     ]
-    return solids.union([_extruded_to_back(group) for group in groups])
+    return solids.union([extruded_to_back(group) for group in groups])
 
 
 def screw_parts() -> mech_models.FastenerParts:
@@ -79,10 +79,7 @@ def insertion_path(assembly: fit_assembly.Assembly) -> mech_models.Findings:
     )
 
 
-###### PRIVATE ######
-
-
-def _extruded_to_back(solid: solids.Solid) -> solids.Solid:
+def extruded_to_back(solid: solids.Solid) -> solids.Solid:
     """The outline of a solid seen along X, extruded from the tray's back plane to the front of the solid."""
     front = solids.bounds(solid).high[0]
     # A turn of 90 degrees about Y maps X to -Z, so the outline in the XY plane of the turned solid is the view along X.
@@ -90,6 +87,8 @@ def _extruded_to_back(solid: solids.Solid) -> solids.Solid:
     prism = outline.extrude(front - constants.TRAY_START_X)
     return prism.translate((0.0, 0.0, -front)).rotate((0.0, -solids.QUARTER_TURN, 0.0))
 
+
+###### PRIVATE ######
 
 
 def _side_gaps(everything: solids.Solid, body: solids.Solid, back_face: float) -> list[mech_models.Labelled]:

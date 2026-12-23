@@ -3,7 +3,7 @@
 import itertools
 
 from lit_card_tray import constants, models
-from lit_card_tray.layout import board, cards, check_boards, check_chain, check_support, compartment, floor, frames, joints, profile, rim, wiring
+from lit_card_tray.layout import board, cards, check_boards, check_chain, check_controller, check_support, compartment, floor, frames, joints, profile, rim, wiring
 
 _MIN_DIVIDER_THICKNESS: float = 2.0
 _MIN_TILE_LEDGE: float = 0.8
@@ -44,6 +44,7 @@ def all_problems() -> list[str]:
         + _check_charlieplex()
         + check_boards.problems()
         + check_chain.problems()
+        + check_controller.problems()
         + _check_driver_wires()
     )
 

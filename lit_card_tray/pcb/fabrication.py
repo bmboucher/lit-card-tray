@@ -33,6 +33,7 @@ GERBER_LAYERS: tuple[models.Layer, ...] = (
 
 JLCPCB_ROTATION_OFFSETS: tuple[tuple[str, float], ...] = (
     ("SOT-23", 180.0),
+    ("CP_Elec_6.3x5.4", 180.0),
     ("TQFP-32_7x7mm_P0.8mm", 270.0),
     ("HTSSOP-16-1EP_4.4x5mm_P0.65mm_EP3.4x5mm_Mask2.46x2.31mm", 270.0),
 )

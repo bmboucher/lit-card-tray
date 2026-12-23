@@ -1,0 +1,39 @@
++3V3 Power C4.1 C6.1 C7.1 J3.3 TP4.1 U1.18 U1.28 U2.2
++5V Input C1.1 C2.1 C10.1 J5.1 Q1.2 R1.1 R3.1
+BTN1 Default C11.1 R13.2 U1.12
+BTN1_RAW Default J4.1 R13.1
+BTN2 Default C12.1 R14.2 U1.16
+BTN2_RAW Default J4.5 R14.1
+COUNT0 Default JP1.1 U1.30
+COUNT1 Default JP2.1 U1.31
+COUNT2 Default JP3.1 U1.32
+COUNT3 Default JP4.1 U1.1
+COUNT4 Default JP5.1 U1.2
+COUNT5 Default JP6.1 U1.3
+COUNT6 Default JP7.1 U1.4
+COUNT7 Default JP8.1 U1.5
+DBG_RX Default TP2.1 U1.7
+DBG_TX Default TP1.1 U1.6
+GATE Default C5.1 C10.2 Q1.1 R3.2 R4.1
+GATE_DRV Default Q2.3 R4.2
+GND Power C1.2 C2.2 C3.2 C4.2 C6.2 C7.2 C8.2 C9.2 C11.2 C12.2 C13.2 D1.1 J2.1 J2.6 J3.2 J4.2 J4.4 J4.6 J5.2 JP1.2 JP2.2 JP3.2 JP4.2 JP5.2 JP6.2 JP7.2 JP8.2 Q2.2 R5.2 R6.2 R12.2 TP5.1 U1.19 U1.29 U2.1
+I2C_PULLUP Default R7.1 R8.1 U1.23
+LED_A Default D1.2 R9.2
+LIGHT Default R15.2 U1.14
+LIGHT_PWR Default R10.1 U1.15
+LIGHT_RAW Default C13.1 J4.3 R10.2 R15.1
+SCL Default J2.4 R8.2 U1.9
+SDA Default J2.3 R7.2 U1.8
+STATUS Default R9.1 U1.24
+SW_EN Default Q2.1 R5.1 U1.22
+UPDI Default J3.1 U1.27
+VBUS Power C5.2 C8.1 C9.1 J2.2 J2.5 Q1.3 R6.1 R11.1 TP3.1
+VIN_LDO Power C3.1 R1.2 U2.3
+VSENSE Default R11.2 R12.1 U1.10
+unconnected-(U1-PD1-Pad11) Default U1.11
+unconnected-(U1-PD3-Pad13) Default U1.13
+unconnected-(U1-PD7-Pad17) Default U1.17
+unconnected-(U1-PF0{slash}TOSC1-Pad20) Default U1.20
+unconnected-(U1-PF1{slash}TOSC2-Pad21) Default U1.21
+unconnected-(U1-PF5-Pad25) Default U1.25
+unconnected-(U1-PF6{slash}~{RESET}-Pad26) Default U1.26

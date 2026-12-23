@@ -6,13 +6,18 @@ import subprocess
 import sys
 
 _BOARD_MODULE = "lit_card_tray.pcb.build"
-_SEQUENTIAL_STEPS: tuple[tuple[str, ...], ...] = ((_BOARD_MODULE, "led_board"), (_BOARD_MODULE, "driver_board"))
+_SEQUENTIAL_STEPS: tuple[tuple[str, ...], ...] = (
+    (_BOARD_MODULE, "led_board"),
+    (_BOARD_MODULE, "driver_board"),
+    (_BOARD_MODULE, "controller_board"),
+)
 _CONCURRENT_STEPS: tuple[tuple[str, ...], ...] = (
     ("lit_card_tray.mechanical.build",),
     (_BOARD_MODULE, "test_jig"),
     ("lit_card_tray.jig.build",),
 )
 _DEPLOY_SCRIPT = pathlib.PurePosixPath("firmware/test_jig/tools/deploy.py")
+_CONTROLLER_BUILD_SCRIPT = pathlib.PurePosixPath("firmware/controller/tools/build.py")
 
 
 class GeneratorError(RuntimeError):
@@ -21,7 +26,7 @@ class GeneratorError(RuntimeError):
 
 def rebuild_all(project_root: pathlib.Path) -> None:
     """
-    Run every generator. The two assembled boards come first, one after the other, because the mechanical build reads
+    Run every generator. The three assembled boards come first, one after the other, because the mechanical build reads
     their outputs; the remaining three are independent and run at the same time.
     """
     for step in _SEQUENTIAL_STEPS:
@@ -32,6 +37,11 @@ def rebuild_all(project_root: pathlib.Path) -> None:
         errors = [str(error) for future in futures if (error := future.exception()) is not None]
     if errors:
         raise GeneratorError("\n".join(errors))
+
+
+def build_controller_firmware(project_root: pathlib.Path) -> None:
+    """Compile the controller firmware."""
+    _run([sys.executable, str(project_root / _CONTROLLER_BUILD_SCRIPT)], project_root)
 
 
 def stage_jig_firmware(project_root: pathlib.Path, stage_dir: pathlib.Path) -> None:

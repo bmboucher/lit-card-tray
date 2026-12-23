@@ -9,7 +9,7 @@ import math
 
 from lit_card_tray import constants, models
 from lit_card_tray.layout import compartment, driver, fasteners, floor
-from lit_card_tray.mechanical import fit_assembly, fit_driver, fit_results, fit_screws, parts, solids
+from lit_card_tray.mechanical import fit_assembly, fit_driver, fit_results, fit_screws, mesh_models, parts, solids
 from lit_card_tray.mechanical import models as mech_models
 
 MIN_JOINT_CLEARANCE: float = 0.4
@@ -82,12 +82,79 @@ def measure_rows(assembly: fit_assembly.Assembly) -> mech_models.Findings:
         ]
     )
     for gap, label in ((pitch_gap, "rows at the row pitch"), (0.0, "trays touching")):
-        result += _mate(assembly, gap, _NEIGHBOUR, label)
+        result += mate(header_row(assembly), socket_row(assembly), gap, _NEIGHBOUR, label)
     name = (
         f"pins in the socket with all the side slack of the box ({slack:.2f}) in one gap between two trays (the checks require "
         f"{MIN_ENGAGEMENT} at the row pitch, so keep the rows pushed together)"
     )
-    return result + mech_models.Findings(measurements=[fit_results.measurement(name, _engagement(assembly, slack, _NEIGHBOUR))])
+    engaged = _engagement(header_row(assembly), socket_row(assembly), slack, _NEIGHBOUR)
+    return result + mech_models.Findings(measurements=[fit_results.measurement(name, engaged)])
+
+
+def header_row(assembly: fit_assembly.Assembly) -> mesh_models.HeaderRow:
+    """A row of the export as the owner of the pin header."""
+    return mesh_models.HeaderRow(body=assembly.whole_body(), header=assembly.solid(parts.PART_CHAIN_HEADER))
+
+
+def socket_row(assembly: fit_assembly.Assembly) -> mesh_models.SocketRow:
+    """A row of the export as the owner of the socket that the pins enter."""
+    return mesh_models.SocketRow(
+        body=assembly.whole_body(), socket=assembly.solid(parts.PART_CHAIN_SOCKET), board=fit_driver.driver_assembly(assembly)
+    )
+
+
+def mate(
+    header_owner: mesh_models.HeaderRow, socket_owner: mesh_models.SocketRow, tray_gap: float, sign: float, label: str
+) -> mech_models.Findings:
+    """The pin header of one row against the socket of the next, with the trays ``tray_gap`` apart; ``sign`` is -1 when the
+    row with the socket is at -Y of the row with the header."""
+    header_dy, socket_dy = _offsets(tray_gap, sign)
+    header = header_owner.header
+    socket = _moved(socket_owner.socket, socket_dy)
+    pins = [_moved(pin, header_dy) for pin in _header_pins(header)]
+    if len(pins) != len(driver.chain_header_pins()):
+        count = len(driver.chain_header_pins())
+        return mech_models.Findings(
+            checks=[fit_results.check(f"{label}: all {count} pins of the header are there", False, f"{len(pins)} pins found")]
+        )
+    socket_tray = _moved(socket_owner.body, socket_dy)
+    lengths = _pin_lengths(header_owner, socket_owner, tray_gap, sign)
+    wanted = driver.chain_engagement(tray_gap)
+    fits = [mech_models.Expected(label=f"pin {index + 1}", measured=length, expected=wanted) for index, length in enumerate(lengths)]
+    face_gap = solids.bounds(_moved(_header_body(header), header_dy)).low[_Y] - solids.bounds(socket).high[_Y]
+    tip_to_end = min(solids.bounds(pin).low[_Y] for pin in pins) - solids.bounds(socket).low[_Y]
+    tolerance = fit_results.ROUND_TOLERANCE_MM
+    checks = [
+        fit_results.all_match(
+            f"{label}: length of each pin inside the socket block (the pin overlaps the socket by design: that is the engagement, not an interference)",
+            fits,
+            tolerance,
+        ),
+        fit_results.smallest_at_least(
+            f"{label}: pins inside the socket (smallest engagement)",
+            [mech_models.Labelled(label=f"pin {index + 1}", value=length) for index, length in enumerate(lengths)],
+            MIN_ENGAGEMENT,
+        ),
+        _alignment(label, pins, socket),
+        fit_results.equals(
+            f"{label}: gap between the body face of the pin header and the entry face of the socket",
+            face_gap,
+            driver.chain_face_gap(tray_gap),
+            tolerance,
+        ),
+        fit_results.at_least(f"{label}: the bodies of the two connectors do not touch", face_gap, MIN_FACE_GAP),
+        fit_results.equals(
+            f"{label}: distance from the tips of the pins to the closed end of the socket",
+            tip_to_end,
+            constants.CHAIN_SOCKET_BODY_DEPTH - wanted,
+            tolerance,
+        ),
+        fit_results.at_least(
+            f"{label}: the pins do not reach the closed end of the socket", tip_to_end, MIN_TIP_TO_SOCKET_END
+        ),
+        *_tray_distances(header_owner, socket_owner, (header_dy, socket_dy), pins, socket_tray, label),
+    ]
+    return mech_models.Findings(checks=checks)
 
 
 ###### PRIVATE ######
@@ -314,72 +381,24 @@ def _offsets(tray_gap: float, sign: float) -> tuple[float, float]:
     return (0.0, -pitch) if sign < 0 else (pitch, 0.0)
 
 
-def _pin_lengths(assembly: fit_assembly.Assembly, tray_gap: float, sign: float) -> list[float]:
+def _pin_lengths(
+    header_owner: mesh_models.HeaderRow, socket_owner: mesh_models.SocketRow, tray_gap: float, sign: float
+) -> list[float]:
     """Length of each header pin inside the block of the socket it enters: the pin and the socket overlap by design."""
     header_dy, socket_dy = _offsets(tray_gap, sign)
-    socket = _moved(assembly.solid(parts.PART_CHAIN_SOCKET), socket_dy)
+    socket = _moved(socket_owner.socket, socket_dy)
     lengths: list[float] = []
-    for pin in _header_pins(assembly.solid(parts.PART_CHAIN_HEADER)):
+    for pin in _header_pins(header_owner.header):
         inside = solids.intersection(_moved(pin, header_dy), socket)
         lengths.append(0.0 if solids.is_empty(inside) else solids.bounds(inside).size[_Y])
     return lengths
 
 
-def _engagement(assembly: fit_assembly.Assembly, tray_gap: float, sign: float) -> float:
+def _engagement(
+    header_owner: mesh_models.HeaderRow, socket_owner: mesh_models.SocketRow, tray_gap: float, sign: float
+) -> float:
     """Length of the shortest pin inside the socket."""
-    return min(_pin_lengths(assembly, tray_gap, sign), default=0.0)
-
-
-def _mate(assembly: fit_assembly.Assembly, tray_gap: float, sign: float, label: str) -> mech_models.Findings:
-    """The pin header of one row against the socket of the next, with the trays ``tray_gap`` apart."""
-    header_dy, socket_dy = _offsets(tray_gap, sign)
-    header = assembly.solid(parts.PART_CHAIN_HEADER)
-    socket = _moved(assembly.solid(parts.PART_CHAIN_SOCKET), socket_dy)
-    pins = [_moved(pin, header_dy) for pin in _header_pins(header)]
-    if len(pins) != len(driver.chain_header_pins()):
-        count = len(driver.chain_header_pins())
-        return mech_models.Findings(
-            checks=[fit_results.check(f"{label}: all {count} pins of the header are there", False, f"{len(pins)} pins found")]
-        )
-    tray = assembly.whole_body()
-    socket_tray = _moved(tray, socket_dy)
-    lengths = _pin_lengths(assembly, tray_gap, sign)
-    wanted = driver.chain_engagement(tray_gap)
-    fits = [mech_models.Expected(label=f"pin {index + 1}", measured=length, expected=wanted) for index, length in enumerate(lengths)]
-    face_gap = solids.bounds(_moved(_header_body(header), header_dy)).low[_Y] - solids.bounds(socket).high[_Y]
-    tip_to_end = min(solids.bounds(pin).low[_Y] for pin in pins) - solids.bounds(socket).low[_Y]
-    tolerance = fit_results.ROUND_TOLERANCE_MM
-    checks = [
-        fit_results.all_match(
-            f"{label}: length of each pin inside the socket block (the pin overlaps the socket by design: that is the engagement, not an interference)",
-            fits,
-            tolerance,
-        ),
-        fit_results.smallest_at_least(
-            f"{label}: pins inside the socket (smallest engagement)",
-            [mech_models.Labelled(label=f"pin {index + 1}", value=length) for index, length in enumerate(lengths)],
-            MIN_ENGAGEMENT,
-        ),
-        _alignment(label, pins, socket),
-        fit_results.equals(
-            f"{label}: gap between the body face of the pin header and the entry face of the socket",
-            face_gap,
-            driver.chain_face_gap(tray_gap),
-            tolerance,
-        ),
-        fit_results.at_least(f"{label}: the bodies of the two connectors do not touch", face_gap, MIN_FACE_GAP),
-        fit_results.equals(
-            f"{label}: distance from the tips of the pins to the closed end of the socket",
-            tip_to_end,
-            constants.CHAIN_SOCKET_BODY_DEPTH - wanted,
-            tolerance,
-        ),
-        fit_results.at_least(
-            f"{label}: the pins do not reach the closed end of the socket", tip_to_end, MIN_TIP_TO_SOCKET_END
-        ),
-        *_tray_distances(assembly, (header_dy, socket_dy), pins, socket_tray, label),
-    ]
-    return mech_models.Findings(checks=checks)
+    return min(_pin_lengths(header_owner, socket_owner, tray_gap, sign), default=0.0)
 
 
 def _alignment(label: str, pins: list[solids.Solid], socket: solids.Solid) -> mech_models.CheckResult:
@@ -402,7 +421,8 @@ def _alignment(label: str, pins: list[solids.Solid], socket: solids.Solid) -> me
 
 
 def _tray_distances(
-    assembly: fit_assembly.Assembly,
+    header_owner: mesh_models.HeaderRow,
+    socket_owner: mesh_models.SocketRow,
     offsets: tuple[float, float],
     pins: list[solids.Solid],
     socket_tray: solids.Solid,
@@ -410,8 +430,8 @@ def _tray_distances(
 ) -> list[mech_models.CheckResult]:
     """The pins and the connector bodies against the tray of the other row, and the pins against its driver board."""
     header_dy, socket_dy = offsets
-    header_tray = _moved(assembly.whole_body(), header_dy)
-    board = _moved(fit_driver.driver_assembly(assembly), socket_dy)
+    header_tray = _moved(header_owner.body, header_dy)
+    board = _moved(socket_owner.board, socket_dy)
     every_pin = solids.union(pins)
     pin_box = driver.chain_header_pins()[0]
     tolerance = fit_results.ROUND_TOLERANCE_MM
@@ -430,12 +450,12 @@ def _tray_distances(
         ),
         fit_results.at_least(
             f"{label}: body of the pin header to the tray of the row whose socket the pins enter",
-            solids.min_gap(_moved(_header_body(assembly.solid(parts.PART_CHAIN_HEADER)), header_dy), socket_tray),
+            solids.min_gap(_moved(_header_body(header_owner.header), header_dy), socket_tray),
             MIN_BODY_TO_TRAY,
         ),
         fit_results.at_least(
             f"{label}: body of the socket to the tray of the row whose pins enter it",
-            solids.min_gap(_moved(assembly.solid(parts.PART_CHAIN_SOCKET), socket_dy), header_tray),
+            solids.min_gap(_moved(socket_owner.socket, socket_dy), header_tray),
             MIN_BODY_TO_TRAY,
         ),
     ]

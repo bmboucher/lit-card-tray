@@ -24,7 +24,10 @@ _EDGE_ANGLE_DEGREES: float = 35.0
 _EDGE_LINE_WIDTH: float = 1.0
 _EDGE_COLOR_DARK_PART: tuple[float, float, float] = (0.25, 0.25, 0.3)
 _EDGE_COLOR_LIGHT_PART: tuple[float, float, float] = (0.2, 0.2, 0.2)
-_DARK_PART_KINDS: set[mech_models.PartKind] = {mech_models.PartKind.BODY, mech_models.PartKind.DRIVER_COMPONENT, mech_models.PartKind.RESISTOR}
+_DARK_PART_KINDS: set[mech_models.PartKind] = {
+    mech_models.PartKind.BODY, mech_models.PartKind.DRIVER_COMPONENT, mech_models.PartKind.RESISTOR,
+    mech_models.PartKind.CONTROLLER_COMPONENT,
+}
 _FIGURE_DPI: int = 150
 _LEGEND_COLUMNS: int = 7
 _LEGEND_ROW_HEIGHT_INCHES: float = 0.3

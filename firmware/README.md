@@ -4,6 +4,8 @@ Firmware for the ATmega4808 on the LED driver board. It is plain C (avr-gcc) wit
 
 Nothing here has run on hardware. See "Not verified" at the end.
 
+The firmware of the controller board, the master of the bus, is in [controller/](controller/README.md).
+
 ## What it does
 
 - Keeps one brightness byte per slot for the 24 slots (0 = fully off, 255 = fully on). All start at 0.
