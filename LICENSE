@@ -18,7 +18,7 @@ This project has three licenses. The full texts are in the LICENSES folder.
 2. Hardware: CERN Open Hardware Licence Version 2 - Strongly Reciprocal
    (SPDX: CERN-OHL-S-2.0, LICENSES/CERN-OHL-S-2.0.txt)
 
-   Covers the hardware design files in cad/, jig/, pcb/ (except pcb/lib/), stl/ and renders/, and the files
+   Covers the hardware design files in mechanical/ and pcb/ (except pcb/lib/), and the files
    generated from them, such as meshes, Gerbers, parts lists and placement files, also when they are distributed
    in a release archive (there: print/ and pcb/).
 

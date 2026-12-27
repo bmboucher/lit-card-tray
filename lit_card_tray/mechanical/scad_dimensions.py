@@ -1,5 +1,5 @@
 """
-Generates ``cad/dimensions.scad`` from ``constants`` and ``layout``.
+Generates ``mechanical/cad/dimensions.scad`` from ``constants`` and ``layout``.
 
 The OpenSCAD sources never contain a dimension of their own: every number and
 every derived list (outlines, boxes, rods, LED sites, ...) comes from this

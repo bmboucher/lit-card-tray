@@ -38,6 +38,8 @@ unchanged. The test jig has been ordered; it has not been assembled or used.
 - **Release archive:** adds the controller board order files, the two controller tray STL files and the controller
   firmware image (`firmware/controller_board/controller_firmware.hex`). The test jig folder holds the program, the PC
   tools and both board images.
+- **Repository layout:** the folders `cad/`, `stl/`, `renders/` and `jig/` moved under `mechanical/`. The paths inside the
+  release archive are unchanged.
 
 ## 1.0.1 (2026-12-22)
 

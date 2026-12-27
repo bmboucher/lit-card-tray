@@ -1,9 +1,10 @@
 """
 Entry point: ``python -m lit_card_tray.mechanical.export`` writes every file that comes straight from the OpenSCAD model.
 
-In order: validates the layout, writes ``cad/dimensions.scad``, exports the four printed pieces of the regular tray and
-the two of the controller tray to ``stl/`` (each in its print frame) and every part of the two assemblies to ``build/mechanical/`` (cached; an export is skipped when the sources
-and the dimensions did not change). Files in ``stl/`` and in the cache that no longer correspond to a part are removed.
+In order: validates the layout, writes ``mechanical/cad/dimensions.scad``, exports the four printed pieces of the
+regular tray and the two of the controller tray to ``mechanical/stl/`` (each in its print frame) and every part of the
+two assemblies to ``build/mechanical/`` (cached; an export is skipped when the sources and the dimensions did not
+change). Files in ``mechanical/stl/`` and in the cache that no longer correspond to a part are removed.
 """
 
 import pathlib

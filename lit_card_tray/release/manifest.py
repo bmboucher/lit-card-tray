@@ -67,11 +67,15 @@ def _changelog_item() -> models.ReleaseItem:
 
 def _print_items() -> list[models.ReleaseItem]:
     tray = [
-        models.ReleaseItem(source=f"stl/{name}", destination=f"print/stl/{name}", generator=_TRAY_COMMAND)
+        models.ReleaseItem(
+            source=f"mechanical/stl/{name}", destination=f"print/stl/{name}", generator=_TRAY_COMMAND)
         for name in (*_TRAY_STL_NAMES, *_CONTROLLER_TRAY_STL_NAMES)
     ]
     spacer = models.ReleaseItem(
-        source="jig/test_jig_spacer.stl", destination="print/jig/test_jig_spacer.stl", generator=_SPACER_COMMAND)
+        source="mechanical/jig/test_jig_spacer.stl",
+        destination="print/jig/test_jig_spacer.stl",
+        generator=_SPACER_COMMAND,
+    )
     return [*tray, spacer]
 
 

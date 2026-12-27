@@ -5,15 +5,18 @@ import pathlib
 from lit_card_tray import constants
 
 PROJECT_ROOT: pathlib.Path = pathlib.Path(__file__).resolve().parents[2]
-"""Directory that holds the cad, stl, renders, pcb and build folders."""
+"""Directory that holds the mechanical, pcb and build folders."""
 
-CAD_DIR: pathlib.Path = PROJECT_ROOT / "cad"
+MECHANICAL_DIR: pathlib.Path = PROJECT_ROOT / "mechanical"
+"""Directory that holds the cad, stl, renders and jig folders."""
+
+CAD_DIR: pathlib.Path = MECHANICAL_DIR / "cad"
 """OpenSCAD sources, generated dimensions and the fit report."""
 
-STL_DIR: pathlib.Path = PROJECT_ROOT / "stl"
+STL_DIR: pathlib.Path = MECHANICAL_DIR / "stl"
 """Printable tray piece STLs."""
 
-RENDER_DIR: pathlib.Path = PROJECT_ROOT / "renders"
+RENDER_DIR: pathlib.Path = MECHANICAL_DIR / "renders"
 """PNG renders and section drawings."""
 
 CACHE_DIR: pathlib.Path = PROJECT_ROOT / "build" / "mechanical"

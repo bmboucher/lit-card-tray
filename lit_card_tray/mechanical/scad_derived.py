@@ -1,5 +1,5 @@
 """
-Lists of dimensions derived from the layout, written to ``cad/dimensions.scad`` after the constants.
+Lists of dimensions derived from the layout, written to ``mechanical/cad/dimensions.scad`` after the constants.
 
 Every outline, box, rod and list of positions that the OpenSCAD sources use comes from here, so that no
 dimension is typed into a ``.scad`` file. Conventions of the generated values:

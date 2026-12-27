@@ -158,7 +158,7 @@ class Exported(pydantic.BaseModel, arbitrary_types_allowed=True):
 
 
 def test_dimensions_file_is_up_to_date() -> None:
-    """cad/dimensions.scad must equal what the generator produces from constants and layout."""
+    """mechanical/cad/dimensions.scad must equal what the generator produces from constants and layout."""
     on_disk = (_CAD_DIR / scad_dimensions.DIMENSIONS_FILE_NAME).read_bytes().decode("utf-8")
     assert on_disk.replace("\r\n", "\n") == scad_dimensions.render_dimensions(paths.PCB_DIR)
 
@@ -382,7 +382,7 @@ def test_generated_report_has_no_fail_and_no_warn_line(exported: Exported, tmp_p
 
 
 def test_report_file_on_disk_is_the_report_of_the_build(exported: Exported) -> None:
-    """cad/fit_report.txt has the same check lines as the report just computed (it is written by the build)."""
+    """mechanical/cad/fit_report.txt has the same check lines as the report just computed (the build writes it)."""
     on_disk = (_CAD_DIR / build.REPORT_NAME).read_text(encoding="utf-8")
     assert on_disk.replace("\r\n", "\n") == fit_report.format_report(exported.report)
 

@@ -1,4 +1,7 @@
-"""Checks on the four printed pieces as written to ``stl/``: watertight, solids, extents, build volume, support, mass."""
+"""
+Checks on the four printed pieces as written to ``mechanical/stl/``: watertight, solids, extents, build volume, support,
+mass.
+"""
 
 import pathlib
 

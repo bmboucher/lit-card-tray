@@ -1,6 +1,6 @@
 """
-The values of ``cad/dimensions.scad`` for the controller tray and its board, derived from the layout and the controller
-board's placement and board files.
+The values of ``mechanical/cad/dimensions.scad`` for the controller tray and its board, derived from the layout and the
+controller board's placement and board files.
 """
 
 import pathlib

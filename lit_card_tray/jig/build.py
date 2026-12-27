@@ -1,10 +1,10 @@
 """
-Entry point: ``python -m lit_card_tray.jig.build`` regenerates the spacer's outputs in ``jig/``.
+Entry point: ``python -m lit_card_tray.jig.build`` regenerates the spacer's outputs in ``mechanical/jig/``.
 
 In order: the plan from the driver board's contact table, the plan checks, the OpenSCAD source
-(``jig/test_jig_spacer.scad``), the export by OpenSCAD (a 3MF in ``build/jig/``, which keeps six decimals, converted to
-``jig/test_jig_spacer.stl``), the mesh check, and two pictures in ``jig/renders/``. The build raises after writing
-everything if a check reports a problem.
+(``mechanical/jig/test_jig_spacer.scad``), the export by OpenSCAD (a 3MF in ``build/jig/``, which keeps six decimals,
+converted to ``mechanical/jig/test_jig_spacer.stl``), the mesh check, and two pictures in ``mechanical/jig/renders/``.
+The build raises after writing everything if a check reports a problem.
 """
 
 import pathlib
@@ -16,7 +16,7 @@ from lit_card_tray.jig import checks, models, render, scad, spacer
 from lit_card_tray.mechanical import mesh_io, openscad, paths
 from lit_card_tray.mechanical import models as mech_models
 
-OUTPUT_DIR: pathlib.Path = paths.PROJECT_ROOT / constants.TEST_JIG_OUTPUT_DIR
+OUTPUT_DIR: pathlib.Path = paths.MECHANICAL_DIR / constants.TEST_JIG_OUTPUT_DIR
 """Folder of the generated spacer files."""
 
 CACHE_DIR: pathlib.Path = paths.CACHE_DIR.parent / constants.TEST_JIG_OUTPUT_DIR

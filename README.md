@@ -34,7 +34,7 @@ This project contains:
 
 No firmware has run on hardware. No controller board or controller tray has been made.
 
-![One row in the box](renders/row_assembly.png)
+![One row in the box](mechanical/renders/row_assembly.png)
 
 *The whole row with cards, standing on the box floor, seen from the front and above (box walls and
 lid are left out). Slots 3, 4 and 17 are drawn without cards on purpose. The pins of the chain
@@ -79,21 +79,21 @@ What exists:
 
 | Part | Files | State |
 | --- | --- | --- |
-| Card tray, four STL files | `stl/` | Generated. Fit checks on these exact files pass. These files have not been printed; a test piece of the earlier geometry was. |
-| Controller tray, two STL files | `stl/` | Generated. Fit checks on these exact files pass. Not printed. |
+| Card tray, four STL files | `mechanical/stl/` | Generated. Fit checks on these exact files pass. These files have not been printed; a test piece of the earlier geometry was. |
+| Controller tray, two STL files | `mechanical/stl/` | Generated. Fit checks on these exact files pass. Not printed. |
 | LED board, revision A | `pcb/led_board/` | Generated. KiCad ERC and DRC report no violations. Ordered by the owner, at 1.6 mm thickness. Not tested. |
 | Driver board, revision B | `pcb/driver_board/` | Generated. KiCad ERC and DRC report no violations. Not ordered. The two chain connectors are not part of the factory assembly. |
 | Controller board, revision A | `pcb/controller_board/` | Generated. KiCad ERC and DRC report no violations. Not ordered. The pin header, wire holes, solder jumpers, pogo pads and test pads are not part of the factory assembly. |
 | Test jig PCB, revision B | `pcb/test_jig/` | Generated. KiCad ERC and DRC report no violations. Ordered; not assembled or used. Every part is through-hole: the board is ordered bare and soldered by hand. The Digi-Key parts list is `bom_digikey.csv`. |
-| Test jig spacer | `jig/` | Generated: `test_jig_spacer.stl` and its OpenSCAD source. Its checks pass. Not printed. |
-| Fit model, report and pictures | `cad/`, `renders/` | Generated. |
+| Test jig spacer | `mechanical/jig/` | Generated: `test_jig_spacer.stl` and its OpenSCAD source. Its checks pass. Not printed. |
+| Fit model, report and pictures | `mechanical/cad/`, `mechanical/renders/` | Generated. |
 | Firmware for the driver board | `firmware/` | Written and built. Has not run on hardware. See `firmware/README.md`. |
 | Firmware for the controller board | `firmware/controller/` | Written and built (6540 bytes of flash); the portable code has host tests against a model of the board. Has not run on hardware. See `firmware/controller/README.md`. |
 | Software of the test jig | `firmware/test_jig/` | Written for the driver board and the controller board; tested against simulated boards. Has not run on hardware. See `firmware/test_jig/README.md`. |
 
 What was checked, and by what:
 
-- **Fit checks** (`cad/fit_report.txt`): 437 lines marked `[PASS]`, no line marked `[FAIL]` or
+- **Fit checks** (`mechanical/cad/fit_report.txt`): 437 lines marked `[PASS]`, no line marked `[FAIL]` or
   `[WARN]`. They are
   measured on the exported STL files, on the assembly parts exported from
   OpenSCAD and on the built KiCad files. [Checks](#checks) lists what they cover.
@@ -116,7 +116,7 @@ What was checked, and by what:
   design and reports "board.h agrees with the board design: 8 lines, 10 signals". For the controller,
   `firmware/controller/tools/check_pin_map.py` reports "board.h agrees with the board design: 12 signals, 8 count
   jumpers". Run them again after any pin change.
-- **OpenSCAD:** `cad/row_assembly.scad` evaluates, also with `-D show_neighbours=true`.
+- **OpenSCAD:** `mechanical/cad/row_assembly.scad` evaluates, also with `-D show_neighbours=true`.
 
 What is not done:
 
@@ -280,26 +280,26 @@ to print.
 
 | Path | Contents |
 | --- | --- |
-| `stl/tray_back_body.stl`, `stl/tray_back_light_pipes.stl` | Back half of the tray body (driver end), rails included, and its twelve light pipes. Print as one object with two parts. |
-| `stl/tray_front_body.stl`, `stl/tray_front_light_pipes.stl` | Front half of the tray body, rails included, and its twelve light pipes. Print as one object with two parts. |
-| `stl/controller_tray_back_body.stl`, `stl/controller_tray_front_body.stl` | The two halves of the controller tray. No light pipes. |
-| `cad/controller_tray_piece.scad`, `cad/controller_assembly.scad` | OpenSCAD sources of one half of the controller tray and of the controller tray with its board and deck parts. |
-| `cad/tray_piece.scad` | OpenSCAD source of one printable piece. Parameters: `piece` (`"back"` or `"front"`) and `part` (`"body"`, `"light_pipes"` or `"both"`). |
-| `cad/row_assembly.scad` | OpenSCAD model of the whole row in the box: tray, boards, chain connectors, screws, wires, cards, box and lid. |
-| `cad/lib/` | OpenSCAD modules the two files above use (tray, boards, small parts, box). |
-| `cad/dimensions.scad` | Every dimension the OpenSCAD files use. Generated from `lit_card_tray/constants.py`; do not edit by hand. |
+| `mechanical/stl/tray_back_body.stl`, `mechanical/stl/tray_back_light_pipes.stl` | Back half of the tray body (driver end), rails included, and its twelve light pipes. Print as one object with two parts. |
+| `mechanical/stl/tray_front_body.stl`, `mechanical/stl/tray_front_light_pipes.stl` | Front half of the tray body, rails included, and its twelve light pipes. Print as one object with two parts. |
+| `mechanical/stl/controller_tray_back_body.stl`, `mechanical/stl/controller_tray_front_body.stl` | The two halves of the controller tray. No light pipes. |
+| `mechanical/cad/controller_tray_piece.scad`, `mechanical/cad/controller_assembly.scad` | OpenSCAD sources of one half of the controller tray and of the controller tray with its board and deck parts. |
+| `mechanical/cad/tray_piece.scad` | OpenSCAD source of one printable piece. Parameters: `piece` (`"back"` or `"front"`) and `part` (`"body"`, `"light_pipes"` or `"both"`). |
+| `mechanical/cad/row_assembly.scad` | OpenSCAD model of the whole row in the box: tray, boards, chain connectors, screws, wires, cards, box and lid. |
+| `mechanical/cad/lib/` | OpenSCAD modules the two files above use (tray, boards, small parts, box). |
+| `mechanical/cad/dimensions.scad` | Every dimension the OpenSCAD files use. Generated from `lit_card_tray/constants.py`; do not edit by hand. |
 | `CHANGELOG.md` | What changed in each release. It is packed into the release archive. |
-| `cad/fit_report.txt` | Generated fit report: every check with its measured value and limit, printed volumes and masses. |
+| `mechanical/cad/fit_report.txt` | Generated fit report: every check with its measured value and limit, printed volumes and masses. |
 | `pcb/led_board/` | KiCad project, Gerbers (`led_board_gerbers.zip`), `bom_jlcpcb.csv`, `cpl_jlcpcb.csv`, `fabrication_notes.txt`, `placement.json`, STEP and STL of the assembled board, ERC and DRC reports in `reports/`, pictures in `renders/`. |
 | `pcb/driver_board/` | The same set of files for the driver board, plus `netlist.txt` and `test_points.csv` (every contact a test jig touches or must clear). The BOM and the placement file for the factory do not list J1 to J5 or the test points. |
 | `pcb/controller_board/` | The same set of files for the controller board, plus `netlist.txt`, `test_points.csv` and `jig_pinout.md` (what each pin of the test jig touches). The BOM and the placement file do not list J2, J4, J5, JP1 to JP8 or the 12 test pads. |
 | `pcb/test_jig/` | The test jig PCB: KiCad project, Gerbers (`test_jig_gerbers.zip`), `bom_digikey.csv` (the Digi-Key order), `fabrication_notes.md`, `jig_pinout.md` (the Pico pins and the multiplexer channels, for the test software), `netlist.txt`, `placement.json`, STEP and STL of the assembled board (the pogo pins are in the STL only: their model is VRML, which KiCad cannot put in a STEP file), ERC and DRC reports in `reports/`, pictures in `renders/`. |
-| `jig/` | The printed spacer of the test jig: `test_jig_spacer.stl`, its generated OpenSCAD source `test_jig_spacer.scad` and two pictures in `renders/`. |
+| `mechanical/jig/` | The printed spacer of the test jig: `test_jig_spacer.stl`, its generated OpenSCAD source `test_jig_spacer.scad` and two pictures in `renders/`. |
 | `pcb/lib/` | The KiCad symbol and footprint libraries the four boards use, and `lit_card_tray.3dshapes/`, the 3D model of the pogo pin that the test jig build writes from its dimensions. |
 | `firmware/` | Firmware for the driver board and its tools, with its own [README](firmware/README.md). |
 | `firmware/controller/` | Firmware for the controller board, with its own [README](firmware/controller/README.md). |
 | `firmware/test_jig/` | MicroPython software for the Pico 2 W of the test jig and its PC tools (`jig.py`, `deploy.py`), with its own [README](firmware/test_jig/README.md). |
-| `renders/` | Pictures of the row, the printed pieces, the chain connectors and dimensioned sections. |
+| `mechanical/renders/` | Pictures of the row, the printed pieces, the chain connectors and dimensioned sections. |
 | `lit_card_tray/` | The Python package that generates all of the above (except the firmware) and packs the release archive. The DC resistance of the driver board's supply paths is computed in `lit_card_tray/pcb/resistance.py`. |
 | `tests/` | Tests for the layout rules, the mechanical model, the board generators, the release packaging and the test jig software. |
 
@@ -369,19 +369,19 @@ The seat of each slot is a ramp at right angles to the dividers. It starts at Z 
 of the divider behind the slot and rises to Z = 13.0 over its 6 mm length. Cards lie flat against
 the divider behind them and do not slide forward.
 
-![Tray seen from above](renders/row_top_view.png)
+![Tray seen from above](mechanical/renders/row_top_view.png)
 
 *The tray from above without cards, with dimension arrows: the back deck (20.68), the 23 divider
 tops at a pitch of 10, the front deck (30.79) and the tray width (67.27). The light pipes lie under
 the leaning dividers and are not visible from above.*
 
-![Longitudinal section of the row](renders/section_longitudinal.png)
+![Longitudinal section of the row](mechanical/renders/section_longitudinal.png)
 
 *Section of the whole row at Y = 0, in two strips, with its main dimensions: the back end with the
 driver compartment, the hollow and the first slots, and the front end with the joint, the last
 slots, the front block and the front deck.*
 
-![Section through two slots](renders/section_slot.png)
+![Section through two slots](mechanical/renders/section_slot.png)
 
 *Section through two neighbouring slots: through the middle LED (Y = 0) and through an LED board
 screw (Y = 20).*
@@ -450,7 +450,7 @@ revision A it was 2.13 past the edge and 0.305 inside the face). The body of the
 the side face, and its pins stand 3.955 out of it (0.395 and 5.605 in revision A). The header body lies
 in the driver compartment, inboard of the notch, 0.320 from the tray.
 
-![Driver compartment seen from behind](renders/driver_compartment.png)
+![Driver compartment seen from behind](mechanical/renders/driver_compartment.png)
 
 *The driver compartment seen from behind without the box wall. Left: the board screwed to the lugs,
 the socket (left) and the pin header (right) in the notches of the side walls, the socket face
@@ -458,21 +458,21 @@ and the header pins standing out of the side face. Right: the board removed, sho
 lower pair reaches the box floor, standing in the foot blocks), the wire window, the sloped ceiling, the two connector notches
 and the two solder reliefs. In both, the two foot blocks at the bottom, with the wire passage between them.*
 
-![Section through the back end](renders/section_back_end.png)
+![Section through the back end](mechanical/renders/section_back_end.png)
 
 *Top: section through a driver board screw and the socket of the chain connector at Y = 27.7: the
 compartment, the lugs (the lower lug runs down to the box floor, in the foot block), the notch in the side wall
 (dashed), the connector, the board and the screws. Bottom: section through the wire nearest the
 centreline: the board, the wire window, the hollow and the gaps in the rails.*
 
-![The chain connectors](renders/chain_connectors.png)
+![The chain connectors](mechanical/renders/chain_connectors.png)
 
 *The chain connectors. Top: the back ends of three neighbouring rows at the row pitch (67.57), seen
 from the box wall at the driver end, each driver board with its socket and pin header on the
 component side. Bottom: the junction of two rows, with the pins of the header of one row reaching
 through the notches of both side walls into the socket of the next row.*
 
-![Section through the chain connectors](renders/section_chain.png)
+![Section through the chain connectors](mechanical/renders/section_chain.png)
 
 *Four sections of the junction of two rows, from top to bottom. First: a plan cut through pin 3 of
 the pin header (the pins stand 3.96 out of the tray and 5.0 deep in the socket). Second: an enlarged
@@ -492,7 +492,7 @@ cards lean: the wedge in front of the last pile would otherwise be an open space
 any slot, and the owner wanted the whole row length used and nothing open at the front. It is solid
 in the model; a slicer fills it with sparse infill.
 
-![Section through the front end](renders/section_front_end.png)
+![Section through the front end](mechanical/renders/section_front_end.png)
 
 *Section on the centreline at the front end: the last slots, the front block with its deck, the
 front rail of the tray and the end of LED board B.*
@@ -535,7 +535,7 @@ of the tray with six M2 x 4 screws; the heads are 2.4 mm above the box floor. A 
 2.4 mm of its 3.0 mm insert (the checks require 2.0), and its tip ends 0.8 mm before the end of
 the hole. The foot blocks, which lie under the driver board, are 0.5 mm below its lower edge.
 
-![Row from below](renders/row_underside.png)
+![Row from below](mechanical/renders/row_underside.png)
 
 *The row from below without the box (driver end on the left): the rails and foot blocks of the tray, both LED
 boards with their screw heads, the seam links and the driver wires. Below: the back end from below
@@ -543,7 +543,7 @@ and behind, with the driver compartment, the wires through the hollow and the ga
 the pads of LED board A, and the two chain connectors at the left (the pins of the pin header at
 the top).*
 
-![Cross sections](renders/section_cross.png)
+![Cross sections](mechanical/renders/section_cross.png)
 
 *Cross sections (planes of constant X): at a cavity (rail one solid with the side wall, LED board
 between the rails), at a screw rib, and in the driver compartment seen from behind (lugs dashed,
@@ -573,13 +573,13 @@ with its light pipes: four STL files, one joint.
 | `tray_front_body` | 137.906 to 288.7 | 0 to 56.0 | 221.563 cm3 |
 | `tray_front_light_pipes` (12 solids) | 167.536 to 284.464 | 9.0 to 13.0 | 12.568 cm3 |
 
-![The two printed halves from above](renders/tray_pieces_top.png)
+![The two printed halves from above](mechanical/renders/tray_pieces_top.png)
 
 *The two printed halves as they are printed, the back half standing on its rails and foot blocks and
 the front half on its rails (the front half moved 30 mm
 along X): body with its rails, and light pipes (yellow).*
 
-![The printed pieces from below](renders/tray_pieces_underside.png)
+![The printed pieces from below](mechanical/renders/tray_pieces_underside.png)
 
 *The halves from below (driver end on the left; the front half moved 30 mm along X): the rails, the
 foot blocks, the lugs that reach the box floor and the cut through the rails. The yellow strips are the light pipes
@@ -587,20 +587,20 @@ seen through the cavities. The two labels mark the floor between the rails, whic
 support. Below: the back end of the back half, the joint (key of the back half, socket of the front
 half) and the front end of the front half.*
 
-![The joint](renders/joint_detail.png)
+![The joint](mechanical/renders/joint_detail.png)
 
 *The keyed joint. Top left: the halves 22 mm apart, seen from the side. Top right: from below and
 outside, the cut and the keys run through the rail and the side wall in one plane. Bottom left: the
 joint face of the front half seen from behind, with the sockets in both side walls. Bottom right:
 the joint face of the back half seen from the front, with the keys in both side walls.*
 
-![Sections of the joint](renders/section_joint.png)
+![Sections of the joint](mechanical/renders/section_joint.png)
 
 *Plan sections of the joint at the +Y side wall: below the card seat (Z = 7.0), above the seat
 (Z = 22.0, where the cut leans back with the dividers) and through the rail (Z = 1.4). The keys and
 the gap are the same in all three.*
 
-![Exploded row](renders/row_exploded.png)
+![Exploded row](mechanical/renders/row_exploded.png)
 
 *Every part kind separated: box, LED screws, LED boards, LED inserts, tray, light pipes, cards, lid
 and, pulled out toward the back, the driver board with its chain connectors and its screws and
@@ -907,7 +907,7 @@ the slot numbers 1 to 12, the six holes, TO DRIVER at the right.*
 *Back face, TO FRONT end: the four pads P0 to P3, each fed by a line that steps one pad pitch
 sideways at 45 degrees.*
 
-![The boards as exported from KiCad, in place](renders/detailed_boards.png)
+![The boards as exported from KiCad, in place](mechanical/renders/detailed_boards.png)
 
 *The imported board models in place: both LED boards between the rails, seen from below, the back
 end from below and behind, and the driver board in its compartment from behind, with the socket
@@ -1111,9 +1111,9 @@ from A in the pogo pins for TP1 and TP2 (see below), the type of pogo pin, the h
 reliefs under the tails of J1 and J2 and the text "TEST JIG B" on the silkscreen and the spacer; the Pico pin map is
 unchanged. It is a jig PCB
 (`pcb/test_jig/`, revision B) with a Raspberry Pi Pico 2 W and 32 pogo pins, and a printed spacer
-(`jig/test_jig_spacer.stl`) screwed onto it. The driver board lies back-down in the pocket of the spacer, and four M2 x 4
-screws through its mounting holes hold it on the pins. The pins touch TP1 to TP29 and the three pads of J5. The jig needs
-only 5 V and ground, on its screw terminal J1. The test software for the Pico is in `firmware/test_jig/`;
+(`mechanical/jig/test_jig_spacer.stl`) screwed onto it. The driver board lies back-down in the pocket of the spacer, and
+four M2 x 4 screws through its mounting holes hold it on the pins. The pins touch TP1 to TP29 and the three pads of J5.
+The jig needs only 5 V and ground, on its screw terminal J1. The test software for the Pico is in `firmware/test_jig/`;
 see its [README](firmware/test_jig/README.md). It is controlled over WiFi with `firmware/test_jig/tools/jig.py`, and has
 not run on hardware.
 
@@ -1125,7 +1125,7 @@ left, multiplexer U2 at the right edge, the buffer U4 with its bias resistors at
 FAIL. The outline marked SPACER holds only the 32 pogo pins and the six screw holes; the J4 edge of the driver board lies
 along the edge marked J4 EDGE.*
 
-![Spacer from above](jig/renders/test_jig_spacer_top.png)
+![Spacer from above](mechanical/jig/renders/test_jig_spacer_top.png)
 
 *Spacer from above: the pocket for the driver board, open at the front for the J4 wires, the 32 guide holes, the four
 insert holes for the screws of the driver board, the reliefs under the tails of J1, J2 and J3 and under the solder jumpers, and the engraved name
@@ -1232,11 +1232,11 @@ connected.
 
 ## Controller tray and controller board
 
-![The controller tray](renders/controller_tray.png)
+![The controller tray](mechanical/renders/controller_tray.png)
 
-![The controller tray from above](renders/controller_tray_top.png)
+![The controller tray from above](mechanical/renders/controller_tray_top.png)
 
-![The battery bay and the PowerBoost](renders/battery_bay.png)
+![The battery bay and the PowerBoost](mechanical/renders/battery_bay.png)
 
 ### The controller tray
 
@@ -1497,10 +1497,10 @@ Print jobs:
 
 | Job | Files | Filaments |
 | --- | --- | --- |
-| Back half | `stl/tray_back_body.stl` and `stl/tray_back_light_pipes.stl`, loaded as **one object with two parts** | Body: opaque. Pipes: translucent. |
-| Front half | `stl/tray_front_body.stl` and `stl/tray_front_light_pipes.stl`, loaded as one object with two parts | Body: opaque. Pipes: translucent. |
-| Controller tray, back half | `stl/controller_tray_back_body.stl` | Opaque. |
-| Controller tray, front half | `stl/controller_tray_front_body.stl` | Opaque. |
+| Back half | `mechanical/stl/tray_back_body.stl` and `mechanical/stl/tray_back_light_pipes.stl`, loaded as **one object with two parts** | Body: opaque. Pipes: translucent. |
+| Front half | `mechanical/stl/tray_front_body.stl` and `mechanical/stl/tray_front_light_pipes.stl`, loaded as one object with two parts | Body: opaque. Pipes: translucent. |
+| Controller tray, back half | `mechanical/stl/controller_tray_back_body.stl` | Opaque. |
+| Controller tray, front half | `mechanical/stl/controller_tray_front_body.stl` | Opaque. |
 
 The controller tray pieces stand on their rails, bin floor, walls, ledges and tongue as exported. The tongue lies flat on
 the bed, so it bends along the layers. Its tip makes the back piece 67.80 mm wide, 0.53 mm more than the tray; keep the 0.6 mm slits beside it free of elephant foot, or clear them with a
@@ -1574,7 +1574,7 @@ other roofs are at 45 degrees. The rest of this section describes the card tray.
 ## Tolerances to check on the first print
 
 The design relies on these clearances. "Design value" is the value in the model; "Result" is the
-measured value from `cad/fit_report.txt` (on the exported meshes). Rows marked **tight** have little
+measured value from `mechanical/cad/fit_report.txt` (on the exported meshes). Rows marked **tight** have little
 margin over the limit of their check or leave no margin to spare for printer error.
 
 | Fit | Design value | Result in the fit report | Constant or place |
@@ -1837,17 +1837,17 @@ Then:
   also get `netlist.txt`, and the controller board build writes `test_points.csv` and `jig_pinout.md`. Every board build runs ERC and DRC and fails if either reports anything.
 - Run the board builds first. The mechanical build reads the part positions from
   `pcb/*/placement.json` and the assembled board meshes, and checks them against the tray.
-- `mechanical.build` writes `cad/dimensions.scad`, the six STL files in `stl/`, the intermediate
-  meshes in `build/mechanical/`, `cad/fit_report.txt`, and the pictures in `renders/`. It then
-  stops with an error if a fit check failed. It takes about a minute and a half. It deletes every
-  other `.stl` file in `stl/`, so keep STL files of your own elsewhere; slicer projects (`.3mf`)
-  saved in `stl/` are left alone.
+- `mechanical.build` writes `mechanical/cad/dimensions.scad`, the six STL files in `mechanical/stl/`, the
+  intermediate meshes in `build/mechanical/`, `mechanical/cad/fit_report.txt`, and the pictures in
+  `mechanical/renders/`. It then stops with an error if a fit check failed. It takes about a minute and a
+  half. It deletes every other `.stl` file in `mechanical/stl/`, so keep STL files of your own elsewhere;
+  slicer projects (`.3mf`) saved in `mechanical/stl/` are left alone.
 - `pcb.build test_jig` writes the files of the test jig PCB listed under [What is where](#what-is-where). Like the driver
   board, it applies stored routes (see below).
 - `jig.build` reads `pcb/driver_board/test_points.csv` and `placement.json`, checks the plan of the spacer, writes
-  `jig/test_jig_spacer.scad`, exports `jig/test_jig_spacer.stl` with OpenSCAD, checks the mesh and draws the two pictures
-  in `jig/renders/`. It stops with an error if a check failed. The export takes about a minute and a half. Run it again
-  after a driver board build that moves a contact, a hole or a connector.
+  `mechanical/jig/test_jig_spacer.scad`, exports `mechanical/jig/test_jig_spacer.stl` with OpenSCAD, checks the mesh and
+  draws the two pictures in `mechanical/jig/renders/`. It stops with an error if a check failed. The export takes about
+  a minute and a half. Run it again after a driver board build that moves a contact, a hole or a connector.
 - `python -m pytest` runs the tests. Most tests of the mechanical model need the STL files of the LED, driver and
   controller boards: in a fresh clone they are skipped until those three boards have been built.
 
@@ -1855,11 +1855,11 @@ The KiCad project files are generated, and a build overwrites them. To edit a bo
 KiCad, copy the `pcb/` folder somewhere else first. The firmware is not generated; its build
 commands are in `firmware/README.md`.
 
-To look at the model, open `cad/row_assembly.scad` in OpenSCAD. Its parameters (`part`,
+To look at the model, open `mechanical/cad/row_assembly.scad` in OpenSCAD. Its parameters (`part`,
 `show_cards`, `show_box`, `show_lid`, `show_neighbours`, `explode`) are described at the top of the
 file; `show_neighbours` also draws the back piece of the tray body and the driver board with its
 chain connectors of the neighbouring rows, one row pitch to each side, so that the mated connectors
-can be looked at. To look at one printable piece, open `cad/tray_piece.scad` and set `piece` to
+can be looked at. To look at one printable piece, open `mechanical/cad/tray_piece.scad` and set `piece` to
 `"back"` or `"front"` and `part` to `"body"`, `"light_pipes"` or `"both"`.
 
 ### Driver board routing
@@ -2097,7 +2097,7 @@ part has been tried. In particular:
 
 ### Assumptions the fit checks rest on
 
-The fit checks assume the following (listed in the notes at the end of `cad/fit_report.txt`):
+The fit checks assume the following (listed in the notes at the end of `mechanical/cad/fit_report.txt`):
 
 - the chain connectors have the dimensions of the constants in the section `CHAIN CONNECTORS` of
   `lit_card_tray/constants.py`: body height 2.54 mm above the board, pin axis 1.27 mm above it,
@@ -2120,7 +2120,7 @@ The fit checks assume the following (listed in the notes at the end of `cad/fit_
 Copyright (C) 2026 Brian Boucher. [LICENSE](LICENSE) lists exactly what each license covers.
 
 - **Software** (`lit_card_tray/`, `firmware/`, `tests/`): [GPL-3.0-or-later](LICENSES/GPL-3.0-or-later.txt).
-- **Hardware** (`cad/`, `jig/`, `pcb/`, `stl/`, `renders/`): [CERN-OHL-S-2.0](LICENSES/CERN-OHL-S-2.0.txt). If you pass on
+- **Hardware** (`mechanical/`, `pcb/`): [CERN-OHL-S-2.0](LICENSES/CERN-OHL-S-2.0.txt). If you pass on
   a changed design, or things made from it, you must offer its sources under the same license.
 - **KiCad library parts** (`pcb/lib/` and the footprint data copied from it): [CC BY-SA 4.0](LICENSES/CC-BY-SA-4.0.txt),
   see [pcb/lib/README.md](pcb/lib/README.md).

@@ -59,7 +59,7 @@ def fabrication_notes(dump: models.BoardDump) -> str:
         "spacer (the four holes near its corners and the two centre holes) for the screws that come up through the jig board, and four pressed "
         "into the holes in the pocket floor for the screws that hold the board under test. Every hole takes one insert",
         f"- {constants.TEST_JIG_SCREW_COUNT} M2 x 4 mm screws, pan or button head: six hold the spacer to the jig board, four hold the board under test",
-        "- The printed spacer, `jig/test_jig_spacer.stl` (printed underside down, no supports)",
+        "- The printed spacer, `mechanical/jig/test_jig_spacer.stl` (printed underside down, no supports)",
         "",
         "## Assembly order",
         "",

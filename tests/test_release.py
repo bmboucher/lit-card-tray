@@ -76,7 +76,7 @@ _STAGED_FILES = (
 
 def test_archive_holds_exactly_the_allowed_files(tmp_path: pathlib.Path) -> None:
     _make_project(tmp_path)
-    for unwanted in ("stl/tray.3mf", "pcb/led_board/led_board.kicad_pcb", "firmware/build/main.o"):
+    for unwanted in ("mechanical/stl/tray.3mf", "pcb/led_board/led_board.kicad_pcb", "firmware/build/main.o"):
         _write(tmp_path / unwanted)
 
     result = _build(tmp_path)
@@ -88,16 +88,20 @@ def test_archive_holds_exactly_the_allowed_files(tmp_path: pathlib.Path) -> None
 
 def test_every_missing_and_empty_source_is_reported(tmp_path: pathlib.Path) -> None:
     _make_project(tmp_path)
-    (tmp_path / "stl" / "tray_back_body.stl").unlink()
-    (tmp_path / "jig" / "test_jig_spacer.stl").unlink()
+    (tmp_path / "mechanical" / "stl" / "tray_back_body.stl").unlink()
+    (tmp_path / "mechanical" / "jig" / "test_jig_spacer.stl").unlink()
     (tmp_path / "pcb" / "led_board" / "cpl_jlcpcb.csv").write_bytes(b"")
 
     with pytest.raises(build.ReleaseError) as failure:
         _build(tmp_path)
 
     message = str(failure.value)
-    assert "missing: stl/tray_back_body.stl (generate it with: python -m lit_card_tray.mechanical.build)" in message
-    assert "missing: jig/test_jig_spacer.stl (generate it with: python -m lit_card_tray.jig.build)" in message
+    assert (
+        "missing: mechanical/stl/tray_back_body.stl (generate it with: python -m lit_card_tray.mechanical.build)"
+    ) in message
+    assert (
+        "missing: mechanical/jig/test_jig_spacer.stl (generate it with: python -m lit_card_tray.jig.build)"
+    ) in message
     assert "empty: pcb/led_board/cpl_jlcpcb.csv (generate it with: python -m lit_card_tray.pcb.build led_board)" in message
     assert not (tmp_path / "dist").exists()
 

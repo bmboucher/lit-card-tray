@@ -1220,7 +1220,7 @@ TEST_JIG_SPACER_NAME: str = "test_jig_spacer"
 """File stem of the printed spacer's OpenSCAD source and STL."""
 
 TEST_JIG_OUTPUT_DIR: str = "jig"
-"""Folder under the project root that holds the spacer's generated files."""
+"""Folder under mechanical/ that holds the spacer's generated files (and under build/, its export cache)."""
 
 TEST_JIG_PCB_THICKNESS: float = 1.6
 """Thickness of the jig PCB that the spacer is screwed to (the screws pass through it)."""

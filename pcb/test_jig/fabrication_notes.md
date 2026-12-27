@@ -21,7 +21,7 @@
 - One Raspberry Pi Pico 2 W with two 1x20 male headers soldered on (a Pico 2 WH has them already); it plugs into the two 1x20 sockets of U1
 - 10 M2 heat-set inserts, 3.0 mm long, for a 3.2 mm hole (the same as the tray's): six pressed into the underside of the spacer (the four holes near its corners and the two centre holes) for the screws that come up through the jig board, and four pressed into the holes in the pocket floor for the screws that hold the board under test. Every hole takes one insert
 - 10 M2 x 4 mm screws, pan or button head: six hold the spacer to the jig board, four hold the board under test
-- The printed spacer, `jig/test_jig_spacer.stl` (printed underside down, no supports)
+- The printed spacer, `mechanical/jig/test_jig_spacer.stl` (printed underside down, no supports)
 
 ## Assembly order
 

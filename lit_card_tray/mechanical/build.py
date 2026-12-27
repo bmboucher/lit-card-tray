@@ -1,9 +1,10 @@
 """
 Entry point: ``python -m lit_card_tray.mechanical.build`` regenerates every mechanical output.
 
-In order: the OpenSCAD export (``cad/dimensions.scad``, the STL files in ``stl/`` and the assembly part meshes in
-``build/mechanical/``; the controller tray with its board included), the fit checks on the files as written, the fit report ``cad/fit_report.txt`` and the pictures in ``renders/``. The build
-raises after writing everything if a fit check is violated.
+In order: the OpenSCAD export (``mechanical/cad/dimensions.scad``, the STL files in ``mechanical/stl/`` and the assembly
+part meshes in ``build/mechanical/``; the controller tray with its board included), the fit checks on the files as
+written, the fit report ``mechanical/cad/fit_report.txt`` and the pictures in ``mechanical/renders/``. The build raises
+after writing everything if a fit check is violated.
 """
 
 import pathlib
