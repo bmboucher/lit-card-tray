@@ -484,8 +484,8 @@ DRIVER_LUG_HALF_SIZE = 3.2;
 // Length along X of the control chamber under the deck, from the compartment wall to the chamber front wall.
 CONTROLLER_CHAMBER_LENGTH = 11.6;
 
-// Thickness along X of the front wall of the control chamber, which is also the back wall of the card bin.
-CONTROLLER_CHAMBER_WALL_THICKNESS = 2.0;
+// Thickness along X of the partition between the control chamber and the battery bay.
+CONTROLLER_PARTITION_THICKNESS = 2.0;
 
 // Thickness of the deck over the control chamber.
 CONTROLLER_DECK_THICKNESS = 3.0;
@@ -496,11 +496,8 @@ CONTROLLER_FLOOR_THICKNESS = 2.0;
 // Thickness along X of the front wall of the card bin.
 CONTROLLER_FRONT_WALL_THICKNESS = 3.4;
 
-// Push buttons fitted in the deck, taken in the order of CONTROLLER_BUTTON_ROW_Y.
-CONTROLLER_BUTTON_COUNT = 1;
-
-// Row-frame Y of the positions of the push buttons in the deck.
-CONTROLLER_BUTTON_ROW_Y = [-16.0, 16.0];
+// Row-frame Y of the push button in the deck.
+CONTROLLER_BUTTON_ROW_Y = -18.0;
 
 // Diameter of the hole through the deck for the bush of a push button.
 CONTROLLER_BUTTON_HOLE_DIAMETER = 7.2;
@@ -512,7 +509,7 @@ CONTROLLER_BUTTON_BODY_DIAMETER = 10.0;
 CONTROLLER_BUTTON_BODY_DEPTH = 20.0;
 
 // Row-frame Y of the light sensor in the deck.
-CONTROLLER_SENSOR_ROW_Y = 0.0;
+CONTROLLER_SENSOR_ROW_Y = -6.0;
 
 // Diameter of the counterbore in the top of the deck that holds the 5 mm light sensor.
 CONTROLLER_SENSOR_SEAT_DIAMETER = 5.4;
@@ -523,9 +520,165 @@ CONTROLLER_SENSOR_SEAT_DEPTH = 2.2;
 // Diameter of the hole for the sensor leads, from the bottom of the counterbore through the deck.
 CONTROLLER_SENSOR_LEAD_HOLE_DIAMETER = 4.0;
 
-// Row-frame Z of the top of the vertical sides of the supply window in the chamber front wall; above it the window
-// closes in a gable.
-CONTROLLER_SUPPLY_WINDOW_SIDE_Z = 6.0;
+// ===== CONTROLLER BATTERY BAY =====
+
+// Length of the battery pack (along Y in the tray), without its lead.
+CONTROLLER_BATTERY_LENGTH = 66.0;
+
+// Length of the battery pack with the power lead that leaves one end (the +Y end).
+CONTROLLER_BATTERY_LENGTH_WITH_LEAD = 67.5;
+
+// Height of the battery pack: its two cells, one above the other.
+CONTROLLER_BATTERY_HEIGHT = 37.2;
+
+// Thickness of the battery pack (along X in the tray), which is the diameter of its two cells.
+CONTROLLER_BATTERY_THICKNESS = 18.9;
+
+// Width along X of the flat web between the two cells.
+CONTROLLER_BATTERY_WEB_WIDTH = 8.0;
+
+// Row-frame Z of the lowest line of the pack, at which it lies on the ledges.
+CONTROLLER_BATTERY_BOTTOM_Z = 3.01;
+
+// Distance of the -Y end of the battery inside the -Y face of the tray, which faces the next tray.
+CONTROLLER_BATTERY_END_MARGIN = 0.1;
+
+// Clearance of the battery to each of the two walls of the bay along X.
+CONTROLLER_BAY_CLEARANCE = 0.35;
+
+// Row-frame Z of the top of the vertical walls of the bay; above it they close at 45 degrees.
+CONTROLLER_BAY_SIDE_Z = 35.1;
+
+// Width along X of the flat top of the bay (a printed bridge).
+CONTROLLER_BAY_ROOF_WIDTH = 8.0;
+
+// Thickness along X of the wall between the battery bay and the card bin.
+CONTROLLER_BAY_FRONT_WALL_THICKNESS = 2.0;
+
+// Width along X and height of each of the two 45 degree ledges at the bottom of the walls of the bay.
+CONTROLLER_BAY_LEDGE_WIDTH = 8.89;
+
+// Width along X of the gap between the toes of the two ledges, in which the tongue lies.
+CONTROLLER_BAY_CHANNEL_WIDTH = 9.2;
+
+// Width along X of the retaining tongue.
+CONTROLLER_TONGUE_WIDTH = 8.0;
+
+// Thickness along Z of the retaining tongue.
+CONTROLLER_TONGUE_THICKNESS = 2.2;
+
+// Row-frame Y of the fixed end of the tongue; it reaches from there toward +Y.
+CONTROLLER_TONGUE_ROOT_Y = -11.0;
+
+// Length along Y of the block that joins the root of the tongue to both ledges.
+CONTROLLER_TONGUE_ROOT_LENGTH = 4.0;
+
+// Distance from the +Y end of the battery to the lip of the tongue.
+CONTROLLER_LIP_GAP = 0.5;
+
+// Length along Y of the lip, which is also the depth of its flat top. Both its faces are upright: it has no lead-in, so
+// the tongue is held down while the pack goes in.
+CONTROLLER_LIP_LENGTH = 1.2;
+
+// Row-frame Z of the top of the lip.
+CONTROLLER_LIP_TOP_Z = 6.01;
+
+// How far below the lowest line of the pack the top of the lip is bent to free the pack.
+CONTROLLER_RELEASE_MARGIN = 0.3;
+
+// Width along X of the room cut from the ledges at the +Y face, beside the tip of the tongue, for a finger nail.
+CONTROLLER_SCOOP_WIDTH = 11.0;
+
+// Length along Y of that room, inward from the face.
+CONTROLLER_SCOOP_LENGTH = 3.0;
+
+// Envelope of the battery plug mated with the PowerBoost's socket (along Y, along Z, along X).
+CONTROLLER_PLUG_SIZE = [8.0, 8.0, 6.0];
+
+// Room round the plug in the window, on each side along X and above.
+CONTROLLER_PLUG_MARGIN = 1.0;
+
+// Row-frame Z of the bottom of the window through the +Y side wall for the plug and the lead.
+CONTROLLER_WINDOW_BOTTOM_Z = 30.0;
+
+// Depth along Y, inward from the +Y face, of the opening that joins the window to the battery bay, for the lead.
+CONTROLLER_LEAD_WAY_WIDTH = 4.0;
+
+// ===== CONTROLLER POWERBOOST =====
+
+// Length of the PowerBoost board (vertical in the tray).
+POWERBOOST_LENGTH = 36.07;
+
+// Width of the PowerBoost board (along Y in the tray).
+POWERBOOST_WIDTH = 22.86;
+
+// Thickness of the PowerBoost board.
+POWERBOOST_THICKNESS = 1.6;
+
+// Diameter of the two mounting holes of the PowerBoost.
+POWERBOOST_HOLE_DIAMETER = 2.5;
+
+// Board (x, y) of the two mounting holes.
+POWERBOOST_HOLES = [[2.54, 2.54], [2.54, 20.32]];
+
+// Board y of the middle of the micro-B connector, which is flush with the edge at x = 0.
+POWERBOOST_USB_CENTER_Y = 11.43;
+
+// Micro-B shell: length along board x, width along board y, height above the board.
+POWERBOOST_USB_SIZE = [5.6, 7.5, 3.0];
+
+// Board (x, y) of the battery socket (JST-PH), which opens toward the edge at y = POWERBOOST_WIDTH.
+POWERBOOST_JST_CENTER = [10.67, 19.3];
+
+// Battery socket: size along board x and y, and height; it is cut off at the board edge.
+POWERBOOST_JST_SIZE = [8.0, 7.6, 6.0];
+
+// Board (x, y) of the inductor.
+POWERBOOST_INDUCTOR_CENTER = [24.4, 15.9];
+
+// Inductor: size along board x and y, and height.
+POWERBOOST_INDUCTOR_SIZE = [5.0, 5.0, 4.5];
+
+// Board x span and y span of the block that stands for all other parts.
+POWERBOOST_PARTS_AREA = [[5.6, 34.0], [3.0, 19.0]];
+
+// Height of that block.
+POWERBOOST_PARTS_HEIGHT = 3.0;
+
+// Row-frame Y of the middle of the PowerBoost.
+CONTROLLER_POWERBOOST_ROW_Y = 13.5;
+
+// Row-frame Z of the edge of the PowerBoost with the micro-B connector.
+CONTROLLER_POWERBOOST_TOP_Z = 52.6;
+
+// Height of the two bosses of the PowerBoost in front of the compartment wall: room for solder tails, and the depth of
+// the pilot holes, which therefore end at the face of the wall and leave the compartment wall whole.
+CONTROLLER_POWERBOOST_STANDOFF = 3.2;
+
+// Diameter of the pilot hole of a boss, in which an M2 screw cuts its own thread.
+CONTROLLER_BOSS_PILOT_DIAMETER = 1.6;
+
+// Half the size in Y and Z of a boss of the PowerBoost round its hole.
+CONTROLLER_BOSS_HALF_SIZE = 3.2;
+
+// Diameter of the holes for the screwdriver (and the screw) through the partition, the solid above the battery bay and
+// its front wall, on the axes of the two screws of the PowerBoost.
+CONTROLLER_ACCESS_HOLE_DIAMETER = 5.0;
+
+// Size (along X, along Y) of the opening in the deck over the micro-B connector, for the body of the plug.
+CONTROLLER_USB_OPENING_SIZE = [10.5, 12.6];
+
+// Largest size (along X, along Y) assumed for the plastic body of a micro-B plug.
+CONTROLLER_USB_PLUG_SIZE = [8.5, 11.0];
+
+// Row-frame X span of the vent slots in the deck.
+CONTROLLER_VENT_X_SPAN = [15.5, 21.5];
+
+// Row-frame Y of the middle of each vent slot.
+CONTROLLER_VENT_ROW_Y = [22.6, 25.4, 28.2];
+
+// Width along Y of a vent slot.
+CONTROLLER_VENT_WIDTH = 1.2;
 
 // ===== MECHANICAL FIT-CHECK MODEL =====
 
@@ -1447,11 +1600,11 @@ CONTROLLER_BACK_BLOCK_BOX = [[0.3, 11.55], [-30.235, 30.235], [5.6, 56.0]];
 // Controller tray: the deck over the control chamber, before its holes.
 CONTROLLER_DECK_BOX = [[11.55, 23.15], [-30.235, 30.235], [53.0, 56.0]];
 
-// Controller tray: the front wall of the control chamber, before the supply window.
-CONTROLLER_CHAMBER_WALL_BOX = [[23.15, 25.15], [-30.235, 30.235], [0.0, 56.0]];
+// Controller tray: the block from the partition to the front wall of the battery bay, before its cuts.
+CONTROLLER_BAY_BLOCK_BOX = [[23.15, 46.75], [-30.235, 30.235], [0.0, 56.0]];
 
 // Controller tray: the floor of the card bin.
-CONTROLLER_BIN_FLOOR_BOX = [[25.15, 285.3], [-30.235, 30.235], [0.0, 2.0]];
+CONTROLLER_BIN_FLOOR_BOX = [[46.75, 285.3], [-30.235, 30.235], [0.0, 2.0]];
 
 // Controller tray: the front wall of the card bin.
 CONTROLLER_FRONT_WALL_BOX = [[285.3, 288.7], [-30.235, 30.235], [0.0, 56.0]];
@@ -1473,29 +1626,119 @@ CONTROLLER_RAIL_GAP_CUTTER = [[9.94, 11.56], [-10.5, 10.5], [-0.01, 5.61]];
 // Controller tray: Y span of its one connector notch (-Y side).
 CONTROLLER_NOTCH_Y_SPAN = [-33.645, -31.69];
 
-// Controller tray: outline (Y, Z) of the supply window through the chamber front wall.
-CONTROLLER_WINDOW_PROFILE = [[-10.5, 2.0], [10.5, 2.0], [10.5, 6.0], [0.0, 16.5], [-10.5, 6.0]];
-
-// Controller tray: X span of the cutter of the supply window.
-CONTROLLER_WINDOW_CUTTER_X_SPAN = [23.14, 25.16];
-
-// Controller tray: the holes through the deck, as vertical rods: button holes, then the sensor's counterbore and lead hole.
+// Controller tray: the holes through the deck, as vertical rods: the button hole, then the sensor's counterbore and lead hole.
 CONTROLLER_DECK_HOLES = [
-    [[17.35, -16.0, 53.0], [17.35, -16.0, 56.0], 7.2],
-    [[17.35, 0.0, 53.8], [17.35, 0.0, 56.0], 5.4],
-    [[17.35, 0.0, 53.0], [17.35, 0.0, 53.8], 4.0]
+    [[17.35, -18.0, 53.0], [17.35, -18.0, 56.0], 7.2],
+    [[17.35, -6.0, 53.8], [17.35, -6.0, 56.0], 5.4],
+    [[17.35, -6.0, 53.0], [17.35, -6.0, 53.8], 4.0]
 ];
 
-// Controller tray: each push button as [body rod, bush rod] (display models).
-CONTROLLER_BUTTONS = [
-    [
-        [[17.35, -16.0, 33.0], [17.35, -16.0, 53.0], 10.0],
-        [[17.35, -16.0, 53.0], [17.35, -16.0, 56.0], 7.2]
-    ]
+// Controller tray: the USB opening and the vent slots through the deck.
+CONTROLLER_DECK_OPENINGS = [
+    [[12.6, 23.1], [7.2, 19.8], [52.99, 56.01]],
+    [[15.5, 21.5], [22.0, 23.2], [52.99, 56.01]],
+    [[15.5, 21.5], [24.8, 26.0], [52.99, 56.01]],
+    [[15.5, 21.5], [27.6, 28.8], [52.99, 56.01]]
+];
+
+// Controller tray: outline (X, Z) of the battery bay, cut over the whole width.
+CONTROLLER_BAY_PROFILE = [[25.15, -0.01], [44.75, -0.01], [44.75, 35.1], [38.95, 40.9], [30.95, 40.9], [25.15, 35.1]];
+
+// Controller tray: Y span of the cutter of the battery bay.
+CONTROLLER_BAY_Y_SPAN = [-33.645, 33.645];
+
+// Controller tray: the two ledges of the battery, each [outline (X, Z), Y span].
+CONTROLLER_LEDGES = [
+    [[[25.14, 0.0], [30.35, 0.0], [30.35, 3.69], [25.14, 8.89]], [-33.635, 33.635]],
+    [[[44.76, 0.0], [39.55, 0.0], [39.55, 3.69], [44.76, 8.89]], [-33.635, 33.635]]
+];
+
+// Controller tray: the room cut from the ledges for a finger nail.
+CONTROLLER_SCOOP_CUTTER = [[29.45, 40.45], [30.635, 33.645], [-0.01, 8.9]];
+
+// Controller tray: the retaining tongue and the block at its root.
+CONTROLLER_TONGUE_BOXES = [[[30.95, 38.95], [-11.0, 34.165], [0.0, 2.2]], [[29.85, 40.05], [-15.0, -11.0], [0.0, 2.2]]];
+
+// Controller tray: the lip of the tongue, [outline (Y, Z), X span].
+CONTROLLER_TONGUE_LIP = [[[32.965, 2.2], [34.165, 2.2], [34.165, 6.01], [32.965, 6.01]], [30.95, 38.95]];
+
+// Controller tray: the window of the battery plug through the +Y side wall.
+CONTROLLER_PLUG_WINDOW = [[15.35, 23.35], [24.93, 33.645], [30.0, 46.93]];
+
+// Controller tray: the way of the lead from the bay to the window, [outline (Y, Z), X span].
+CONTROLLER_LEAD_WAY = [[[29.635, 30.0], [33.645, 30.0], [33.645, 39.1], [29.635, 35.1]], [23.35, 29.15]];
+
+// Controller tray: the two cells of the battery, each [start of its axis, diameter, length along Y] (display model).
+CONTROLLER_BATTERY_CELLS = [[[34.95, -33.535, 12.46], 18.9, 66.0], [[34.95, -33.535, 30.76], 18.9, 66.0]];
+
+// Controller tray: the web of the battery and its lead (display model).
+CONTROLLER_BATTERY_BOXES = [
+    [[30.95, 38.95], [-33.535, 32.465], [12.46, 30.76]],
+    [[31.5, 37.5], [32.465, 33.965], [31.01, 35.01]]
+];
+
+// Controller tray: the plug of the battery lead in the PowerBoost's socket (display model).
+CONTROLLER_PLUG_BOX = [[16.35, 22.35], [24.93, 32.93], [37.93, 45.93]];
+
+// Controller tray: the push button as [body rod, bush rod] (display model).
+CONTROLLER_BUTTON = [
+    [[17.35, -18.0, 33.0], [17.35, -18.0, 53.0], 10.0],
+    [[17.35, -18.0, 53.0], [17.35, -18.0, 56.0], 7.2]
 ];
 
 // Controller tray: the light sensor in its counterbore (display model).
-CONTROLLER_SENSOR = [[17.35, 0.0, 53.8], [17.35, 0.0, 56.0], 5.0];
+CONTROLLER_SENSOR = [[17.35, -6.0, 53.8], [17.35, -6.0, 56.0], 5.0];
+
+// Controller tray: the bosses of the PowerBoost, each [box, gusset outline (X, Z), Y span].
+CONTROLLER_BOSSES = [
+    [
+        [[11.55, 14.75], [1.41, 7.81], [46.86, 53.0]],
+        [[11.55, 43.66], [14.75, 46.86], [11.55, 46.86]],
+        [1.41, 7.81]
+    ],
+    [
+        [[11.55, 14.75], [19.19, 25.59], [46.86, 53.0]],
+        [[11.55, 43.66], [14.75, 46.86], [11.55, 46.86]],
+        [19.19, 25.59]
+    ]
+];
+
+// Controller tray: the pilot holes through the bosses, as rods along X.
+CONTROLLER_BOSS_HOLES = [
+    [[11.55, 4.61, 50.06], [14.75, 4.61, 50.06], 1.6],
+    [[11.55, 22.39, 50.06], [14.75, 22.39, 50.06], 1.6]
+];
+
+// Controller tray: the screwdriver holes, as rods along X.
+CONTROLLER_ACCESS_HOLES = [
+    [[23.15, 4.61, 50.06], [46.75, 4.61, 50.06], 5.0],
+    [[23.15, 22.39, 50.06], [46.75, 22.39, 50.06], 5.0]
+];
+
+// PowerBoost: its board (display model).
+POWERBOOST_PLATE_BOX = [[14.75, 16.35], [2.07, 24.93], [16.53, 52.6]];
+
+// PowerBoost: the holes of its board, as rods along X.
+POWERBOOST_PLATE_HOLES = [
+    [[14.75, 4.61, 50.06], [16.35, 4.61, 50.06], 2.5],
+    [[14.75, 22.39, 50.06], [16.35, 22.39, 50.06], 2.5]
+];
+
+// PowerBoost: its parts (display model).
+POWERBOOST_COMPONENT_BOXES = [
+    [[16.35, 19.35], [9.75, 17.25], [47.0, 52.6]],
+    [[16.35, 22.35], [17.57, 24.93], [37.93, 45.93]],
+    [[16.35, 20.85], [15.47, 20.47], [25.7, 30.7]],
+    [[16.35, 19.35], [5.07, 21.07], [18.6, 47.0]]
+];
+
+// PowerBoost: the shafts and heads of its two screws, as rods along X.
+POWERBOOST_SCREW_RODS = [
+    [[12.35, 4.61, 50.06], [16.35, 4.61, 50.06], 2.0],
+    [[12.35, 22.39, 50.06], [16.35, 22.39, 50.06], 2.0],
+    [[16.35, 4.61, 50.06], [17.95, 4.61, 50.06], 4.0],
+    [[16.35, 22.39, 50.06], [17.95, 22.39, 50.06], 4.0]
+];
 
 // Controller board parts from pcb/controller_board/placement.json: [reference, centre x, centre y, size x, size y, height] (driver board frame).
 CONTROLLER_BOARD_COMPONENTS = [

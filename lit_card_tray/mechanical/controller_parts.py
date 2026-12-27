@@ -48,6 +48,24 @@ PART_BUTTON: str = "controller_button"
 PART_SENSOR: str = "controller_sensor"
 """Name of the light sensor in the deck."""
 
+PART_BATTERY: str = "controller_battery"
+"""Name of the battery pack with its lead."""
+
+PART_PLUG: str = "controller_battery_plug"
+"""Name of the plug of the battery lead, mated with the PowerBoost."""
+
+PART_POWERBOOST_BOARD: str = "controller_powerboost"
+"""Name of the board of the PowerBoost."""
+
+PART_POWERBOOST_PARTS: str = "controller_powerboost_parts"
+"""Name of the parts on the PowerBoost."""
+
+PART_POWERBOOST_SCREWS: str = "controller_powerboost_screws"
+"""Name of the two screws of the PowerBoost."""
+
+POWERBOOST_NAMES: tuple[str, ...] = (PART_POWERBOOST_BOARD, PART_POWERBOOST_PARTS)
+"""Names of the PowerBoost board and its parts (without its fasteners)."""
+
 BOARD_PART_NAMES: tuple[str, ...] = (PART_BOARD, PART_COMPONENTS, PART_HEADER, PART_JOINTS)
 """Names of the controller board and everything on it (without its fasteners)."""
 
@@ -64,6 +82,11 @@ _KINDS: dict[str, mech_models.PartKind] = {
     PART_SCREWS: mech_models.PartKind.SCREW,
     PART_BUTTON: mech_models.PartKind.BUTTON,
     PART_SENSOR: mech_models.PartKind.SENSOR,
+    PART_BATTERY: mech_models.PartKind.BATTERY,
+    PART_PLUG: mech_models.PartKind.BATTERY,
+    PART_POWERBOOST_BOARD: mech_models.PartKind.MODULE_BOARD,
+    PART_POWERBOOST_PARTS: mech_models.PartKind.MODULE_COMPONENT,
+    PART_POWERBOOST_SCREWS: mech_models.PartKind.SCREW,
 }
 _BODY_PIECES: dict[str, models.PieceId] = {PART_BACK_BODY: models.PieceId.BACK, PART_FRONT_BODY: models.PieceId.FRONT}
 

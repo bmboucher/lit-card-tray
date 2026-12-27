@@ -16,11 +16,11 @@ _BOARD_NAMES: tuple[str, ...] = (*controller_parts.BOARD_PART_NAMES, controller_
 _BEHIND_DIRECTION: tuple[float, float, float] = (-1.0, -0.45, 0.3)
 _CLOSED_SIDE_DIRECTION: tuple[float, float, float] = (-0.55, 1.0, 0.3)
 _BEHIND_FOCAL: tuple[float, float, float] = (10.0, -3.0, 28.0)
-_BEHIND_SCALE: float = 37.0
+_BEHIND_SCALE: float = 42.0
 _CUT_DIRECTION: tuple[float, float, float] = (0.2, -1.0, 0.15)
-_CUT_FOCAL: tuple[float, float, float] = (18.0, 0.0, 29.0)
+_CUT_FOCAL: tuple[float, float, float] = (26.0, 0.0, 29.0)
 _CUT_SCALE: float = 33.0
-_CUT_END_X: float = 45.0
+_CUT_END_X: float = 55.0
 """The cut view shows the back end of the tray up to this X."""
 _DECK_DIRECTION: tuple[float, float, float] = (-0.5, -0.45, 0.75)
 _DECK_FOCAL: tuple[float, float, float] = (18.0, -6.0, 46.0)
@@ -42,9 +42,9 @@ _BOX_WINDOW: tuple[int, int] = (2600, 1850)
 _BOX_HIDDEN_KINDS: set[mech_models.PartKind] = {mech_models.PartKind.BOX, mech_models.PartKind.LID}
 _PANEL_TITLES: tuple[str, ...] = (
     "Back end from behind: the board on the lugs, the pin header in the -Y notch",
-    "The +Y side, which faces the box wall: no opening, nothing standing out",
+    "The +Y side, toward the box wall: the pack, the tongue and the plug window",
     "Cut along the axis of the button: board, button body in the chamber, deck",
-    "The deck: light sensor in the middle, push button toward the next tray",
+    "The deck: push button and light sensor toward the next tray, USB opening and vents",
 )
 
 
@@ -94,7 +94,7 @@ def render_controller_tray_top(items: list[mesh_models.PartMesh], path: pathlib.
         distance=_WHOLE_DISTANCE, parallel_scale=_WHOLE_SCALE,
     )
     title = (
-        f"The controller tray: deck over the board and the control chamber, and one card bin (the front piece is moved "
+        f"The controller tray: deck over the board, control chamber and battery bay, and one card bin (front piece moved "
         f"{_PIECE_GAP_X:.0f} mm along X)"
     )
     return render_core.save(mesh_models.Shot(items=scene, view=view, window=_WHOLE_WINDOW), path, title=title)
@@ -131,8 +131,8 @@ def render_seven_trays(
 
 
 def _cut_open(items: list[mesh_models.PartMesh]) -> list[mesh_models.PartMesh]:
-    """The back end of the tray and what is in it on the +Y side of the plane through the axis of the first button."""
-    cut_y = controller_tray.button_row_ys()[0]
+    """The back end of the tray and what is in it on the +Y side of the plane through the axis of the button."""
+    cut_y = controller_tray.button_body().y_span.start
     result: list[mesh_models.PartMesh] = []
     for item in items:
         kept = solids.clip(solids.from_mesh(item.mesh), x_range=(-solids.UNBOUNDED, _CUT_END_X), y_range=(cut_y, solids.UNBOUNDED))

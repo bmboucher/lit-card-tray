@@ -42,6 +42,9 @@ class PartKind(enum.StrEnum):
     CONTROLLER_COMPONENT = "controller_component"
     BUTTON = "button"
     SENSOR = "sensor"
+    BATTERY = "battery"
+    MODULE_BOARD = "module_board"
+    MODULE_COMPONENT = "module_component"
     BOX = "box"
     LID = "lid"
 

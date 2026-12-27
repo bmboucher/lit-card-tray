@@ -26,8 +26,11 @@ from lit_card_tray.mechanical import models as mech_models
 _BELOW_FLOOR: float = -1.0
 """Z from which things are pushed up into the control chamber from below."""
 
-_CHAMBER_PROBE_Y: float = 8.0
+_CHAMBER_PROBE_Y: float = -11.0
 """Y of the rays that measure the chamber, clear of the holes in the deck."""
+
+_CHAMBER_PROBE_Z: float = 50.0
+"""Z of the ray that measures the width of the chamber, above the lead channel."""
 
 _DECK_STAND_OFF: float = 2.0
 """How far below the deck the button body is cut off before its distance to the walls is measured."""
@@ -325,12 +328,12 @@ def _wire_checks(model: fit_assembly.Assembly, pcb_dir: pathlib.Path) -> list[me
 def _chamber_checks(model: fit_assembly.Assembly) -> list[mech_models.CheckResult]:
     body = fit_controller.tray_body(model)
     fixed = solids.union([body, _board_solids(model), model.solid(controller_parts.PART_JOINTS)])
+    button = controller_tray.button_body()
     checks = [
         fit_results.zero_volume(
-            f"push button {index + 1} goes up into the control chamber from below",
+            "push button goes up into the control chamber from below",
             solids.overlap_volume(_rising_column(button, button.z_span.end), fixed),
         )
-        for index, button in enumerate(controller_tray.button_bodies())
     ]
     lead = controller_tray.sensor_lead_hole()
     checks += [
@@ -357,40 +360,45 @@ def _room_measurements(model: fit_assembly.Assembly) -> list[mech_models.Measure
         return solids.distance_or_unbounded(solids.first_distance(body, start, direction))
 
     window = compartment.wire_window()
+    across = (start[0], start[1], _CHAMBER_PROBE_Z)
+
+    def width(direction: solids.Vector) -> float:
+        return solids.distance_or_unbounded(solids.first_distance(body, across, direction))
+
     result = [
         fit_results.measurement("control chamber: length along X", reach(solids.PLUS_X) + reach(solids.MINUS_X), chamber.x_span.length),
-        fit_results.measurement("control chamber: width", reach(solids.PLUS_Y) + reach(solids.MINUS_Y), chamber.y_span.length),
+        fit_results.measurement("control chamber: width", width(solids.PLUS_Y) + width(solids.MINUS_Y), chamber.y_span.length),
         fit_results.measurement(
             "control chamber: height from the box floor to the underside of the deck", start[2] + reach(solids.PLUS_Z), chamber.z_span.length
         ),
         fit_results.measurement("wire window behind the board: width", window.y_span.length),
         fit_results.measurement("wire window behind the board: top above the box floor", window.z_span.end - constants.BOX_FLOOR_Z),
     ]
-    for button in controller_tray.button_bodies():
-        below_deck = solids.clip(
-            model.solid(controller_parts.PART_BUTTON), z_range=(button.z_span.start, button.z_span.end - _DECK_STAND_OFF)
-        )
-        axis_x = button.x_span.start
-        seat = controller_tray.sensor_seat()
-        to_edge = min(
-            axis_x - constants.TRAY_START_X,
-            controller_tray.chamber_wall_x_span().end - axis_x,
-            floor.half_width() - abs(button.y_span.start),
-            abs(button.y_span.start - seat.y_span.start) - seat.radius,
-        )
-        result += [
-            fit_results.measurement(
-                "push button: body to the walls of the chamber",
-                solids.min_gap(below_deck, body),
-                chamber.x_span.length / 2 - button.radius,
-            ),
-            fit_results.measurement("push button: lower end of the body above the box floor", button.z_span.start - constants.BOX_FLOOR_Z),
-            fit_results.measurement("push button: flat deck round its axis, for the nut (radius)", to_edge),
-            fit_results.measurement(
-                "push button: body to the column of the sensor wires",
-                solids.min_gap(below_deck, _rising_column(controller_tray.sensor_lead_hole(), chamber.z_span.end)),
-            ),
-        ]
+    button = controller_tray.button_body()
+    below_deck = solids.clip(
+        model.solid(controller_parts.PART_BUTTON), z_range=(button.z_span.start, button.z_span.end - _DECK_STAND_OFF)
+    )
+    axis_x = button.x_span.start
+    seat = controller_tray.sensor_seat()
+    to_edge = min(
+        axis_x - constants.TRAY_START_X,
+        controller_tray.chamber_x_span().end - axis_x,
+        floor.half_width() - abs(button.y_span.start),
+        abs(button.y_span.start - seat.y_span.start) - seat.radius,
+    )
+    result += [
+        fit_results.measurement(
+            "push button: body to the walls of the chamber",
+            solids.min_gap(below_deck, body),
+            chamber.x_span.length / 2 - button.radius,
+        ),
+        fit_results.measurement("push button: lower end of the body above the box floor", button.z_span.start - constants.BOX_FLOOR_Z),
+        fit_results.measurement("push button: flat deck round its axis, for the nut (radius)", to_edge),
+        fit_results.measurement(
+            "push button: body to the column of the sensor wires",
+            solids.min_gap(below_deck, _rising_column(controller_tray.sensor_lead_hole(), chamber.z_span.end)),
+        ),
+    ]
     result.append(
         fit_results.measurement("lid clearance over the deck, for the button and its nut", constants.BOX_INNER_HEIGHT - constants.WALL_TOP_Z)
     )

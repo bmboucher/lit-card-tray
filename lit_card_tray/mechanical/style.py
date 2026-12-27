@@ -22,6 +22,9 @@ KIND_COLORS: dict[mech_models.PartKind, tuple[float, float, float]] = {
     mech_models.PartKind.CONTROLLER_COMPONENT: (0.15, 0.15, 0.18),
     mech_models.PartKind.BUTTON: (0.8, 0.15, 0.15),
     mech_models.PartKind.SENSOR: (0.95, 0.75, 0.2),
+    mech_models.PartKind.BATTERY: (0.55, 0.3, 0.8),
+    mech_models.PartKind.MODULE_BOARD: (0.1, 0.3, 0.75),
+    mech_models.PartKind.MODULE_COMPONENT: (0.85, 0.85, 0.35),
     mech_models.PartKind.BOX: (0.78, 0.72, 0.62),
     mech_models.PartKind.LID: (0.8, 0.8, 0.85),
 }
@@ -46,6 +49,9 @@ KIND_LABELS: dict[mech_models.PartKind, str] = {
     mech_models.PartKind.CONTROLLER_COMPONENT: "controller component",
     mech_models.PartKind.BUTTON: "push button",
     mech_models.PartKind.SENSOR: "light sensor",
+    mech_models.PartKind.BATTERY: "battery and lead",
+    mech_models.PartKind.MODULE_BOARD: "PowerBoost PCB",
+    mech_models.PartKind.MODULE_COMPONENT: "PowerBoost part",
     mech_models.PartKind.BOX: "box",
     mech_models.PartKind.LID: "lid",
 }

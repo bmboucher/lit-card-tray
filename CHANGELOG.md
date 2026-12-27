@@ -8,7 +8,10 @@ unchanged. The test jig has been ordered; it has not been assembled or used.
 
 - **Controller tray.** Two printed halves (`controller_tray_back_body.stl`, `controller_tray_front_body.stl`): the back
   compartment of the card tray with one connector notch, a control chamber with a push button and a light sensor in its
-  deck, and one open card bin.
+  deck, room for a PowerBoost 1000C with its USB connector up, a crosswise battery bay and one open
+  card bin. The battery (two round cells, one above the other) lies on two 45 degree ledges under a roof close above it
+  and slides out through the outer side wall; a flat tongue with a lip holds it, and a window in that wall takes the
+  battery plug. The tongue's stiffness and strain are calculated only. The PowerBoost screws are to cut their own thread.
 - **Controller board, revision A.** ATmega4808 that switches the 5 V supply of the driver boards, reads the button and
   the light sensor, and drives the rows over I2C. It senses the battery voltage (hole BAT) and the charger (hole USB, back
   pad TP1) of a PowerBoost 1000C. Eight solder jumpers (FULL SLOTS) set the number of card slots in use.

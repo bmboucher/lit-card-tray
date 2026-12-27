@@ -1,7 +1,7 @@
 """Plain-text formatting of the fit report."""
 
 from lit_card_tray import constants
-from lit_card_tray.layout import driver
+from lit_card_tray.layout import battery_bay, driver
 from lit_card_tray.mechanical import models as mech_models
 
 _SIDE_SLACK: float = constants.BOX_INNER_WIDTH - constants.ROW_COUNT * constants.TRAY_WIDTH
@@ -11,9 +11,9 @@ _SET_DOWN_GAP: float = driver.chain_pin_protrusion() + driver.chain_socket_protr
 """Sideways travel to join two rows: the pins stand out of the side face of their tray by ``chain_pin_protrusion`` and must
 clear the socket, which stands out of the face of the neighbouring tray by ``chain_socket_protrusion``."""
 
-_PRINT_TOLERANCE: float = _SIDE_SLACK
+_PRINT_TOLERANCE: float = _SIDE_SLACK - battery_bay.face_protrusion()
 """Room for the over-width of the seven printed trays and any shortfall of the inner width of the box: the trays are
-lowered in as one block, so all the spare width is available."""
+lowered in as one block, so all the spare width that the tongue tip and the battery lead do not take is available."""
 
 _NOTES: tuple[str, ...] = (
     "Every line is measured on the exported meshes (the four STL files as written, and the assembly parts exported by",
@@ -60,15 +60,17 @@ _NOTES: tuple[str, ...] = (
     "without the socket J1, so no connector stands out of either outer face of the block.",
     "The insert press path assumes a tool 5.0 mm wide and 10 mm long; the screwdriver path is 4.0 mm wide.",
     "The side clearance of the tray in the box is the design value: seven trays in the box leave 0.15 mm at each side",
-    f"of a tray. The seven trays plugged together must fit the box, so the side slack of {_SIDE_SLACK:.2f} mm leaves {_PRINT_TOLERANCE:.3f} mm for the",
+    f"of a tray. The seven trays plugged together must fit the box; the tip of the tongue stands {battery_bay.face_protrusion():.2f} mm out of the outer face of",
+    f"the controller tray, so the side slack of {_SIDE_SLACK:.2f} mm leaves {_PRINT_TOLERANCE:.3f} mm for the",
     "over-width of all seven trays (the squish of the first layer and the printer's error) plus any shortfall of the inner",
     f"width of the box: {_PRINT_TOLERANCE / constants.ROW_COUNT:.3f} mm per tray, {_PRINT_TOLERANCE / constants.ROW_COUNT / 2:.3f} mm per side. Measure the width of the first printed",
     "tray before printing the others.",
     "The controller tray is the seventh tray. Its two pieces are printed from the body material alone, standing on their rails,",
-    "bin floor and walls. Only the top of the wire window of the back piece is printed on support; the roof of the control",
-    "chamber is a bridge between the compartment wall and the chamber front wall, and the gable of the supply window is at 45",
-    "degrees. The push button and the light sensor are display models of the sizes in the constants; no bush, nut or lead of a",
-    "real part is modelled, and the fitting of the button from below by hand is not tested.",
+    "bin floor, partition, walls, ledges and tongue. Only the top of the wire window of the back piece is printed on support;",
+    "the roof of the control chamber, the flat top of the battery bay and the roof of the plug window are bridges, and the other",
+    "roofs behind the compartment are at 45 degrees. The push button, the light sensor, the battery, its plug and the PowerBoost",
+    "are display models of the sizes in the constants: the PowerBoost's part heights, the shape of the pack, the place of its",
+    "lead, the plugs and the stiffness of the printed tongue are assumptions, and nothing has been tried on a print.",
 )
 
 

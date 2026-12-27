@@ -71,11 +71,14 @@ def mesh_stats(printed: dict[str, trimesh.Trimesh]) -> list[mech_models.MeshStat
     return [*stats, total]
 
 
-def piece_checks(piece: models.PrintedPiece, mesh: trimesh.Trimesh) -> list[mech_models.CheckResult]:
-    """Whether one piece is watertight, holds the layout's number of solids and has the layout's extents."""
+def piece_checks(
+    piece: models.PrintedPiece, mesh: trimesh.Trimesh, protrusion: float = 0.0
+) -> list[mech_models.CheckResult]:
+    """Whether one piece is watertight, holds the layout's number of solids and has the layout's extents; ``protrusion`` is how
+    far the layout lets it reach beyond its +Y face."""
     solid = solids.from_mesh(mesh)
     actual = solids.bounds(solid)
-    expected = _expected_bounds(piece)
+    expected = _expected_bounds(piece, protrusion)
     tolerance = constants.EXPECTATION_TOLERANCE_MM
     matches = all(
         abs(actual.low[axis] - expected.low[axis]) <= tolerance and abs(actual.high[axis] - expected.high[axis]) <= tolerance
@@ -123,11 +126,11 @@ def piece_stats(name: str, mesh: trimesh.Trimesh) -> mech_models.MeshStats:
 ###### PRIVATE ######
 
 
-def _expected_bounds(piece: models.PrintedPiece) -> mech_models.Bounds:
+def _expected_bounds(piece: models.PrintedPiece, protrusion: float) -> mech_models.Bounds:
     half = floor.inner_half_width() if piece.kind == models.PieceKind.LIGHT_PIPES else floor.half_width()
     return mech_models.Bounds(
         low=(piece.x_span.start, -half, piece.z_span.start - piece.print_z_offset),
-        high=(piece.x_span.end, half, piece.z_span.end - piece.print_z_offset),
+        high=(piece.x_span.end, half + protrusion, piece.z_span.end - piece.print_z_offset),
     )
 
 

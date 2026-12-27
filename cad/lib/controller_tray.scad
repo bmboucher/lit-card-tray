@@ -2,9 +2,10 @@
 //
 // The back end is the back end of the regular tray without the connector notch on the +Y side: the compartment, the
 // lugs, the wire window, the solder reliefs and the rails beside the compartment. Behind the compartment wall are the
-// control chamber, open downward and closed by a deck with a hole for each push button and for the light sensor, the
-// front wall of the chamber with the supply window, and one card bin with a floor on the box floor. The tray is cut into
-// two pieces with the cut regions of the regular tray.
+// control chamber, open downward and closed by a deck with its holes and the bosses of the PowerBoost, the partition, the
+// battery bay (open downward and through both side walls) with its front wall, the two ledges and the retaining tongue of
+// the battery, the window of the battery plug in the +Y side wall, and one card bin with a floor on the box floor. The
+// tray is cut into two pieces with the cut regions of the regular tray.
 
 include <../dimensions.scad>
 use <common.scad>
@@ -15,12 +16,20 @@ use <tray.scad>
 // The whole controller tray, before it is cut into pieces.
 module controller_tray_body() {
     union() {
-        controller_back_end();
-        controller_deck();
-        controller_chamber_wall();
-        box_of(CONTROLLER_BIN_FLOOR_BOX);
-        box_of(CONTROLLER_FRONT_WALL_BOX);
-        controller_rails();
+        difference() {
+            union() {
+                controller_back_end();
+                controller_deck();
+                controller_bosses();
+                box_of(CONTROLLER_BAY_BLOCK_BOX);
+                box_of(CONTROLLER_BIN_FLOOR_BOX);
+                box_of(CONTROLLER_FRONT_WALL_BOX);
+                controller_rails();
+            }
+            controller_bay_cutters();
+        }
+        controller_ledges();
+        controller_tongue();
     }
 }
 
@@ -72,27 +81,62 @@ module controller_late_cutters() {
         box_of(relief);
 }
 
-// The deck over the control chamber with its holes. Every cutter reaches past the top of the deck; a cutter that starts at
-// the underside of the deck also reaches past it, and the counterbore of the sensor ends exactly at its floor.
+// The deck over the control chamber with its holes and openings. Every cutter reaches past the top of the deck; a cutter
+// that starts at the underside of the deck also reaches past it, and the counterbore of the sensor ends at its floor.
 module controller_deck() {
     difference() {
         box_of(CONTROLLER_DECK_BOX);
         for (hole = CONTROLLER_DECK_HOLES)
             rod(hole, open_start = hole[0][2] == CONTROLLER_DECK_BOX[2][0], open_end = true);
+        for (opening = CONTROLLER_DECK_OPENINGS)
+            box_of(opening);
     }
 }
 
-// The front wall of the control chamber with the supply window.
-module controller_chamber_wall() {
-    difference() {
-        box_of(CONTROLLER_CHAMBER_WALL_BOX);
-        // The window outline is (Y, Z): the prism of common.scad with its first two axes exchanged.
-        multmatrix([[0, 1, 0, 0],
-                    [1, 0, 0, 0],
-                    [0, 0, 1, 0]])
-            profile_prism(CONTROLLER_WINDOW_PROFILE,
-                          CONTROLLER_WINDOW_CUTTER_X_SPAN[0], CONTROLLER_WINDOW_CUTTER_X_SPAN[1]);
+// The two bosses of the PowerBoost on the compartment wall, up to the deck, with a 45 degree underside.
+module controller_bosses() {
+    for (boss = CONTROLLER_BOSSES) {
+        box_of(boss[0]);
+        profile_prism(boss[1], boss[2][0], boss[2][1]);
     }
+}
+
+// Everything cut from the tray behind the control chamber: the battery bay, the window of the plug, the way of the lead
+// from the bay to the window, the screwdriver holes and the pilot holes of the bosses.
+module controller_bay_cutters() {
+    profile_prism(CONTROLLER_BAY_PROFILE, CONTROLLER_BAY_Y_SPAN[0], CONTROLLER_BAY_Y_SPAN[1]);
+    box_of(CONTROLLER_PLUG_WINDOW);
+    cross_prism(CONTROLLER_LEAD_WAY[0], CONTROLLER_LEAD_WAY[1]);
+    for (hole = CONTROLLER_ACCESS_HOLES)
+        rod(hole, open_start = true, open_end = true);
+    for (hole = CONTROLLER_BOSS_HOLES)
+        rod(hole, open_end = true);
+}
+
+// The two 45 degree ledges of the battery, less the room for a finger nail beside the tip of the tongue.
+module controller_ledges() {
+    difference() {
+        union() {
+            for (ledge = CONTROLLER_LEDGES)
+                profile_prism(ledge[0], ledge[1][0], ledge[1][1]);
+        }
+        box_of(CONTROLLER_SCOOP_CUTTER);
+    }
+}
+
+// The retaining tongue: the flat cantilever, the block at its root and the lip at its tip.
+module controller_tongue() {
+    for (part_box = CONTROLLER_TONGUE_BOXES)
+        box_of(part_box);
+    cross_prism(CONTROLLER_TONGUE_LIP[0], CONTROLLER_TONGUE_LIP[1]);
+}
+
+// A prism of a (Y, Z) outline between two values of X: the prism of common.scad with its first two axes exchanged.
+module cross_prism(outline, x_span) {
+    multmatrix([[0, 1, 0, 0],
+                [1, 0, 0, 0],
+                [0, 0, 1, 0]])
+        profile_prism(outline, x_span[0], x_span[1]);
 }
 
 // The rails under the side walls, beside the compartment and under its wall, and the foot blocks, which end at the

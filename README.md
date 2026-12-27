@@ -93,7 +93,7 @@ What exists:
 
 What was checked, and by what:
 
-- **Fit checks** (`cad/fit_report.txt`): 378 lines marked `[PASS]`, no line marked `[FAIL]` or
+- **Fit checks** (`cad/fit_report.txt`): 437 lines marked `[PASS]`, no line marked `[FAIL]` or
   `[WARN]`. They are
   measured on the exported STL files, on the assembly parts exported from
   OpenSCAD and on the built KiCad files. [Checks](#checks) lists what they cover.
@@ -108,10 +108,10 @@ What was checked, and by what:
 - **Spacer checks**, run by `python -m lit_card_tray.jig.build`: see [Checks](#checks).
 - **A test suite** in `tests/` for the layout rules, the mechanical model, the board generators, the release
   packaging, the test jig software and its PC tools.
-  Run it with `python -m pytest`. On the last run 1305 tests passed and 2 were skipped: the full
-  routing of the driver board (it runs only when the environment variable `LIT_CARD_TRAY_ROUTER_FULL`
-  is set to 1) and a test that applies only to an unrouted board. 83 of the passed tests need
-  MicroPython and are skipped without it. `python -m pyright` reports 0 errors.
+  Run it with `python -m pytest`. On the last run 1249 tests passed and 85 were skipped:
+  the full routing of the driver board (it runs only when the environment variable `LIT_CARD_TRAY_ROUTER_FULL`
+  is set to 1), a test that applies only to an unrouted board, and 83 tests that need MicroPython, which was not
+  available to that run. `python -m pyright` reports 0 errors.
 - **Pin tables of the firmware:** `firmware/tools/check_pin_map.py` compares them with the board
   design and reports "board.h agrees with the board design: 8 lines, 10 signals". For the controller,
   `firmware/controller/tools/check_pin_map.py` reports "board.h agrees with the board design: 12 signals, 8 count
@@ -230,7 +230,8 @@ does not hold. **Item 4 needs a confirmation from the owner.**
     the 289 mm). The pitch is 67.571 mm, so each tray has 0.151 mm of clearance at each side, which
     makes 0.301 mm between two neighbouring trays. The seven trays plugged together touch or nearly touch, so the
     2.11 mm of spare width of the box is the room for the over-width of all seven trays (the widening of the first
-    layers and the printer error) plus any shortfall in the inner width of the box.
+    layers and the printer error) plus any shortfall in the inner width of the box, less the 0.53 mm that the tip of the
+    tongue of the controller tray stands out: 1.58 mm.
     **Measure the width of the first printed piece before
     printing the others.** The width is `TRAY_WIDTH`
     in `lit_card_tray/constants.py`. It is set by hand to `ROW_PITCH` minus `ROW_SIDE_CLEARANCE`,
@@ -1235,27 +1236,57 @@ connected.
 
 ![The controller tray from above](renders/controller_tray_top.png)
 
+![The battery bay and the PowerBoost](renders/battery_bay.png)
+
 ### The controller tray
 
 The controller tray is the seventh tray, at the left end of the block seen from the back (the driver end). It has the
 size of a card tray and is cut into two halves at the same place with the same keys, with no light pipes.
 
 - **Back end:** the same compartment, lugs, insert holes, wire window and solder reliefs as the card tray. It has one
-  connector notch, on the side toward the card rows; the other side wall is closed. The controller board is mounted in
+  connector notch, on the side toward the card rows. The controller board is mounted in
   the compartment like a driver board.
 - **Control chamber:** behind the compartment wall, X 11.55 to 23.15, open downward and closed above by a 3.0 mm deck.
-  The push button and the light sensor are in the deck, at X 17.35. Its front wall (X 23.15 to 25.15) has a window for
-  the supply wires, 21 wide, from Z 2.0 to 16.5.
-- **Deck holes:** a 7.2 mm through hole for the button at Y -16 (room below it for a body of at most 10 mm diameter and
-  20 mm), and a counterbore 5.4 mm in diameter and 2.2 mm deep at Y 0 for a 5 mm light sensor, with a 4.0 mm hole for
-  its leads. A second button position is not cut.
-- **Card bin:** one open space, X 25.15 to 285.3, with a 2.0 mm floor on the box floor and a 3.4 mm front wall. Larger
+  It holds the push button, the light sensor and the PowerBoost, which stands upright on two bosses at Y 13.5 with its
+  micro-B connector up. The screws of the PowerBoost cut their own thread in 1.6 mm pilot holes in the bosses (2.4 mm
+  of thread). The partition in front of the chamber is at X 23.15 to 25.15.
+- **Battery bay:** X 25.15 to 44.75, open downward and through both side walls. The battery is two round cells, one
+  above the other, with their axes across the tray (37.2 mm high and 18.9 mm thick; 66 mm long, 67.5 mm with its lead).
+  The lower cell lies on two 45 degree ledges, 8.89 mm wide and high, one along the partition and one along the front
+  wall of the bay, over the whole width of the tray. The lowest line of the pack is at Z 3.01 and its top at Z 40.21.
+  The roof follows the upper cell: an 8 mm flat top at Z 40.9, 0.69 mm above the cell, and 45 degree slopes 0.55 mm from
+  it. The pack slides in and out sideways, through the outer side wall. It has no stop at its inner end until the next
+  tray is joined to this one. Its lead end stands up to 0.33 mm out of the outer face, into the spare width of the box.
+- **Retaining tongue:** a flat strip, 8 mm wide and 2.2 mm thick, lies in the 9.2 mm gap between the ledges, from a root
+  at Y -11 to the outer face (about 45 mm). A lip at its tip, 1.2 mm thick with upright faces and a flat top, stands
+  3.0 mm above the lowest line of the pack (2.2 mm above the round end of the cell at the edges of the lip), 0.5 mm from
+  the pack's end. The tip reaches 0.53 mm out of the outer face, into the spare width of the box. Bending the lip down
+  3.3 mm (below the box floor) frees the pack. Computed for PETG with a modulus of 2000 MPa and a fixed root: stiffness
+  0.48 N/mm at the lip, 1.6 N to free the pack, strain 0.55 % (limit 0.8 %). In the box the floor stops the tongue from
+  bending down. Beside the tip the ledges are cut back (11 mm wide, 3 mm deep) for a finger nail.
+- **Plug window:** an 8 x 16.9 mm window in the outer side wall opposite the battery socket of the PowerBoost, X 15.35 to
+  23.35 and Z 30 to 46.93. The battery plug goes straight in from outside. A PH plug sits partly in its socket, so its rear then
+  lies about 6 to 7 mm inside the face (the model draws the whole 8 mm envelope outside the socket), and pliers or
+  tweezers help. An opening 4 mm deep, with a 45 degree roof, joins the window to the
+  battery bay for the lead.
+- **Deck holes:** a 7.2 mm through hole for the button at Y -18 (room below it for a body of at most 10 mm diameter and
+  20 mm), and a counterbore 5.4 mm in diameter and 2.2 mm deep at Y -6 for a 5 mm light sensor, with a 4.0 mm hole for
+  its leads. A 10.5 x 12.6 mm opening over the micro-B connector, which lies 3.4 mm below the top, takes the body of the
+  charging plug (assumed to be at most 8.5 x 11 mm). Three vent slots are beside it.
+- **Card bin:** one open space, X 46.75 to 285.3, with a 2.0 mm floor on the box floor and a 3.4 mm front wall. Larger
   compartments for the cards that do not go in slots are not designed yet.
 
 The wires of the button and the light sensor are soldered into the holes J4 along the bottom edge of the controller
 board. They leave the back face of the board and run straight back through the wire window into the control chamber and
-up to the deck. The 5 V leads are soldered into the same row of holes and go on from the chamber through the supply
-window into the card bin and out past the lid.
+up to the deck. The four wires of the PowerBoost are soldered into the same row of holes and end in the chamber.
+
+**Changing the battery.** Lift the block of trays out of the box. The tongue can only bend down with nothing under it:
+hold the block in the hand, or set it on a table so that the outer side of the controller tray hangs at least 45 mm over
+the edge (and hold the block there). Press the lip down with a finger nail and slide the pack out through the outer side.
+Pull the plug out of the PowerBoost through the window with pliers or tweezers. Put the new pack's plug in through the
+window, hold the tongue down, push the pack in from the outer side and let the lip come up behind it. The lip has no
+lead-in: the pack does not go in unless the tongue is held down. No extension lead is needed. The lead end of the pack
+may stand up to 0.33 mm out of the face; lay the wires beside the pack, not across its end.
 
 ### The controller board
 
@@ -1452,7 +1483,10 @@ One per box:
 | M2 heat-set inserts, 3.0 mm long, and M2 x 4 mm screws | 4 each | The lugs of the compartment. |
 | Momentary push button | 1 | 7 mm bush, body at most 10 mm diameter. No part has been chosen. |
 | Light dependent resistor | 1 | 5 mm, GL5528 class. No part has been bought or measured. |
-| Insulated stranded wire, AWG 22 at most | | Button, sensor, 5 V and ground, soldered into J4. |
+| Adafruit PowerBoost 1000C (product 2465) | 1 | Without its USB-A socket. |
+| Lithium-ion pack 3.7 V, 4400 mAh (Adafruit 354) | 1 | 66 x 37.2 x 18.9 mm as measured. |
+| M2 x 4 mm screws | 2 | The bosses of the PowerBoost; they cut their own thread. No inserts. |
+| Insulated stranded wire, AWG 22 at most | | Button, sensor, 5 V, ground, USB and Bat, soldered into J4. |
 
 ## Printing
 
@@ -1465,9 +1499,11 @@ Print jobs:
 | Controller tray, back half | `stl/controller_tray_back_body.stl` | Opaque. |
 | Controller tray, front half | `stl/controller_tray_front_body.stl` | Opaque. |
 
-The controller tray pieces stand on their rails, bin floor and walls as exported. Only the top of the wire window of the
-back piece is printed on support; the roof of the control chamber is a bridge and the gable of the supply window is at
-45 degrees. The rest of this section describes the card tray.
+The controller tray pieces stand on their rails, bin floor, walls, ledges and tongue as exported. The tongue lies flat on
+the bed, so it bends along the layers. Its tip makes the back piece 67.80 mm wide, 0.53 mm more than the tray; keep the 0.6 mm slits beside it free of elephant foot, or clear them with a
+knife. Only the top of the wire window of the
+back piece is printed on support; the roofs of the control chamber, the battery bay and the plug window are bridges, and the
+other roofs are at 45 degrees. The rest of this section describes the card tray.
 
 - Load the two files of one half together so that they keep their common coordinates, and assign
   one filament to each part. Do not load the body and light pipes of the back and of the front
@@ -1571,7 +1607,7 @@ margin over the limit of their check or leave no margin to spare for printer err
 | Driver screw head to the connectors and their joints | | smallest 3.880 (limit 0.5) | |
 | Pin header pins beyond the side face of the tray | 3.955 | 3.955 (revision A: 5.605) | `CHAIN_HEADER_PIN_LENGTH`, `CHAIN_HEADER_ROW_X` |
 | Socket entry face outside the side face of the tray | | 1.345 (layout limit 1.845, the recess of the pin header body face less 0.2; revision A: 0.305 inside) | `CHAIN_SOCKET_ROW_X` |
-| Seven trays plugged together in the box | 2.11 spare | the over-width of the seven trays plus any shortfall of the box width must stay below 2.11 in total | `TRAY_WIDTH`, `BOX_INNER_WIDTH` |
+| Seven trays plugged together in the box | 2.11 spare, 1.58 with the tip of the tongue of the controller tray | the over-width of the seven trays plus any shortfall of the box width must stay below 1.58 in total | `TRAY_WIDTH`, `BOX_INNER_WIDTH` |
 | Pin header body face inside the side face of the tray | | 2.045 (limit 0; revision A: 0.395) | `CHAIN_HEADER_ROW_X` |
 | Pin header body (in the driver compartment) to the tray, inboard of the notch | | 0.320 (limit 0.3) | |
 | Rows at the row pitch: pins in the socket (**tight**) | | 4.999 (limit 4.0); gap between connector bodies 1.001; tips 3.511 from the closed end | |
@@ -1690,8 +1726,13 @@ reason is given where it matters.
    holes. The pads are reached from below.
 9. **Build the other five card rows the same way**, and on the far-right row leave the pin header J2 off.
    Set the address jumpers as in [The seven trays in the box](#the-seven-trays-in-the-box).
-10. **Build the controller tray** (below), then join all seven trays outside the box and lower them in as one block.
-    Do not lift the block by one tray.
+10. **Build the controller tray** (below), then join all seven trays outside the box.
+11. **Put the battery in.** The pack has no stop at its inner end until the controller tray is joined to its neighbour.
+    Put the battery plug into the PowerBoost's socket through the window in the outer side wall (pliers or tweezers help:
+    the rear of the plug ends about 6 to 7 mm inside the face). Let the outer side of the controller tray hang at least 45 mm over the
+    edge of the table, or hold the block in the hand, hold the lip of the tongue down, push the pack into its bay from
+    the outer side and let the lip come up behind it. Lay the wires beside the pack, not across its end.
+12. **Lower the seven trays into the box** as one block. Do not lift the block by one tray.
 
 The eight wires can instead be soldered to LED board A on the bench before it is mounted
 (step 5), because nothing has to be threaded through a closed opening. Every board can be
@@ -1708,20 +1749,23 @@ which faces the tray, so they are used before the board is mounted.
 Nothing of this has been built. Do the steps in this order.
 
 1. Glue the two halves of the controller tray together as in step 1 above, and press the four inserts into the lugs.
+   Check that the tongue moves freely between the ledges.
 2. Solder the pin header J2 to the controller board and set the count jumpers JP1 to JP8. Program the board through the
    J5 pads on its back. To read the light level in the box later, solder a wire to TP2.
 3. Put the push button into its hole **from below** and fit its nut **from above**. Put the light sensor into its
    counterbore from above, leads down through the lead hole. Solder a wire to each of their contacts and lead the wires
-   out of the back of the tray through the wire window.
+   out of the back of the tray through the wire window. Solder wires to 5V, GND, USB and Bat of the PowerBoost, put the PowerBoost into the chamber from below, connector up, and screw it to
+   the bosses (the two M2 x 4 screws cut their own thread; do not overtighten) with a screwdriver through the two holes in the back wall of the card bin (shaft at least 29 mm). Lead its
+   wires out of the wire window too. **Do not connect the battery yet.**
 4. **Solder the wires into J4 before the board is mounted:** insert each from the back and solder it on the component
-   face. The supply goes to 5V and the GND beside it, the button to B1 and the GND beside it, the sensor to LDR and the
-   GND beside it. Lead the supply wires through the wire window too. **Take care of the polarity of the supply: nothing
+   face. The PowerBoost goes to 5V, the GND beside it, USB and BAT, the button to B1 and the GND beside it, the sensor to
+   LDR and the GND beside it. **Take care of the polarity of the supply: nothing
    protects the board against a swap.**
 5. Before the first power-up, check with a meter that 5V is not shorted to GND (the reading rises while the capacitors
    charge and does not stay near zero).
 6. Slide the board into the compartment from the back, with the wires running straight back through the wire window into
-   the control chamber, and screw it to the lugs with four M2 x 4 screws. The supply wires go out through the window in
-   the chamber front wall, the card bin and past the lid.
+   the control chamber, and screw it to the lugs with four M2 x 4 screws.
+7. The battery goes in last, after the seven trays are joined (step 11 above).
 
 ## Firmware notes
 
@@ -1903,10 +1947,13 @@ or the built KiCad files and compared with a named limit or with the layout's va
   head clearance to the box floor and the plastic wall around the insert; each board can be put in
   and taken out straight from below.
 - **Controller tray and controller board:** the two STL files are watertight, one solid each, fit the build volume and
-  have only the expected overhangs and bridges; the keys engage; the deck is closed except for the button hole and the
-  sensor seat; the board's clearances, lugs, screws and solder joints and its straight way in from the back; J4 on the
+  have only the expected overhangs and bridges; the keys engage; the deck is closed except for the button hole, the
+  sensor seat, the USB opening and the vents; the board's clearances, lugs, screws and solder joints and its straight way in from the back; J4 on the
   holes of the driver board's J4 and its wires running straight back into the control chamber; room for the button body
-  and the sensor wires; no connector beyond the closed side wall.
+  and the sensor wires; the battery and the PowerBoost clear of everything; both ledges under the lower cell, also with the pack
+  against either wall; the lip in the way of the pack wherever it can be under the roof, the lip against the round end of
+  the cell, the measured tongue and its strain, and the pack sliding out with the tongue bent; the plug going in
+  through the window; and the lead and the tongue tip within the spare width of the box.
 - **Driver board in its compartment:** gaps to walls, foot blocks and ceiling; the wire passage
   between the foot blocks is open below the floor underside from the back end to the LED board
   compartment; parts
@@ -2035,6 +2082,9 @@ part has been tried. In particular:
   only), the inrush, the sleep current, the capacitor leakage, the light sensor and its thresholds, the bus at 400 kHz,
   fitting the button from below, soldering the J4 wires, the supply current of 1.5 A and the bench load test, the battery, the charger and the gauge, programming
   and testing on the jig, and the placement rotations;
+- the battery bay of the controller tray: the real shape of the pack (two cells and a web are modelled), whether the
+  printed tongue holds the pack and survives bending, whether the pack slides on the ledges, the screws cutting their
+  own thread in the 1.6 mm pilot holes, and whether the real plug and lead fit in the window and stay inside the face;
 - the power figures: the resistance of the board and the contacts, the current drawn and the
   voltage drop along the chain are estimates;
 - whether the seam links and the wire joints can be soldered as the model assumes;
@@ -2057,7 +2107,7 @@ The fit checks assume the following (listed in the notes at the end of `cad/fit_
   axis outside the hole);
 - the path for the screwdriver is **4.0 mm** wide;
 - the side clearance of the tray in the box is the design value (0.15 mm at each side); the seven trays are lowered in
-  as one block, so the squish of the first layer and the printer's error may use 2.11 mm in total over the seven trays;
+  as one block, so the squish of the first layer and the printer's error may use 1.58 mm in total over the seven trays;
 - two surfaces count as printed on support (the floor underside and the wire window top), and a
   printer that bridges 21 mm may leave the second unsupported;
 - the mass figures use the density of PETG, 1.27 g/cm3.

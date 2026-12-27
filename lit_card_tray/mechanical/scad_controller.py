@@ -6,14 +6,21 @@ board's placement and board files.
 import pathlib
 
 from lit_card_tray import constants, models
-from lit_card_tray.layout import controller_tray, floor, frames
+from lit_card_tray.layout import battery_bay, controller_tray, floor, frames, powerboost
 from lit_card_tray.mechanical import models as mech_models
 from lit_card_tray.mechanical import pcb_data
 
 
 def derived_values(pcb_dir: pathlib.Path) -> list[mech_models.DerivedValue]:
     """Every derived list of the controller tray, in file order; the board's parts and holes are read from ``pcb_dir``."""
-    return [*_structure_values(), *_cutter_values(), *_deck_model_values(), *_board_values(pcb_dir)]
+    return [
+        *_structure_values(),
+        *_cutter_values(),
+        *_bay_values(),
+        *_deck_model_values(),
+        *_powerboost_values(),
+        *_board_values(pcb_dir),
+    ]
 
 
 ###### PRIVATE ######
@@ -50,7 +57,7 @@ def _structure_values() -> list[mech_models.DerivedValue]:
     return [
         _derived("Controller tray: the block at the back end, before the compartment is cut.", "CONTROLLER_BACK_BLOCK_BOX", _box(controller_tray.back_block_box())),
         _derived("Controller tray: the deck over the control chamber, before its holes.", "CONTROLLER_DECK_BOX", _box(controller_tray.deck_box())),
-        _derived("Controller tray: the front wall of the control chamber, before the supply window.", "CONTROLLER_CHAMBER_WALL_BOX", _box(controller_tray.chamber_wall_box())),
+        _derived("Controller tray: the block from the partition to the front wall of the battery bay, before its cuts.", "CONTROLLER_BAY_BLOCK_BOX", _box(controller_tray.bay_block_box())),
         _derived("Controller tray: the floor of the card bin.", "CONTROLLER_BIN_FLOOR_BOX", _box(controller_tray.bin_floor_box())),
         _derived("Controller tray: the front wall of the card bin.", "CONTROLLER_FRONT_WALL_BOX", _box(controller_tray.front_wall_box())),
         _derived("Controller tray: rails and foot blocks before the wire gap is cut.", "CONTROLLER_RAIL_SOLIDS", [_box(item) for item in controller_tray.rim_solids()]),
@@ -58,26 +65,106 @@ def _structure_values() -> list[mech_models.DerivedValue]:
     ]
 
 
+def _below_floor(profile: list[models.ProfilePoint]) -> list[mech_models.ScadValue]:
+    """The outline (X, Z) of a cutter, with its points on the box floor moved below it."""
+    return [[point.x, _cutter_z(point.z)] for point in profile]
+
+
+def _cutter_z(row_z: float) -> float:
+    return row_z - constants.CUTTER_EPSILON if row_z == constants.BOX_FLOOR_Z else row_z
+
+
 def _cutter_values() -> list[mech_models.DerivedValue]:
-    window_x = _widened(controller_tray.chamber_wall_x_span())
     notch = controller_tray.connector_notch()
+    holes = (controller_tray.button_hole(), controller_tray.sensor_seat(), controller_tray.sensor_lead_hole())
+    openings = [
+        models.Box(x_span=box.x_span, y_span=box.y_span, z_span=_widened(box.z_span)) for box in powerboost.deck_openings()
+    ]
     return [
         _derived("Controller tray: Y span of its one connector notch (-Y side).", "CONTROLLER_NOTCH_Y_SPAN", _span(_widened(notch.y_span))),
-        _derived("Controller tray: outline (Y, Z) of the supply window through the chamber front wall.", "CONTROLLER_WINDOW_PROFILE", [[point.row_y, point.row_z] for point in controller_tray.supply_window_profile()]),
-        _derived("Controller tray: X span of the cutter of the supply window.", "CONTROLLER_WINDOW_CUTTER_X_SPAN", _span(window_x)),
         _derived(
-            "Controller tray: the holes through the deck, as vertical rods: button holes, then the sensor's counterbore and lead hole.",
+            "Controller tray: the holes through the deck, as vertical rods: the button hole, then the sensor's counterbore and lead hole.",
             "CONTROLLER_DECK_HOLES",
-            [_rod(hole) for hole in (*controller_tray.button_holes(), controller_tray.sensor_seat(), controller_tray.sensor_lead_hole())],
+            [_rod(hole) for hole in holes],
         ),
+        _derived("Controller tray: the USB opening and the vent slots through the deck.", "CONTROLLER_DECK_OPENINGS", [_box(box) for box in openings]),
+    ]
+
+
+def _into_walls(x: float) -> float:
+    """An X on a wall of the battery bay, moved into the wall so that what is added there joins it."""
+    bay = controller_tray.bay_x_span()
+    if x == bay.start:
+        return x - constants.CUTTER_EPSILON
+    return x + constants.CUTTER_EPSILON if x == bay.end else x
+
+
+def _past_face(box: models.Box) -> models.Box:
+    """A cutter that ends at the +Y face, reaching past it."""
+    y_span = models.Span(start=box.y_span.start, end=box.y_span.end + constants.CUTTER_EPSILON)
+    return models.Box(x_span=box.x_span, y_span=y_span, z_span=box.z_span)
+
+
+def _cross_prism(prism: models.CrossPrism, face_eps: float) -> list[mech_models.ScadValue]:
+    """[outline (Y, Z), X span] of a prism; points on the +Y face are moved ``face_eps`` past it."""
+    half = floor.half_width()
+    outline = [[point.row_y + face_eps if point.row_y == half else point.row_y, point.row_z] for point in prism.profile]
+    return [outline, _span(prism.x_span)]
+
+
+def _bay_values() -> list[mech_models.DerivedValue]:
+    half = floor.half_width()
+    across = _widened(models.Span(start=-half, end=half))
+    ledges = [
+        [[[_into_walls(point.x), point.z] for point in ledge.profile], _span(ledge.y_span)] for ledge in battery_bay.ledges()
+    ]
+    scoop = battery_bay.finger_scoop()
+    scoop_cutter = _past_face(models.Box(x_span=scoop.x_span, y_span=scoop.y_span, z_span=_widened(scoop.z_span)))
+    pack = battery_bay.battery_box()
+    cells = [
+        [[center.x, pack.y_span.start, center.z], constants.CONTROLLER_BATTERY_THICKNESS, pack.y_span.length]
+        for center in battery_bay.cell_centers()
+    ]
+    return [
+        _derived("Controller tray: outline (X, Z) of the battery bay, cut over the whole width.", "CONTROLLER_BAY_PROFILE", _below_floor(battery_bay.bay_profile())),
+        _derived("Controller tray: Y span of the cutter of the battery bay.", "CONTROLLER_BAY_Y_SPAN", _span(across)),
+        _derived("Controller tray: the two ledges of the battery, each [outline (X, Z), Y span].", "CONTROLLER_LEDGES", ledges),
+        _derived("Controller tray: the room cut from the ledges for a finger nail.", "CONTROLLER_SCOOP_CUTTER", _box(scoop_cutter)),
+        _derived("Controller tray: the retaining tongue and the block at its root.", "CONTROLLER_TONGUE_BOXES", [_box(battery_bay.tongue_box()), _box(battery_bay.tongue_root_box())]),
+        _derived("Controller tray: the lip of the tongue, [outline (Y, Z), X span].", "CONTROLLER_TONGUE_LIP", _cross_prism(battery_bay.tongue_lip(), 0.0)),
+        _derived("Controller tray: the window of the battery plug through the +Y side wall.", "CONTROLLER_PLUG_WINDOW", _box(_past_face(battery_bay.plug_window()))),
+        _derived("Controller tray: the way of the lead from the bay to the window, [outline (Y, Z), X span].", "CONTROLLER_LEAD_WAY", _cross_prism(battery_bay.lead_way(), constants.CUTTER_EPSILON)),
+        _derived("Controller tray: the two cells of the battery, each [start of its axis, diameter, length along Y] (display model).", "CONTROLLER_BATTERY_CELLS", cells),
+        _derived("Controller tray: the web of the battery and its lead (display model).", "CONTROLLER_BATTERY_BOXES", [_box(battery_bay.web_box()), _box(battery_bay.lead_box())]),
+        _derived("Controller tray: the plug of the battery lead in the PowerBoost's socket (display model).", "CONTROLLER_PLUG_BOX", _box(battery_bay.plug_box())),
     ]
 
 
 def _deck_model_values() -> list[mech_models.DerivedValue]:
     return [
-        _derived("Controller tray: each push button as [body rod, bush rod] (display models).", "CONTROLLER_BUTTONS",
-                 [[_rod(body), _rod(bush)] for body, bush in zip(controller_tray.button_bodies(), controller_tray.button_bushes(), strict=True)]),
+        _derived("Controller tray: the push button as [body rod, bush rod] (display model).", "CONTROLLER_BUTTON",
+                 [_rod(controller_tray.button_body()), _rod(controller_tray.button_bush())]),
         _derived("Controller tray: the light sensor in its counterbore (display model).", "CONTROLLER_SENSOR", _rod(controller_tray.sensor_body())),
+    ]
+
+
+#### PowerBoost ####
+
+
+def _powerboost_values() -> list[mech_models.DerivedValue]:
+    bosses = [
+        [_box(boss.block), [[point.x, point.z] for point in boss.gusset], _span(boss.block.y_span)]
+        for boss in powerboost.bosses()
+    ]
+    screws = [_rod(item) for item in (*powerboost.screw_shafts(), *powerboost.screw_heads())]
+    return [
+        _derived("Controller tray: the bosses of the PowerBoost, each [box, gusset outline (X, Z), Y span].", "CONTROLLER_BOSSES", bosses),
+        _derived("Controller tray: the pilot holes through the bosses, as rods along X.", "CONTROLLER_BOSS_HOLES", [_rod(hole) for hole in powerboost.pilot_holes()]),
+        _derived("Controller tray: the screwdriver holes, as rods along X.", "CONTROLLER_ACCESS_HOLES", [_rod(hole) for hole in powerboost.access_holes()]),
+        _derived("PowerBoost: its board (display model).", "POWERBOOST_PLATE_BOX", _box(powerboost.plate_box())),
+        _derived("PowerBoost: the holes of its board, as rods along X.", "POWERBOOST_PLATE_HOLES", [_rod(hole) for hole in powerboost.plate_holes()]),
+        _derived("PowerBoost: its parts (display model).", "POWERBOOST_COMPONENT_BOXES", [_box(box) for box in powerboost.component_boxes()]),
+        _derived("PowerBoost: the shafts and heads of its two screws, as rods along X.", "POWERBOOST_SCREW_RODS", screws),
     ]
 
 

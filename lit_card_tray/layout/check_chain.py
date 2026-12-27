@@ -4,7 +4,7 @@ through the connector notches, and the room for their solder joints."""
 import math
 
 from lit_card_tray import constants, models
-from lit_card_tray.layout import check_support, compartment, driver, floor, frames
+from lit_card_tray.layout import battery_bay, check_support, compartment, driver, floor, frames
 
 _MIN_ENGAGEMENT: float = 4.0
 _MIN_FACE_RECESS: float = 0.3
@@ -69,9 +69,9 @@ def _check_mating() -> list[str]:
         max_socket_protrusion(),
     )
     found += check_support.at_most(
-        "width of the seven trays touching, which are lowered into the box as one block (ROW_COUNT, TRAY_WIDTH, "
-        "BOX_INNER_WIDTH)",
-        constants.ROW_COUNT * constants.TRAY_WIDTH,
+        "width of the seven trays touching, which are lowered into the box as one block, with the tongue tip that "
+        "stands out of the +Y face of the controller tray (ROW_COUNT, TRAY_WIDTH, BOX_INNER_WIDTH)",
+        constants.ROW_COUNT * constants.TRAY_WIDTH + battery_bay.face_protrusion(),
         constants.BOX_INNER_WIDTH,
     )
     found += check_support.at_least(

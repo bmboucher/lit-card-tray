@@ -3,9 +3,10 @@ The controller tray, the seventh tray, in its own row frame (Y = 0 on its centre
 
 Its back end is the back end of the regular tray without the connector notch on the +Y side: the compartment for the
 controller board, the compartment wall, the lugs, the wire window, the solder reliefs and the rails beside the
-compartment. Behind the compartment wall lie the control chamber, open downward and closed by a deck, the front wall of
-the chamber, and one open card bin with a floor on the box floor. The tray is cut into two printed pieces with the cut and
-keys of the regular tray.
+compartment. Behind the compartment wall lie the control chamber, open downward and closed by a deck, the partition, the
+battery bay with its front wall, and one open card bin with a floor on the box floor. The tray is cut into two printed
+pieces with the cut and keys of the regular tray. The battery bay with its clip and lead channel is in ``battery_bay``,
+the PowerBoost in the control chamber in ``powerboost``.
 
 The layout names the features it shares with the regular tray by the functions of ``compartment``, ``rim`` and ``joints``.
 """
@@ -13,23 +14,33 @@ The layout names the features it shares with the regular tray by the functions o
 from lit_card_tray import constants, models
 from lit_card_tray.layout import compartment, floor, joints, rim
 
-_SUPPLY_GABLE_RUN_PER_RISE: float = 1.0
-"""Horizontal run of a side of the gable of the supply window per unit of its rise (45 degrees)."""
-
 _SENSOR_BODY_DIAMETER: float = 5.0
 """Diameter of the modelled light sensor."""
 
 
 def chamber_x_span() -> models.Span:
-    """X extent of the control chamber, from the compartment wall to the chamber front wall (11.55 to 23.15)."""
+    """X extent of the control chamber, from the compartment wall to the partition (11.55 to 23.15)."""
     start = compartment.compartment_wall_span().end
     return models.Span(start=start, end=start + constants.CONTROLLER_CHAMBER_LENGTH)
 
 
-def chamber_wall_x_span() -> models.Span:
-    """X extent of the front wall of the control chamber (23.15 to 25.15)."""
+def partition_x_span() -> models.Span:
+    """X extent of the partition between the control chamber and the battery bay (23.15 to 25.15)."""
     start = chamber_x_span().end
-    return models.Span(start=start, end=start + constants.CONTROLLER_CHAMBER_WALL_THICKNESS)
+    return models.Span(start=start, end=start + constants.CONTROLLER_PARTITION_THICKNESS)
+
+
+def bay_x_span() -> models.Span:
+    """X extent of the battery bay, the battery with its clearance on both sides (25.15 to 44.75)."""
+    start = partition_x_span().end
+    length = constants.CONTROLLER_BATTERY_THICKNESS + 2 * constants.CONTROLLER_BAY_CLEARANCE
+    return models.Span(start=start, end=start + length)
+
+
+def bay_front_wall_x_span() -> models.Span:
+    """X extent of the wall between the battery bay and the card bin (44.75 to 46.75)."""
+    start = bay_x_span().end
+    return models.Span(start=start, end=start + constants.CONTROLLER_BAY_FRONT_WALL_THICKNESS)
 
 
 def front_wall_x_span() -> models.Span:
@@ -38,8 +49,8 @@ def front_wall_x_span() -> models.Span:
 
 
 def bin_x_span() -> models.Span:
-    """X extent of the inside of the card bin, between the chamber front wall and the front wall."""
-    return models.Span(start=chamber_wall_x_span().end, end=front_wall_x_span().start)
+    """X extent of the inside of the card bin, between the battery bay's front wall and the front wall."""
+    return models.Span(start=bay_front_wall_x_span().end, end=front_wall_x_span().start)
 
 
 def deck_z_span() -> models.Span:
@@ -65,9 +76,10 @@ def deck_box() -> models.Box:
     return _inner_box(chamber_x_span(), deck_z_span())
 
 
-def chamber_wall_box() -> models.Box:
-    """The front wall of the control chamber, before the supply window, from the box floor to the wall top."""
-    return _inner_box(chamber_wall_x_span(), _full_height())
+def bay_block_box() -> models.Box:
+    """The block from the partition to the front wall of the battery bay, from the box floor to the wall top, before the
+    bay, the clip, the lead channel and the screwdriver holes are cut from it."""
+    return _inner_box(models.Span(start=partition_x_span().start, end=bay_front_wall_x_span().end), _full_height())
 
 
 def bin_floor_box() -> models.Box:
@@ -86,46 +98,21 @@ def bin_space() -> models.Box:
     return _inner_box(bin_x_span(), models.Span(start=bin_floor_box().z_span.end, end=constants.WALL_TOP_Z))
 
 
-def supply_window_apex_z() -> float:
-    """Z of the tip of the gable of the supply window (16.5)."""
-    return constants.CONTROLLER_SUPPLY_WINDOW_SIDE_Z + constants.WIRE_WINDOW_HALF_WIDTH / _SUPPLY_GABLE_RUN_PER_RISE
-
-
-def supply_window_profile() -> list[models.CrossPoint]:
-    """Outline (Y, Z) of the supply window through the chamber front wall: from the floor of the bin, as wide as the wire
-    window, with vertical sides and a 45 degree gable, so that it prints without support."""
-    half = constants.WIRE_WINDOW_HALF_WIDTH
-    bottom = bin_floor_box().z_span.end
-    side = constants.CONTROLLER_SUPPLY_WINDOW_SIDE_Z
-    return [
-        models.CrossPoint(row_y=-half, row_z=bottom),
-        models.CrossPoint(row_y=half, row_z=bottom),
-        models.CrossPoint(row_y=half, row_z=side),
-        models.CrossPoint(row_y=0.0, row_z=supply_window_apex_z()),
-        models.CrossPoint(row_y=-half, row_z=side),
-    ]
-
-
 def deck_hole_x() -> float:
     """X of the axes of the holes in the deck: the middle of the control chamber (17.35)."""
     return chamber_x_span().center
 
 
-def button_row_ys() -> list[float]:
-    """Y of each push button that is fitted."""
-    return list(constants.CONTROLLER_BUTTON_ROW_Y[: constants.CONTROLLER_BUTTON_COUNT])
+def button_hole() -> models.Cylinder:
+    """The hole through the deck for the bush of the push button."""
+    return _deck_rod(constants.CONTROLLER_BUTTON_HOLE_DIAMETER, constants.CONTROLLER_BUTTON_ROW_Y, deck_z_span())
 
 
-def button_holes() -> list[models.Cylinder]:
-    """The hole through the deck for the bush of each fitted push button."""
-    return [_deck_rod(constants.CONTROLLER_BUTTON_HOLE_DIAMETER, row_y, deck_z_span()) for row_y in button_row_ys()]
-
-
-def button_bodies() -> list[models.Cylinder]:
-    """The room for the body and the wires of each fitted push button, under the deck."""
+def button_body() -> models.Cylinder:
+    """The room for the body and the wires of the push button, under the deck."""
     top = deck_z_span().start
     span = models.Span(start=top - constants.CONTROLLER_BUTTON_BODY_DEPTH, end=top)
-    return [_deck_rod(constants.CONTROLLER_BUTTON_BODY_DIAMETER, row_y, span) for row_y in button_row_ys()]
+    return _deck_rod(constants.CONTROLLER_BUTTON_BODY_DIAMETER, constants.CONTROLLER_BUTTON_ROW_Y, span)
 
 
 def sensor_seat() -> models.Cylinder:
@@ -140,9 +127,9 @@ def sensor_lead_hole() -> models.Cylinder:
     return _deck_rod(constants.CONTROLLER_SENSOR_LEAD_HOLE_DIAMETER, constants.CONTROLLER_SENSOR_ROW_Y, span)
 
 
-def button_bushes() -> list[models.Cylinder]:
-    """The bush of each fitted push button as it sits in its hole (a display model: the deck thickness only)."""
-    return button_holes()
+def button_bush() -> models.Cylinder:
+    """The bush of the push button as it sits in its hole (a display model: the deck thickness only)."""
+    return button_hole()
 
 
 def sensor_body() -> models.Cylinder:

@@ -321,6 +321,20 @@ class DriverWire(pydantic.BaseModel):
     """The four points of the centre line in the (X, Z) plane, from the driver board to the LED board."""
 
 
+class Prism(pydantic.BaseModel):
+    """A solid of constant (X, Z) section between two values of Y."""
+
+    profile: list[ProfilePoint]
+    y_span: Span
+
+
+class CrossPrism(pydantic.BaseModel):
+    """A solid of constant (Y, Z) section between two values of X."""
+
+    profile: list[CrossPoint]
+    x_span: Span
+
+
 class Lug(pydantic.BaseModel):
     """A seat on the compartment wall that carries one corner of the driver board."""
 

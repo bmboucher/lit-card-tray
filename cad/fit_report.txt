@@ -275,16 +275,16 @@ PCB cross-checks
 Controller tray: printed pieces (the two STL files as written)
   [PASS] controller_tray_back_body is watertight: watertight=True
   [PASS] controller_tray_back_body is one solid: 1 solids (expected 1)
-  [PASS] controller_tray_back_body bounding box equals the layout's extents: min (0.300, -33.635, 0.000) max (164.964, 33.635, 56.000) (expected min (0.300, -33.635, 0.000) max (164.964, 33.635, 56.000))
-  [PASS] controller tray back body fits the build volume: extent (164.664, 67.270, 56.000) (at most (256.000, 256.000, 256.000))
-  [PASS] controller tray back body: widest unsupported span: 11.600 (at most 12.000), 7 patches
-  [PASS] controller tray back body: every horizontal bridge is one the design contains (matched by plan rectangle and height; the number of each kind is the layout's): wire window top 1 of 1, solder relief top 2 of 2, control chamber roof 1 of 1; unexpected: none; missing: none
-  [PASS] controller tray back body: every horizontal patch is anchored (at least one boundary edge has material below it): 4 patches, floating: none
-  [PASS] controller tray back body: sloped overhangs are only the tops of the round horizontal holes (one each): 4 sloped patches for 4 holes, elsewhere: none; holes without one: 0
+  [PASS] controller_tray_back_body bounding box equals the layout's extents: min (0.300, -33.635, 0.000) max (164.964, 34.165, 56.000) (expected min (0.300, -33.635, 0.000) max (164.964, 34.165, 56.000))
+  [PASS] controller tray back body fits the build volume: extent (164.664, 67.800, 56.000) (at most (256.000, 256.000, 256.000))
+  [PASS] controller tray back body: widest unsupported span: 11.600 (at most 12.000), 14 patches
+  [PASS] controller tray back body: every horizontal bridge is one the design contains (matched by plan rectangle and height; the number of each kind is the layout's): wire window top 1 of 1, solder relief top 2 of 2, control chamber roof 1 of 1, battery bay roof 1 of 1, plug window roof 1 of 1, deck behind the USB opening 1 of 1; unexpected: none; missing: none
+  [PASS] controller tray back body: every horizontal patch is anchored (at least one boundary edge has material below it): 7 patches, floating: none
+  [PASS] controller tray back body: sloped overhangs are only the tops of the round horizontal holes (one each): 8 sloped patches for 8 holes, elsewhere: none; holes without one: 0
   [PASS] controller tray back body: the wire window top is one connected patch at its place: 1 patches matched
   [PASS] controller tray back body: area of the wire window top printed on support (mm^2): 33.600 (expected 33.600)
   [PASS] controller tray back body: the space under the wire window top is open down to the bed (volume of the piece in the column under it, mm^3): overlap 0.000000 mm^3 (expected 0) (limit for faces that touch the column's walls)
-  [PASS] controller tray back body: area standing on the bed, the rails, the foot blocks and the feet of the lower lugs (mm^2): 10100.810 (expected 10100.810)
+  [PASS] controller tray back body: area standing on the bed, the rails, the foot blocks and the feet of the lower lugs (mm^2): 9874.646 (expected 9874.646)
   [PASS] controller_tray_front_body is watertight: watertight=True
   [PASS] controller_tray_front_body is one solid: 1 solids (expected 1)
   [PASS] controller_tray_front_body bounding box equals the layout's extents: min (137.906, -33.635, 0.000) max (288.700, 33.635, 56.000) (expected min (137.906, -33.635, 0.000) max (288.700, 33.635, 56.000))
@@ -299,14 +299,16 @@ Controller tray: joint, deck, card bin and faces
   [PASS] controller tray pieces: gap along X on the cut: 3 items, smallest 0.100 (floor of the bin), largest 0.100 (floor of the bin) (expected 0.100)
   [PASS] controller tray pieces: the keys engage (sideways move of the front piece): front piece moved sideways by 0.05 (flank clearance 0.1) overlaps 0.000000 mm^3 (expected 0); moved by 0.15 it overlaps 2.800 mm^3 at the least, over both directions (expected more than 0)
   [PASS] controller tray pieces: smallest distance between them: 0.065 (expected 0.065)
-  [PASS] controller tray: the deck is closed from above except at the 1 button hole and the sensor seat: 26631 vertical rays at 0.25 mm over the back end, 0 differ from the layout (closed at Z 56.0 outside the holes, open inside them)
+  [PASS] controller tray: the deck is closed from above except at the button hole, the sensor seat, the USB opening and the 3 vent slots: 50034 vertical rays at 0.25 mm over the back end, 0 differ from the layout (closed at Z 56.0 outside the holes, open inside them)
   [PASS] controller tray: the controller board cannot be seen from above: 3476 vertical rays pass the board or its parts, 0 of them do not end on the deck first
-  [PASS] controller tray: the card bin is one open room with a closed floor: 15600 vertical rays at 1 mm, 0 do not end on the floor at Z 2.0
-  [PASS] controller tray: the +Y side wall has no opening: 57008 rays along Y at 0.5 mm (the joint between the pieces left out), 0 do not meet the face
-  [PASS] controller tray: nothing of the tray or what is on it beyond its +Y face: 33.635 (at most 33.635)
+  [PASS] controller tray: the card bin is one open room with a closed floor: 14340 vertical rays at 1 mm, 0 do not end on the floor at Z 2.0
+  [PASS] controller tray: the only openings in the +Y side wall are the battery bay, the plug window and the lead way: 56795 rays along Y at 0.5 mm (the joint between the pieces and the tongue left out), 0 differ from the layout
+  [PASS] controller tray: nothing of the tray or what is on it, the battery and the tip of the tongue apart, beyond its +Y face: 33.635 (at most 33.635)
+  [PASS] controller tray: the tip of the tongue beyond the +Y face, within the spare width of the seven trays in the box: 0.530 (at most 2.110)
+  [PASS] controller tray: the battery's lead beyond the +Y face, within the spare width of the seven trays in the box: 0.330 (at most 2.110)
   [PASS] controller tray: back end lacks nothing that the regular tray has: overlap 0.000182 mm^3 (expected 0)
-  [PASS] controller tray: back end has no plastic beyond the regular tray outside the +Y connector notch: overlap 0.000106 mm^3 (expected 0)
-  [PASS] controller tray: the +Y connector notch of the regular tray is filled: 265.426 mm^3 of plastic where the regular tray has the notch (expected more than 0)
+  [PASS] controller tray: back end has no plastic beyond the regular tray outside the +Y connector notch: overlap 0.000221 mm^3 (expected 0)
+  [PASS] controller tray: the +Y connector notch of the regular tray is filled: 265.427 mm^3 of plastic where the regular tray has the notch (expected more than 0)
 
 Controller tray: the controller board, the button and the sensor
   [PASS] controller board: outline against the driver board's (measured minus layout): 3 items, largest error +0.000 (width: measured 62.400, layout 62.400) (expected within 0.001)
@@ -336,11 +338,66 @@ Controller tray: the controller board, the button and the sensor
   [PASS] controller board screws: head to the parts: 4 items, smallest 4.035 (screw 2), largest 17.890 (screw 4) (at least 0.500)
   [PASS] controller board: one solder joint room for each plated hole: 14 rods (expected 14)
   [PASS] controller board: distance of each solder joint to the tray (all round): 14 items, smallest 0.500 (joint 1), largest 2.350 (joint 8) (at least 0.400)
-  [PASS] push button 1 goes up into the control chamber from below: overlap 0.000000 mm^3 (expected 0)
-  [PASS] sensor leads and wires reach down from the lead hole through the chamber: overlap 0.000006 mm^3 (expected 0)
+  [PASS] push button goes up into the control chamber from below: overlap 0.000000 mm^3 (expected 0)
+  [PASS] sensor leads and wires reach down from the lead hole through the chamber: overlap 0.000004 mm^3 (expected 0)
   [PASS] light sensor: its top is flush with the top of the deck: 56.000 (expected 56.000)
   [PASS] wires of the wire holes run straight back into the control chamber (distance to the tray): 8 items, smallest 0.760 (wire 1), largest 2.500 (wire 2) (at least 0.400)
   [PASS] controller board goes in straight from the back: swept volume 20447.4 mm^3, overlap 0.000000 mm^3 (expected 0)
+
+Controller tray: the battery bay and the PowerBoost
+  [PASS] battery does not overlap the tray: overlap 0.000000 mm^3 (expected 0)
+  [PASS] battery does not overlap the controller board: overlap 0.000000 mm^3 (expected 0)
+  [PASS] battery does not overlap the wires: overlap 0.000000 mm^3 (expected 0)
+  [PASS] battery does not overlap the push button: overlap 0.000000 mm^3 (expected 0)
+  [PASS] battery does not overlap the light sensor: overlap 0.000000 mm^3 (expected 0)
+  [PASS] battery plug does not overlap the tray: overlap 0.000000 mm^3 (expected 0)
+  [PASS] battery plug does not overlap the controller board: overlap 0.000000 mm^3 (expected 0)
+  [PASS] battery plug does not overlap the wires: overlap 0.000000 mm^3 (expected 0)
+  [PASS] battery plug does not overlap the push button: overlap 0.000000 mm^3 (expected 0)
+  [PASS] battery plug does not overlap the light sensor: overlap 0.000000 mm^3 (expected 0)
+  [PASS] PowerBoost does not overlap the tray: overlap 0.000000 mm^3 (expected 0)
+  [PASS] PowerBoost does not overlap the controller board: overlap 0.000000 mm^3 (expected 0)
+  [PASS] PowerBoost does not overlap the wires: overlap 0.000000 mm^3 (expected 0)
+  [PASS] PowerBoost does not overlap the push button: overlap 0.000000 mm^3 (expected 0)
+  [PASS] PowerBoost does not overlap the light sensor: overlap 0.000000 mm^3 (expected 0)
+  [PASS] PowerBoost screws do not overlap the controller board: overlap 0.000000 mm^3 (expected 0)
+  [PASS] PowerBoost screws do not overlap the wires: overlap 0.000000 mm^3 (expected 0)
+  [PASS] PowerBoost screws do not overlap the push button: overlap 0.000000 mm^3 (expected 0)
+  [PASS] PowerBoost screws do not overlap the light sensor: overlap 0.000000 mm^3 (expected 0)
+  [PASS] battery do not overlap PowerBoost: overlap 0.000000 mm^3 (expected 0)
+  [PASS] battery do not overlap battery plug: overlap 0.000000 mm^3 (expected 0)
+  [PASS] battery plug do not overlap PowerBoost: overlap 0.000000 mm^3 (expected 0)
+  [PASS] PowerBoost screws do not overlap PowerBoost: overlap 0.000000 mm^3 (expected 0)
+  [PASS] PowerBoost screws: volume in the walls of the pilot holes, where they cut their thread (mm^3): 5.413 (expected 5.429)
+  [PASS] battery to the partition: 0.350 (expected 0.350)
+  [PASS] battery to the front wall of the bay: 0.350 (expected 0.350)
+  [PASS] battery in the middle: both ledges are under the lower cell: battery moved 0.5 mm down overlaps the partition-side ledge by 73.111 mm^3, the bin-side ledge by 73.111 mm^3
+  [PASS] battery against the partition: both ledges are under the lower cell: battery moved 0.5 mm down overlaps the partition-side ledge by 165.445 mm^3, the bin-side ledge by 9.778 mm^3
+  [PASS] battery against the front wall: both ledges are under the lower cell: battery moved 0.5 mm down overlaps the partition-side ledge by 9.778 mm^3, the bin-side ledge by 165.445 mm^3
+  [PASS] battery -Y end inside the -Y face of the tray: 0.100 (expected 0.100)
+  [PASS] battery to the flat top of the bay: 0.690 (at most 0.800)
+  [PASS] battery to the 45 degree slopes of the bay: 0.548, 0.548 (between 0.4 and 0.6)
+  [PASS] battery: height of the lip in its way, the least over every place it can take, moved toward +Y: 2.310 (at least 1.000) over 38 places (both walls and the middle, level and tilted)
+  [PASS] battery: the highest either end can rise before the roof stops it: 0.700 (at most 2.000)
+  [PASS] battery above the tongue: 0.810 (at least 0.500)
+  [PASS] lip above the round end of the cell, at the middle of the lip: 3.000 (at least 2.900)
+  [PASS] lip above the round end of the cell, at both edges of the lip: 2.239, 2.239 (at least 2.0)
+  [PASS] tongue: width in the mesh: 8.000 (expected 8.000)
+  [PASS] tongue: thickness in the mesh: 2.200 (expected 2.200)
+  [PASS] tongue: length from the end of its slits to the middle of the lip in the mesh: 44.565 (expected 44.565)
+  [PASS] strain of the tongue bent to release the battery, from the measured tongue (%): 0.548 (at most 0.800)
+  [PASS] the lip comes up behind a battery 0.4 mm longer: overlap 0.000000 mm^3 (expected 0)
+  [PASS] bent tongue does not overlap the battery: overlap 0.000000 mm^3 (expected 0)
+  [PASS] bent tongue goes below the box floor, so the box floor locks it: lowest point at Z -3.367
+  [PASS] PowerBoost: distance to its neighbours: 6 items, smallest 0.800 (partition), largest 15.103 (push button) (at least 0.500)
+  [PASS] controller tray: walls round the battery bay and the PowerBoost: 6 items, smallest 2.000 (partition), largest 15.100 (over the battery bay) (at least 1.590)
+  [PASS] controller tray: walls round the plug window: 3 items, smallest 5.700 (toward the bay), largest 15.050 (toward the compartment) (at least 1.790)
+  [PASS] battery slides out of the +Y side over its full length, the tongue bent: swept volume 80524.0 mm^3, overlap 0.000000 mm^3 (expected 0)
+  [PASS] PowerBoost goes straight up into the control chamber from below: swept volume 13231.8 mm^3, overlap 0.000000 mm^3 (expected 0)
+  [PASS] screw 1 of the PowerBoost and its driver come straight in: swept volume 777.5 mm^3, overlap 0.000000 mm^3 (expected 0)
+  [PASS] screw 2 of the PowerBoost and its driver come straight in: swept volume 777.5 mm^3, overlap 0.000000 mm^3 (expected 0)
+  [PASS] micro-B plug goes down through the deck to the connector: swept volume 1626.9 mm^3, overlap 0.000000 mm^3 (expected 0)
+  [PASS] battery plug goes straight in through the window from outside: swept volume 6798.8 mm^3, overlap 0.000169 mm^3 (expected 0)
 
 Controller tray beside the first row
   [PASS] controller tray to the first row, at the row pitch: length of each pin inside the socket block (the pin overlaps the socket by design: that is the engagement, not an interference) (measured minus layout): 6 items, largest error +0.000 (pin 1: measured 4.999, layout 4.999) (expected within 0.002)
@@ -416,7 +473,7 @@ Clearances and dimensions (mm)
   imported driver board: pin header height above the board face (layout 2.540): 2.555
   imported LED board A: tallest feature above the board top face: 1.115
   imported driver board: tallest feature above the component face: 2.555
-  [PASS] controller tray card bin: length along X: 260.150 (expected 260.150)
+  [PASS] controller tray card bin: length along X: 238.550 (expected 238.550)
   [PASS] controller tray card bin: width between the side walls: 60.470 (expected 60.470)
   [PASS] controller tray card bin: depth from the wall tops to the floor: 54.000 (expected 54.000)
   [PASS] control chamber: length along X: 11.600 (expected 11.600)
@@ -426,9 +483,28 @@ Clearances and dimensions (mm)
   wire window behind the board: top above the box floor: 10.000
   [PASS] push button: body to the walls of the chamber: 0.800 (expected 0.800)
   push button: lower end of the body above the box floor: 33.000
-  push button: flat deck round its axis, for the nut (radius): 7.800
-  push button: body to the column of the sensor wires: 9.000
+  push button: flat deck round its axis, for the nut (radius): 5.800
+  push button: body to the column of the sensor wires: 5.000
   lid clearance over the deck, for the button and its nut: 37.600
+  [PASS] battery to the partition: 0.350 (expected 0.350)
+  [PASS] battery to the front wall of the bay: 0.350 (expected 0.350)
+  battery: top of the pack below the flat top of the bay: 0.690
+  battery: highest either end can rise: 0.700
+  battery above the tongue: 0.810
+  lip of the tongue above the lowest line of the battery: 3.000
+  [PASS] tongue: free length: 44.565 (expected 44.565)
+  tongue: deflection that frees the battery: 3.300
+  tongue: strain (%): 0.548
+  tongue: stiffness at the lip (N per mm): 0.481
+  tongue: force at the lip that frees the battery (N): 1.588
+  tongue tip beyond the +Y face: 0.530
+  [PASS] battery lead end beyond the +Y face: 0.330 (expected 0.330)
+  PowerBoost: highest part to the partition: 0.800
+  PowerBoost to the push button: 15.103
+  PowerBoost to the light sensor: 5.758
+  PowerBoost: its lower edge above the wire window: 6.530
+  battery plug: from its free end to the +Y face: 0.705
+  deck and bay: end of the deck (start of the card bin) along X: 46.750
   [PASS] slot pitch along the row (divider to divider at one height): 10.000 (expected 10.000)
   [PASS] lean of the cards, from the bounding box of card 0 (degrees): 30.000 (expected 30.000)
   [PASS] divider thickness (perpendicular to its faces): 2.660 (expected 2.660)
@@ -462,13 +538,15 @@ Findings (reported, neither a pass nor a failure)
   tray front body with light pipes: nothing else needs support
   Chain of rows: the neighbour on the other side of a row is the same pair of connectors seen from the other row, so one neighbour is measured in each configuration.
   controller tray back body: bridges at print Z 35.95: 2 patches, largest span 3.000 (1.600 wide, 3.000 long)
-  controller tray back body: bridges at print Z 53.00: 1 patches, largest span 11.600 (11.600 wide, 60.470 long)
-  controller tray back body: 4 sloped overhang patches between 45 degrees and horizontal, widest span 2.26
+  controller tray back body: bridges at print Z 40.90: 1 patches, largest span 8.000 (8.000 wide, 67.270 long)
+  controller tray back body: bridges at print Z 46.93: 1 patches, largest span 8.000 (8.000 wide, 8.705 long)
+  controller tray back body: bridges at print Z 53.00: 2 patches, largest span 11.600 (11.600 wide, 60.470 long)
+  controller tray back body: 8 sloped overhang patches between 45 degrees and horizontal, widest span 3.54
   controller tray back body: needs support for the wire window top at print Z 10.00: 33.6 mm^2
   controller tray back body: the top of the wire window is a bridge 21.0 long and 1.6 wide, longer than the 12.0 accepted for an unsupported bridge, so it is counted as printed on support; the space under it is open down to the bed (checked); a printer that is trusted to bridge it may leave it unsupported
   controller tray back body: nothing else needs support
   controller tray front body: nothing else needs support
-  controller_tray_back_body: volume 92.556 cm^3, mass 117.5 g at 1.27 g/cm^3, watertight=True
+  controller_tray_back_body: volume 115.479 cm^3, mass 146.7 g at 1.27 g/cm^3, watertight=True
   controller_tray_front_body: volume 77.483 cm^3, mass 98.4 g at 1.27 g/cm^3, watertight=True
   If the top of the wire window is printed without support and sags, the wires pass 2.95 mm below it (the smallest distance from the top of a wire to the window roof).
 
@@ -514,12 +592,14 @@ Notes
   without the socket J1, so no connector stands out of either outer face of the block.
   The insert press path assumes a tool 5.0 mm wide and 10 mm long; the screwdriver path is 4.0 mm wide.
   The side clearance of the tray in the box is the design value: seven trays in the box leave 0.15 mm at each side
-  of a tray. The seven trays plugged together must fit the box, so the side slack of 2.11 mm leaves 2.110 mm for the
+  of a tray. The seven trays plugged together must fit the box; the tip of the tongue stands 0.53 mm out of the outer face of
+  the controller tray, so the side slack of 2.11 mm leaves 1.580 mm for the
   over-width of all seven trays (the squish of the first layer and the printer's error) plus any shortfall of the inner
-  width of the box: 0.301 mm per tray, 0.151 mm per side. Measure the width of the first printed
+  width of the box: 0.226 mm per tray, 0.113 mm per side. Measure the width of the first printed
   tray before printing the others.
   The controller tray is the seventh tray. Its two pieces are printed from the body material alone, standing on their rails,
-  bin floor and walls. Only the top of the wire window of the back piece is printed on support; the roof of the control
-  chamber is a bridge between the compartment wall and the chamber front wall, and the gable of the supply window is at 45
-  degrees. The push button and the light sensor are display models of the sizes in the constants; no bush, nut or lead of a
-  real part is modelled, and the fitting of the button from below by hand is not tested.
+  bin floor, partition, walls, ledges and tongue. Only the top of the wire window of the back piece is printed on support;
+  the roof of the control chamber, the flat top of the battery bay and the roof of the plug window are bridges, and the other
+  roofs behind the compartment are at 45 degrees. The push button, the light sensor, the battery, its plug and the PowerBoost
+  are display models of the sizes in the constants: the PowerBoost's part heights, the shape of the pack, the place of its
+  lead, the plugs and the stiffness of the printed tongue are assumptions, and nothing has been tried on a print.
