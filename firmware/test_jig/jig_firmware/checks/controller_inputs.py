@@ -1,6 +1,6 @@
 """
-Controller board: the two buttons, what it does asleep, and the light input. The buttons are pressed by pulling their
-pins low; nothing is reported while one is held or while something timed is being watched, because a report line may
+Controller board: the button, what it does asleep, and the light input. The button is pressed by pulling its
+pin low; nothing is reported while it is held or while something timed is being watched, because a report line may
 serve an HTTP request.
 """
 
@@ -14,8 +14,8 @@ if TYPE_CHECKING:
 
 def check_short_press(jig: "interfaces.Jig", report: "report_module.Report",
                       monitor: "controller_debug.Monitor") -> None:
-    """A short press of button 1 ends the start animation: rail, STATUS and bus go off."""
-    report.heading("Button 1, short press")
+    """A short press of the button ends the start animation: rail, STATUS and bus go off."""
+    report.heading("Button, short press")
     monitor.poll()
     if any(line.kind == controller_debug.STATE and line.first == controller_power.STATE_IDLE
            for line in monitor.lines):
@@ -60,39 +60,19 @@ def check_asleep(jig: "interfaces.Jig", report: "report_module.Report",
     report.check("Light reading", good, detail)
 
 
-def check_button2(jig: "interfaces.Jig", report: "report_module.Report",
-                  monitor: "controller_debug.Monitor") -> None:
-    """Button 2 is reported and does nothing else."""
-    report.heading("Button 2")
-    monitor.poll()
-    mark = len(monitor.lines)
-    _press(jig, 2, limits.CTRL_PRESS_SHORT_MS)
-    down = monitor.wait_for(controller_debug.BUTTON, limits.CTRL_BUTTON_REPORT_MS, 2, 1)
-    up = monitor.wait_for(controller_debug.BUTTON, limits.CTRL_BUTTON_REPORT_MS, 2, 0)
-    jig.sleep_ms(limits.CTRL_NO_CHANGE_MS)
-    monitor.poll()
-    changes = [line for line in monitor.lines_since(mark) if line.kind == controller_debug.STATE]
-
-    report.check("Button 2 press reported", down is not None)
-    report.check("Button 2 release reported", up is not None)
-    report.check("Button 2 changes nothing", not changes,
-                 " ".join("S={}".format(line.first) for line in changes))
-    controller_power.measure_current(jig, report, "Supply current after button 2", limits.CTRL_CURRENT_IDLE_A)
-
-
 def check_long_press(jig: "interfaces.Jig", report: "report_module.Report",
                      monitor: "controller_debug.Monitor") -> None:
-    """A long press of button 1 starts a draw while the button is still held."""
-    report.heading("Button 1, long press")
+    """A long press of the button starts a draw while the button is still held."""
+    report.heading("Button, long press")
     started = jig.ticks_ms()
     try:
-        jig.press_button(1)
+        jig.press_button()
         draw = monitor.wait_for(controller_debug.STATE, limits.CTRL_PRESS_LONG_MS, controller_power.STATE_DRAW)
         remaining = limits.CTRL_PRESS_LONG_MS - jig.ticks_diff(jig.ticks_ms(), started)
         if remaining > 0:
             jig.sleep_ms(remaining)
     finally:
-        jig.release_button(1)
+        jig.release_button()
 
     level = controller_power.wait_voltage(jig, pins.CONTROLLER_RAIL, _rail_is_up, limits.CTRL_RAIL_UP_TIMEOUT_MS)
     status = controller_power.wait_voltage(jig, "STATUS", controller_power.is_high,
@@ -121,22 +101,22 @@ def _rail_is_up(level: float) -> bool:
     return level >= limits.VBUS_MIN_V - limits.CTRL_RAIL_DROP_MAX_V
 
 
-def _press(jig: "interfaces.Jig", number: int, duration_ms: int) -> None:
+def _press(jig: "interfaces.Jig", duration_ms: int) -> None:
     try:
-        jig.press_button(number)
+        jig.press_button()
         jig.sleep_ms(duration_ms)
     finally:
-        jig.release_button(number)
+        jig.release_button()
 
 
 def _press_and_expect_idle(jig: "interfaces.Jig", report: "report_module.Report",
                            monitor: "controller_debug.Monitor", name: str) -> None:
-    _press(jig, 1, limits.CTRL_PRESS_SHORT_MS)
+    _press(jig, limits.CTRL_PRESS_SHORT_MS)
     down = monitor.wait_for(controller_debug.BUTTON, limits.CTRL_BUTTON_REPORT_MS, 1, 1)
     up = monitor.wait_for(controller_debug.BUTTON, limits.CTRL_BUTTON_REPORT_MS, 1, 0)
     idle = monitor.wait_for(controller_debug.STATE, limits.CTRL_BUTTON_REPORT_MS, controller_power.STATE_IDLE)
-    report.check("Button 1 press reported", down is not None)
-    report.check("Button 1 release reported", up is not None)
+    report.check("Button press reported", down is not None)
+    report.check("Button release reported", up is not None)
     report.check(name, idle is not None)
 
 

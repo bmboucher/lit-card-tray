@@ -58,8 +58,21 @@ def run():
     board.inputs[pins.MONITOR_FIRST] = 1
     board.inputs[pins.MONITOR_FIRST + 7] = 1
     assert jig.read_lines() == 0x81
-    jig.press_button(1)
-    jig.release_button(1)
+    jig.press_button()
+    jig.release_button()
+    _raises(RuntimeError, jig.set_charger, True)
+    jig.mark_controller()
+    jig.set_charger(True)
+    assert board.modes[pins.CHARGER] == "out" and board.levels[pins.CHARGER] == 1
+    jig.set_charger(False)
+    assert board.modes[pins.CHARGER] == "out" and board.levels[pins.CHARGER] == 0
+    jig.set_charger(True)
+    jig.power_off()
+    assert board.modes[pins.CHARGER] == "in" and board.levels[pins.CHARGER] == 0
+    jig.set_charger(False)
+    _raises(RuntimeError, jig.set_charger, True)
+    jig.power_on()
+    _raises(RuntimeError, jig.set_charger, False)
     assert jig.read_bus_lines() == (False, False)
 
     memory = bytearray(24)

@@ -4,8 +4,8 @@ or tested before the board on the jig has been identified as the selected kind.
 """
 
 from jig_firmware import boards, checks, image as image_module
-from jig_firmware.checks import (controller_bus, controller_inputs, controller_power, faults, identify, outputs,
-                                 programming, registers, startup, supplies)
+from jig_firmware.checks import (controller_bus, controller_charger, controller_inputs, controller_power, faults,
+                                 identify, outputs, programming, registers, startup, supplies)
 
 TYPE_CHECKING = False
 if TYPE_CHECKING:
@@ -142,7 +142,7 @@ def _test_controller(jig: "interfaces.Jig", report: "report_module.Report") -> N
     jig.check_current()
     controller_inputs.check_asleep(jig, report, monitor)
     jig.check_current()
-    controller_inputs.check_button2(jig, report, monitor)
+    controller_charger.check_charger(jig, report, monitor)
     jig.check_current()
     controller_inputs.check_long_press(jig, report, monitor)
     jig.check_current()

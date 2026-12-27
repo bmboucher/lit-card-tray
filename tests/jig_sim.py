@@ -566,11 +566,17 @@ class SimulatedJig:
 
     # The driver board has no buttons and no debug output: its test must never use these.
 
-    def press_button(self, number: int) -> None:
+    def press_button(self) -> None:
         raise AssertionError("a button was pressed on a driver board")
 
-    def release_button(self, number: int) -> None:
-        del number
+    def release_button(self) -> None:
+        pass
+
+    def mark_controller(self) -> None:
+        raise AssertionError("a driver board was marked as a controller")
+
+    def set_charger(self, present: bool) -> None:
+        raise AssertionError("GP2 was driven on a driver board")
 
     def read_bus_lines(self) -> tuple[bool, bool]:
         return self.powered, self.powered

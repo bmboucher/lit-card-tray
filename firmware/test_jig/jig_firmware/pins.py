@@ -50,8 +50,13 @@ VBUS_SIGNAL = "VBUS"
 VBUS_RATIO = 0.5
 """Voltage at the VBUS ADC pin divided by VBUS."""
 
-BUTTON_PINS = {1: NFAULT, 2: PF3}
-"""Controller board: GPIO that presses button 1 and button 2, open drain, by button number."""
+BUTTON = NFAULT
+"""Controller board: GPIO that presses the button, open drain."""
+CHARGER = PF3
+"""
+Controller board: GPIO that drives the charger sense input. On a driver board this is an output of the board, so it is
+driven only on a board identified as a controller.
+"""
 DEBUG_RX = PF4
 """Controller board: GPIO that receives its debug serial output."""
 CONTROLLER_RAIL = "VM"

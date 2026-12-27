@@ -216,19 +216,27 @@ Slots are numbered 0 to 23 as the I2C registers are (the silkscreen number on an
 
 ### Controller board
 
-The Pico presses the buttons by pulling their pins low and reads the debug output of the board (see the
-[controller firmware README](../controller/README.md)).
+The Pico presses the button by pulling its pin low, drives the charger sense input from GP2 and reads the debug output
+of the board (see the [controller firmware README](../controller/README.md)). The steps are written for controller
+firmware version 3.
 
-1. Power cycle and start-up (3V3 gets up to 20 s to discharge): boot line with reset cause power-on, state WAKE, SW_EN
-   high, the 5 V rail up, 3V3, the regulator input (at least 3.0 V, and VBUS minus it -0.15 to 1.0 V), the current,
-   STATUS on (no driver board answers), SDA and SCL idle high.
+1. Power cycle and start-up (3V3 gets up to 20 s to discharge): boot line with reset cause power-on, state WAKE, and
+   in the first `V=` line no battery (V at most 8) and no charger (U at most 20); SW_EN high, the 5 V rail up, 3V3, the
+   regulator input (at least 3.0 V, and VBUS minus it -0.15 to 1.0 V), the current, STATUS on (no driver board
+   answers), SDA and SCL idle high.
 2. Short press: IDLE, SW_EN, the rail and STATUS off, SDA and SCL held low.
 3. Asleep: current, the pulse on the light input and the firmware's light reading.
-4. Button 2: its press and release are reported and nothing else changes.
+4. Charger input, asleep: GP2 is driven high for 1.6 s and a `V=` line with U from 940 to 1023 must arrive; then low
+   for 1.6 s and a line with U at most 20. No state line may follow, and the current is in the sleep range afterwards.
+   A line with a high reading before GP2 was driven fails "Charger seen"; if the charger is not seen, the removal is
+   not checked. GP2 is then held low until the board is switched off.
 5. Long press: a draw starts while the button is held, the rail and STATUS come on.
 6. Bus frames: the Pico answers at each address 0x20 to 0x25 in turn. During the draw every byte is 0, 90 or 180;
    afterwards exactly min(10, slots in use) slots are at 180 and none beyond the slots in use.
 7. End: a short press goes to IDLE, the rail is off, there was one boot line and no unreadable line.
+
+GP2 is an output of the driver board. The software drives it only on a powered board that was identified as a
+controller; after the power cycle of step 1 the boot line of the board has to say so again.
 
 The current is also checked inside most waits; not during the short button presses and the light pulse, but right after them.
 
@@ -251,6 +259,10 @@ Driver board:
 Controller board:
 
 - J2, the J4 holes and their solder joints.
+- The battery input. It has no test pad and is open on the jig, so the only check is that it reads "no battery": hole 4,
+  R17 and the divider's ratio are not proven, and the lockout, the gauge and the double tap are not exercised.
+- Hole 3 (USB) and R14. The jig drives the sense input behind R14, so it proves R16, C12's not being shorted, and the
+  path to the microcontroller, not the divider or the charger thresholds.
 - The rail under load, the heating of Q1 and the copper drop (see the load test in the fabrication notes).
 - The sleep current of the board: the jig's pull-ups draw about 1.4 mA.
 - The light sensor, the thresholds and the CLOSED state: the reading on the jig lies between the two thresholds.

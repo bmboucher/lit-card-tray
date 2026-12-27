@@ -191,12 +191,10 @@ def _outputs_driven_high(board: jig_fakes.Board) -> set[int]:
 def _exercise(jig: typing.Any, board: jig_fakes.Board) -> None:
     jig.start_watchdog()
     jig.power_on(capture_debug=True)
-    board.receive_debug(b"F=2 J=0 R=1\r\n")
+    board.receive_debug(b"F=3 J=0 R=1\r\n")
     jig.read_debug()
-    jig.press_button(1)
-    jig.press_button(2)
-    jig.release_button(1)
-    jig.release_button(2)
+    jig.press_button()
+    jig.release_button()
     jig.read_bus_lines()
     jig.open_i2c_target(0x20, bytearray(24))
     jig.close_i2c_target()
@@ -212,26 +210,97 @@ def _exercise(jig: typing.Any, board: jig_fakes.Board) -> None:
     jig.power_off()
 
 
-def test_no_guarded_signal_is_ever_driven_high(board: jig_fakes.Board) -> None:
+def test_no_guarded_signal_is_driven_high_without_the_charger_call(board: jig_fakes.Board) -> None:
+    """GP3, 4, 5 and 15 are never push-pull outputs, and GP2 only through ``set_charger``, not used here."""
     jig = _new_jig(board)
     _exercise(jig, board)
     assert not _outputs_driven_high(board) & {2, 3, 4, 5, 15}
     assert not any(operation == "out" and number in (2, 3, 4, 5, 15) for operation, number, _ in board.log)
 
 
-def test_buttons_are_open_drain_and_need_power(board: jig_fakes.Board) -> None:
+def test_charger_drive_touches_only_gp2(board: jig_fakes.Board) -> None:
     jig = _new_jig(board)
-    for number in (1, 2):
+    jig.power_on(capture_debug=True)
+    jig.mark_controller()
+    for present in (True, False, True):
+        jig.set_charger(present)
+        assert board.modes[2] == "out" and board.levels[2] == int(present)
+    _exercise(jig, board)
+    assert _outputs_driven_high(board) & {2, 3, 4, 5, 15} == {2}
+    assert not any(operation == "out" and number in (3, 4, 5, 15) for operation, number, _ in board.log)
+
+
+def test_charger_needs_a_powered_board_marked_as_controller(board: jig_fakes.Board) -> None:
+    jig = _new_jig(board)
+    for call in (lambda: jig.set_charger(True), jig.mark_controller):
         with pytest.raises(RuntimeError):
-            jig.press_button(number)
-        jig.release_button(number)
+            call()
+    jig.set_charger(False)
     jig.power_on()
-    jig.press_button(1)
-    jig.press_button(2)
-    assert board.modes[15] == board.modes[2] == "open_drain"
-    assert board.levels[15] == board.levels[2] == 0
+    for present in (True, False):
+        with pytest.raises(RuntimeError, match="not identified"):
+            jig.set_charger(present)
+    # Switching off forgets the mark.
+    jig.mark_controller()
     jig.power_off()
-    assert board.modes[15] == board.modes[2] == "in"
+    jig.power_on()
+    with pytest.raises(RuntimeError, match="not identified"):
+        jig.set_charger(True)
+    assert not any(operation == "out" and number == 2 for operation, number, _ in board.log)
+
+
+def _power_off(jig: typing.Any, board: jig_fakes.Board) -> None:
+    del board
+    jig.power_off()
+
+
+def _over_current(jig: typing.Any, board: jig_fakes.Board) -> None:
+    board.vbus = 2.0
+    with pytest.raises(checks.OverCurrentError):
+        jig.check_current()
+
+
+def _over_current_at_power_on(jig: typing.Any, board: jig_fakes.Board) -> None:
+    board.vbus = 0.0
+    with pytest.raises(checks.OverCurrentError):
+        jig.power_on()
+
+
+def _restart(jig: typing.Any, board: jig_fakes.Board) -> None:
+    del board
+    with pytest.raises(jig_fakes.Reset):
+        jig.restart()
+
+
+@pytest.mark.parametrize("switch_off", [_power_off, _over_current, _over_current_at_power_on, _restart])
+def test_charger_pin_is_released_before_the_board_is_switched_off(
+        board: jig_fakes.Board, switch_off: collections.abc.Callable[[typing.Any, jig_fakes.Board], None]) -> None:
+    jig = _new_jig(board)
+    jig.power_on()
+    jig.mark_controller()
+    jig.set_charger(True)
+    start = len(board.log)
+
+    switch_off(jig, board)
+
+    log = board.log[start:]
+    switched = log.index(("out", _PWR_EN, 0))
+    on_gp2 = [(operation, value) for operation, number, value in log[:switched] if number == 2]
+    # Driven low first, then released without a pull.
+    assert on_gp2[-1] == ("in", None) and ("out", 0) in on_gp2
+    assert board.modes[2] == "in" and 2 not in board.inputs_on and board.levels[_PWR_EN] == 0
+
+
+def test_button_is_open_drain_and_needs_power(board: jig_fakes.Board) -> None:
+    jig = _new_jig(board)
+    with pytest.raises(RuntimeError):
+        jig.press_button()
+    jig.release_button()
+    jig.power_on()
+    jig.press_button()
+    assert board.modes[15] == "open_drain" and board.levels[15] == 0
+    jig.power_off()
+    assert board.modes[15] == "in"
 
 
 def test_pullup_probe_reads_with_interrupts_off(board: jig_fakes.Board) -> None:

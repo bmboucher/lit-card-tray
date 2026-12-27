@@ -1,7 +1,7 @@
 """
 Parser of the debug output of the controller board, and a monitor that collects its lines. The output is 115200 8N1,
 one line per event: ``F=<version> J=<jumpers> R=<reset flags>`` once at start, ``S=<state> N=<slots>``,
-``L=<reading> D=<0 or 1>`` and ``B=<button> P=<0 or 1>``.
+``L=<reading> D=<0 or 1>``, ``B=1 P=<0 or 1>`` and ``V=<battery> U=<charger>`` (two raw readings, 0 to 1023).
 """
 
 from jig_firmware import limits
@@ -18,9 +18,12 @@ LIGHT = "L"
 """Kind of a light reading line."""
 BUTTON = "B"
 """Kind of a button line."""
+BATTERY = "V"
+"""Kind of a line with the battery and charger readings."""
 
 # The keys of each kind of line, by the first of them.
-_KEYS = {BOOT: ("F", "J", "R"), STATE: ("S", "N"), LIGHT: ("L", "D"), BUTTON: ("B", "P")}
+_KEYS = {BOOT: ("F", "J", "R"), STATE: ("S", "N"), LIGHT: ("L", "D"), BUTTON: ("B", "P"),
+         BATTERY: ("V", "U")}
 _DIGITS = "0123456789"
 
 
@@ -29,7 +32,7 @@ class Line:
 
     def __init__(self, kind: str, first: int, second: int, third: "int | None", time_ms: int) -> None:
         self.kind = kind
-        """``F``, ``S``, ``L`` or ``B``."""
+        """``F``, ``S``, ``L``, ``B`` or ``V``."""
         self.first = first
         """Value of the first field, the one the kind is named after."""
         self.second = second
@@ -41,7 +44,7 @@ class Line:
 
 
 def parse_line(text: str) -> "tuple[str, int, int, int | None] | None":
-    """Kind and values of a line without its line end; None for anything that is not exactly one of the four."""
+    """Kind and values of a line without its line end; None for anything that is not exactly one of the five."""
     fields = text.split(" ")
     kind = fields[0][:1]
     keys = _KEYS.get(kind)

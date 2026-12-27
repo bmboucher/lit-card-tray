@@ -1,6 +1,7 @@
 """
 A simulated test jig with a controller board in it, for the tests of the jig firmware. The behaviour of the board is
-written from firmware/controller/README.md, src/config.h and pcb/controller_board (netlist and jig_pinout.md), not by
+written from firmware/controller/README.md, src/config.h, src/battery.c (the
+two-sample rule of the charger) and pcb/controller_board (netlist and jig_pinout.md), not by
 calling the code under test. It advances in steps of 1 ms inside ``sleep_ms``.
 
 The chip, the UPDI UART, the multiplexer model and the common parts of the jig come from ``jig_sim``.
@@ -35,6 +36,14 @@ _SHOW_BRIGHTNESS = 180
 _SHUFFLE_BRIGHTNESS = 90
 _PICKS = (3, 17, 30, 44, 61, 77, 92, 108, 121, 139)
 _SLOTS_PER_DRIVER = 24
+_BATTERY_INTERVAL_MS = 500
+_BATTERY_LOG_SAMPLES = 16
+_CHARGER_ON_READING = 667
+_CHARGER_OFF_READING = 620
+_BATTERY_PRESENT_READING = 310
+"""2.0 V of the cell: 2000 / 6600 x 1023."""
+# The jig's 1 kohm against R16 100 kohm, both supplies at their nominal 3.3 V.
+_CHARGER_HIGH_READING = round(1023 * 100 / 101)
 _LINE_PINS = ("P22", "P23", "P24", "P25", "P26", "P27", "P28", "P29")
 
 CLOSED, WAKE, IDLE, DRAW, SHOW = range(5)
@@ -55,10 +64,19 @@ class ControllerFaults(jig_sim.Faults):
         self.rail_stuck_off = False
         self.rail_stuck_on = False
         self.status_stuck: float | None = None
-        self.button1_open = False
-        self.button2_open = False
-        self.button2_acts = False
-        """Button 2 behaves like button 1."""
+        self.button_open = False
+        self.charger_stuck_high = False
+        """The charger input reads high whatever drives it."""
+        self.charger_dead = False
+        """The charger input reads 0 whatever drives it, as with its capacitor shorted. An open test pin, ``P1`` in
+        ``open_pins``, looks the same."""
+        self.charger_latched = False
+        """The charger input stays high once it has been high."""
+        self.battery_reading = 1
+        """Reading of the battery input; 0 to 2 with nothing on it."""
+        self.battery_phase_ms = 0
+        """Delay of the first periodic sample, to move the periodic lines against the run."""
+        self.battery_log_samples = _BATTERY_LOG_SAMPLES
         self.light_open = False
         self.light_reading: int | None = None
         self.sda_stuck_low = False
@@ -77,6 +95,8 @@ class ControllerFaults(jig_sim.Faults):
         self.surge_after_ms = 0
         self.surge_on_target = False
         """The board draws too much once the jig answers on the bus."""
+        self.surge_on_charger = False
+        """The board draws too much from ``surge_after_ms`` after the charger is applied."""
 
 
 class _Button:
@@ -94,9 +114,12 @@ class SimulatedControllerJig(jig_sim.SimulatedJig):
     def __init__(self, faults: ControllerFaults | None = None, jumpers: int = 0) -> None:
         self.settings = faults or ControllerFaults()
         super().__init__(self.settings, jumpers)
-        self.held: set[int] = set()
-        """Buttons the jig is pulling low."""
-        self.presses: list[int] = []
+        self.held = False
+        """The jig is pulling the button low."""
+        self.presses = 0
+        self.charger_drive: bool | None = None
+        """Level the jig drives on the charger input; None while GP2 is released."""
+        self.marked = False
         self.capture_on = False
         self.target: tuple[int, bytearray] | None = None
         self._debug = bytearray()
@@ -127,6 +150,7 @@ class SimulatedControllerJig(jig_sim.SimulatedJig):
                  capture_debug: bool = False) -> list[tuple[int, float]]:
         assert vsw_reference is None, "the controller test times no STATUS pulse"
         self.events.append("power_on")
+        self.charger_drive = None
         self._reset_board()
         self.powered = True
         self.powered_at = self.now
@@ -144,7 +168,9 @@ class SimulatedControllerJig(jig_sim.SimulatedJig):
             self._off_at = self.now
         self._surge_at = None
         super().power_off()
-        self.held.clear()
+        self.held = False
+        self.charger_drive = None
+        self.marked = False
         self.capture_on = False
         self.target = None
         self._reset_board()
@@ -169,15 +195,27 @@ class SimulatedControllerJig(jig_sim.SimulatedJig):
     def read_nfault(self) -> bool:
         return False
 
-    def press_button(self, number: int) -> None:
+    def press_button(self) -> None:
         assert self.powered, "button pulled while the board is off"
-        self.held.add(number)
-        self.presses.append(number)
-        if len(self.presses) == self.settings.surge_press:
+        self.held = True
+        self.presses += 1
+        if self.presses == self.settings.surge_press:
             self._surge_at = self.now + self.settings.surge_after_ms
 
-    def release_button(self, number: int) -> None:
-        self.held.discard(number)
+    def release_button(self) -> None:
+        self.held = False
+
+    def mark_controller(self) -> None:
+        assert self.powered
+        self.marked = True
+
+    def set_charger(self, present: bool) -> None:
+        if not self.powered and not present:
+            return
+        assert self.powered and self.marked, "GP2 driven on a board that is off or not identified"
+        self.charger_drive = present
+        if present and self.settings.surge_on_charger:
+            self._surge_at = self.now + self.settings.surge_after_ms
 
     def read_bus_lines(self) -> tuple[bool, bool]:
         if not self.powered:
@@ -227,7 +265,13 @@ class SimulatedControllerJig(jig_sim.SimulatedJig):
         self.light_since = 0
         self.next_sample = 0
         self.dark = False
-        self.buttons = {1: _Button(), 2: _Button()}
+        self.button = _Button()
+        self.charging = False
+        self.charger_count = 0
+        self.battery_present = False
+        self.battery_samples = 0
+        self.next_battery = 0
+        self.charger_has_been_high = False
 
     def _chip_holds(self, image: bytes) -> bool:
         return not self.chip.locked and bytes(self.chip.flash[:len(image)]) == image
@@ -281,19 +325,54 @@ class SimulatedControllerJig(jig_sim.SimulatedJig):
             return
         since_boot = self.now - self.powered_at - _BOOT_MS
         if self.settings.restarts and since_boot == 2000:
-            self._log(f"\r\nF=2 J={self.jumpers} R=1")
+            self._log(f"\r\nF=3 J={self.jumpers} R=1")
         if self.settings.garbage and since_boot == 2000:
             self._log("#?!")
-        self._step_button(1, not self.settings.button1_open)
-        self._step_button(2, not self.settings.button2_open)
+        self._step_button(not self.settings.button_open)
+        self._step_battery()
         self._step_power()
         self._step_light()
         self._step_display()
 
     def _boot(self) -> None:
         self.booted = True
-        self._log(f"\r\nF=2 J={self.jumpers} R=1")
+        self._log(f"\r\nF=3 J={self.jumpers} R=1")
+        self._take_battery_sample(True)
+        # The firmware trusts its first sample instead of waiting for a second one.
+        self.charging = self._charger_reading() >= _CHARGER_ON_READING
+        self.charger_count = 0
+        self.next_battery = self.now + _BATTERY_INTERVAL_MS + self.settings.battery_phase_ms
         self._log_state()
+
+    def _charger_reading(self) -> int:
+        settings = self.settings
+        # R16 holds an input at ground that nothing drives.
+        high = self.charger_drive is True and "P1" not in self.faults.open_pins
+        self.charger_has_been_high |= high
+        if settings.charger_dead:
+            return 0
+        if settings.charger_stuck_high or settings.charger_latched and self.charger_has_been_high:
+            return 1023
+        return _CHARGER_HIGH_READING if high else 0
+
+    def _step_battery(self) -> None:
+        if self.now < self.next_battery:
+            return
+        self.next_battery += _BATTERY_INTERVAL_MS
+        self.battery_samples += 1
+        self._take_battery_sample(self.battery_samples % self.settings.battery_log_samples == 0)
+
+    def _take_battery_sample(self, report: bool) -> None:
+        reading = self._charger_reading()
+        was = self.battery_present, self.charging
+        differs = reading <= _CHARGER_OFF_READING if self.charging else reading >= _CHARGER_ON_READING
+        self.charger_count = self.charger_count + 1 if differs else 0
+        if self.charger_count >= 2:
+            self.charging = not self.charging
+            self.charger_count = 0
+        self.battery_present = self.settings.battery_reading >= _BATTERY_PRESENT_READING
+        if report or (self.battery_present, self.charging) != was:
+            self._log(f"V={self.settings.battery_reading} U={reading}")
 
     def _log(self, line: str) -> None:
         if self.capture_on and not self.settings.no_debug:
@@ -319,25 +398,23 @@ class SimulatedControllerJig(jig_sim.SimulatedJig):
             return list(range(self._count()))
         return [pick % self._count() for pick in _PICKS] if self._count() == 144 else list(range(10))
 
-    def _step_button(self, number: int, touching: bool) -> None:
-        button = self.buttons[number]
-        raw = number in self.held and touching
+    def _step_button(self, touching: bool) -> None:
+        button = self.button
+        raw = self.held and touching
         if raw != button.raw:
             button.raw, button.raw_since = raw, self.now
-        acts = number == 1 or self.settings.button2_acts
         if button.raw != button.pressed and self.now - button.raw_since >= _DEBOUNCE_MS:
             button.pressed = button.raw
-            self._log(f"B={number} P={int(button.pressed)}")
+            self._log(f"B=1 P={int(button.pressed)}")
             if button.pressed:
                 button.pressed_since, button.long_reported = button.raw_since, False
-                if acts:
-                    self._press()
-            elif not button.long_reported and acts:
+                self._press()
+            elif not button.long_reported:
                 self._short_press()
         elif (button.pressed and button.raw and not button.long_reported
               and self.now - button.pressed_since >= _LONG_PRESS_MS):
             button.long_reported = True
-            if acts and self.press_state not in (CLOSED, DRAW):
+            if self.press_state not in (CLOSED, DRAW):
                 self._draw()
 
     def _press(self) -> None:

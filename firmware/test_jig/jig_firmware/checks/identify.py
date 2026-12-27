@@ -51,6 +51,8 @@ def check_board(jig: "interfaces.Jig", report: "report_module.Report", selected:
     found = classify(evidence)
     name = "Board is a {} board".format(selected)
     if found == selected:
+        if found == boards.CONTROLLER:
+            jig.mark_controller()
         report.check(name, True)
         return
     if found == boards.UNKNOWN:

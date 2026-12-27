@@ -4,10 +4,13 @@ The only module that touches the pins, ADC, UART, I2C, PIO and DMA of the Pico.
 Safety rule: while the board under test is unpowered, no jig pin may feed current into it. UPDI TX/RX, PF3, PF4,
 SDA, SCL, BIAS and NFAULT are inputs without pulls whenever PWR_EN is low; ``machine.UART`` drives TX high,
 ``machine.I2C`` and ``machine.I2CTarget`` enable pull-ups and the debug capture pulls PF4 up, so these are attached
-only while the board is powered and released before it is switched off. PF3, PF4, SDA, SCL and NFAULT are never
-driven high by a push-pull output. The input buffers of the pins that lead to the board are switched off as well while it is unpowered: with
-erratum E9 of the RP2350 A2 an enabled input at a middle voltage leaks current out of the pin, which could keep the
-3.3 V rail of the board from discharging.
+only while the board is powered and released before it is switched off. PF4, SDA, SCL and NFAULT are never driven
+high by a push-pull output. PF3 (GP2) is an output of the driver board and is driven, push-pull high or low, only by
+``set_charger``, which works only on a powered board that was marked as a controller board since it was switched on;
+there it is the charger sense input. The input buffers of the pins that lead to the board are switched off as well
+while it is unpowered: with erratum E9 of the RP2350 A2 an enabled input at a middle voltage leaks current out of the
+pin, which could keep the 3.3 V rail of the board from discharging. E9 is also why "no charger" drives GP2 low
+instead of releasing it: the leakage could hold a released input at about 2 V against the 100 kohm of the board.
 """
 
 import array
@@ -30,6 +33,8 @@ _DMA_SIZE_WORD = 2
 _STATE_MACHINES = 12
 _STATE_MACHINES_PER_PIO = 4
 _DREQ_RX_OFFSET = 4
+# 100 nF on the charger sense input through 1 kohm is 0.1 ms.
+_CHARGER_DISCHARGE_MS = 1
 
 
 @rp2.asm_pio(in_shiftdir=rp2.PIO.SHIFT_RIGHT, autopush=True, push_thresh=32)
@@ -62,6 +67,8 @@ class JigHardware:
         self._target = None
         self._debug_active = False
         self._debug_read = 0
+        self._controller = False
+        self._charger_driven = False
         self.power_off()
         self._select_pins = [machine.Pin(number, machine.Pin.OUT, value=0) for number in pins.MUX_SELECT]
         self._input_pins = [machine.Pin(number, machine.Pin.IN, pull=None)
@@ -178,16 +185,12 @@ class JigHardware:
     def power_off(self) -> None:
         """Release every pin that could feed the board, then switch it off."""
         try:
-            for number in _RELEASED_WHEN_OFF:
-                _release(number)
-            self.close_i2c_target()
-            self.close_updi_serial()
-            self._stop_debug()
+            if self._charger_driven:
+                # Empties the capacitor of the input, so that it is not released at a high level.
+                machine.Pin(pins.CHARGER, machine.Pin.OUT, value=0)
+                time.sleep_ms(_CHARGER_DISCHARGE_MS)
         finally:
-            self._power_enable = machine.Pin(pins.PWR_EN, machine.Pin.OUT, value=0)
-            self._powered = False
-            for number in _INPUTS_OFF_WHEN_OFF:
-                _disable_input(number)
+            self._release_and_switch_off()
 
     ###### Signals of the powered board ######
 
@@ -272,16 +275,35 @@ class JigHardware:
                 return level
         return None
 
-    def press_button(self, number: int) -> None:
-        """Pull the pin of a button of the controller board low (open drain, never driven high)."""
+    def press_button(self) -> None:
+        """Pull the button of the controller board low (open drain, never driven high)."""
         self._require_power()
-        button = machine.Pin(pins.BUTTON_PINS[number])
+        button = machine.Pin(pins.BUTTON)
         button.init(machine.Pin.OPEN_DRAIN, value=1)
         button.value(0)
 
-    def release_button(self, number: int) -> None:
-        """Stop pulling the pin of a button."""
-        _release(pins.BUTTON_PINS[number])
+    def release_button(self) -> None:
+        """Stop pulling the button."""
+        _release(pins.BUTTON)
+
+    def mark_controller(self) -> None:
+        """Record that the powered board is a controller board, until ``power_off``. Allows ``set_charger``."""
+        self._require_power()
+        self._controller = True
+
+    def set_charger(self, present: bool) -> None:
+        """
+        Drive the charger sense input of a marked controller board: high for a charger, low (not released, see the
+        module comment) for none. Raises on a board that is not marked. With the board off, False does nothing, since
+        ``power_off`` has released the pin, and True raises.
+        """
+        if not self._powered and not present:
+            return
+        self._require_power()
+        if not self._controller:
+            raise RuntimeError("the board is not identified as a controller; GP2 must not be driven")
+        self._charger_driven = True
+        machine.Pin(pins.CHARGER, machine.Pin.OUT, value=1 if present else 0)
 
     def read_bus_lines(self) -> tuple[bool, bool]:
         """Levels of SDA and SCL, read as plain inputs."""
@@ -355,6 +377,21 @@ class JigHardware:
         return not self._start.value()
 
     ###### PRIVATE #######
+
+    def _release_and_switch_off(self) -> None:
+        self._charger_driven = False
+        self._controller = False
+        try:
+            for number in _RELEASED_WHEN_OFF:
+                _release(number)
+            self.close_i2c_target()
+            self.close_updi_serial()
+            self._stop_debug()
+        finally:
+            self._power_enable = machine.Pin(pins.PWR_EN, machine.Pin.OUT, value=0)
+            self._powered = False
+            for number in _INPUTS_OFF_WHEN_OFF:
+                _disable_input(number)
 
     def _require_power(self) -> None:
         if not self._powered:

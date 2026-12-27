@@ -49,10 +49,10 @@ def test_pico_pins_match_the_pinout() -> None:
 def test_controller_signals_match_the_controller_pinout() -> None:
     rows = _table_rows(_CONTROLLER_PINOUT.read_text(encoding="utf-8"))
     by_net = {row[4]: row[5] for row in rows if row[0].startswith("P") and row[0][1:].isdigit()}
-    jig_nets = {pins.BUTTON_PINS[1]: "NFAULT", pins.BUTTON_PINS[2]: "PF3", pins.DEBUG_RX: "PF4"}
+    jig_nets = {pins.BUTTON: "NFAULT", pins.CHARGER: "PF3", pins.DEBUG_RX: "PF4"}
 
-    assert by_net["BTN1_RAW"] == f"DUT_{jig_nets[pins.BUTTON_PINS[1]]}"
-    assert by_net["BTN2_RAW"] == f"DUT_{jig_nets[pins.BUTTON_PINS[2]]}"
+    assert by_net["BTN1_RAW"] == f"DUT_{jig_nets[pins.BUTTON]}"
+    assert by_net["USB_SENSE"] == f"DUT_{jig_nets[pins.CHARGER]}"
     assert by_net["DBG_TX"] == f"DUT_{jig_nets[pins.DEBUG_RX]}"
     assert by_net["VBUS"] == f"DUT_{pins.CONTROLLER_RAIL}"
     assert by_net["SW_EN"] == f"DUT_{pins.CONTROLLER_SW_EN}"

@@ -22,6 +22,7 @@ class _Run:
         suite.run(jig, self.report, boards.CONTROLLER, action, lambda: image_module.Image(image))
         # Whatever happened, the board ends up off with nothing driving its pins.
         assert not jig.powered and not jig.held and not jig.capture_on and jig.target is None
+        assert jig.charger_drive is None and not jig.marked
         assert jig.bias is None and not jig.serial_open and not jig.i2c_open
         assert jig.events[-1] == "power_off"
         assert jig.leds == ((True, False) if self.report.result() == "PASS" else (False, True))
@@ -55,9 +56,11 @@ def test_good_board_passes_and_is_programmed() -> None:
     assert bytes(jig.chip.flash[:len(jig_sim.CONTROLLER_IMAGE)]) == jig_sim.CONTROLLER_IMAGE
     assert jig.chip.fuse_writes == 0
     assert not run.lines_while_held
-    assert jig.presses == [1, 2, 1, 1]
+    assert jig.presses == 3
     names = {entry[1] for entry in run.report.entries}
-    assert _FRAMES | {"SHOW lights the picked slots", "Light reading", "Reset cause is power-on"} <= names
+    assert _FRAMES | {"SHOW lights the picked slots", "Light reading", "Reset cause is power-on",
+                      "No battery seen", "No charger seen", "Charger seen", "Charger gone", "Charger changes no state",
+                      "Supply current after the charger"} <= names
     assert "VBUS - VM (diode D1)" not in names
 
 
@@ -89,10 +92,10 @@ def test_driver_image_is_refused_before_power_on() -> None:
 
 
 _DEBUG_CHECKS = {
-    "Debug boot line", "Reset cause is power-on", "Starts in WAKE", "Button 1 press reported",
-    "Button 1 release reported", "Short press goes to IDLE", "Light reading", "Button 2 press reported",
-    "Button 2 release reported", "Long press starts a draw while held", "Draw ends in SHOW",
-    "Short press ends the show", "No restart during the test",
+    "Debug boot line", "Reset cause is power-on", "Starts in WAKE", "No battery seen", "No charger seen",
+    "Button press reported", "Button release reported", "Short press goes to IDLE", "Light reading", "Charger seen",
+    "Charger gone", "Long press starts a draw while held", "Draw ends in SHOW", "Short press ends the show",
+    "No restart during the test",
 }
 
 
@@ -104,7 +107,11 @@ _DEBUG_CHECKS = {
     ({"rail_stuck_on": True}, {"Rail off", "Rail off at the end"}),
     ({"status_stuck": 0.0}, {"STATUS on with no driver board", "STATUS on in the draw"}),
     ({"status_stuck": 3.3}, {"STATUS off asleep"}),
-    ({"button2_open": True}, {"Button 2 press reported", "Button 2 release reported"}),
+    ({"charger_stuck_high": True}, {"No charger seen", "Charger seen"}),
+    ({"open_pins": {"P1"}}, {"Charger seen"}),
+    ({"charger_dead": True}, {"Charger seen"}),
+    ({"charger_latched": True}, {"Charger gone"}),
+    ({"battery_reading": 600}, {"No battery seen"}),
     ({"light_open": True}, {"Light input, sensor powered"}),
     ({"light_reading": 500}, {"Light reading"}),
     ({"sda_stuck_low": True}, {"Bus idles high", "SHOW lights the picked slots"} | _FRAMES),
@@ -126,15 +133,34 @@ def test_no_debug_output() -> None:
     assert _DEBUG_CHECKS - {"Draw ends in SHOW"} <= run.failed(), run.report.text()
 
 
-def test_open_button_1() -> None:
-    run = _Run(_jig(button1_open=True))
-    assert {"Button 1 press reported", "Button 1 release reported",
+def test_open_button() -> None:
+    run = _Run(_jig(button_open=True))
+    assert {"Button press reported", "Button release reported",
             "Long press starts a draw while held"} <= run.failed(), run.report.text()
 
 
-def test_button_2_that_acts() -> None:
-    run = _Run(_jig(button2_acts=True))
-    assert "Button 2 changes nothing" in run.failed(), run.report.text()
+@pytest.mark.parametrize("log_samples", [1, 3, 16])
+@pytest.mark.parametrize("phase_ms", [0, 130, 260, 390])
+def test_periodic_lines_and_sample_phase(phase_ms: int, log_samples: int) -> None:
+    """A line after only the first of the two samples, or an old one, causes no failure."""
+    run = _Run(_jig(battery_phase_ms=phase_ms, battery_log_samples=log_samples))
+    assert run.report.result() == "PASS", run.report.text()
+
+
+class _UndrivenJig(jig_sim_controller.SimulatedControllerJig):
+    def __init__(self) -> None:
+        super().__init__()
+        self.driven: list[bool] = []
+
+    def set_charger(self, present: bool) -> None:
+        self.driven.append(present)
+
+
+def test_blank_board_is_not_driven_on_the_charger_input() -> None:
+    """Without a boot line after the power cycle nothing says the board is a controller."""
+    jig = _UndrivenJig()
+    run = _Run(jig, "test")
+    assert {"Charger seen", "Charger gone"} <= run.failed() and True not in jig.driven, run.report.text()
 
 
 def test_late_button_test_aborts() -> None:
@@ -154,10 +180,12 @@ def test_bus_check_switched_off(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 @pytest.mark.parametrize(("text", "parsed"), [
-    ("F=2 J=0 R=1", ("F", 2, 0, 1)),
+    ("F=3 J=0 R=1", ("F", 3, 0, 1)),
     ("S=1 N=144", ("S", 1, 144, None)),
     ("L=336 D=0", ("L", 336, 0, None)),
-    ("B=2 P=1", ("B", 2, 1, None)),
+    ("B=1 P=1", ("B", 1, 1, None)),
+    ("V=1 U=1013", ("V", 1, 1013, None)),
+    ("V=1", None),
     ("", None),
     ("S=1", None),
     ("S=1  N=144", None),
@@ -230,7 +258,8 @@ def test_slow_3v3_discharge_is_waited_for() -> None:
 
 @pytest.mark.parametrize(("settings", "missing"), [
     ({"surge_press": 1, "surge_after_ms": 250}, "Rail off"),
-    ({"surge_press": 3, "surge_after_ms": 400}, "Long press starts a draw while held"),
+    ({"surge_press": 2, "surge_after_ms": 400}, "Long press starts a draw while held"),
+    ({"surge_on_charger": True, "surge_after_ms": 200}, "Charger seen"),
     ({"surge_on_target": True}, "Frame at 0x20"),
 ])
 def test_over_current_inside_a_group_ends_the_run_at_once(settings: dict[str, object], missing: str) -> None:

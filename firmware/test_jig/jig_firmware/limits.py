@@ -238,8 +238,20 @@ CTRL_PRESS_LONG_MS = 1000
 """A long press, above the 800 ms of the firmware. ESTIMATE."""
 CTRL_BUTTON_REPORT_MS = 300
 """Longest wait for the debug line of a button edge. ESTIMATE."""
-CTRL_NO_CHANGE_MS = 500
-"""How long no state line may follow a press of button 2. ESTIMATE."""
+CTRL_NO_BATTERY_READING_MAX = 8
+"""Battery reading with nothing on the input: the firmware README gives 0 to 2 for an open input (R18 holds it at
+ground). 8 is 26 mV at the pin. ESTIMATE of the margin."""
+CTRL_NO_CHARGER_READING_MAX = 20
+"""Charger reading with the input held low: 0 V apart from the offset of the converter and the ground difference
+between jig and board; 20 is 65 mV. ESTIMATE."""
+CTRL_CHARGER_READING = (940, 1023)
+"""Charger reading with GP2 high. The pad is at the Pico's 3.3 V less the drop of 1 kohm against R16 100 kohm (factor
+100/101), and is read against the board's own 3.3 V: 1023 x 100/101 = 1013 nominal. With the Pico's supply 3 % low, the
+board's 3 % high and 1 % resistors it is 953; with the errors the other way the converter clips at 1023. The limit is
+below 953; the firmware itself takes 667 and more as a charger. ESTIMATE of the tolerances."""
+CTRL_CHARGER_WAIT_MS = 1600
+"""Time the input is held each way. The firmware takes a change after two samples 0.5 s apart, so at most 1.0 s passes
+before its line; the rest is margin for the tick of 62.5 ms and the tolerance of its 32 kHz oscillator. ESTIMATE."""
 CTRL_LIGHT_PULSE_V = (0.95, 1.22)
 """Light line while the firmware powers it, with no sensor: 3.3 x 490 / 1490 = 1.085 V, 12 % either way. ESTIMATE."""
 CTRL_LIGHT_OFF_MAX_V = 0.15

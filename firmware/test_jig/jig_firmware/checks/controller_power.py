@@ -36,6 +36,7 @@ def check_start(jig: "interfaces.Jig", report: "report_module.Report") -> "contr
     jig.power_on(capture_debug=True)
     monitor = controller_debug.Monitor(jig)
     _check_boot_lines(report, monitor)
+    _check_first_readings(report, monitor)
     _check_rail_on(jig, report)
 
     report.measure("3V3 with the rail on", jig.read_voltage("3V3"), limits.RAIL_3V3_V[0], limits.RAIL_3V3_V[1])
@@ -130,6 +131,20 @@ def _check_boot_lines(report: "report_module.Report", monitor: "controller_debug
         report.info("Reset flags", str(boot.third))
     detail = "no state line" if state is None else "S={} N={}".format(state.first, state.second)
     report.check("Starts in WAKE", state is not None and state.first == STATE_WAKE, detail)
+
+
+def _check_first_readings(report: "report_module.Report", monitor: "controller_debug.Monitor") -> None:
+    """The readings the firmware sends at its start, when nothing is connected to the battery and charger inputs."""
+    first = None
+    for line in monitor.lines:
+        if line.kind == controller_debug.BATTERY:
+            first = line
+            break
+    for name, key, value, maximum in (
+            ("No battery seen", "V", None if first is None else first.first, limits.CTRL_NO_BATTERY_READING_MAX),
+            ("No charger seen", "U", None if first is None else first.second, limits.CTRL_NO_CHARGER_READING_MAX)):
+        detail = "no V= line" if value is None else "{}={} (at most {})".format(key, value, maximum)
+        report.check(name, value is not None and value <= maximum, detail)
 
 
 def _check_rail_on(jig: "interfaces.Jig", report: "report_module.Report") -> None:
