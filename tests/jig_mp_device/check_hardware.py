@@ -31,6 +31,8 @@ def run():
     for method in (jig.open_updi_serial, jig.open_i2c, jig.pull_nfault_low, jig.release_bias):
         if method != jig.release_bias:
             _raises(RuntimeError, method)
+    for probe in (jig.button_input_rise, jig.charger_input_rise):
+        _raises(RuntimeError, probe)
 
     trace = jig.power_on()
     assert trace == [] and board.levels[pins.PWR_EN] == 1
@@ -58,6 +60,24 @@ def run():
     board.inputs[pins.MONITOR_FIRST] = 1
     board.inputs[pins.MONITOR_FIRST + 7] = 1
     assert jig.read_lines() == 0x81
+    # The two timed reads with a pull-up: GP15 is pulled low open drain first, GP2 is never driven.
+    for number, probe in ((pins.NFAULT, jig.button_input_rise), (pins.CHARGER, jig.charger_input_rise)):
+        start = len(board.log)
+        board.inputs[number] = 0
+        assert probe() == (False, False)
+        assert ("in", number, "up") in board.log[start:] and board.modes[number] == "in"
+        assert board.log[-1] == ("in", number, None) and board.irq
+        assert not any(entry[0] == "out" and entry[1] == number for entry in board.log[start:])
+        board.sleep_us_overhead = 1000
+        board.inputs[number] = 1
+        assert probe() is None and board.irq and board.log[-1] == ("in", number, None)
+        board.sleep_us_overhead = 0
+    start = len(board.log)
+    board.inputs[pins.CHARGER] = 1
+    jig.charger_input_rise()
+    assert not any(entry[0] in ("open_drain", "out", "value") and entry[1] == pins.CHARGER
+                   for entry in board.log[start:])
+    board.inputs.pop(pins.CHARGER)
     jig.press_button()
     jig.release_button()
     _raises(RuntimeError, jig.set_charger, True)

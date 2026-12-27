@@ -89,8 +89,8 @@ UPDI_BREAK_BAUD = 300
 UPDI_BREAK_GAP_MS = 100
 """Wait between the two breaks."""
 UPDI_AFTER_BREAK_MS = 2
-"""Wait between the last break and the first SYNCH: the chip needs about 0.2 ms to enable UPDI and gives up after about
-14 ms. ESTIMATE: these two figures are from memory of the data sheet and have not been looked up."""
+"""Wait between the last break and the first SYNCH. Data sheet: the chip needs up to 200 us to enable UPDI (tUPDI)
+and gives up after 200 us to 14 ms (tDebZ)."""
 UPDI_TIMEOUT_MS = 100
 """Read and write timeout of the UART. ESTIMATE."""
 UPDI_RX_BUFFER = 512
@@ -164,10 +164,10 @@ HTTP_PORT = 80
 
 ###### BOARD IDENTIFICATION ######
 
-IDENTIFY_AFTER_POWER_ON_MS = 400
-"""Earliest time after switching on at which a board is identified. The driver firmware wakes its drivers about
-270 ms after switch-on (64 ms start-up time of the fuse, then 200 ms), which changes the drop of D1; both readings
-of the drop have to lie on the same side of that. ESTIMATE."""
+IDENTIFY_AFTER_RESET_MS = 200
+"""Wait after the microcontroller was put in reset. The drivers then sleep, and after they had been awake the drop of
+D1 at the few microamps of a sleeping board is by then moving by less than IDENTIFY_DROP_STABLE_V per reading interval.
+ESTIMATE."""
 IDENTIFY_BIAS_SETTLE_MS = 2
 """Wait after changing BIAS before reading the eight lines: 10 kohm into at most 1 nF is 10 us."""
 IDENTIFY_LINE_READS = 3
@@ -178,9 +178,9 @@ NFAULT_DISCHARGE_MS = 2
 """How long the pull-up probe holds GP15 low: C11 100 nF through R13 and the jig's R7 (2 kohm) is 0.2 ms."""
 NFAULT_RECOVERY_US = 150
 """Time after release at which GP15 is read. With R2 (10 kohm into at most 200 pF, 2 us) it is high; a controller's
-pull-up of at least 20 kohm (data sheet 20 to 50) into 100 nF has reached only 0.24 V."""
+C11 (100 nF), which has no pull-up while the chip is in reset, is still low."""
 NFAULT_RECOVERY_MAX_US = 400
-"""A read later than this is discarded: a controller's line is then at 0.60 V, still below the 0.8 V low level."""
+"""A read later than this is discarded. ESTIMATE."""
 NFAULT_RECOVERY_TRIES = 3
 """Attempts to read in time before the probe gives no answer. ESTIMATE."""
 IDENTIFY_DROP_INTERVAL_MS = 150
@@ -188,8 +188,26 @@ IDENTIFY_DROP_INTERVAL_MS = 150
 in this time; the rise takes under 30 ms (ESTIMATE)."""
 IDENTIFY_DROP_STABLE_V = 0.1
 """Largest difference between the two readings of a diode drop. ESTIMATE."""
-ADDRESS_GROUNDED_MAX_V = 0.3
-"""An address pad of a controller board is a ground pad: below this after the multiplexer capacitor was charged."""
+IDENTIFY_BUTTON_DISCHARGE_MS = 5
+"""How long P9 is pulled low before its pull-up is switched on: C11 (at most 115 nF) through R13 and the jig's R7
+(2 kohm) is 0.23 ms per time constant."""
+IDENTIFY_CHARGER_SETTLE_MS = 60
+"""Wait before the pull-up of GP2 is switched on: C12 (at most 115 nF) discharges through R16 (100 kohm) with 11.5 ms
+per time constant. Nothing drives the pin."""
+IDENTIFY_RISE_EARLY_US = 100
+"""First read after a pull-up of the Pico is switched on. The pull-up is taken as 30 to 90 kohm (RP2350 data sheet,
+table 1683: 32 to 86 kohm at 3.3 V) and C11 and C12 as 60 to 115 nF (ESTIMATE). P9 then has a time constant of at
+least (30 + 2) kohm x 60 nF = 1.9 ms and is at 0.4 V or less; P1 has at least (31 || 100) kohm x 60 nF = 1.4 ms and is at
+0.3 V or less. An open contact (under 200 pF, 18 us at 90 kohm) and a driver board are high."""
+IDENTIFY_RISE_EARLY_MAX_US = 300
+"""A first read later than this is discarded: P9 is then at 0.65 V and P1 at 0.6 V at most, below the 0.8 V low
+level."""
+IDENTIFY_RISE_LATE_MS = 20
+"""Second read. P9 with the longest time constant, (90 + 2) kohm x 115 nF = 10.6 ms, is then at 2.8 V, above the
+2.0 V high level. P1 ends between 1.7 and 2.5 V (the divider against R16), so its second level proves nothing and is
+only reported."""
+IDENTIFY_RISE_TRIES = 3
+"""Attempts to make the first read in time before the probe gives no answer. ESTIMATE."""
 
 ###### CONTROLLER BOARD ######
 

@@ -46,7 +46,7 @@ def fabrication_notes(dump: models.BoardDump) -> str:
         "",
         f"Assembly: front side only, {assembled} parts from {len(bom)} BOM lines",
         "Not assembled (no BOM or placement entry): J2 (right-angle pin header, fitted by hand), J4 (wire holes), J5 "
-        "(pogo pads), JP1-JP8 (solder jumpers), TP1-TP29 (test pads)",
+        "(pogo pads), JP1-JP8 (solder jumpers), TP1-TP10, TP15 and TP18 (test pads)",
         "",
         "LCSC parts (confirm library status and stock on the JLCPCB parts search; extended parts carry a setup fee):",
     ]
@@ -72,7 +72,8 @@ def fabrication_notes(dump: models.BoardDump) -> str:
         "holes. The input has no fuse and no reverse-polarity protection.",
         f"J5 (pads on the back) is the UPDI programming port: {', '.join(design.POGO_PAD_NETS)}. Program through them "
         "with a pogo clip or temporary wires.",
-        "The test pads and J5 are where the driver board's test jig has its pogo pins. Do not put this board on a jig "
+        "The test pads and J5 are under pogo pins of the driver board's test jig; its other pins press on solder mask. Do "
+        "not put this board on a jig "
         "with the jig software of release 1.0.1: it does not refuse the board, erases it and writes the driver firmware. "
         f"pcb/{design.BOARD_NAME}/{jig_map.PINOUT_NAME} in the source repository lists what each pin touches.",
         "Count jumpers JP1-JP8 (front): the number of card slots in use is the sum of the values of the closed jumpers.",

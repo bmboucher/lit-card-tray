@@ -7,10 +7,11 @@ SDA, SCL, BIAS and NFAULT are inputs without pulls whenever PWR_EN is low; ``mac
 only while the board is powered and released before it is switched off. PF4, SDA, SCL and NFAULT are never driven
 high by a push-pull output. PF3 (GP2) is an output of the driver board and is driven, push-pull high or low, only by
 ``set_charger``, which works only on a powered board that was marked as a controller board since it was switched on;
-there it is the charger sense input. The input buffers of the pins that lead to the board are switched off as well
-while it is unpowered: with erratum E9 of the RP2350 A2 an enabled input at a middle voltage leaks current out of the
-pin, which could keep the 3.3 V rail of the board from discharging. E9 is also why "no charger" drives GP2 low
-instead of releasing it: the leakage could hold a released input at about 2 V against the 100 kohm of the board.
+there it is the charger sense input. Identification only switches the pull-up of GP2 on, with the microcontroller held
+in reset. The input buffers of the pins that lead to the board are switched off as well while it is unpowered: with
+erratum E9 of the RP2350 A2 an enabled input at a middle voltage leaks current out of the pin, which could keep the
+3.3 V rail of the board from discharging. E9 is also why "no charger" drives GP2 low instead of releasing it: the
+leakage could hold a released input at about 2 V against the 100 kohm of the board.
 """
 
 import array
@@ -275,6 +276,22 @@ class JigHardware:
                 return level
         return None
 
+    def button_input_rise(self) -> "tuple[bool, bool] | None":
+        """
+        Pull GP15 low through 1 kohm, release it into the Pico's pull-up and read it early and late. The pull-up is
+        off again on return.
+        """
+        self._require_power()
+        return self._input_rise(pins.NFAULT, True)
+
+    def charger_input_rise(self) -> "tuple[bool, bool] | None":
+        """
+        Switch on the Pico's pull-up of GP2 and read it early and late. GP2 is never driven here: on a driver board it
+        is an output of the board. The pull-up is off again on return.
+        """
+        self._require_power()
+        return self._input_rise(pins.PF3, False)
+
     def press_button(self) -> None:
         """Pull the button of the controller board low (open drain, never driven high)."""
         self._require_power()
@@ -392,6 +409,36 @@ class JigHardware:
             self._powered = False
             for number in _INPUTS_OFF_WHEN_OFF:
                 _disable_input(number)
+
+    def _input_rise(self, number: int, discharge: bool) -> "tuple[bool, bool] | None":
+        """
+        Levels of a pin ``IDENTIFY_RISE_EARLY_US`` and ``IDENTIFY_RISE_LATE_MS`` after its pull-up was switched on,
+        the first with the interrupts off; None when it was never read in time. With ``discharge`` the pin is pulled
+        low (open drain) before, else the board is given time to discharge it.
+        """
+        try:
+            for _ in range(limits.IDENTIFY_RISE_TRIES):
+                if discharge:
+                    machine.Pin(number, machine.Pin.OPEN_DRAIN, value=1).value(0)
+                    self.sleep_ms(limits.IDENTIFY_BUTTON_DISCHARGE_MS)
+                else:
+                    _release(number)
+                    self.sleep_ms(limits.IDENTIFY_CHARGER_SETTLE_MS)
+                state = machine.disable_irq()
+                try:
+                    line = machine.Pin(number, machine.Pin.IN, machine.Pin.PULL_UP)
+                    switched_on = time.ticks_us()
+                    time.sleep_us(limits.IDENTIFY_RISE_EARLY_US)
+                    early = bool(line.value())
+                    elapsed = time.ticks_diff(time.ticks_us(), switched_on)
+                finally:
+                    machine.enable_irq(state)
+                if elapsed <= limits.IDENTIFY_RISE_EARLY_MAX_US:
+                    self.sleep_ms(limits.IDENTIFY_RISE_LATE_MS)
+                    return early, bool(line.value())
+            return None
+        finally:
+            _release(number)
 
     def _require_power(self) -> None:
         if not self._powered:

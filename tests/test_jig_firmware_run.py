@@ -174,14 +174,25 @@ def test_identity_failures_abort_before_the_erase(settings: dict[str, object],
 
 @pytest.mark.parametrize(("settings", "words"), [
     ({"corrupt_flash_offset": 300}, "verify error at flash address 0x012C"),
-    ({"no_echo": True}, "no echo"),
-    ({"wrong_echo": True}, "echo mismatch"),
 ])
 def test_programming_errors_abort(settings: dict[str, object], words: str) -> None:
     report = _run(jig_sim.SimulatedJig(_faults(**settings)))
     assert report.result() == "ABORTED"
     assert report.failed_names == ["Programming"]
     assert words in _line(report, "Programming")
+
+
+@pytest.mark.parametrize(("settings", "words"), [
+    ({"no_echo": True}, "no echo"),
+    ({"wrong_echo": True}, "echo mismatch"),
+])
+def test_updi_line_errors_stop_at_identification(settings: dict[str, object], words: str) -> None:
+    """Identification already needs UPDI, to hold the chip in reset."""
+    jig = jig_sim.SimulatedJig(_faults(**settings))
+    report = _run(jig)
+    assert report.result() == "ABORTED"
+    assert report.failed_names == ["Board is a driver board"]
+    assert words in _line(report, "Board is a driver board") and jig.chip.erase_count == 0
 
 
 @pytest.mark.parametrize("line", ["L2", "P1"])

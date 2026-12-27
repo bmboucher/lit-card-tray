@@ -16,7 +16,7 @@ from lit_card_tray import constants
 from lit_card_tray import models as base_models
 from lit_card_tray.layout import driver as driver_layout
 from lit_card_tray.pcb import catalog, models, mounting
-from lit_card_tray.pcb.controller_board import board, design, fixed_tracks, placement, rules, silkscreen
+from lit_card_tray.pcb.controller_board import board, design, fixed_tracks, placement, rules, silkscreen, testpoints
 from lit_card_tray.pcb.router import geometry as router_geometry
 from lit_card_tray.pcb.router import models as router_models
 from lit_card_tray.pcb.router import pads as router_pads
@@ -100,6 +100,7 @@ def router_request() -> router_models.RouterRequest:
             *_text_keepouts(),
             *_jumper_keepouts(router_pad_list),
             _supply_corridor(),
+            *_bare_pin_keepouts(),
             *_pour_halos(router_pad_list),
             *_thermal_spokes(router_pad_list),
         ],
@@ -220,6 +221,24 @@ def _supply_corridor() -> router_models.Keepout:
         exempt_nets=[rules.SUPPLY_NET],
         no_pour=False,
     )
+
+
+def _bare_pin_keepouts() -> list[router_models.Keepout]:
+    """On the back, around each jig pin that presses on solder mask: no track of another net than ground and no via of
+    any net, so that a pin that wears through the mask meets ground. The ground pour stays."""
+    keepouts: list[router_models.Keepout] = []
+    for place in testpoints.bare_places():
+        outline = mounting.keepout_outline(
+            base_models.BoardPoint(x=place.x, y=place.y), constants.CONTROLLER_BOARD_BARE_PIN_RADIUS
+        )
+        layers = [models.Layer.BACK_COPPER]
+        keepouts.append(
+            router_models.Keepout(
+                outline=outline, layers=layers, no_vias=False, no_pour=False, exempt_nets=[rules.GROUND_NET]
+            )
+        )
+        keepouts.append(router_models.Keepout(outline=outline, layers=layers, no_tracks=False, no_pour=False))
+    return keepouts
 
 
 def _text_keepouts() -> list[router_models.Keepout]:

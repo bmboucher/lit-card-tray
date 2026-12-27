@@ -59,7 +59,7 @@ _TEST_POINT_SIGNALS = {
     1: "USB_SENSE", 2: "DBG_TX", 3: "+5V", 4: "GND", 5: "SDA", 6: "SCL", 7: "STATUS", 8: "SW_EN", 9: "BTN1_RAW",
     10: "VBUS", 15: "VIN_LDO", 18: "LIGHT_RAW",
 }
-"""Net of each test point that carries a signal or a name; every other test point is on GND."""
+"""Net of each test point of the board."""
 
 _EXPECTED_VALUES = {
     "R3": "100k", "R4": "47k", "R5": "10k", "R6": "1k", "R7": "1.5k", "R8": "1.5k", "R10": "1M", "C5": "100nF",
@@ -71,10 +71,11 @@ charger and battery sense."""
 _DIVIDERS = (("R14", "R16", "USB_RAW", "USB_SENSE"), ("R17", "R18", "BAT_RAW", "BAT_SENSE"))
 """Top resistor, bottom resistor, input net and sense net of each sense divider."""
 
-_JIG_IDENTIFICATION_NETS = {
-    9: "BTN1_RAW", 10: "VBUS", **{number: "GND" for number in (11, 12, 13, *range(22, 30))},
-}
+_JIG_IDENTIFICATION_NETS = {1: "USB_SENSE", 9: "BTN1_RAW", 10: "VBUS", 15: "VIN_LDO"}
 """Net of each test point the test jig identifies the board by."""
+
+_BARE_PIN_NUMBERS = (11, 12, 13, 14, 16, 17, *range(19, 30))
+"""The jig's pins that press on solder mask, by the number of the driver board's test point at their place."""
 
 _FARAD_UNITS = {"nF": 1e-9, "uF": 1e-6}
 
@@ -225,15 +226,65 @@ def test_the_pogo_pads_are_at_the_drivers_place_with_updi_ground_and_supply() ->
 def test_the_test_points_are_at_the_drivers_places() -> None:
     points = testpoints.test_points()
     theirs = driver_testpoints.test_points()
-    assert [(point.reference, point.x, point.y) for point in points] == [(point.reference, point.x, point.y) for point in theirs]
-    assert [point.net for point in points] == [_TEST_POINT_SIGNALS.get(number, "GND") for number in range(1, 30)]
+    assert [(point.reference, point.x, point.y) for point in points] == [
+        (theirs[number - 1].reference, theirs[number - 1].x, theirs[number - 1].y) for number in _TEST_POINT_SIGNALS
+    ]
+    assert [point.net for point in points] == list(_TEST_POINT_SIGNALS.values())
+    assert len(points) == 12 and len(theirs) == 29
     placed = {item.reference: item for item in placement.placements()}
     assert all(placed[point.reference].side == base_models.BoardSide.BACK for point in points)
 
 
-def test_every_pogo_pin_of_the_jig_has_a_pad() -> None:
+def test_every_pogo_pin_of_the_jig_has_a_pad_or_a_bare_place() -> None:
     pads = [point.reference for point in testpoints.test_points()] + [f"J5.{number}" for number in (1, 2, 3)]
-    assert [pin.contact for pin in jig_design.pogo_contacts()] == pads
+    bare = [point.reference for point in testpoints.bare_places()]
+    assert bare == [f"TP{number}" for number in _BARE_PIN_NUMBERS]
+    assert sorted(pin.contact for pin in jig_design.pogo_contacts()) == sorted(pads + bare)
+    assert not set(bare) & {part.reference for part in design.parts()}
+
+
+def test_the_stored_routes_keep_clear_of_the_bare_pin_places() -> None:
+    """Without KiCad: only the ground pour, or nothing, lies on the back under a pin that presses on solder mask."""
+    stored = routes.load_current()
+    reach = constants.CONTROLLER_BOARD_BARE_PIN_RADIUS - constants.PCB_GEOMETRY_TOLERANCE
+    for place in testpoints.bare_places():
+        center = shapely.geometry.Point(place.x, place.y)
+        for track in stored.tracks:
+            if track.layer == models.Layer.BACK_COPPER and track.net != "GND":
+                line = shapely.geometry.LineString([(track.start.x, track.start.y), (track.end.x, track.end.y)])
+                assert line.distance(center) - track.width / 2 >= reach, (place.reference, track.net)
+        for via in stored.vias:
+            distance = center.distance(shapely.geometry.Point(via.position.x, via.position.y))
+            assert distance - via.diameter / 2 >= reach, (place.reference, via.net)
+
+
+def test_the_router_is_told_about_the_bare_pin_places() -> None:
+    request = router_input.router_request()
+    for place in testpoints.bare_places():
+        outline = mounting.keepout_outline(
+            base_models.BoardPoint(x=place.x, y=place.y), constants.CONTROLLER_BOARD_BARE_PIN_RADIUS)
+        here = [keepout for keepout in request.keepouts if keepout.outline == outline]
+        assert [(keepout.no_tracks, keepout.no_vias, keepout.exempt_nets) for keepout in here] == [
+            (True, False, ["GND"]), (False, True, [])]
+        assert all(not keepout.forbids_pour("GND") for keepout in here)
+
+
+def test_the_bare_pin_check_reports_copper_under_a_pin(dump: models.BoardDump) -> None:
+    assert checks.check_bare_pin_places(dump) == []
+    place = testpoints.bare_places()[0]
+    spot = base_models.BoardPoint(x=place.x + 1.0, y=place.y)
+
+    changed = dump.model_copy(deep=True)
+    changed.vias.append(changed.vias[0].model_copy(update={"position": spot, "net": "GND"}))
+    assert any("a via of GND" in problem for problem in checks.check_bare_pin_places(changed))
+    changed = dump.model_copy(deep=True)
+    track = next(item for item in changed.tracks if item.layer == models.Layer.BACK_COPPER)
+    changed.tracks.append(track.model_copy(update={"start": spot, "end": spot, "net": "SDA"}))
+    assert any("back track of SDA" in problem for problem in checks.check_bare_pin_places(changed))
+    changed = _moved(dump, "TP9", place.x - 45.4)
+    pad = next(item for item in changed.footprints if item.reference == "TP9").pads[0]
+    pad.position.y = place.y
+    assert any("pad TP9" in problem for problem in checks.check_bare_pin_places(changed))
 
 
 def test_the_only_pin_header_is_j2() -> None:
@@ -482,9 +533,18 @@ def test_the_pin_header_check_reports_a_second_header(dump: models.BoardDump) ->
 def test_the_jig_table_has_one_row_per_pogo_pin(dump: models.BoardDump) -> None:
     table = jig_map.rows(dump)
     assert [row.pin for row in table] == [f"P{number}" for number in range(1, 33)]
-    assert [row.contact for row in table] == [pin.contact for pin in jig_design.pogo_contacts()]
+    assert [row.contact for row in table if row.pin not in {f"P{number}" for number in _BARE_PIN_NUMBERS}] == [
+        pin.contact for pin in jig_design.pogo_contacts() if pin.reference not in
+        {f"P{number}" for number in _BARE_PIN_NUMBERS}
+    ]
     pin_nets = design.net_of_pin()
-    assert [row.net for row in table] == [pin_nets[row.contact if "." in row.contact else f"{row.contact}.1"] for row in table]
+    bare = {f"P{number}" for number in _BARE_PIN_NUMBERS}
+    assert {row.pin for row in table if row.contact == "no contact (solder mask)"} == bare
+    for row in table:
+        if row.pin in bare:
+            assert row.net == "-"
+        else:
+            assert row.net == pin_nets[row.contact if "." in row.contact else f"{row.contact}.1"]
     for row in table:
         position = geometry.dut_point(row.board_x, row.board_y)
         assert (row.jig_x, row.jig_y) == pytest.approx((position.x, position.y)), row.pin
@@ -501,7 +561,7 @@ def test_the_generated_jig_files_match_the_board(controller: pathlib.Path, dump:
     lines = (controller / contact_table.CONTACT_TABLE_NAME).read_text(encoding="utf-8").splitlines()
     assert lines[0] == ",".join(contact_table.HEADER)
     assert len(lines) == 1 + len(contact_table.rows(dump))
-    assert len(contact_table.surface_rows(dump)) == jig_design.POGO_COUNT
+    assert len(contact_table.surface_rows(dump)) == jig_design.POGO_COUNT - len(_BARE_PIN_NUMBERS)
 
 
 def test_the_notes_state_the_supply_current(dump: models.BoardDump) -> None:

@@ -28,7 +28,7 @@ class JigRow(pydantic.BaseModel):
     board_x: float
     board_y: float
     contact: str
-    """Contact of the controller board the pin touches (``TP3`` or ``J5.1``)."""
+    """Contact of the controller board the pin touches (``TP3`` or ``J5.1``), or the words for none."""
     net: str
     """Net of the contact on the controller board."""
     jig_net: str

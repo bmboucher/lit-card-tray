@@ -66,6 +66,15 @@ class Jig(Clock, typing.Protocol):
     def nfault_recovers(self) -> bool | None:
         """Level of GP15 shortly after it was pulled low and released; None when it could not be read in time."""
         ...
+    def button_input_rise(self) -> "tuple[bool, bool] | None":
+        """
+        Pull GP15 low, then switch on the Pico's pull-up: (high after the short time, high after the long time). None
+        when the first read was never made in time.
+        """
+        ...
+    def charger_input_rise(self) -> "tuple[bool, bool] | None":
+        """The same for GP2, which is never driven: only its pull-up is switched on."""
+        ...
     def press_button(self) -> None:
         """Pull ``pins.BUTTON`` low, open drain."""
         ...

@@ -18,14 +18,15 @@ unchanged. The test jig has been ordered; it has not been assembled or used.
   The only pin header is J2, to the driver boards. The supply, sense, button and light sensor wires (AWG 22 at most) are
   soldered into the eight holes J4 on the bottom edge (5V, GND, USB, BAT, LDR, GND, B1, GND). Designed for 1.5 A continuous
   (calculated, not measured). 5 V input without protection.
-- **Programming and test pads** of the controller board (J5 and TP1 to TP29) are on its back at the positions of the
-  driver board's, for the same test jig.
+- **Programming and test pads** of the controller board (J5, TP1 to TP10, TP15 and TP18) are on its back at the
+  positions of the driver board's, for the same test jig. The jig's other 17 pins press on solder mask; under them the
+  back has only the ground pour or no copper.
 - **Controller firmware** in `firmware/controller/`. Debug output on the back pad TP2: a line at start, and lines for
   state changes, light, battery and charger readings and button presses.
 - **Battery functions of the controller firmware:** a double tap lights 1 to 24 slots of every card tray for the charge
   left; with a low battery and no charger the LEDs stay off until the charger is plugged in.
 - **Test jig software for both boards.** One Pico program with a stored board selection; every run identifies the board
-  on the jig and refuses a mismatch. Controller test sequence, including the charger sense input; the battery input
+  on the jig, with its microcontroller held in reset over UPDI, and refuses a mismatch. Controller test sequence, including the charger sense input; the battery input
   is only checked to read "no battery".
 - **Control over WiFi** with `firmware/test_jig/tools/jig.py`, in place of the report web page: every request is signed
   with a key that `deploy.py` creates. Firmware images are uploaded and the jig program is updated, with rollback,

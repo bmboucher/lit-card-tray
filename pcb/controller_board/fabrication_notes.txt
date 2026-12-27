@@ -10,7 +10,7 @@ Minimum clearance 0.15 mm; vias 0.3 mm drill, 0.6 mm pad (tented)
 Mounting: four non-plated 2.6 mm holes at (3.5, 3.5), (58.9, 3.5), (3.5, 36.5), (58.9, 36.5) mm from the lower-left corner, M2 x 4 mm screws from the component side
 
 Assembly: front side only, 36 parts from 18 BOM lines
-Not assembled (no BOM or placement entry): J2 (right-angle pin header, fitted by hand), J4 (wire holes), J5 (pogo pads), JP1-JP8 (solder jumpers), TP1-TP29 (test pads)
+Not assembled (no BOM or placement entry): J2 (right-angle pin header, fitted by hand), J4 (wire holes), J5 (pogo pads), JP1-JP8 (solder jumpers), TP1-TP10, TP15 and TP18 (test pads)
 
 LCSC parts (confirm library status and stock on the JLCPCB parts search; extended parts carry a setup fee):
   C22843  1.5k  (R7,R8)
@@ -41,7 +41,7 @@ The button goes between B1 (hole 7) and the GND at hole 8, the light sensor betw
 Insert each wire from the back and solder it on the component face, before the board is mounted.
 Before the first power-up, check with a meter that hole 1 (5V) is not shorted to hole 2 (GND) (the reading rises while the capacitors charge and does not stay near zero), and check the polarity of the supply at the holes. The input has no fuse and no reverse-polarity protection.
 J5 (pads on the back) is the UPDI programming port: UPDI, GND, +3V3. Program through them with a pogo clip or temporary wires.
-The test pads and J5 are where the driver board's test jig has its pogo pins. Do not put this board on a jig with the jig software of release 1.0.1: it does not refuse the board, erases it and writes the driver firmware. pcb/controller_board/jig_pinout.md in the source repository lists what each pin touches.
+The test pads and J5 are under pogo pins of the driver board's test jig; its other pins press on solder mask. Do not put this board on a jig with the jig software of release 1.0.1: it does not refuse the board, erases it and writes the driver firmware. pcb/controller_board/jig_pinout.md in the source repository lists what each pin touches.
 Count jumpers JP1-JP8 (front): the number of card slots in use is the sum of the values of the closed jumpers.
 
 Supply current: the board is designed for 1.5 A continuous through J4, Q1 and J2; the build checks the copper drop at 1.8 A.

@@ -10,8 +10,8 @@ table of pin names is written out here.
 import collections.abc
 import pathlib
 
-from jig_firmware import checks
-from tests import jig_fakes
+from jig_firmware import checks, limits
+from tests import jig_fakes, jig_sim_rc
 
 DRIVER_MARKER = b"LCTFW:driver;"
 """Text that marks a driver board image."""
@@ -45,6 +45,9 @@ _SAMPLES = 3000
 _LED_PULSE_MS = (5, 205)
 _DROP_ASLEEP_V = 0.39
 _DROP_AWAKE_V = 0.65
+_DRIVER_PULLUP_OHM = 10_000.0
+_DRIVER_NFAULT_F = 200e-12
+"""The most that limits.py allows for."""
 # Jig pins of the multiplexer signals. The channels with a series resistor keep the charge of the multiplexer
 # capacitor when their pad is open; the dividers discharge it.
 _SERIES_PINS = {"STATUS": "P7", "NSLEEP": "P8", "ADDR0": "P11", "ADDR1": "P12", "ADDR2": "P13"}
@@ -78,6 +81,16 @@ class Faults:
         """Jig pins that do not touch, ``P1`` to ``P32``."""
         self.sj4_closed = False
         self.no_fault_pullup = False
+        """R2 open."""
+        self.d1_open = False
+        self.vcp_asleep_follows_vm = False
+        """The charge pump pin of a sleeping driver reads the motor supply, not 0 V."""
+        self.no_reset = False
+        """The chip ignores a reset request over UPDI."""
+        self.supply_dip = False
+        """The supply dips during identification: the chip starts again, with UPDI off and no reset request."""
+        self.reset_request_lost = False
+        """The reset request ends during identification while UPDI still answers."""
         self.firmware = "blank"
         """What is on the chip at the start: ``blank``, ``driver`` or ``controller``."""
 
@@ -158,6 +171,8 @@ class Chip:
         self.program_key = False
         self.erase_key = False
         self.reset_held = False
+        self.reset_seen = True
+        """RSTSYS of a past reset: set by every reset, cleared when read."""
         self.pointer = 0
         self.repeat = 0
         self.write_error = False
@@ -168,6 +183,7 @@ class Chip:
     def power_cycle(self) -> None:
         self.disabled = self.enabled = self.programming = False
         self.program_key = self.erase_key = self.reset_held = False
+        self.reset_seen = True
         self._breaks = 0
 
     def receive_break(self) -> None:
@@ -235,8 +251,13 @@ class Chip:
             return 0x30
         if register == 0x07:
             return (0x10 if self.program_key else 0) | (0x08 if self.erase_key else 0)
+        if register == 0x08:
+            return 0x01 if self.reset_held and not self.faults.no_reset else 0
         if register == 0x0B:
-            return (0x01 if self.locked else 0) | (0x08 if self.programming else 0)
+            held = self.reset_held and not self.faults.no_reset
+            in_reset = 0x20 if held or self.reset_seen else 0
+            self.reset_seen = False
+            return in_reset | (0x01 if self.locked else 0) | (0x08 if self.programming else 0)
         return 0
 
     def _store_control(self, register: int, value: int) -> None:
@@ -251,6 +272,7 @@ class Chip:
             self.programming = False
         elif register == 0x08 and value == 0 and self.reset_held:
             self.reset_held = False
+            self.reset_seen = True
             if self.erase_key:
                 self._erase()
                 self.locked = False
@@ -318,7 +340,7 @@ class Uart:
         if self.faults.wrong_echo:
             echo[0] ^= 0xFF
         self.received += echo
-        if not self.faults.board_missing:
+        if not self.faults.board_missing and "P30" not in self.faults.open_pins:
             for value in data:
                 self.chip.receive(value)
                 self.received += self.chip.responses
@@ -375,6 +397,7 @@ class SimulatedJig:
         self.faults = faults or Faults()
         self.jumpers = jumpers
         self.chip = Chip(self.faults)
+        self.corner = jig_sim_rc.Corner()
         self.registers = RegisterMap()
         self.now: int = 1000
         self.powered = False
@@ -400,11 +423,11 @@ class SimulatedJig:
         return 0x20 + self.jumpers
 
     def firmware_running(self) -> bool:
-        return (self.powered and not self.faults.board_missing and not self.chip.locked
+        return (self.powered and not self.faults.board_missing and not self.chip.locked and not self.chip.reset_held
                 and bytes(self.chip.flash[:len(IMAGE)]) == IMAGE)
 
     def controller_firmware(self) -> bool:
-        return (self.powered and not self.chip.locked
+        return (self.powered and not self.chip.locked and not self.chip.reset_held
                 and bytes(self.chip.flash[:len(CONTROLLER_IMAGE)]) == CONTROLLER_IMAGE)
 
     def present(self) -> bool:
@@ -441,7 +464,7 @@ class SimulatedJig:
         present = live and self.present()
         rail = 3.3 if present and not self.faults.short_circuit else 0.0
         drop = 0.0 if self.faults.sj4_closed else _DROP_AWAKE_V if self.awake() else _DROP_ASLEEP_V
-        vm = vbus - drop if present else 0.0
+        vm = vbus - drop if present and not self.faults.d1_open else 0.0
         if signal in ("V_SW", "VBUS"):
             return vsw if signal == "V_SW" else vbus
         if signal in ("3V3", "VM"):
@@ -459,7 +482,9 @@ class SimulatedJig:
         if signal.startswith("VINT_"):
             return 3.3 if self.awake() else 0.0
         assert signal.startswith("VCP_"), signal
-        return vm + 4.0 if self.awake() else 0.0
+        if self.awake():
+            return vm + 4.0
+        return vm if self.faults.vcp_asleep_follows_vm else 0.0
 
     def supply_current(self) -> float:
         return self.current()
@@ -561,8 +586,34 @@ class SimulatedJig:
 
     def nfault_recovers(self) -> bool | None:
         assert self.powered, "NFAULT driven while the board is off"
-        faults = self.faults
-        return not (faults.no_fault_pullup or faults.nfault_stuck_low or "P9" in faults.open_pins)
+        return self.button_node().released_is_high(self.corner, limits.NFAULT_RECOVERY_US * 1e-6)
+
+    def button_input_rise(self) -> tuple[bool, bool] | None:
+        assert self.powered, "a pull-up switched on while the board is off"
+        return self._rise(self.button_node(), limits.IDENTIFY_BUTTON_DISCHARGE_MS, True)
+
+    def charger_input_rise(self) -> tuple[bool, bool] | None:
+        assert self.powered, "a pull-up switched on while the board is off"
+        return self._rise(self.charger_node(), limits.IDENTIFY_CHARGER_SETTLE_MS, False)
+
+    def button_node(self) -> jig_sim_rc.Node:
+        """What hangs on P9: nFAULT, with R2 and the fault outputs of the drivers."""
+        if self.faults.board_missing or "P9" in self.faults.open_pins:
+            return jig_sim_rc.Node()
+        sources: list[jig_sim_rc.Source] = []
+        if not self.faults.no_fault_pullup:
+            sources.append(jig_sim_rc.Source(ohm=_DRIVER_PULLUP_OHM, volts=3.3))
+        if self._drivers_report_fault():
+            sources.append(jig_sim_rc.Source(ohm=jig_sim_rc.DRIVEN_OHM, volts=0.0))
+        return jig_sim_rc.Node(capacitance_f=_DRIVER_NFAULT_F, sources=sources)
+
+    def charger_node(self) -> jig_sim_rc.Node:
+        """What hangs on P1: PF3, an output unless the chip is blank or held in reset."""
+        if self.faults.board_missing or "P1" in self.faults.open_pins:
+            return jig_sim_rc.Node()
+        if self.firmware_running() or self.controller_firmware():
+            return jig_sim_rc.Node(sources=[jig_sim_rc.Source(ohm=jig_sim_rc.DRIVEN_OHM, volts=0.0)])
+        return jig_sim_rc.Node()
 
     # The driver board has no buttons and no debug output: its test must never use these.
 
@@ -591,6 +642,17 @@ class SimulatedJig:
         pass
 
     ###### PRIVATE #######
+
+    def _rise(self, node: jig_sim_rc.Node, discharge_ms: int, driven_low: bool) -> tuple[bool, bool]:
+        self.now += discharge_ms + limits.IDENTIFY_RISE_LATE_MS
+        start_v = node.volts_after_discharge(discharge_ms * 1e-3, driven_low)
+        early = node.rise_is_high(self.corner, limits.IDENTIFY_RISE_EARLY_US * 1e-6, start_v)
+        late = node.rise_is_high(self.corner, limits.IDENTIFY_RISE_LATE_MS * 1e-3, start_v)
+        if self.faults.supply_dip:
+            self.chip.power_cycle()
+        if self.faults.reset_request_lost:
+            self.chip.reset_held = False
+        return early, late
 
     def _drivers_report_fault(self) -> bool:
         return self.faults.nfault_stuck_low or (self.faults.nfault_low_when_awake and self.awake())

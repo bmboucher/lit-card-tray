@@ -7,7 +7,7 @@ calling the code under test. It advances in steps of 1 ms inside ``sleep_ms``.
 The chip, the UPDI UART, the multiplexer model and the common parts of the jig come from ``jig_sim``.
 """
 
-from tests import jig_sim
+from tests import jig_sim, jig_sim_rc
 
 _VSW_V = 4.75
 _SHUNT_OHM = 22.0
@@ -44,7 +44,11 @@ _BATTERY_PRESENT_READING = 310
 """2.0 V of the cell: 2000 / 6600 x 1023."""
 # The jig's 1 kohm against R16 100 kohm, both supplies at their nominal 3.3 V.
 _CHARGER_HIGH_READING = round(1023 * 100 / 101)
-_LINE_PINS = ("P22", "P23", "P24", "P25", "P26", "P27", "P28", "P29")
+_C11_C12_F = 100e-9
+_R16_OHM = 100_000.0
+_AVR_PULLUP_OHM = 35_000.0
+_R13_OHM = 1000.0
+_UNLOADED_DROP_V = 0.05
 
 CLOSED, WAKE, IDLE, DRAW, SHOW = range(5)
 
@@ -65,6 +69,9 @@ class ControllerFaults(jig_sim.Faults):
         self.rail_stuck_on = False
         self.status_stuck: float | None = None
         self.button_open = False
+        self.c11_open = False
+        self.c12_open = False
+        self.r1_open = False
         self.charger_stuck_high = False
         """The charger input reads high whatever drives it."""
         self.charger_dead = False
@@ -178,19 +185,36 @@ class SimulatedControllerJig(jig_sim.SimulatedJig):
     ###### Signals ######
 
     def read_voltage(self, signal: str) -> float:
+        if signal.startswith("ADDR"):
+            # Nothing is under these pins: the multiplexer capacitor keeps what it had.
+            return self.mux.held
         return self.mux.read(signal, self._controller_voltage(signal), self.faults.open_pins)
 
     def read_lines(self) -> int:
-        word = 0
-        for bit, pin in enumerate(_LINE_PINS):
-            if self.bias and (pin in self.faults.open_pins or not self.present()):
-                word |= 1 << bit
-        return word
+        # The controller board has nothing under P22 to P29: the lines follow BIAS.
+        return 0xFF if self.bias else 0
 
-    def nfault_recovers(self) -> bool | None:
-        assert self.powered, "GP15 driven while the board is off"
-        # BTN1_RAW has 100 nF on it and at most the pull-up inside the microcontroller, or does not touch.
-        return False
+    def button_node(self) -> jig_sim_rc.Node:
+        """P9: C11 behind R13. Controller firmware pulls it up; driver firmware drives it low as port D."""
+        if self.settings.board_missing or "P9" in self.faults.open_pins:
+            return jig_sim_rc.Node()
+        sources: list[jig_sim_rc.Source] = []
+        if self.controller_firmware():
+            sources.append(jig_sim_rc.Source(ohm=_AVR_PULLUP_OHM, volts=3.3))
+        if self.firmware_running() or self.settings.nfault_stuck_low:
+            sources.append(jig_sim_rc.Source(ohm=jig_sim_rc.DRIVEN_OHM, volts=0.0))
+        capacitance = jig_sim_rc.STRAY_F if self.settings.c11_open else _C11_C12_F * self.corner.capacitance_factor
+        return jig_sim_rc.Node(series_ohm=1000.0 + _R13_OHM, capacitance_f=capacitance, sources=sources)
+
+    def charger_node(self) -> jig_sim_rc.Node:
+        """P1: C12 and R16. Driver firmware drives it low as port D."""
+        if self.settings.board_missing or "P1" in self.faults.open_pins:
+            return jig_sim_rc.Node()
+        sources = [jig_sim_rc.Source(ohm=_R16_OHM, volts=0.0)]
+        if self.firmware_running() or self.settings.charger_dead:
+            sources.append(jig_sim_rc.Source(ohm=jig_sim_rc.DRIVEN_OHM, volts=0.0))
+        capacitance = jig_sim_rc.STRAY_F if self.settings.c12_open else _C11_C12_F * self.corner.capacitance_factor
+        return jig_sim_rc.Node(capacitance_f=capacitance, sources=sources)
 
     def read_nfault(self) -> bool:
         return False
@@ -303,7 +327,9 @@ class SimulatedControllerJig(jig_sim.SimulatedJig):
                 return self.settings.status_stuck
             return 3.3 if self._status_led() else 0.0
         if signal == "VCP_U4":
-            return vbus - self.settings.ldo_drop_v
+            # The drop across R1 is that of the load: next to none while the chip is held in reset.
+            drop = self.settings.ldo_drop_v if self.booted else _UNLOADED_DROP_V
+            return 0.0 if self.settings.r1_open else vbus - drop
         if signal == "VINT_U3":
             return _LIGHT_PULSE_V if self.light_power and not self.settings.light_open else 0.0
         return 0.0
@@ -318,6 +344,10 @@ class SimulatedControllerJig(jig_sim.SimulatedJig):
     #### Firmware ####
 
     def _tick(self) -> None:
+        if self.chip.reset_held:
+            if self.booted:
+                self._reset_board()
+            return
         if not self.booted:
             if self.now - self.powered_at == _BOOT_MS and self.present() and self._chip_holds(
                     jig_sim.CONTROLLER_IMAGE):

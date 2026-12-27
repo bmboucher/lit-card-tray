@@ -18,7 +18,7 @@ from lit_card_tray.jig import geometry
 from lit_card_tray.layout import compartment, frames
 from lit_card_tray.layout import driver as driver_layout
 from lit_card_tray.pcb import copper, marks, models, mounting
-from lit_card_tray.pcb.controller_board import board, design, rules, silkscreen, supply
+from lit_card_tray.pcb.controller_board import board, design, rules, silkscreen, supply, testpoints
 from lit_card_tray.pcb.controller_board import models as controller_models
 from lit_card_tray.pcb.driver_board import checks as driver_checks
 from lit_card_tray.pcb.driver_board import contact_table
@@ -77,6 +77,7 @@ def run_all(
         check_part_orientation,
         check_wire_holes,
         check_jig_contacts,
+        check_bare_pin_places,
         check_nothing_past_left_edge,
         check_header,
         check_jumper_labels,
@@ -171,10 +172,12 @@ def check_wire_holes(dump: models.BoardDump) -> list[str]:
 
 def check_jig_contacts(dump: models.BoardDump) -> list[str]:
     """Every surface contact (test point or J5 pad) is on the back under the pogo pin of the same name of the driver
-    board's test jig, and every pogo pin has a contact."""
+    board's test jig, and every pogo pin has a contact, apart from the pins that press on solder mask."""
     contacts = {_contact_name(row): row for row in contact_table.surface_rows(dump)}
     pins = {pin.contact: base_models.BoardPoint(x=pin.x, y=pin.y) for pin in jig_design.pogo_contacts()}
-    problems = [f"no contact under the pogo pin for {name}" for name in pins if name not in contacts]
+    bare = {place.reference for place in testpoints.bare_places()}
+    problems = [f"no contact under the pogo pin for {name}" for name in pins if name not in contacts and name not in bare]
+    problems += [f"{name} has a contact, but its pin is meant to press on solder mask" for name in bare & set(contacts)]
     for name, row in contacts.items():
         if name not in pins:
             problems.append(f"no pogo pin touches {name}")
@@ -183,6 +186,30 @@ def check_jig_contacts(dump: models.BoardDump) -> list[str]:
             problems.append(f"{name} is at {row.x:.3f}, {row.y:.3f}, not under its pogo pin")
         if _find(dump, row.reference).side != base_models.BoardSide.BACK:
             problems.append(f"{name} is not on the back")
+    return problems
+
+
+def check_bare_pin_places(dump: models.BoardDump) -> list[str]:
+    """Within ``CONTROLLER_BOARD_BARE_PIN_RADIUS`` of each jig pin that presses on solder mask, the back has no track of
+    another net than ground, no via and no pad."""
+    reach = constants.CONTROLLER_BOARD_BARE_PIN_RADIUS - constants.PCB_GEOMETRY_TOLERANCE
+    problems: list[str] = []
+    for place in testpoints.bare_places():
+        center = shapely.geometry.Point(place.x, place.y)
+        where = f"of the {place.reference} pin place"
+        for track in dump.tracks:
+            if track.layer != models.Layer.BACK_COPPER or track.net == rules.GROUND_NET:
+                continue
+            line = shapely.geometry.LineString([(track.start.x, track.start.y), (track.end.x, track.end.y)])
+            if line.distance(center) - track.width / 2 < reach:
+                problems.append(f"a back track of {track.net} is within reach {where}")
+        for via in dump.vias:
+            if center.distance(shapely.geometry.Point(via.position.x, via.position.y)) - via.diameter / 2 < reach:
+                problems.append(f"a via of {via.net} is within reach {where}")
+        for footprint in dump.footprints:
+            for pad in footprint.pads:
+                if models.Layer.BACK_COPPER in pad.layers and copper.pad_outline(pad).distance(center) < reach:
+                    problems.append(f"pad {footprint.reference}.{pad.name} is within reach {where}")
     return problems
 
 

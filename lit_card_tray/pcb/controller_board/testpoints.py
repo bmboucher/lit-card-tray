@@ -1,8 +1,8 @@
 """
 The test points of the controller board: pads on the back at the places of the driver board's test points, so that the
 pogo pins of the driver board's test jig land on them. The place of each comes from the driver board's table by number;
-this table gives the net and the back silkscreen name. A pogo position the controller board has no signal for carries a
-ground pad without a name.
+this table gives the net and the back silkscreen name. A pogo position the controller board has no signal for has no
+pad: the pin presses on solder mask there, and ``bare_places`` lists those positions.
 """
 
 from lit_card_tray.pcb.controller_board import models as controller_models
@@ -10,7 +10,7 @@ from lit_card_tray.pcb.driver_board import models as driver_models
 from lit_card_tray.pcb.driver_board import testpoints as driver_testpoints
 
 GROUND_NET: str = "GND"
-"""Net of the test points that carry no signal."""
+"""The ground net."""
 
 
 def _signal(net: str, label: str, style: driver_models.LabelStyle) -> controller_models.TestSignal:
@@ -34,7 +34,7 @@ SIGNALS: dict[int, controller_models.TestSignal] = {
     15: _signal("VIN_LDO", "VLDO", _ROTATED),
     18: _signal("LIGHT_RAW", "LDR", _ROTATED),
 }
-"""Number of each test point that carries a signal or a name, with its net and name."""
+"""Number of each test point of the controller board, with its net and name."""
 
 
 def test_points() -> list[driver_models.TestPoint]:
@@ -42,14 +42,23 @@ def test_points() -> list[driver_models.TestPoint]:
     points: list[driver_models.TestPoint] = []
     for number, place in enumerate(driver_testpoints.test_points(), start=1):
         signal = SIGNALS.get(number)
+        if signal is None:
+            continue
         points.append(
             driver_models.TestPoint(
                 reference=place.reference,
-                net=GROUND_NET if signal is None else signal.net,
-                label=None if signal is None else signal.label,
-                label_style=None if signal is None else signal.label_style,
+                net=signal.net,
+                label=signal.label,
+                label_style=signal.label_style,
                 x=place.x,
                 y=place.y,
             )
         )
     return points
+
+
+def bare_places() -> list[driver_models.TestPoint]:
+    """The driver board's test points whose places hold no pad here, although a pogo pin of the jig presses there."""
+    return [
+        place for number, place in enumerate(driver_testpoints.test_points(), start=1) if number not in SIGNALS
+    ]

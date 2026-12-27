@@ -48,6 +48,8 @@ _KEY_STATUS_PROGRAM = 0x10
 _KEY_STATUS_ERASE = 0x08
 _SYSTEM_LOCKED = 0x01
 _SYSTEM_PROGRAMMING = 0x08
+_SYSTEM_IN_RESET = 0x20
+_RESET_REQUEST_ACTIVE = 0x01
 
 _KEY_PROGRAM = b"NVMProg "
 _KEY_ERASE = b"NVMErase"
@@ -143,6 +145,22 @@ class Programmer:
                 if actual[index] != page[index]:
                     raise UpdiError("verify error at flash address 0x{:04X}: {:02X}, expected {:02X}".format(
                         offset + index, actual[index], page[index]))
+
+    def hold_reset(self) -> None:
+        """
+        Keep the chip in reset until ``leave``, which floats all its pins. Raises unless the chip reports that it is
+        in reset and that the request for it is active. The first alone is not enough: that bit is cleared on read and
+        can show a past reset. Nothing is written.
+        """
+        self._store_control(_CS_RESET_REQUEST, _RESET_ON)
+        if not self._load_control(_CS_SYSTEM_STATUS) & _SYSTEM_IN_RESET:
+            raise UpdiError("the chip does not report that it is in reset")
+        self.check_reset_held()
+
+    def check_reset_held(self) -> None:
+        """Raises unless the reset requested by ``hold_reset`` is still active; a dip of the supply ends it."""
+        if not self._load_control(_CS_RESET_REQUEST) & _RESET_REQUEST_ACTIVE:
+            raise UpdiError("the reset request is not active")
 
     def leave(self) -> None:
         """Reset the chip and switch the UPDI interface off."""

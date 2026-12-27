@@ -9,10 +9,11 @@ written out here.
 
 from lit_card_tray import constants
 from lit_card_tray.pcb import models
-from lit_card_tray.pcb.controller_board import design
+from lit_card_tray.pcb.controller_board import design, testpoints
 from lit_card_tray.pcb.controller_board import models as controller_models
 from lit_card_tray.pcb.driver_board import contact_table
 from lit_card_tray.pcb.driver_board import models as driver_models
+from lit_card_tray.pcb.driver_board import testpoints as driver_testpoints
 from lit_card_tray.pcb.test_jig import design as jig_design
 from lit_card_tray.pcb.test_jig import models as jig_models
 
@@ -40,15 +41,24 @@ _EXPECTED: dict[str, str] = {
 """What the Pico software finds at each signal of a good board, by controller net."""
 
 _GROUND_EXPECTED: str = "0 V"
-_MONITORED_GROUND_EXPECTED: str = "reads low with BIAS high only if the pin touches"
+
+_BARE_CONTACT: str = "no contact (solder mask)"
+_BARE_MONITORED_EXPECTED: str = "follows BIAS (GP14): nothing is touched"
+_BARE_DIVIDER_EXPECTED: str = "0 V: the jig's divider pulls its own pin to ground"
+_BARE_FLOATING_EXPECTED: str = "floating: the ADC reads what the multiplexer capacitor held"
 
 _RULES: tuple[str, ...] = (
-    "Identify the board before every run. Power it and check 3.3 V on P32. A driver board is one where P9 returns high "
-    "within 150 us of being pulled low and released (R2), VBUS minus P10 is a steady 0.2 to 1.0 V (D1), and P22 to P29 "
-    "are not all low with BIAS (GP14) high. A controller board is one where P22 to P29 all read low with BIAS low and "
-    "high, P11 to P13 discharge the multiplexer capacitor to 0 V, P9 does not return high within 150 us and VBUS minus "
-    "P10 is not a steady diode drop. Refuse anything else. Floating lines alone do not identify a driver board: open pins "
-    "give the same reading. Derived from the netlists and data sheets, not measured.",
+    "Identify the board before every run. Power it, check 3.3 V on P32, and hold the microcontroller in reset over UPDI "
+    "(P30), so that its pins float whatever firmware it has. A controller board is one where, with the Pico's pull-up "
+    "switched on, P9 is still low after 100 us and high after 20 ms (C11), P1 is still low after 100 us (C12), P15 is at "
+    "least 3.0 V with VBUS minus it -0.15 to 1.0 V (the regulator input behind R1), P9 does not return high by itself "
+    "within 150 us of being pulled low and released, and VBUS minus P10 is not a steady 0.2 to 1.0 V. A driver board is "
+    "one where P9 does return high within 150 us (R2), VBUS minus P10 is a steady 0.2 to 1.0 V (D1), P22 to P29 are not "
+    "all low with BIAS (GP14) high, and neither P9 nor P1 rises slowly. Refuse anything else. An open contact is never "
+    "evidence for a controller board, and GP2 is not driven for this. Derived from the netlists and data sheets, not "
+    "measured.",
+    "A pin without a contact presses on solder mask over the ground pour or bare laminate. Where the mask has worn "
+    "through it reads ground; nothing depends on its reading.",
     "Do not put the wrong firmware on a board. Driver board firmware on a controller board drives port A, which is "
     "harmless only while the count jumpers are open. Controller board firmware on a driver board drives PF0 high into "
     "ADDR0, which is a short to ground if SJ1 is closed.",
@@ -102,13 +112,11 @@ def pinout_markdown(dump: models.BoardDump) -> str:
 def _row(
     pogo: jig_models.PogoContact, contacts: dict[tuple[str, str], driver_models.ContactRow]
 ) -> controller_models.JigRow:
+    if pogo.contact in {place.reference for place in testpoints.bare_places()}:
+        return _bare_row(pogo)
     reference, _, pad = pogo.contact.partition(".")
     contact = contacts[(reference, pad or "1")]
-    monitor = _monitor_links(pogo.net)
-    if contact.net == "GND":
-        expected = _MONITORED_GROUND_EXPECTED if monitor else _GROUND_EXPECTED
-    else:
-        expected = _EXPECTED[contact.net]
+    expected = _GROUND_EXPECTED if contact.net == "GND" else _EXPECTED[contact.net]
     return controller_models.JigRow(
         pin=pogo.reference,
         jig_x=pogo.x,
@@ -117,6 +125,30 @@ def _row(
         board_y=contact.y,
         contact=pogo.contact,
         net=contact.net,
+        jig_net=pogo.net,
+        circuit=_circuit(pogo.net),
+        ratio=_ratio(pogo.net),
+        expected=expected,
+    )
+
+
+def _bare_row(pogo: jig_models.PogoContact) -> controller_models.JigRow:
+    """The row of a pin that presses on solder mask."""
+    place = next(point for point in driver_testpoints.test_points() if point.reference == pogo.contact)
+    if _monitor_links(pogo.net):
+        expected = _BARE_MONITORED_EXPECTED
+    elif any("/" in link for link in _mux_links(pogo.net)):
+        expected = _BARE_DIVIDER_EXPECTED
+    else:
+        expected = _BARE_FLOATING_EXPECTED
+    return controller_models.JigRow(
+        pin=pogo.reference,
+        jig_x=pogo.x,
+        jig_y=pogo.y,
+        board_x=place.x,
+        board_y=place.y,
+        contact=_BARE_CONTACT,
+        net="-",
         jig_net=pogo.net,
         circuit=_circuit(pogo.net),
         ratio=_ratio(pogo.net),

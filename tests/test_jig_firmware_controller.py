@@ -108,7 +108,6 @@ _DEBUG_CHECKS = {
     ({"status_stuck": 0.0}, {"STATUS on with no driver board", "STATUS on in the draw"}),
     ({"status_stuck": 3.3}, {"STATUS off asleep"}),
     ({"charger_stuck_high": True}, {"No charger seen", "Charger seen"}),
-    ({"open_pins": {"P1"}}, {"Charger seen"}),
     ({"charger_dead": True}, {"Charger seen"}),
     ({"charger_latched": True}, {"Charger gone"}),
     ({"battery_reading": 600}, {"No battery seen"}),

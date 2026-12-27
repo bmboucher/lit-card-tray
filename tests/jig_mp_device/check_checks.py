@@ -51,12 +51,22 @@ def run():
     jig = _Jig()
     assert supplies.wait_until_discharged(jig) is False
 
+    slow, fast, stuck, diode, off = (False, True), (True, True), (False, False), (0.5, 0.5), (3.0, 3.0)
     for evidence, words in (
-            ((0, (1, 1), None, (1.0, 1.0)), "in time"), ((0, (0, 1), True, (0.5, 0.5)), "stay low"),
-            ((0, (0xFF, 0), True, (0.5, 0.5)), "do not agree"), ((0, (0xFF,), False, (3.0, 3.0)), "not at ground"),
-            ((1, (0, 0), False, (3.0, 3.0)), "BIAS low"), ((0, (0, 0), False, (3.0, 3.0)), "P11 to P13")):
-        lines_low, lines_high, pullup, drops = evidence
-        text = identify._likely_fault(identify.Evidence(lines_low, lines_high, pullup, drops, (1.0, 1.0, 1.0)))
+            (((1, 1), None, fast, fast, (1.0, 1.0), 0.0), "in time"),
+            (((1, 1), True, None, fast, diode, 0.0), "in time"),
+            (((0, 1), True, fast, fast, diode, 0.0), "stay low"),
+            (((0xFF, 0), True, fast, fast, diode, 0.0), "do not agree"),
+            (((0xFF,), True, fast, stuck, diode, 0.0), "P1 is held low"),
+            (((0xFF,), True, fast, fast, off, 0.0), "no steady diode drop"),
+            (((0xFF,), False, fast, fast, diode, 0.0), "R2 missing"),
+            (((0xFF,), False, fast, slow, off, 4.5), "P9 rises at once"),
+            (((0xFF,), False, stuck, slow, off, 4.5), "P9 stays low"),
+            (((0xFF,), False, slow, fast, off, 4.5), "P1 rises at once"),
+            (((0xFF,), False, slow, slow, off, 0.0), "P15")):
+        lines_high, pullup, button, charger, drops, vin_ldo = evidence
+        text = identify._likely_fault(
+            identify.Evidence(0, lines_high, pullup, button, charger, drops, vin_ldo, 4.6))
         assert words in text, (text, words)
 
     limits.CONTROLLER_BUS_CHECK = False

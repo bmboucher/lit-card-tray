@@ -108,10 +108,10 @@ What was checked, and by what:
 - **Spacer checks**, run by `python -m lit_card_tray.jig.build`: see [Checks](#checks).
 - **A test suite** in `tests/` for the layout rules, the mechanical model, the board generators, the release
   packaging, the test jig software and its PC tools.
-  Run it with `python -m pytest`. On the last run 1249 tests passed and 85 were skipped:
+  Run it with `python -m pytest`. On the last run 1503 tests passed and 2 were skipped:
   the full routing of the driver board (it runs only when the environment variable `LIT_CARD_TRAY_ROUTER_FULL`
-  is set to 1), a test that applies only to an unrouted board, and 83 tests that need MicroPython, which was not
-  available to that run. `python -m pyright` reports 0 errors.
+  is set to 1) and a test that applies only to an unrouted board. The 83 tests that need MicroPython ran under its
+  Windows port. `python -m pyright` reports 0 errors.
 - **Pin tables of the firmware:** `firmware/tools/check_pin_map.py` compares them with the board
   design and reports "board.h agrees with the board design: 8 lines, 10 signals". For the controller,
   `firmware/controller/tools/check_pin_map.py` reports "board.h agrees with the board design: 12 signals, 8 count
@@ -292,7 +292,7 @@ to print.
 | `cad/fit_report.txt` | Generated fit report: every check with its measured value and limit, printed volumes and masses. |
 | `pcb/led_board/` | KiCad project, Gerbers (`led_board_gerbers.zip`), `bom_jlcpcb.csv`, `cpl_jlcpcb.csv`, `fabrication_notes.txt`, `placement.json`, STEP and STL of the assembled board, ERC and DRC reports in `reports/`, pictures in `renders/`. |
 | `pcb/driver_board/` | The same set of files for the driver board, plus `netlist.txt` and `test_points.csv` (every contact a test jig touches or must clear). The BOM and the placement file for the factory do not list J1 to J5 or the test points. |
-| `pcb/controller_board/` | The same set of files for the controller board, plus `netlist.txt`, `test_points.csv` and `jig_pinout.md` (what each pin of the test jig touches). The BOM and the placement file do not list J2, J4, J5, JP1 to JP8 or TP1 to TP29. |
+| `pcb/controller_board/` | The same set of files for the controller board, plus `netlist.txt`, `test_points.csv` and `jig_pinout.md` (what each pin of the test jig touches). The BOM and the placement file do not list J2, J4, J5, JP1 to JP8 or the 12 test pads. |
 | `pcb/test_jig/` | The test jig PCB: KiCad project, Gerbers (`test_jig_gerbers.zip`), `bom_digikey.csv` (the Digi-Key order), `fabrication_notes.md`, `jig_pinout.md` (the Pico pins and the multiplexer channels, for the test software), `netlist.txt`, `placement.json`, STEP and STL of the assembled board (the pogo pins are in the STL only: their model is VRML, which KiCad cannot put in a STEP file), ERC and DRC reports in `reports/`, pictures in `renders/`. |
 | `jig/` | The printed spacer of the test jig: `test_jig_spacer.stl`, its generated OpenSCAD source `test_jig_spacer.scad` and two pictures in `renders/`. |
 | `pcb/lib/` | The KiCad symbol and footprint libraries the four boards use, and `lit_card_tray.3dshapes/`, the 3D model of the pogo pin that the test jig build writes from its dimensions. |
@@ -1291,7 +1291,8 @@ may stand up to 0.33 mm out of the face; lay the wires beside the pack, not acro
 ### The controller board
 
 The board (revision A) has the outline, mounting holes and pin header J2 of the driver board (62.4 x 40.0 mm). Its
-assembled parts are on the front. J2 is the only pin header. The back has the pogo pads J5 and the test pads TP1 to TP29.
+assembled parts are on the front. J2 is the only pin header. The back has the pogo pads J5 and 12 test pads: TP1 to
+TP10, TP15 and TP18.
 
 - **Wire holes J4:** eight plated holes (1.0 mm drill) along the bottom edge, at the places of the driver board's J4.
   From the left as seen from the front: 5V, GND, USB, BAT, LDR, GND, B1, GND. The wires are AWG 22 stranded at most. Each
@@ -1388,12 +1389,14 @@ No capacitor or layout change follows from these figures.
 
 #### Programming and testing on the jig
 
-The pogo pads J5 (UPDI, GND, 3V3) and the test pads TP1 to TP29 are on the back at the positions of the driver board's,
-so the board goes on the [test jig](#test-jig) like a driver board, J4 edge at the edge marked J4 EDGE. The same Pico
+The pogo pads J5 (UPDI, GND, 3V3) and the test pads TP1 to TP10, TP15 and TP18 are on the back at the positions of the
+pads of the same names on the driver board, so the board goes on the [test jig](#test-jig) like a driver board, J4 edge at the edge marked J4 EDGE. The same Pico
 program handles both boards: select the board (or run `jig.py flash controller`), and every run identifies the board on
 the jig before it programs or tests it (see the [jig README](firmware/test_jig/README.md); not run on hardware).
 The test drives the charger sense input through TP1. The battery input has no pad, so of it the test only checks that
-it reads "no battery".
+it reads "no battery". The jig's other 17 pins press on solder mask. Under each of them, within 1.2 mm of the pin centre,
+the back has only the ground pour or no copper, so a pin that wears through the mask meets ground; the router keeps to
+this and the build checks it.
 `pcb/controller_board/jig_pinout.md` lists what each pin touches and the rules for the software. There is
 no programming header: without the jig, program through J5 with a pogo clip or temporary wires.
 
@@ -1649,8 +1652,8 @@ three files; read the notes.
   (UPDI header holes), J4 (LED link holes), J5 (UPDI pogo pads, on the back), SJ1 to SJ4 (solder jumpers), TP1
   to TP29 (test pads on the back), and R3 and R4 (do not populate). The BOM and the placement file do not list J1 to J5. On
   the LED board, the pads J1 and J2 are bare copper with no paste.
-- On the controller board, J2 (pin header), J4 (wire holes), J5 (pogo pads), JP1 to JP8 and TP1 to TP29 are not
-  assembled. The placement rotations of C1 and C9 (CP_Elec), U2, Q1 and Q2 (SOT-23) and U1 (TQFP-32)
+- On the controller board, J2 (pin header), J4 (wire holes), J5 (pogo pads), JP1 to JP8 and the 12 test pads (TP1 to
+  TP10, TP15 and TP18) are not assembled. The placement rotations of C1 and C9 (CP_Elec), U2, Q1 and Q2 (SOT-23) and U1 (TQFP-32)
   are community values and **unverified**. A reversed C1 is across the 5 V input and can overheat: check the polarity of
   C1 and C9, and of U1, U2, Q1, Q2 and D1, in the placement preview.
 - **Check the connector you buy against the dimensions** of
@@ -2004,7 +2007,7 @@ the four drivers, both rounded up to 0.5 milliohm), and the values are written t
 For the controller board the board checks cover: outline, edge keep-out, the netlist against the design, parts on the
 front within the height limit, J2 equal to the driver board's and the only pin header, the orientation of polarised parts,
 the J4 holes on those of the driver board, every test pad and J5 pad on the back under the jig pin of the driver board's
-contact of the same name, nothing past the left edge, the jumper labels and room for a soldering iron, through-hole joints
+contact of the same name, only ground copper on the back within 1.2 mm of each jig pin that has no pad, nothing past the left edge, the jumper labels and room for a soldering iron, through-hole joints
 over the openings of the compartment wall, courtyards, track widths, pours, the stored routes, and the copper resistance
 of the supply paths, per path and as a voltage drop at 1.8 A.
 

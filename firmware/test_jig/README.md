@@ -91,19 +91,51 @@ The jig stores one selection, `driver` or `controller`. A new Pico has none and 
 `flash` sets the selection itself. The START button programs and tests with the selected board.
 
 Every run, also a test without programming, first identifies the board on the jig from its hardware, and writes nothing
-unless that matches the selection:
-
-- **Driver board:** GP15 is high again soon after being pulled low (R2), VBUS minus VM is a steady 0.2 to 1.0 V (D1),
-  and the eight line pins are not all low with BIAS high.
-- **Controller board:** all eight line pins are low with BIAS low and high, the three address pads are at ground, GP15
-  does not return high quickly, and there is no diode drop.
-- Anything else is refused. The report gives the measurements and the pin or part to look at.
+unless that matches the selection. See [Identification](#identification).
 
 Each firmware image carries a marker of its kind, `LCTFW:driver;` or `LCTFW:controller;`, which is checked on the PC, at
 upload and again before programming.
 
 A driver board that **already** holds controller firmware and has SJ1 closed shorts PF0 to ground whenever it is
 powered, on the jig as well. The jig refuses to create that combination but cannot prevent it once it exists.
+
+## Identification
+
+The jig holds the microcontroller in reset over UPDI (P30) while it measures, and requires the chip to report that it is
+in reset and that the request for the reset is active, at the start and again after the measurements. All its pins
+then float, so the result does not depend on the firmware on the chip. This matters on a
+controller board with driver board firmware, which drives the pins behind P9 and P1 low. Holding the reset writes
+nothing.
+
+| Evidence | Driver board | Controller board |
+| --- | --- | --- |
+| GP15 pulled low through 1 kohm and released: high after 150 us | yes (R2) | no |
+| VBUS minus VM (P10) a steady 0.2 to 1.0 V | yes (D1) | no |
+| P22 to P29 not all low with BIAS high | yes | not used |
+| P9 with the Pico's pull-up: low after 100 us, high after 20 ms | no | yes (C11) |
+| P1 with the Pico's pull-up: low after 100 us | no | yes (C12) |
+| P15 at least 3.0 V, and VBUS minus it -0.15 to 1.0 V | not used | yes (R1) |
+
+A board is taken for one kind only if every row of its column that is not "not used" agrees. Anything else is refused,
+and the report gives the measurements and the pin or part to look at. An open contact is high at once on P9 and P1 and
+reads 0 V on P15, so it is never evidence for a controller board. GP2 is only given a pull-up here, never driven,
+because on a driver board it is an output of the board.
+
+The two read times come from these ranges: the Pico's pull-up 30 to 90 kohm (the RP2350 data sheet, table 1683,
+gives 32 to 86 kohm at 3.3 V) and, assumed, C11 and C12 60 to 115 nF. At 100 us (accepted up to 300 us) a controller board's P9 is at most 0.65 V
+and its P1 at most 0.6 V, below the 0.8 V low level; an open contact or a driver board is high within microseconds. At
+20 ms P9 is at least 2.8 V. P1 ends between 1.7 and 2.5 V against R16 (100 kohm), which is not a certain level, so it is
+not used; P15 is the further evidence. All of this is calculated, not measured. The probes pull P9 low for 5 ms; the
+firmware is in reset then, so it sees no button press.
+
+## Pins without a pad on the controller board
+
+The controller board has pads under 15 of the 32 pogo pins. The other 17 (P11 to P14, P16, P17, P19 to P29) press on
+solder mask. Mask can wear through, so within 1.2 mm of each pin centre the back of that board has only the ground pour
+or no copper: no track or via of another net and no via at all. The radius is the plunger's radius (0.45 mm) plus
+0.75 mm for the position of the pin against the board: 0.3 mm for the board in the pocket, 0.3 mm for the screw holes of
+the spacer against the jig PCB, and about 0.15 mm for the pin in its drilled hole and guide hole. These are estimates
+from the drawn clearances, not measured. A worn spot makes its pin read ground, which no controller check uses.
 
 ## Commands
 
@@ -298,14 +330,15 @@ answer to a signed request is signed too. **Signed, not encrypted.**
 
 Besides the limits, these rest on data sheets, sources and simulation only:
 
-- identification: the driver outputs floating when asleep, the drop of D1 at microamps, the controller's pull-up, the
-  timed read of GP15, erratum E9;
+- identification: holding the chip in reset over UPDI, the driver outputs floating while the drivers sleep, the drop of
+  D1 at microamps, the timed reads of GP15 and GP2, erratum E9;
+- on the first real board, the reading of P15: leakage at the ADC pin could shift it and refuse a good board;
 - the UPDI sequences, sampling and serial reception with PIO and DMA, sharing the PIO with the WiFi driver;
 - the controller's timing on the jig, and `machine.I2CTarget` at 400 kHz;
 - the I2C behaviour on a refused byte, and the start-up pulse;
 - the watchdog stop used by `deploy.py` (the addresses match the Pico SDK headers), renaming over a file, room for two
   slots, the program's load time against the watchdog, WiFi reconnection and the `.local` name;
-- memory: under a 64-bit MicroPython on a PC the modules take about 148 KB and the `App` object 52 KB, and a driver run
+- memory: under a 64-bit MicroPython on a PC the modules take about 150 KB and the `App` object 52 KB, and a driver run
   fails with a 384 KB heap and passes with 512 KB. Objects are smaller on the Pico, but its margin is unmeasured.
 
 ## Files

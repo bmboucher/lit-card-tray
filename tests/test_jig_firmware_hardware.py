@@ -90,6 +90,62 @@ def test_nfault_is_open_drain(board: jig_fakes.Board) -> None:
     assert not any(entry == ("out", 15, 1) for entry in board.log)
 
 
+@pytest.mark.parametrize(("probe", "waits"), [
+    ("button_input_rise", [("ms", "IDENTIFY_BUTTON_DISCHARGE_MS"), ("us", "IDENTIFY_RISE_EARLY_US"),
+                           ("ms", "IDENTIFY_RISE_LATE_MS")]),
+    ("charger_input_rise", [("ms", "IDENTIFY_CHARGER_SETTLE_MS"), ("us", "IDENTIFY_RISE_EARLY_US"),
+                            ("ms", "IDENTIFY_RISE_LATE_MS")]),
+    ("nfault_recovers", [("ms", "NFAULT_DISCHARGE_MS"), ("us", "NFAULT_RECOVERY_US")]),
+])
+def test_identification_probes_wait_the_times_of_limits(
+        board: jig_fakes.Board, monkeypatch: pytest.MonkeyPatch, probe: str, waits: list[tuple[str, str]]) -> None:
+    jig = _new_jig(board)
+    jig.power_on()
+    values = {name: 11 + index for index, (_, name) in enumerate(waits)}
+    for name, value in values.items():
+        monkeypatch.setattr(limits, name, value)
+    waited: list[tuple[str, int]] = []
+    device_time = importlib.import_module("jig_firmware.hardware").time
+
+    def sleep_ms(duration: int) -> None:
+        waited.append(("ms", duration))
+
+    def sleep_us(duration: int) -> None:
+        waited.append(("us", duration))
+
+    monkeypatch.setattr(jig, "sleep_ms", sleep_ms)
+    monkeypatch.setattr(device_time, "sleep_us", sleep_us)
+
+    assert getattr(jig, probe)() is not None
+
+    assert waited == [(unit, values[name]) for unit, name in waits]
+
+
+@pytest.mark.parametrize(("probe", "number", "pulls_low"), [
+    ("button_input_rise", 15, True), ("charger_input_rise", 2, False),
+])
+def test_timed_input_probes_release_on_every_path(
+        board: jig_fakes.Board, monkeypatch: pytest.MonkeyPatch, probe: str, number: int, pulls_low: bool) -> None:
+    jig = _new_jig(board)
+    with pytest.raises(RuntimeError):
+        getattr(jig, probe)()
+    jig.power_on()
+    start = len(board.log)
+    assert getattr(jig, probe)() is not None
+    log = board.log[start:]
+    assert ("in", number, "up") in log and log[-1] == ("in", number, None)
+    assert any(entry[0] == "open_drain" and entry[1] == number for entry in log) == pulls_low
+    assert not any(entry[0] == "out" and entry[1] == number for entry in log)
+
+    def fail(duration: int) -> None:
+        raise KeyboardInterrupt
+
+    monkeypatch.setattr(importlib.import_module("jig_firmware.hardware").time, "sleep_us", fail)
+    with pytest.raises(KeyboardInterrupt):
+        getattr(jig, probe)()
+    assert board.log[-1] == ("in", number, None) and board.modes[number] == "in"
+
+
 def test_short_circuit_trips_after_the_blanking_time(board: jig_fakes.Board) -> None:
     jig = _new_jig(board)
     board.vbus = 0.0

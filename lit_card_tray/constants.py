@@ -1427,6 +1427,11 @@ CONTROLLER_BOARD_SUPPLY_CORRIDOR: tuple[float, float, float, float] = (24.2, 2.9
 """Front strip above the wire holes (min x, min y, max x, max y) that the router leaves to the 5 V pour, so that the
 pour of the switched rail runs unbroken from Q1 to J2."""
 
+CONTROLLER_BOARD_BARE_PIN_RADIUS: float = 1.2
+"""Around each pogo pin of the driver board's test jig that has no pad on the controller board, the distance from the pin
+centre within which the back has only the ground pour or no copper: the plunger's radius of 0.45 mm and 0.75 mm for the
+position of the pin against the board."""
+
 CONTROLLER_BOARD_JUMPER_IRON_DISTANCE: float = 3.0
 """Distance from the pads of a count jumper within which no part is taller than CONTROLLER_BOARD_JUMPER_LOW_HEIGHT, so
 that a soldering iron reaches the jumper."""

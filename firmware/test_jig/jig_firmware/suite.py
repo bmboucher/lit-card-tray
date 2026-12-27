@@ -61,11 +61,10 @@ def _run_steps(jig: "interfaces.Jig", report: "report_module.Report", board: str
 
     # Unpowered, then powered, identified and programmed.
     supplies.check_switch_off(jig, report)
-    switched_on = jig.ticks_ms()
     jig.power_on()
     vsw = supplies.check_before_programming(jig, report, board)
     jig.check_current()
-    identify.check_board(jig, report, board, switched_on)
+    identify.check_board(jig, report, board)
     if loaded is not None:
         jig.check_current()
         programming.program(jig, report, loaded)
