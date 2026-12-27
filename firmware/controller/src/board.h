@@ -15,7 +15,8 @@
     X(SCL, C, 3) \
     X(VSENSE, D, 0) \
     X(SW_EN, D, 1) \
-    X(BTN2, D, 2) \
+    X(USB_SENSE, D, 2) \
+    X(BAT_SENSE, D, 3) \
     X(LIGHT, D, 4) \
     X(LIGHT_PWR, D, 5) \
     X(BTN1, D, 6) \
@@ -36,6 +37,8 @@
 
 /* ADC input numbers: AINn is on PDn for n = 0 to 7. */
 #define BOARD_ADC_VSENSE 0
+#define BOARD_ADC_USB_SENSE 2
+#define BOARD_ADC_BAT_SENSE 3
 #define BOARD_ADC_LIGHT 4
 
 /* Driver board of slot s: address BOARD_I2C_ADDRESS_BASE + s / 24, register s % 24. */

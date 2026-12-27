@@ -300,7 +300,7 @@ Controller tray: joint, deck, card bin and faces
   [PASS] controller tray pieces: the keys engage (sideways move of the front piece): front piece moved sideways by 0.05 (flank clearance 0.1) overlaps 0.000000 mm^3 (expected 0); moved by 0.15 it overlaps 2.800 mm^3 at the least, over both directions (expected more than 0)
   [PASS] controller tray pieces: smallest distance between them: 0.065 (expected 0.065)
   [PASS] controller tray: the deck is closed from above except at the 1 button hole and the sensor seat: 26631 vertical rays at 0.25 mm over the back end, 0 differ from the layout (closed at Z 56.0 outside the holes, open inside them)
-  [PASS] controller tray: the controller board cannot be seen from above: 3447 vertical rays pass the board or its parts, 0 of them do not end on the deck first
+  [PASS] controller tray: the controller board cannot be seen from above: 3476 vertical rays pass the board or its parts, 0 of them do not end on the deck first
   [PASS] controller tray: the card bin is one open room with a closed floor: 15600 vertical rays at 1 mm, 0 do not end on the floor at Z 2.0
   [PASS] controller tray: the +Y side wall has no opening: 57008 rays along Y at 0.5 mm (the joint between the pieces left out), 0 do not meet the face
   [PASS] controller tray: nothing of the tray or what is on it beyond its +Y face: 33.635 (at most 33.635)
@@ -317,7 +317,7 @@ Controller tray: the controller board, the button and the sensor
   [PASS] controller board and parts to the side walls: 2 items, smallest 0.500 (+Y wall), largest 0.500 (-Y wall) (expected 0.500)
   [PASS] controller board and parts to the foot blocks below: 0.500 (expected 0.500)
   [PASS] controller board top edge to the ceiling: 1.350 (expected 1.350)
-  [PASS] controller parts to the ceiling (each part): 32 items, smallest 5.716 (part 21), largest 34.512 (part 4) (at least 1.000)
+  [PASS] controller parts to the ceiling (each part): 36 items, smallest 5.716 (part 22), largest 34.512 (part 4) (at least 1.000)
   [PASS] controller parts: height of the tallest above the component face: 5.700 (at most 6.025)
   [PASS] tallest controller part to the tray's back plane: 0.850 (at least 0.525)
   [PASS] controller board rests on each of its four lugs: 4 of 4 touch

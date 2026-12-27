@@ -143,6 +143,34 @@ static void test_animations(void)
     }
 }
 
+/* The gauge lights the same registers of all six boards, whatever the number of slots in use. */
+static void test_battery_animation(void)
+{
+    static const uint8_t lengths[] = { 1, 10, 24 };
+    uint8_t frame[BOARD_SLOT_COUNT];
+    unsigned index;
+    unsigned charging;
+
+    for (index = 0; index < sizeof lengths; index++) {
+        for (charging = 0; charging < 2; charging++) {
+            uint32_t elapsed;
+
+            for (elapsed = 0; elapsed < 2000; elapsed += CONFIG_FRAME_MS) {
+                bool top_off = charging && (elapsed / CONFIG_BATTERY_BLINK_MS) % 2 == 1;
+                unsigned lit = lengths[index] - top_off;
+                unsigned wrong = 0;
+                unsigned slot;
+
+                animation_battery(frame, elapsed, lengths[index], charging);
+                for (slot = 0; slot < BOARD_SLOT_COUNT; slot++) {
+                    wrong += frame[slot] != (slot % 24 < lit ? CONFIG_BATTERY_BRIGHTNESS : 0);
+                }
+                CHECK_EQ(wrong, 0);
+            }
+        }
+    }
+}
+
 static void test_baud(void)
 {
     /* Low time (BAUD + 5) / f must be at least t_low + t_fall: 1.4 us fast, 4.8 us standard. */
@@ -158,6 +186,7 @@ int main(void)
     test_rng();
     test_draw();
     test_animations();
+    test_battery_animation();
     test_baud();
     CHECK_FINISH();
 }

@@ -16,8 +16,9 @@ JUMPER_LEGEND: str = "FULL SLOTS"
 
 HEADER_LABEL: str = "J2 PIN HEADER"
 
-WIRE_HOLE_NAMES: tuple[str, ...] = ("5V", "GND", "B2", "GND", "LDR", "GND", "B1", "GND")
-"""Names of holes 1 to 8 of J4: supply, button 2, light sensor and button 1, each beside a ground."""
+WIRE_HOLE_NAMES: tuple[str, ...] = ("5V", "GND", "USB", "BAT", "LDR", "GND", "B1", "GND")
+"""Names of holes 1 to 8 of J4: supply, charger sense, battery sense, light sensor and button, with a ground beside the supply,
+the light sensor and the button."""
 
 JUMPER_VALUE_DROP: float = 2.35
 """Distance below the centre of a count jumper at which its value is printed."""

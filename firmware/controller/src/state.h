@@ -13,7 +13,9 @@ enum box_state {
     STATE_WAKE,   /* awake animation */
     STATE_IDLE,   /* rail off, waiting for a press or for the lid to close */
     STATE_DRAW,   /* selection animation */
-    STATE_SHOW    /* the picked slots are lit */
+    STATE_SHOW,   /* the picked slots are lit */
+    STATE_BATTERY, /* the battery gauge */
+    STATE_LOCKOUT /* the battery is low and not charging: rail off, nothing but the battery is looked at */
 };
 
 enum box_event {
@@ -22,7 +24,10 @@ enum box_event {
     EVENT_LONG,      /* long press, while still held */
     EVENT_LIGHT,     /* a light sample that says light */
     EVENT_DARK_HELD, /* dark for the hold time */
-    EVENT_TIMEOUT    /* the time limit of the state has passed */
+    EVENT_TIMEOUT,   /* the time limit of the state has passed */
+    EVENT_DOUBLE,    /* a second tap followed a short press, which has had its EVENT_SHORT */
+    EVENT_BATTERY_LOW, /* the battery is low and not charging */
+    EVENT_BATTERY_OK   /* it is not (any more) */
 };
 
 /* Work for the caller, as a bit mask. */
@@ -38,6 +43,8 @@ struct box {
     enum box_state state;
     bool has_selection;
     enum box_state press_state; /* the state in which the current press began */
+    bool tap_drew;              /* that press, released short, started a first selection */
+    enum box_state gauge_return; /* where STATE_BATTERY goes when its time is over: SHOW or IDLE */
 };
 
 /* Starts in WAKE with no selection; the caller reads the count jumpers itself. */

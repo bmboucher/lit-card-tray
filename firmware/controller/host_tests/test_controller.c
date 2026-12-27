@@ -16,9 +16,20 @@
 #define DARK_BOX 900
 #define RESET_FLAGS 0x21
 
+/* Readings of BAT_SENSE and USB_SENSE. */
+#define CELL_LOW 500     /* 3.23 V */
+#define CELL_BETWEEN 530 /* 3.42 V */
+#define CELL_OK 543      /* 3.50 V */
+#define CELL_GOOD 589    /* 3.80 V, 40 %, 10 slots */
+#define CELL_FULL 660    /* 4.26 V, 24 slots */
+#define CHARGER_IN 775   /* 5 V */
+#define GAUGE_LIT (10 * BOARD_DRIVER_COUNT)
+/* Long enough for the eight samples that lock or release, and for the two that see the charger. */
+#define RUN_OF_EIGHT_MS 4600
+#define CHARGER_MS 1200
+
 static struct controller controller;
 static bool button_down;
-static bool button2_down;
 
 /* The processor's side of main.c. */
 static struct {
@@ -27,11 +38,10 @@ static struct {
     uint8_t ticks;
     bool powered_down;
     bool seen_button;
-    bool seen_button2;
 } mcu;
 
 /* Situations in which a millisecond time base is needed, and how often each was met. */
-enum need { NEED_WAKE, NEED_DRAW, NEED_RISING, NEED_BOOTING, NEED_BLANKING, NEED_PRESS, NEED_COUNT };
+enum need { NEED_WAKE, NEED_DRAW, NEED_RISING, NEED_BOOTING, NEED_BLANKING, NEED_PRESS, NEED_GAUGE, NEED_COUNT };
 
 static unsigned need_seen[NEED_COUNT];
 static unsigned need_broken[NEED_COUNT];
@@ -46,7 +56,8 @@ static void check_sleep(enum controller_sleep sleep)
     needs[NEED_RISING] = controller.power.phase == POWER_RISING;
     needs[NEED_BOOTING] = controller.power.phase == POWER_BOOTING;
     needs[NEED_BLANKING] = controller.power.phase == POWER_BLANKING;
-    needs[NEED_PRESS] = button_busy(&controller.button) || button_busy(&controller.button2);
+    needs[NEED_PRESS] = button_busy(&controller.button);
+    needs[NEED_GAUGE] = controller.box.state == STATE_BATTERY;
     for (need = 0; need < NEED_COUNT; need++) {
         need_seen[need] += needs[need];
         need_broken[need] += needs[need] && sleep != CONTROLLER_SLEEP_IDLE;
@@ -63,7 +74,6 @@ static enum controller_sleep step(void)
     inputs.now_ms = mcu.now_ms;
     inputs.ticks = mcu.ticks;
     inputs.button_pressed = button_down;
-    inputs.button2_pressed = button2_down;
     while ((sleep = controller_step(&controller, &inputs)) == CONTROLLER_RUN_AGAIN) {
         if (++passes > 10) {
             CHECK(!"the step never settles");
@@ -95,9 +105,8 @@ static void run(uint32_t milliseconds)
             }
             woken = true;
         }
-        if (button_down != mcu.seen_button || button2_down != mcu.seen_button2) {
+        if (button_down != mcu.seen_button) {
             mcu.seen_button = button_down;
-            mcu.seen_button2 = button2_down;
             woken = true;
         }
         if (woken) {
@@ -124,23 +133,21 @@ static void press(uint32_t held_ms)
     run(60);
 }
 
-static void press2(uint32_t held_ms)
+static void start_with(uint8_t jumpers, uint16_t battery_reading, uint16_t charger_reading)
 {
-    button2_down = true;
-    run(held_ms);
-    button2_down = false;
-    run(60);
+    fake_reset();
+    fake.battery_reading = battery_reading;
+    fake.charger_reading = charger_reading;
+    fake.light_reading = LIGHT_ROOM;
+    fake.jumpers = jumpers;
+    button_down = false;
+    memset(&mcu, 0, sizeof mcu);
+    controller_init(&controller, 12345u, 0, RESET_FLAGS);
 }
 
 static void start(uint8_t jumpers)
 {
-    fake_reset();
-    fake.light_reading = LIGHT_ROOM;
-    fake.jumpers = jumpers;
-    button_down = false;
-    button2_down = false;
-    memset(&mcu, 0, sizeof mcu);
-    controller_init(&controller, 12345u, 0, RESET_FLAGS);
+    start_with(jumpers, 0, 0);
 }
 
 static void close_lid(void)
@@ -435,100 +442,436 @@ static void test_button_reports(void)
     check_button_log(3, 1, false);
 }
 
-/* What a press of button 2 must leave alone. */
-struct observed {
-    enum box_state state;
-    bool has_selection;
-    uint8_t picks[BOARD_PICK_COUNT];
-    uint32_t random;
-    unsigned saves;
-    uint8_t lit[BOARD_SLOT_COUNT];
-};
+/* The situations to start from. IDLE_SELECTED has ten slots picked and dark. */
+enum place { AT_WAKE, AT_IDLE, AT_IDLE_SELECTED, AT_DRAW, AT_SHOW, AT_GAUGE, AT_CLOSED };
 
-static struct observed observe(void)
+static void double_tap(void)
 {
-    struct observed seen;
-
-    memset(&seen, 0, sizeof seen);
-    seen.state = controller.box.state;
-    seen.has_selection = controller.box.has_selection;
-    memcpy(seen.picks, controller.picks, sizeof seen.picks);
-    seen.random = controller.rng.state;
-    seen.saves = fake.saves;
-    shown_slots(seen.lit);
-    return seen;
+    press(100);
+    press(100);
 }
 
-/* Brings a freshly started box into the given state and lets the rail settle. */
-static void reach(enum box_state state)
+/* Brings a freshly started box with a good battery into the given situation and lets the rail settle. */
+static void reach(enum place place)
 {
-    start(0);
-    run(500);
-    if (state != STATE_WAKE) {
-        press(100); /* IDLE */
+    start_with(0, CELL_GOOD, 0);
+    run(1000);
+    if (place == AT_WAKE) {
+        return;
+    }
+    press(100); /* IDLE */
+    run(3000);
+    if (place == AT_DRAW || place == AT_SHOW || place == AT_IDLE_SELECTED) {
+        press(100);
+        run(place == AT_DRAW ? 1000 : CONFIG_DRAW_MS + 1000);
+    }
+    if (place == AT_IDLE_SELECTED) {
+        press(100);
         run(3000);
     }
-    if (state == STATE_DRAW || state == STATE_SHOW) {
-        press(100);
-        run(state == STATE_SHOW ? CONFIG_DRAW_MS + 1000 : 500);
+    if (place == AT_GAUGE) {
+        double_tap();
+        run(1000);
     }
-    if (state == STATE_CLOSED) {
+    if (place == AT_CLOSED) {
         close_lid();
     }
-    CHECK_EQ(controller.box.state, state);
 }
 
-static void test_button2_only_reports(void)
+static void test_gauge(void)
 {
-    static const enum box_state states[] = { STATE_WAKE, STATE_IDLE, STATE_DRAW, STATE_SHOW, STATE_CLOSED };
-    static const uint32_t holds[] = { 100, CONFIG_LONG_PRESS_MS + 200 };
-    unsigned state_index;
-    unsigned hold_index;
+    static const struct {
+        enum place from;
+        enum box_state back;
+        bool selection;
+    } table[] = {
+        { AT_WAKE, STATE_IDLE, false },
+        { AT_IDLE, STATE_IDLE, false }, /* the selection that the first tap drew is dropped */
+        { AT_IDLE_SELECTED, STATE_IDLE, true },
+        { AT_SHOW, STATE_SHOW, true },
+    };
+    unsigned index;
 
-    for (state_index = 0; state_index < sizeof states / sizeof states[0]; state_index++) {
-        for (hold_index = 0; hold_index < sizeof holds / sizeof holds[0]; hold_index++) {
-            enum box_state state = states[state_index];
-            struct observed without;
-            struct observed with;
-            unsigned logs;
+    for (index = 0; index < sizeof table / sizeof table[0]; index++) {
+        uint8_t picks[BOARD_PICK_COUNT];
+        bool had_picks;
 
-            /* The light samples stir the generator too, so compare with the same run without the press. */
-            reach(state);
-            run(holds[hold_index] + 60);
-            without = observe();
+        reach(table[index].from);
+        had_picks = controller.box.has_selection;
+        memcpy(picks, controller.picks, sizeof picks);
+        double_tap();
+        CHECK_EQ(controller.box.state, STATE_BATTERY);
+        run(1000);
+        CHECK_EQ(fake_lit_slots(), GAUGE_LIT);
+        CHECK_EQ(fake.registers[0][9], CONFIG_BATTERY_BRIGHTNESS);
+        CHECK_EQ(fake.registers[5][9], CONFIG_BATTERY_BRIGHTNESS);
+        CHECK_EQ(fake.registers[5][10], 0);
+        CHECK_EQ(controller.box.has_selection, table[index].selection);
 
-            reach(state);
-            logs = fake.button_logs;
-            press2(holds[hold_index]);
-            with = observe();
-
-            CHECK_EQ(with.state, state);
-            CHECK_EQ(with.state, without.state);
-            CHECK_EQ(with.has_selection, without.has_selection);
-            CHECK(memcmp(with.picks, without.picks, sizeof with.picks) == 0);
-            CHECK_EQ(with.random, without.random);
-            CHECK_EQ(with.saves, without.saves);
-            CHECK(memcmp(with.lit, without.lit, sizeof with.lit) == 0);
-            CHECK_EQ(fake.button_logs, logs + 2);
-            check_button_log(logs, 2, true);
-            check_button_log(logs + 1, 2, false);
-            if (state == STATE_IDLE || state == STATE_CLOSED) {
-                CHECK_EQ(step(), CONTROLLER_SLEEP_DOWN);
-            }
-            CHECK_EQ(fake.violations, 0);
+        /* It stays for its time and then goes back. */
+        run(CONFIG_BATTERY_SHOW_MS - 1500);
+        CHECK_EQ(controller.box.state, STATE_BATTERY);
+        run(1500);
+        CHECK_EQ(controller.box.state, table[index].back);
+        run(3000);
+        if (table[index].back == STATE_SHOW) {
+            CHECK_EQ(fake_lit_slots(), 10);
+        } else {
+            CHECK_EQ(fake_lit_slots(), 0);
+            CHECK_EQ(controller.power.phase, POWER_OFF);
+            CHECK_EQ(step(), CONTROLLER_SLEEP_DOWN);
         }
+        if (had_picks) {
+            CHECK(memcmp(picks, controller.picks, sizeof picks) == 0);
+        } else {
+            CHECK_EQ(controller.pick_count, 0);
+        }
+        CHECK_EQ(fake.violations, 0);
+    }
+}
+
+/* With the rail up, the LEDs go dark at the first release and the gauge is there as soon as the second press. */
+static void test_gauge_at_once(void)
+{
+    static const enum place from[] = { AT_WAKE, AT_SHOW };
+    unsigned index;
+
+    for (index = 0; index < sizeof from / sizeof from[0]; index++) {
+        reach(from[index]);
+        press(100);
+        CHECK_EQ(controller.box.state, STATE_IDLE);
+        run(CONFIG_DOUBLE_TAP_MS - 100);
+        CHECK_EQ(fake_lit_slots(), 0);
+        CHECK(fake.rail_switch);
+        CHECK_EQ(controller.power.phase, POWER_ON);
+        button_down = true;
+        run(CONFIG_DEBOUNCE_MS + 2);
+        CHECK_EQ(controller.box.state, STATE_BATTERY);
+        CHECK_EQ(fake_lit_slots(), GAUGE_LIT);
+        /* Held, the second press does nothing more. */
+        run(CONFIG_LONG_PRESS_MS + 500);
+        CHECK_EQ(controller.box.state, STATE_BATTERY);
+        button_down = false;
+        run(100);
+        CHECK_EQ(controller.box.state, STATE_BATTERY);
+        CHECK_EQ(fake.violations, 0);
     }
 
-    /* It does not restart the dark hold. */
-    start(0);
-    run(500);
+    /* A second press that comes too late is an ordinary one. */
+    reach(AT_WAKE);
     press(100);
-    fake.light_reading = DARK_BOX;
-    run(50000);
+    run(CONFIG_DOUBLE_TAP_MS);
+    press(100);
+    CHECK_EQ(controller.box.state, STATE_DRAW);
+}
+
+static void test_presses_on_the_gauge(void)
+{
+    reach(AT_GAUGE);
+    press(100);
     CHECK_EQ(controller.box.state, STATE_IDLE);
-    press2(100);
-    run(CONFIG_DARK_HOLD_MS - 50000 + 2000);
+    /* The next tap follows closely: it does not bring the gauge back, and does nothing else. */
+    press(100);
+    CHECK_EQ(controller.box.state, STATE_IDLE);
+    run(3000);
+    CHECK_EQ(fake_lit_slots(), 0);
+    CHECK_EQ(controller.power.phase, POWER_OFF);
+
+    reach(AT_GAUGE);
+    press(CONFIG_LONG_PRESS_MS + 100);
+    CHECK_EQ(controller.box.state, STATE_DRAW);
+    run(CONFIG_DRAW_MS + 1000);
+    CHECK_EQ(controller.box.state, STATE_SHOW);
+    CHECK_EQ(fake_lit_slots(), 10);
+
+    /* The press that wakes a closed box is not the first half of a double tap. */
+    reach(AT_CLOSED);
+    double_tap();
+    CHECK_EQ(controller.box.state, STATE_WAKE);
+    CHECK_EQ(fake.violations, 0);
+}
+
+static void test_gauge_value(void)
+{
+    /* The value is the one from before the LEDs loaded the battery, and it is fixed while shown. */
+    reach(AT_SHOW);
+    fake.battery_reading = CELL_BETWEEN;
+    run(2000);
+    double_tap();
+    run(500);
+    CHECK_EQ(fake_lit_slots(), GAUGE_LIT);
+    fake.battery_reading = CELL_FULL;
+    fake.charger_reading = CHARGER_IN; /* would take 100 mV off a value worked out now */
+    run(2000);
+    CHECK(controller.battery.charging);
+    CHECK_EQ(controller.gauge_slots, 10);
+    CHECK(fake_lit_slots() == GAUGE_LIT || fake_lit_slots() == GAUGE_LIT - BOARD_DRIVER_COUNT);
+
+    /* All 24 registers of each board when full, also with few slots in use. */
+    start_with(5, CELL_FULL, 0);
+    run(1000);
+    double_tap();
+    run(1000);
+    CHECK_EQ(fake_lit_slots(), BOARD_SLOT_COUNT);
+
+    /* While charging, the top slot of the gauge blinks. */
+    start_with(0, CELL_GOOD, CHARGER_IN);
+    run(2000);
+    double_tap();
+    run(200);
+    CHECK_EQ(controller.box.state, STATE_BATTERY);
+    {
+        unsigned most = controller.gauge_slots * BOARD_DRIVER_COUNT;
+        unsigned on = 0;
+        unsigned off = 0;
+        unsigned step_index;
+
+        CHECK(controller.gauge_slots > 1 && controller.gauge_slots < 10); /* 100 mV less than resting */
+        for (step_index = 0; step_index < 40; step_index++) {
+            run(100);
+            on += fake_lit_slots() == most;
+            off += fake_lit_slots() == most - BOARD_DRIVER_COUNT;
+        }
+        CHECK_EQ(on + off, 40);
+        CHECK(on >= 15 && off >= 15);
+    }
+    CHECK_EQ(fake.violations, 0);
+}
+
+/* Without a battery a double tap is two ordinary presses, and the box sleeps as soon as before. */
+static void test_no_battery(void)
+{
+    static const uint16_t open_readings[] = { 0, 1, 2 };
+    unsigned index;
+
+    for (index = 0; index < sizeof open_readings / sizeof open_readings[0]; index++) {
+        start_with(0, open_readings[index], 0);
+        run(1000);
+        button_down = true;
+        run(100);
+        button_down = false;
+        /* Just past the debouncing of the release, the switch-off has started. */
+        run(CONFIG_DEBOUNCE_MS + 2);
+        CHECK(!button_busy(&controller.button));
+        CHECK_EQ(controller.power.phase, POWER_BLANKING);
+        run(30);
+        press(100);
+        CHECK_EQ(controller.box.state, STATE_DRAW);
+        run(CONFIG_DRAW_MS + 20000);
+        CHECK_EQ(controller.box.state, STATE_SHOW);
+        CHECK_EQ(fake_lit_slots(), 10);
+    }
+}
+
+static void check_locked(void)
+{
+    CHECK_EQ(controller.box.state, STATE_LOCKOUT);
+    CHECK_EQ(fake.last_state, STATE_LOCKOUT);
+    CHECK(!controller.box.has_selection);
+    CHECK_EQ(controller.pick_count, 0);
+    CHECK_EQ(fake_lit_slots(), 0);
+    CHECK_EQ(controller.power.phase, POWER_OFF);
+    CHECK(!fake.rail_switch && !fake.light_power && !fake.status_led);
+    CHECK_EQ(step(), CONTROLLER_SLEEP_DOWN);
+}
+
+static void test_lockout(void)
+{
+    /*
+     * The situation to start from, what is done just before the sample that locks, and the state that the lock
+     * then finds. The animations are shorter than the run of samples, so they are started after seven of them.
+     */
+    static const struct {
+        enum place from;
+        unsigned taps;
+        enum box_state found;
+    } table[] = {
+        { AT_WAKE, 0, STATE_WAKE },  { AT_IDLE, 1, STATE_DRAW },     { AT_SHOW, 0, STATE_SHOW },
+        { AT_WAKE, 2, STATE_BATTERY }, { AT_IDLE_SELECTED, 0, STATE_IDLE }, { AT_CLOSED, 0, STATE_CLOSED },
+    };
+    unsigned index;
+
+    for (index = 0; index < sizeof table / sizeof table[0]; index++) {
+        enum box_state found;
+        unsigned reads;
+        unsigned states;
+        unsigned tap;
+
+        reach(table[index].from);
+        fake.battery_reading = CELL_LOW;
+        while (controller.battery.low_count < CONFIG_BATTERY_FILTER_SAMPLES - 1u) {
+            run(10);
+        }
+        for (tap = 0; tap < table[index].taps; tap++) {
+            press(100);
+        }
+        do {
+            found = controller.box.state;
+            run(1);
+        } while (controller.box.state != STATE_LOCKOUT);
+        CHECK_EQ(found, table[index].found);
+        run(3000);
+        check_locked();
+
+        /* Neither light and dark nor any press leaves it, and the sensor is not read. */
+        reads = fake.light_reads;
+        states = fake.state_logs;
+        fake.light_reading = DARK_BOX;
+        run(2000);
+        press(100);
+        fake.light_reading = LIGHT_ROOM;
+        run(1000);
+        double_tap();
+        press(CONFIG_LONG_PRESS_MS + 500);
+        run(CONFIG_SHOW_TIMEOUT_MS);
+        check_locked();
+        CHECK_EQ(fake.light_reads, reads);
+        CHECK_EQ(fake.state_logs, states);
+        CHECK_EQ(fake.violations, 0);
+    }
+}
+
+static void test_lockout_release(void)
+{
+    /* The charger releases it: with the lid open the box wakes. */
+    reach(AT_SHOW);
+    fake.battery_reading = CELL_LOW;
+    run(RUN_OF_EIGHT_MS + 3000);
+    check_locked();
+    fake.charger_reading = CHARGER_IN;
+    run(CHARGER_MS);
+    CHECK_EQ(controller.box.state, STATE_WAKE);
+    run(1000);
+    CHECK(fake_lit_slots() > 0);
+
+    /* Unplugged, it locks again at once. */
+    fake.charger_reading = 0;
+    run(CHARGER_MS);
+    CHECK_EQ(controller.box.state, STATE_LOCKOUT);
+    run(3000);
+    check_locked();
+
+    /* With the lid closed it stays dark. */
+    fake.light_reading = DARK_BOX;
+    fake.charger_reading = CHARGER_IN;
+    run(CHARGER_MS + 2000);
     CHECK_EQ(controller.box.state, STATE_CLOSED);
+    CHECK_EQ(fake_lit_slots(), 0);
+    CHECK_EQ(controller.power.phase, POWER_OFF);
+    fake.charger_reading = 0;
+    run(CHARGER_MS);
+    check_locked();
+
+    /* Without the charger it takes 3.5 V. */
+    fake.light_reading = LIGHT_ROOM;
+    fake.battery_reading = CELL_BETWEEN;
+    run(60000);
+    check_locked();
+    fake.battery_reading = CELL_OK;
+    run(3000);
+    CHECK_EQ(controller.box.state, STATE_LOCKOUT);
+    run(RUN_OF_EIGHT_MS - 3000);
+    CHECK_EQ(controller.box.state, STATE_WAKE);
+
+    /* Taking the battery out releases it too. */
+    fake.battery_reading = CELL_LOW;
+    run(RUN_OF_EIGHT_MS + 3000);
+    check_locked();
+    fake.battery_reading = 0;
+    run(CHARGER_MS);
+    CHECK_EQ(controller.box.state, STATE_WAKE);
+    CHECK_EQ(fake.violations, 0);
+}
+
+/* A press begun in the lockout has no effect after it, released or held. */
+static void test_press_out_of_lockout(void)
+{
+    static const uint32_t holds_after[] = { 0, CONFIG_LONG_PRESS_MS + 500 };
+    unsigned index;
+
+    for (index = 0; index < sizeof holds_after / sizeof holds_after[0]; index++) {
+        start_with(0, CELL_LOW, 0);
+        run(RUN_OF_EIGHT_MS + 3000);
+        check_locked();
+        fake.charger_reading = CHARGER_IN;
+        run(100);
+        button_down = true;
+        while (controller.box.state == STATE_LOCKOUT) {
+            run(10);
+        }
+        run(holds_after[index]);
+        button_down = false;
+        run(500);
+        CHECK_EQ(controller.box.state, STATE_WAKE);
+        CHECK_EQ(fake.saves, 0);
+    }
+}
+
+static void test_boot_low(void)
+{
+    /* Locked from the first moment: the rail never comes on. */
+    start_with(0, CELL_LOW, 0);
+    CHECK_EQ(controller.box.state, STATE_LOCKOUT);
+    for (unsigned index = 0; index < 1000; index++) {
+        run(10);
+        CHECK_EQ(controller.power.phase, POWER_OFF);
+    }
+    check_locked();
+    /* The charger frees it. */
+    fake.charger_reading = CHARGER_IN;
+    run(CHARGER_MS + 1000);
+    CHECK_EQ(controller.box.state, STATE_WAKE);
+
+    /* A low battery on the charger starts as usual, and locks soon after the charger goes. */
+    start_with(0, CELL_LOW, CHARGER_IN);
+    CHECK_EQ(controller.box.state, STATE_WAKE);
+    run(20000);
+    CHECK_EQ(controller.box.state, STATE_IDLE);
+    fake.charger_reading = 0;
+    run(CHARGER_MS);
+    CHECK_EQ(controller.box.state, STATE_LOCKOUT);
+
+    /* A cell between the limits starts as usual. */
+    start_with(0, CELL_BETWEEN, 0);
+    run(20000);
+    CHECK_EQ(controller.box.state, STATE_IDLE);
+
+    /* An open input, and an empty one, never lock. */
+    start_with(0, 2, 0);
+    run(20000);
+    CHECK_EQ(controller.box.state, STATE_IDLE);
+}
+
+static void test_battery_reports(void)
+{
+    /* One line at boot, between the boot line and the first state line. */
+    start_with(0, CELL_GOOD, 7);
+    CHECK_EQ(fake.line_count, 3);
+    CHECK(memcmp(fake.lines, "FVS", 3) == 0);
+    CHECK_EQ(fake.battery_logs, 1);
+    CHECK_EQ(fake.logged_battery, CELL_GOOD);
+    CHECK_EQ(fake.logged_charger, 7);
+
+    /* Then every 16th sample, which is every 8 seconds, in every state. */
+    run(7900);
+    CHECK_EQ(fake.battery_logs, 1);
+    run(200);
+    CHECK_EQ(fake.battery_logs, 2);
+    run(80000);
+    CHECK_EQ(fake.battery_logs, 12);
+
+    /* And at the sample that sees a change: the charger, taken out battery, low. */
+    fake.charger_reading = CHARGER_IN;
+    run(CHARGER_MS);
+    CHECK_EQ(fake.battery_logs, 13);
+    CHECK_EQ(fake.logged_charger, CHARGER_IN);
+    fake.charger_reading = 0;
+    run(CHARGER_MS);
+    CHECK_EQ(fake.battery_logs, 14);
+    fake.battery_reading = 0;
+    run(600);
+    CHECK_EQ(fake.battery_logs, 15);
+    CHECK_EQ(fake.logged_battery, 0);
 }
 
 int main(void)
@@ -543,7 +886,16 @@ int main(void)
     test_counts_in_use();
     test_boot_report();
     test_button_reports();
-    test_button2_only_reports();
+    test_gauge();
+    test_gauge_at_once();
+    test_presses_on_the_gauge();
+    test_gauge_value();
+    test_no_battery();
+    test_lockout();
+    test_lockout_release();
+    test_press_out_of_lockout();
+    test_boot_low();
+    test_battery_reports();
     check_sleep_results();
     CHECK_FINISH();
 }

@@ -47,6 +47,43 @@ static const struct row table[] = {
     { STATE_SHOW, true, EVENT_LONG, STATE_DRAW, true, ACTION_DRAW },
     { STATE_SHOW, true, EVENT_DARK_HELD, STATE_SHOW, true, 0 },
     { STATE_SHOW, true, EVENT_LIGHT, STATE_SHOW, true, 0 },
+
+    /* The table sets the first press's state to `from`; a double tap goes to the gauge from WAKE, IDLE, SHOW. */
+    { STATE_WAKE, false, EVENT_DOUBLE, STATE_BATTERY, false, 0 },
+    { STATE_IDLE, false, EVENT_DOUBLE, STATE_BATTERY, false, 0 },
+    { STATE_IDLE, true, EVENT_DOUBLE, STATE_BATTERY, true, 0 },
+    { STATE_SHOW, true, EVENT_DOUBLE, STATE_BATTERY, true, 0 },
+    { STATE_CLOSED, false, EVENT_DOUBLE, STATE_CLOSED, false, 0 },
+    { STATE_DRAW, true, EVENT_DOUBLE, STATE_DRAW, true, 0 },
+    { STATE_BATTERY, true, EVENT_DOUBLE, STATE_BATTERY, true, 0 },
+    { STATE_LOCKOUT, false, EVENT_DOUBLE, STATE_LOCKOUT, false, 0 },
+
+    { STATE_BATTERY, true, EVENT_SHORT, STATE_IDLE, true, HOLD },
+    { STATE_BATTERY, false, EVENT_SHORT, STATE_IDLE, false, HOLD },
+    { STATE_BATTERY, true, EVENT_LONG, STATE_DRAW, true, ACTION_DRAW },
+    { STATE_BATTERY, true, EVENT_PRESS, STATE_BATTERY, true, HOLD },
+    { STATE_BATTERY, true, EVENT_TIMEOUT, STATE_IDLE, true, HOLD },
+    { STATE_BATTERY, true, EVENT_LIGHT, STATE_BATTERY, true, 0 },
+    { STATE_BATTERY, true, EVENT_DARK_HELD, STATE_BATTERY, true, 0 },
+
+    { STATE_CLOSED, false, EVENT_BATTERY_LOW, STATE_LOCKOUT, false, ACTION_CLEAR_SELECTION },
+    { STATE_WAKE, false, EVENT_BATTERY_LOW, STATE_LOCKOUT, false, ACTION_CLEAR_SELECTION },
+    { STATE_IDLE, true, EVENT_BATTERY_LOW, STATE_LOCKOUT, false, ACTION_CLEAR_SELECTION },
+    { STATE_DRAW, true, EVENT_BATTERY_LOW, STATE_LOCKOUT, false, ACTION_CLEAR_SELECTION },
+    { STATE_SHOW, true, EVENT_BATTERY_LOW, STATE_LOCKOUT, false, ACTION_CLEAR_SELECTION },
+    { STATE_BATTERY, true, EVENT_BATTERY_LOW, STATE_LOCKOUT, false, ACTION_CLEAR_SELECTION },
+    { STATE_LOCKOUT, false, EVENT_BATTERY_LOW, STATE_LOCKOUT, false, 0 },
+
+    { STATE_LOCKOUT, false, EVENT_BATTERY_OK, STATE_CLOSED, false, 0 },
+    { STATE_CLOSED, false, EVENT_BATTERY_OK, STATE_CLOSED, false, 0 },
+    { STATE_IDLE, true, EVENT_BATTERY_OK, STATE_IDLE, true, 0 },
+    { STATE_SHOW, true, EVENT_BATTERY_OK, STATE_SHOW, true, 0 },
+    { STATE_LOCKOUT, false, EVENT_PRESS, STATE_LOCKOUT, false, 0 },
+    { STATE_LOCKOUT, false, EVENT_SHORT, STATE_LOCKOUT, false, 0 },
+    { STATE_LOCKOUT, false, EVENT_LONG, STATE_LOCKOUT, false, 0 },
+    { STATE_LOCKOUT, false, EVENT_LIGHT, STATE_LOCKOUT, false, 0 },
+    { STATE_LOCKOUT, false, EVENT_DARK_HELD, STATE_LOCKOUT, false, 0 },
+    { STATE_LOCKOUT, false, EVENT_TIMEOUT, STATE_LOCKOUT, false, 0 },
 };
 
 /* A press that starts in `began`, then sees `change` (a time limit), then ends as `release`. */
@@ -102,6 +139,95 @@ static void test_presses_across_state_changes(void)
     }
 }
 
+/* The first tap (press and release) from `began`, then the second one. */
+static struct box tapped_twice(enum box_state began, bool has_selection, uint8_t *actions)
+{
+    struct box box;
+
+    box_init(&box);
+    box.state = began;
+    box.has_selection = has_selection;
+    box_handle(&box, EVENT_PRESS);
+    box_handle(&box, EVENT_SHORT);
+    *actions = box_handle(&box, EVENT_DOUBLE);
+    return box;
+}
+
+static void test_double_taps(void)
+{
+    struct box box;
+    uint8_t actions;
+
+    /* IDLE without a selection: the first tap draws, the second drops that selection. */
+    box = tapped_twice(STATE_IDLE, false, &actions);
+    CHECK_EQ(box.state, STATE_BATTERY);
+    CHECK_EQ(actions, ACTION_CLEAR_SELECTION);
+    CHECK(!box.has_selection);
+    CHECK_EQ(box_handle(&box, EVENT_TIMEOUT), HOLD);
+    CHECK_EQ(box.state, STATE_IDLE);
+
+    /* IDLE with a selection: kept, and back to IDLE. */
+    box = tapped_twice(STATE_IDLE, true, &actions);
+    CHECK_EQ(box.state, STATE_BATTERY);
+    CHECK_EQ(actions, 0);
+    box_handle(&box, EVENT_TIMEOUT);
+    CHECK_EQ(box.state, STATE_IDLE);
+    CHECK(box.has_selection);
+
+    /* SHOW: kept, and back to SHOW. */
+    box = tapped_twice(STATE_SHOW, true, &actions);
+    CHECK_EQ(box.state, STATE_BATTERY);
+    CHECK_EQ(box_handle(&box, EVENT_TIMEOUT), 0);
+    CHECK_EQ(box.state, STATE_SHOW);
+    CHECK(box.has_selection);
+
+    /* WAKE: back to IDLE. */
+    box = tapped_twice(STATE_WAKE, false, &actions);
+    CHECK_EQ(box.state, STATE_BATTERY);
+    box_handle(&box, EVENT_TIMEOUT);
+    CHECK_EQ(box.state, STATE_IDLE);
+
+    /* First tap in CLOSED (it wakes the box) or in DRAW: the second does nothing. */
+    box = tapped_twice(STATE_CLOSED, false, &actions);
+    CHECK_EQ(box.state, STATE_WAKE);
+    box = tapped_twice(STATE_DRAW, true, &actions);
+    CHECK_EQ(box.state, STATE_DRAW);
+    CHECK(box.has_selection);
+
+    /* The time limit of the state passing between the taps changes nothing about where the gauge returns. */
+    box_init(&box);
+    box.state = STATE_SHOW;
+    box.has_selection = true;
+    box_handle(&box, EVENT_PRESS);
+    box_handle(&box, EVENT_TIMEOUT);
+    box_handle(&box, EVENT_SHORT);
+    box_handle(&box, EVENT_DOUBLE);
+    CHECK_EQ(box.state, STATE_BATTERY);
+    box_handle(&box, EVENT_TIMEOUT);
+    CHECK_EQ(box.state, STATE_SHOW);
+
+    /* A press begun in LOCKOUT does nothing after it, released or held. */
+    box_init(&box);
+    box.state = STATE_LOCKOUT;
+    box_handle(&box, EVENT_PRESS);
+    box_handle(&box, EVENT_BATTERY_OK);
+    CHECK_EQ(box_handle(&box, EVENT_LONG), 0);
+    CHECK_EQ(box_handle(&box, EVENT_SHORT), 0);
+    CHECK_EQ(box_handle(&box, EVENT_DOUBLE), 0);
+    CHECK_EQ(box.state, STATE_CLOSED);
+
+    /* Nor does one that the lockout interrupts. */
+    box_init(&box);
+    box.state = STATE_IDLE;
+    box_handle(&box, EVENT_PRESS);
+    box_handle(&box, EVENT_BATTERY_LOW);
+    CHECK_EQ(box_handle(&box, EVENT_LONG), 0);
+    CHECK_EQ(box.state, STATE_LOCKOUT);
+    box_handle(&box, EVENT_BATTERY_OK);
+    CHECK_EQ(box_handle(&box, EVENT_LONG), 0);
+    CHECK_EQ(box.state, STATE_CLOSED);
+}
+
 int main(void)
 {
     unsigned index;
@@ -114,6 +240,8 @@ int main(void)
         box.state = row->from;
         box.has_selection = row->had_selection;
         box.press_state = row->from;
+        box.tap_drew = false;
+        box.gauge_return = STATE_IDLE;
         actions = box_handle(&box, row->event);
         if (box.state != row->to || actions != row->actions || box.has_selection != row->has_selection) {
             printf("row %u\n", index);
@@ -124,6 +252,7 @@ int main(void)
     }
 
     test_presses_across_state_changes();
+    test_double_taps();
 
     /* The press that leaves CLOSED does nothing more; the next one works. */
     box_init(&box);
@@ -139,6 +268,11 @@ int main(void)
 
     CHECK(box_needs_power(STATE_WAKE) && box_needs_power(STATE_DRAW) && box_needs_power(STATE_SHOW));
     CHECK(!box_needs_power(STATE_IDLE) && !box_needs_power(STATE_CLOSED));
+    CHECK(box_needs_power(STATE_BATTERY) && !box_needs_power(STATE_LOCKOUT));
+    CHECK_EQ(STATE_BATTERY, 5);
+    CHECK_EQ(STATE_LOCKOUT, 6);
+    CHECK_EQ(box_timeout_ms(STATE_BATTERY), 5000);
+    CHECK_EQ(box_timeout_ms(STATE_LOCKOUT), 0);
     CHECK_EQ(box_timeout_ms(STATE_WAKE), 8000);
     CHECK_EQ(box_timeout_ms(STATE_SHOW), 600000);
     CHECK_EQ(box_timeout_ms(STATE_IDLE), 0);

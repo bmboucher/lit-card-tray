@@ -1,6 +1,6 @@
 /*
- * The whole behaviour of the box: it joins the button, the light sensor, the state machine, the rail sequencer
- * and the animations. It reaches the hardware only through hal.h, so the host tests run all of it. Portable C.
+ * The whole behaviour of the box: it joins the button, the light sensor, the battery, the state machine, the
+ * rail sequencer and the animations. It reaches the hardware only through hal.h, so the host tests run all of it. Portable C.
  */
 #ifndef CONTROLLER_H
 #define CONTROLLER_H
@@ -8,6 +8,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "battery.h"
 #include "board.h"
 #include "button.h"
 #include "light.h"
@@ -26,15 +27,14 @@ struct controller_inputs {
     uint32_t now_ms;
     uint8_t ticks;        /* count of the 1/16 s periodic interrupt, wrapping */
     bool button_pressed;  /* pin level: true while the button is down */
-    bool button2_pressed; /* the same for button 2, which has no function and is only reported */
 };
 
 struct controller {
     struct box box;
     struct power power;
     struct button button;
-    struct button button2;
     struct light light;
+    struct battery battery;
     struct rng rng;
     uint8_t count; /* slots in use */
     uint8_t picks[BOARD_PICK_COUNT];
@@ -46,6 +46,10 @@ struct controller {
     bool sampling; /* the light sensor is powered */
     uint8_t sample_on_tick;
     uint8_t next_sample_tick;
+    uint8_t battery_tick;    /* when the battery was last sampled */
+    uint8_t battery_samples; /* counts them, wrapping, for the debug line */
+    uint8_t gauge_slots;     /* the gauge's value, fixed when it was asked for */
+    bool lit;                /* the last frame written was not the all-zero one of a held rail */
     uint8_t frame[BOARD_SLOT_COUNT];
 };
 

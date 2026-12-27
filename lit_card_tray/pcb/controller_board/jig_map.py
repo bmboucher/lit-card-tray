@@ -29,7 +29,8 @@ _EXPECTED: dict[str, str] = {
     "STATUS": "0 or 3.3 V, driven by the firmware",
     "SW_EN": "0 V with the rail off, 3.3 V with it on",
     "BTN1_RAW": "3.3 V; 0 V while the Pico pulls it low to press the button",
-    "BTN2_RAW": "3.3 V from the firmware's pull-up on PD2; 0 V while the Pico pulls it low",
+    "USB_SENSE": "0 V with hole 3 open (R16 holds it low), about 2.5 V with 5 V on it; GP2 high means a charger is "
+    "present, only while the board is powered",
     "VBUS": "0 V with the rail off, about 4.5 V with it on",
     "VIN_LDO": "3.5 to 4.2 V (0.7 to 0.9 V at the ADC)",
     "LIGHT_RAW": "with no sensor: 0 V with LIGHT_PWR low, 1.085 V with it high (0.221 V at the ADC)",
@@ -57,8 +58,8 @@ _RULES: tuple[str, ...] = (
     "The supply comes through R20, so the board sees about 4.3 to 4.6 V and its firmware takes the 300 ms timeout path. "
     "When the board turns its rail on, C8 and C9 charge through R20 (45 to 76 mA peak, below the 100 mA trip) and the "
     "input dips to about 3.3 to 3.5 V for 10 to 15 ms.",
-    "The board has no serial input. GP2 presses the second button: pull it low or leave it as an input, never drive it "
-    "high. GP3 receives the debug output of the board, with a PIO program (not verified).",
+    "The board has no serial input. GP2 drives the charger sense input (TP1): high means a charger is present. Drive it "
+    "high only while the board is powered; otherwise hold it low or release it. GP3 receives the debug output of the board, with a PIO program (not verified).",
     "The jig cannot load the rail. Q1 under load, the copper drop and the current sharing of the J2 pins need the load "
     "test of the fabrication notes.",
 )

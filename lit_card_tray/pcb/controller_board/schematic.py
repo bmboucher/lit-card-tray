@@ -27,12 +27,16 @@ _BLOCKS: tuple[tuple[str, float, float, tuple[str, ...], int], ...] = (
     ("SWITCHED RAIL", 90, 20, ("C8", "C9", "R6", "R11", "R12", "J2"), 2),
     ("LOGIC SUPPLY", 14, 118, ("R1", "C3", "U2", "C4", "C6", "C7"), 2),
     ("BUS AND STATUS LED", 244, 20, ("R7", "R8", "R9", "D1"), 2),
-    ("DECK: BUTTONS AND LIGHT SENSOR", 244, 100, ("R13", "C11", "R14", "C12", "R10", "C13", "R15"), 2),
+    ("CHARGER AND BATTERY SENSE", 244, 62, ("R14", "R16", "C12", "R17", "R18", "C14"), 3),
+    ("DECK: BUTTON AND LIGHT SENSOR", 244, 110, ("R13", "C11", "R10", "C13", "R15"), 2),
     ("SLOT COUNT JUMPERS", 244, 178, tuple(reference for reference, _, _ in design.COUNT_JUMPERS), 4),
     ("WIRE HOLES AND POGO PADS", 286, 146, (design.POGO_REFERENCE, design.WIRE_HOLES_REFERENCE), 2),
     ("TEST PADS", 14, 178, tuple(point.reference for point in testpoints.test_points()), 10),
 )
 """Block heading, position of its first symbol in grid units, references and symbols per row."""
+
+_WIDE_PITCH_BLOCKS: dict[str, float] = {"CHARGER AND BATTERY SENSE": 28, "DECK: BUTTON AND LIGHT SENSOR": 28}
+"""Column pitch of the blocks whose neighbours carry long net labels on the sides that face each other."""
 
 _BLOCK_PITCH_X: float = 22
 _BLOCK_PITCH_Y: float = 18
@@ -59,7 +63,7 @@ def build_schematic(pins_by_symbol: dict[str, list[sch_models.PinGeometry]]) -> 
             company="",
             date="",
             comments=[
-                "I2C host of the driver boards: 5 V switch, buttons, light sensor",
+                "I2C host of the driver boards: 5 V switch, button, light and battery sense",
                 "ATmega4808 at 3.3 V; P-channel load switch with a slow turn-on",
             ],
         ),
@@ -116,11 +120,12 @@ class _Sheet:
     def block(self, heading: str, origin: tuple[float, float], references: tuple[str, ...], per_row: int) -> None:
         """A heading and the references below it in rows; two-pin parts lie along x."""
         self.heading(heading, origin[0] - 8, origin[1] - _HEADING_RISE)
+        pitch_x = _WIDE_PITCH_BLOCKS.get(heading, _BLOCK_PITCH_X)
         for index, reference in enumerate(references):
             row, column = divmod(index, per_row)
             symbol = self.parts[reference].symbol
             rotation = _HORIZONTAL if symbol in ("R", "C", "C_Polarized") else 0
-            self.place(reference, origin[0] + column * _BLOCK_PITCH_X, origin[1] + row * _BLOCK_PITCH_Y, rotation)
+            self.place(reference, origin[0] + column * pitch_x, origin[1] + row * _BLOCK_PITCH_Y, rotation)
 
     def flag(self, net: str, x_units: float, y_units: float) -> None:
         """Place a power flag that drives ``net``."""

@@ -29,12 +29,12 @@ from lit_card_tray.pcb.test_jig import design as jig_design
 
 _EXPECTED_MCU_NETS = {
     "30": "COUNT0", "31": "COUNT1", "32": "COUNT2", "1": "COUNT3", "2": "COUNT4", "3": "COUNT5", "4": "COUNT6",
-    "5": "COUNT7", "8": "SDA", "9": "SCL", "10": "VSENSE", "11": "SW_EN", "12": "BTN2", "14": "LIGHT",
+    "5": "COUNT7", "8": "SDA", "9": "SCL", "10": "VSENSE", "11": "SW_EN", "12": "USB_SENSE", "13": "BAT_SENSE", "14": "LIGHT",
     "15": "LIGHT_PWR", "16": "BTN1", "20": "DBG_TX", "23": "I2C_PULLUP", "24": "STATUS", "27": "UPDI",
     "28": "+3V3", "18": "+3V3", "19": "GND", "29": "GND",
 }
 """The pin table of the specification, written out here."""
-_MCU_UNCONNECTED = {"6", "7", "13", "17", "21", "22", "25", "26"}
+_MCU_UNCONNECTED = {"6", "7", "17", "21", "22", "25", "26"}
 
 _EXPECTED_PIN_NETS = {
     "Q1.1": "GATE", "Q1.2": "+5V", "Q1.3": "VBUS", "Q2.1": "SW_EN", "Q2.2": "GND",
@@ -43,27 +43,38 @@ _EXPECTED_PIN_NETS = {
     "R5.1": "SW_EN", "R5.2": "GND", "R6.1": "VBUS", "R1.1": "+5V", "R1.2": "VIN_LDO", "R10.1": "LIGHT_PWR",
     "R10.2": "LIGHT_RAW", "R15.1": "LIGHT_RAW", "R15.2": "LIGHT", "R13.1": "BTN1_RAW", "R13.2": "BTN1",
     "R7.1": "I2C_PULLUP", "R7.2": "SDA", "R8.2": "SCL", "D1.1": "GND", "D1.2": "LED_A", "C1.1": "+5V",
-    "C9.1": "VBUS", "J5.1": "UPDI", "J5.2": "GND", "J5.3": "+3V3",
+    "C9.1": "VBUS", "J4.3": "USB_RAW", "J4.4": "BAT_RAW", "R14.1": "USB_RAW", "R14.2": "USB_SENSE",
+    "R16.1": "USB_SENSE", "R16.2": "GND", "C12.1": "USB_SENSE", "C12.2": "GND", "R17.1": "BAT_RAW",
+    "R17.2": "BAT_SENSE", "R18.1": "BAT_SENSE", "R18.2": "GND", "C14.1": "BAT_SENSE", "C14.2": "GND", "J5.1": "UPDI", "J5.2": "GND", "J5.3": "+3V3",
 }
 """Polarity and pin order of the parts where a swap would damage the board or stop it working."""
 
 _WIRE_HOLES = (
-    (22.31, "+5V", "5V"), (24.85, "GND", "GND"), (27.39, "BTN2_RAW", "B2"), (29.93, "GND", "GND"),
+    (22.31, "+5V", "5V"), (24.85, "GND", "GND"), (27.39, "USB_RAW", "USB"), (29.93, "BAT_RAW", "BAT"),
     (32.47, "LIGHT_RAW", "LDR"), (35.01, "GND", "GND"), (37.55, "BTN1_RAW", "B1"), (40.09, "GND", "GND"),
 )
 """x, net and printed name of holes 1 to 8 of J4."""
 
 _TEST_POINT_SIGNALS = {
-    1: "BTN2_RAW", 2: "DBG_TX", 3: "+5V", 4: "GND", 5: "SDA", 6: "SCL", 7: "STATUS", 8: "SW_EN", 9: "BTN1_RAW",
+    1: "USB_SENSE", 2: "DBG_TX", 3: "+5V", 4: "GND", 5: "SDA", 6: "SCL", 7: "STATUS", 8: "SW_EN", 9: "BTN1_RAW",
     10: "VBUS", 15: "VIN_LDO", 18: "LIGHT_RAW",
 }
 """Net of each test point that carries a signal or a name; every other test point is on GND."""
 
 _EXPECTED_VALUES = {
     "R3": "100k", "R4": "47k", "R5": "10k", "R6": "1k", "R7": "1.5k", "R8": "1.5k", "R10": "1M", "C5": "100nF",
-    "C10": "1uF 50V",
+    "C10": "1uF 50V", "R14": "100k", "R16": "100k", "R17": "100k", "R18": "100k", "C12": "100nF", "C14": "100nF",
 }
-"""Values that set the switch-on and switch-off of the 5 V rail, the rise time of the bus and the light sensor."""
+"""Values that set the switch-on and switch-off of the 5 V rail, the rise time of the bus, the light sensor and the
+charger and battery sense."""
+
+_DIVIDERS = (("R14", "R16", "USB_RAW", "USB_SENSE"), ("R17", "R18", "BAT_RAW", "BAT_SENSE"))
+"""Top resistor, bottom resistor, input net and sense net of each sense divider."""
+
+_JIG_IDENTIFICATION_NETS = {
+    9: "BTN1_RAW", 10: "VBUS", **{number: "GND" for number in (11, 12, 13, *range(22, 30))},
+}
+"""Net of each test point the test jig identifies the board by."""
 
 _FARAD_UNITS = {"nF": 1e-9, "uF": 1e-6}
 
@@ -154,10 +165,10 @@ def test_nets_use_each_pin_once_and_join_at_least_two() -> None:
     assert [net for net, pins in design.nets().items() if len(pins) < 2] == []
 
 
-def test_every_part_is_populated_and_both_buttons_have_their_filter_assembled() -> None:
+def test_every_part_is_populated_and_the_input_filters_are_assembled() -> None:
     assert [part.reference for part in design.parts() if part.dnp] == []
     assembled = {part.reference for part in design.parts() if part.assembled}
-    assert {"R13", "C11", "R14", "C12"} <= assembled
+    assert {"R13", "C11", "R14", "R16", "C12", "R17", "R18", "C14"} <= assembled
 
 
 def test_every_assembled_part_has_a_part_number() -> None:
@@ -169,12 +180,31 @@ def test_the_values_of_the_switch_gate_the_bus_and_the_sensor_parts() -> None:
     assert {reference: values[reference] for reference in _EXPECTED_VALUES} == _EXPECTED_VALUES
 
 
+@pytest.mark.parametrize(("top", "bottom", "raw_net", "sense_net"), _DIVIDERS)
+def test_each_sense_divider_has_two_equal_resistors(top: str, bottom: str, raw_net: str, sense_net: str) -> None:
+    values = {part.reference: part.value for part in design.parts()}
+    assert values[top] == values[bottom]
+    pin_nets = design.net_of_pin()
+    assert [pin_nets[pin] for pin in (f"{top}.1", f"{top}.2", f"{bottom}.1", f"{bottom}.2")] == [
+        raw_net, sense_net, sense_net, "GND",
+    ]
+
+
+def test_the_charger_test_point_is_not_on_the_raw_input() -> None:
+    assert design.net_of_pin()["TP1.1"] == "USB_SENSE"
+
+
+def test_the_pads_the_jig_identifies_the_board_by_keep_their_nets() -> None:
+    pin_nets = design.net_of_pin()
+    assert {number: pin_nets[f"TP{number}.1"] for number in _JIG_IDENTIFICATION_NETS} == _JIG_IDENTIFICATION_NETS
+
+
 def test_the_gate_capacitors_have_a_ratio_of_ten() -> None:
     values = {part.reference: part.value for part in design.parts()}
     assert _farads(values["C10"]) / _farads(values["C5"]) == pytest.approx(10.0)
 
 
-def test_the_wire_holes_are_the_drivers_holes_with_a_ground_beside_every_signal() -> None:
+def test_the_wire_holes_are_the_drivers_holes_on_their_nets() -> None:
     pin_nets = design.net_of_pin()
     assert [pin_nets[f"J4.{number}"] for number in range(1, 9)] == [net for _, net, _ in _WIRE_HOLES]
     centers = driver_parts.link_pad_centers()
@@ -298,8 +328,8 @@ def test_the_silkscreen_names_the_legend_and_the_holes_on_both_sides() -> None:
         assert all(text.rotation == 90.0 for text in names)
     assert all(text.mirrored for text in back)
     pad = testpoints.test_points()[0]
-    assert [text.text for text in back if text.position.y == pytest.approx(pad.y) and text.position.x < pad.x] == ["B2"]
-    assert {"BACK - FACES TRAY", "UPDI", "3V3", "B2", "TX", "VIN", "VOUT", "B1", "LDR"} <= {text.text for text in back}
+    assert [text.text for text in back if text.position.y == pytest.approx(pad.y) and text.position.x < pad.x] == ["USB"]
+    assert {"BACK - FACES TRAY", "UPDI", "3V3", "USB", "BAT", "TX", "VIN", "VOUT", "B1", "LDR"} <= {text.text for text in back}
 
 
 def test_no_text_or_note_names_a_removed_connector() -> None:

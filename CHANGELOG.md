@@ -10,17 +10,20 @@ unchanged. The test jig has been ordered; it has not been assembled or used.
   compartment of the card tray with one connector notch, a control chamber with a push button and a light sensor in its
   deck, and one open card bin.
 - **Controller board, revision A.** ATmega4808 that switches the 5 V supply of the driver boards, reads the button and
-  the light sensor, and drives the rows over I2C. A second button input (hole B2 and back pad TP1, so that the test jig
-  can press it) is fitted; the firmware only reports its presses on the debug output. Eight solder jumpers (FULL SLOTS) set the number of card slots in use.
-  The only pin header is J2, to the driver boards. The supply, button and light sensor wires (AWG 22 at most) are soldered
-  into the eight holes J4 on the bottom edge (5V, GND, B2, GND, LDR, GND, B1, GND). Designed for 1.5 A continuous
-  (calculated, not measured). 5 V input without protection; the power source is not decided.
+  the light sensor, and drives the rows over I2C. It senses the battery voltage (hole BAT) and the charger (hole USB, back
+  pad TP1) of a PowerBoost 1000C. Eight solder jumpers (FULL SLOTS) set the number of card slots in use.
+  The only pin header is J2, to the driver boards. The supply, sense, button and light sensor wires (AWG 22 at most) are
+  soldered into the eight holes J4 on the bottom edge (5V, GND, USB, BAT, LDR, GND, B1, GND). Designed for 1.5 A continuous
+  (calculated, not measured). 5 V input without protection.
 - **Programming and test pads** of the controller board (J5 and TP1 to TP29) are on its back at the positions of the
   driver board's, for the same test jig.
 - **Controller firmware** in `firmware/controller/`. Debug output on the back pad TP2: a line at start, and lines for
-  state changes, light readings and button presses.
+  state changes, light, battery and charger readings and button presses.
+- **Battery functions of the controller firmware:** a double tap lights 1 to 24 slots of every card tray for the charge
+  left; with a low battery and no charger the LEDs stay off until the charger is plugged in.
 - **Test jig software for both boards.** One Pico program with a stored board selection; every run identifies the board
-  on the jig and refuses a mismatch. Controller test sequence.
+  on the jig and refuses a mismatch. Controller test sequence, including the charger sense input; the battery input
+  is only checked to read "no battery".
 - **Control over WiFi** with `firmware/test_jig/tools/jig.py`, in place of the report web page: every request is signed
   with a key that `deploy.py` creates. Firmware images are uploaded and the jig program is updated, with rollback,
   over the network. MicroPython 1.29 or later is recommended; 1.26.0 is the minimum.

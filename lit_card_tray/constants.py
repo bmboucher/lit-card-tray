@@ -1265,7 +1265,7 @@ TEST_JIG_ROUTER_REPAIR_EXPANSIONS: int = 4_000_000
 CONTROLLER_BOARD_INPUT_TRACK_WIDTH: float = 1.0
 """Width of the tracks of the +5V input net, which carry the supply of every row."""
 
-CONTROLLER_BOARD_SUPPLY_CORRIDOR: tuple[float, float, float, float] = (24.2, 2.9, 44.0, 8.9)
+CONTROLLER_BOARD_SUPPLY_CORRIDOR: tuple[float, float, float, float] = (24.2, 2.9, 48.0, 8.9)
 """Front strip above the wire holes (min x, min y, max x, max y) that the router leaves to the 5 V pour, so that the
 pour of the switched rail runs unbroken from Q1 to J2."""
 

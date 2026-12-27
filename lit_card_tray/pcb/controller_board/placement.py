@@ -4,8 +4,8 @@ Placement of the controller board footprints.
 Board frame: as on the driver board, origin at the lower-left corner, x across the board (0 to 62.4), y up from the
 bottom edge (0 to 40), viewed from the front. Rotation is counter-clockwise in degrees.
 
-Layout of the front: the count jumpers in a row at the top; U1 in the middle with the parts of the buttons and the light
-sensor below it; the 5 V input, the load switch and the regulator at the left; the switched rail, the bus and the pin
+Layout of the front: the count jumpers in a row at the top; U1 in the middle with the parts of the button, the light sensor
+and the charger and battery sense below it; the 5 V input, the load switch and the regulator at the left; the switched rail, the bus and the pin
 header J2 at the right. The jumper row, U1 and the wire holes are centred on the board, and C1 and C9 mirror each other.
 
 On the back: the wire holes J4 along the bottom edge, and the test points and the pogo pads J5 at the places of the
@@ -54,14 +54,18 @@ _PARTS: tuple[tuple[str, float, float, float], ...] = (
     # Rail measurement.
     ("R11", 26.8, 13.9, 0.0),
     ("R12", 26.8, 12.1, 180.0),
-    # Buttons and light sensor (below U1).
+    # Button, light sensor, charger sense and battery sense (below U1).
     ("C12", 29.2, 13.0, 270.0),
     ("R14", 30.8, 13.0, 90.0),
-    ("R15", 32.4, 13.0, 90.0),
-    ("R13", 34.0, 13.0, 90.0),
-    ("C11", 35.6, 13.0, 270.0),
-    ("C13", 30.6, 10.4, 180.0),
-    ("R10", 33.7, 10.4, 180.0),
+    ("R17", 32.4, 13.0, 90.0),
+    ("R15", 34.0, 13.0, 90.0),
+    ("R13", 35.6, 13.0, 90.0),
+    ("C11", 37.2, 13.0, 270.0),
+    ("R18", 38.8, 13.0, 270.0),
+    ("C14", 40.4, 13.0, 270.0),
+    ("R16", 42.0, 13.0, 270.0),
+    ("C13", 32.2, 10.4, 180.0),
+    ("R10", 35.3, 10.4, 180.0),
     # Switched rail, bus and status LED (right).
     ("C9", 50.6, 11.2, 0.0),
     ("C8", 53.0, 17.9, 270.0),

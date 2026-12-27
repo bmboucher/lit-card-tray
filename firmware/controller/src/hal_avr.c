@@ -13,8 +13,8 @@
 /* Data sheet 29.3.2.2: at most 1.5 MHz for ten bits; 10 MHz / 8 = 1.25 MHz. */
 #define ADC_PRESCALER ADC_PRESC_DIV8_gc
 /*
- * Data sheet 29.3.2.3 and 29.5.6: sampling time is 2 + SAMPLEN clocks, here 33 (26 us). VSENSE has a 50 kohm
- * source. SAMPDLY stays 0: it is not combined with SAMPLEN.
+ * Data sheet 29.3.2.3 and 29.5.6: sampling time is 2 + SAMPLEN clocks, here 33 (26 us). VSENSE, USB_SENSE and
+ * BAT_SENSE have a 50 kohm source. SAMPDLY stays 0: it is not combined with SAMPLEN.
  */
 #define ADC_SAMPLE_LENGTH 31u
 /* Data sheet 9.3.2.3: offset of the saved generator state in the EEPROM. */
@@ -22,21 +22,24 @@
 
 /* The signal's bit if it is on the port with this number, else 0. */
 #define MASK_ON_PORT(id, name) (BOARD_PORT_OF_##name == (id) ? BOARD_MASK_##name : 0)
-/* The pins of a port that keep their digital input buffer: the bus, the buttons and the driven outputs. */
+/* The pins of a port that keep their digital input buffer: the bus, the button and the driven outputs. */
 #define KEPT_INPUTS(id) \
-    (MASK_ON_PORT(id, SDA) | MASK_ON_PORT(id, SCL) | MASK_ON_PORT(id, BTN1) | MASK_ON_PORT(id, BTN2) | \
+    (MASK_ON_PORT(id, SDA) | MASK_ON_PORT(id, SCL) | MASK_ON_PORT(id, BTN1) | \
      MASK_ON_PORT(id, LIGHT_PWR) | \
      MASK_ON_PORT(id, SW_EN) | MASK_ON_PORT(id, I2C_PULLUP) | MASK_ON_PORT(id, STATUS))
 
 /* Data sheet 16.3.3.1: only Px2 and Px6 are fully asynchronous, so only they wake on both edges from power-down. */
 _Static_assert(BOARD_BIT_OF_BTN1 == 2 || BOARD_BIT_OF_BTN1 == 6, "BTN1 must be on a fully asynchronous pin");
-_Static_assert(BOARD_BIT_OF_BTN2 == 2 || BOARD_BIT_OF_BTN2 == 6, "BTN2 must be on a fully asynchronous pin");
 
 /* AINn is on PDn. */
 _Static_assert(BOARD_PORT_OF_VSENSE == BOARD_PORT_ID_D && BOARD_BIT_OF_VSENSE == BOARD_ADC_VSENSE,
                "VSENSE is not on the pin of its ADC input");
 _Static_assert(BOARD_PORT_OF_LIGHT == BOARD_PORT_ID_D && BOARD_BIT_OF_LIGHT == BOARD_ADC_LIGHT,
                "LIGHT is not on the pin of its ADC input");
+_Static_assert(BOARD_PORT_OF_USB_SENSE == BOARD_PORT_ID_D && BOARD_BIT_OF_USB_SENSE == BOARD_ADC_USB_SENSE,
+               "USB_SENSE is not on the pin of its ADC input");
+_Static_assert(BOARD_PORT_OF_BAT_SENSE == BOARD_PORT_ID_D && BOARD_BIT_OF_BAT_SENSE == BOARD_ADC_BAT_SENSE,
+               "BAT_SENSE is not on the pin of its ADC input");
 
 /* hal_read_jumpers reads port A as one number. */
 #define CHECK_JUMPER_(name, port, bit, value) \
@@ -92,10 +95,9 @@ void hal_avr_init_pins(void)
     disable_inputs(&PORTF, (uint8_t)~KEPT_INPUTS(BOARD_PORT_ID_F));
 
     /*
-     * The buttons: both edges wake the device from power-down.
+     * The button: both edges wake the device from power-down.
      */
     BOARD_PIN_CONTROL(BTN1) = PORT_PULLUPEN_bm | PORT_ISC_BOTHEDGES_gc;
-    BOARD_PIN_CONTROL(BTN2) = PORT_PULLUPEN_bm | PORT_ISC_BOTHEDGES_gc;
 }
 
 void hal_avr_init_peripherals(uint32_t clock_hz)
@@ -119,11 +121,6 @@ void hal_avr_init_peripherals(uint32_t clock_hz)
 bool hal_avr_button_pressed(void)
 {
     return !BOARD_READ(BTN1);
-}
-
-bool hal_avr_button2_pressed(void)
-{
-    return !BOARD_READ(BTN2);
 }
 
 void hal_set_rail_switch(bool on)
@@ -183,6 +180,16 @@ uint16_t hal_read_rail(void)
 uint16_t hal_read_light(void)
 {
     return read_adc(BOARD_ADC_LIGHT);
+}
+
+uint16_t hal_read_battery(void)
+{
+    return read_adc(BOARD_ADC_BAT_SENSE);
+}
+
+uint16_t hal_read_charger(void)
+{
+    return read_adc(BOARD_ADC_USB_SENSE);
 }
 
 uint8_t hal_read_jumpers(void)
@@ -310,6 +317,17 @@ void hal_log_state(uint8_t state, uint8_t count)
 #endif
 }
 
+/* "V=<battery reading> U=<charger reading>" */
+void hal_log_battery(uint16_t battery_reading, uint16_t charger_reading)
+{
+#if CONFIG_DEBUG_UART_ENABLE
+    log_line('V', battery_reading, 'U', charger_reading);
+#else
+    (void)battery_reading;
+    (void)charger_reading;
+#endif
+}
+
 /* "F=<version> J=<jumpers> R=<reset flags>", after a line end that separates it from anything before it. */
 void hal_log_boot(uint8_t version, uint8_t jumpers, uint8_t reset_flags)
 {
@@ -328,7 +346,7 @@ void hal_log_boot(uint8_t version, uint8_t jumpers, uint8_t reset_flags)
 #endif
 }
 
-/* "B=<button number> P=<1 pressed, 0 released>" */
+/* "B=<button number, always 1> P=<1 pressed, 0 released>" */
 void hal_log_button(uint8_t number, bool pressed)
 {
 #if CONFIG_DEBUG_UART_ENABLE

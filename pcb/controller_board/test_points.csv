@@ -1,5 +1,5 @@
 reference,pad,net,kind,x,y,x_from_back,pad_diameter,drill
-TP1,1,BTN2_RAW,test pad,55.400,28.000,7.000,1.500,
+TP1,1,USB_SENSE,test pad,55.400,28.000,7.000,1.500,
 TP2,1,DBG_TX,test pad,55.400,31.500,7.000,1.500,
 TP3,1,+5V,test pad,12.600,26.900,49.800,1.500,
 TP4,1,GND,test pad,12.600,29.500,49.800,1.500,
@@ -33,8 +33,8 @@ J5,2,GND,programming pad,49.740,37.200,12.660,2.000,
 J5,3,+3V3,programming pad,52.280,37.200,10.120,2.000,
 J4,1,+5V,link hole,22.310,1.550,40.090,1.700,1.000
 J4,2,GND,link hole,24.850,1.550,37.550,1.700,1.000
-J4,3,BTN2_RAW,link hole,27.390,1.550,35.010,1.700,1.000
-J4,4,GND,link hole,29.930,1.550,32.470,1.700,1.000
+J4,3,USB_RAW,link hole,27.390,1.550,35.010,1.700,1.000
+J4,4,BAT_RAW,link hole,29.930,1.550,32.470,1.700,1.000
 J4,5,LIGHT_RAW,link hole,32.470,1.550,29.930,1.700,1.000
 J4,6,GND,link hole,35.010,1.550,27.390,1.700,1.000
 J4,7,BTN1_RAW,link hole,37.550,1.550,24.850,1.700,1.000

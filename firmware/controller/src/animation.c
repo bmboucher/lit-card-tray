@@ -70,3 +70,15 @@ void animation_show(uint8_t frame[BOARD_SLOT_COUNT], uint8_t count, const uint8_
         light(frame, count, picks[index], CONFIG_SHOW_BRIGHTNESS);
     }
 }
+
+void animation_battery(uint8_t frame[BOARD_SLOT_COUNT], uint32_t elapsed_ms, uint8_t lit_slots, bool charging)
+{
+    bool top_off = charging && (elapsed_ms / CONFIG_BATTERY_BLINK_MS) % 2u != 0u;
+    uint8_t held = (uint8_t)(top_off && lit_slots > 0u ? lit_slots - 1u : lit_slots);
+    uint8_t board;
+
+    clear(frame);
+    for (board = 0u; board < BOARD_DRIVER_COUNT; board++) {
+        memset(frame + (uint16_t)board * BOARD_SLOTS_PER_DRIVER, CONFIG_BATTERY_BRIGHTNESS, held);
+    }
+}

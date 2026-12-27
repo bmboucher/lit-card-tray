@@ -154,13 +154,17 @@ def _check_jumper_values(header: HeaderTables) -> list[str]:
 
 
 def _check_constants(header: HeaderTables) -> list[str]:
+    pins = _design_pins()
+    adc_inputs = {
+        f"BOARD_ADC_{net}": pins[net].bit if net in pins else None
+        for net in ("VSENSE", "LIGHT", "USB_SENSE", "BAT_SENSE")
+    }
     expected = {
         "BOARD_I2C_ADDRESS_BASE": constants.I2C_ADDRESS_BASE,
         "BOARD_SLOTS_PER_DRIVER": constants.SLOTS_PER_ROW,
         "BOARD_DRIVER_COUNT": constants.ROW_COUNT - 1,
         "BOARD_SLOT_COUNT": (constants.ROW_COUNT - 1) * constants.SLOTS_PER_ROW,
-        "BOARD_ADC_VSENSE": _design_pins()["VSENSE"].bit,
-        "BOARD_ADC_LIGHT": _design_pins()["LIGHT"].bit,
+        **adc_inputs,
     }
     problems: list[str] = []
     for name, value in expected.items():

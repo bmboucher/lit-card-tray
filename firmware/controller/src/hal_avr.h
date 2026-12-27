@@ -37,8 +37,6 @@ uint32_t hal_avr_load_random(void);
 
 bool hal_avr_button_pressed(void);
 
-bool hal_avr_button2_pressed(void);
-
 /* Waits until the debug UART has sent everything; needed before power-down, which stops it. */
 void hal_avr_flush_log(void);
 

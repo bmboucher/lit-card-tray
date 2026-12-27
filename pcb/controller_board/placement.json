@@ -156,14 +156,14 @@
     {
       "reference": "C11",
       "footprint": "C_0603_1608Metric",
-      "x": 35.6,
+      "x": 37.2,
       "y": 13.0,
       "rotation": -90.0,
       "side": "front",
       "fabrication": {
-        "min_x": 35.15,
+        "min_x": 36.75,
         "min_y": 12.15,
-        "max_x": 36.05,
+        "max_x": 37.65,
         "max_y": 13.85
       },
       "body_height": 0.9
@@ -186,15 +186,30 @@
     {
       "reference": "C13",
       "footprint": "C_0603_1608Metric",
-      "x": 30.6,
+      "x": 32.199999,
       "y": 10.4,
       "rotation": 180.0,
       "side": "front",
       "fabrication": {
-        "min_x": 29.75,
+        "min_x": 31.349999,
         "min_y": 9.95,
-        "max_x": 31.45,
+        "max_x": 33.049999,
         "max_y": 10.85
+      },
+      "body_height": 0.9
+    },
+    {
+      "reference": "C14",
+      "footprint": "C_0603_1608Metric",
+      "x": 40.4,
+      "y": 13.0,
+      "rotation": -90.0,
+      "side": "front",
+      "fabrication": {
+        "min_x": 39.95,
+        "min_y": 12.15,
+        "max_x": 40.85,
+        "max_y": 13.85
       },
       "body_height": 0.9
     },
@@ -591,14 +606,14 @@
     {
       "reference": "R10",
       "footprint": "R_0603_1608Metric",
-      "x": 33.699999,
+      "x": 35.3,
       "y": 10.4,
       "rotation": 180.0,
       "side": "front",
       "fabrication": {
-        "min_x": 32.849999,
+        "min_x": 34.45,
         "min_y": 9.9375,
-        "max_x": 34.549999,
+        "max_x": 36.15,
         "max_y": 10.8625
       },
       "body_height": 0.55
@@ -636,14 +651,14 @@
     {
       "reference": "R13",
       "footprint": "R_0603_1608Metric",
-      "x": 34.0,
+      "x": 35.6,
       "y": 13.0,
       "rotation": 90.0,
       "side": "front",
       "fabrication": {
-        "min_x": 33.5375,
+        "min_x": 35.1375,
         "min_y": 12.15,
-        "max_x": 34.4625,
+        "max_x": 36.0625,
         "max_y": 13.85
       },
       "body_height": 0.55
@@ -666,6 +681,36 @@
     {
       "reference": "R15",
       "footprint": "R_0603_1608Metric",
+      "x": 34.0,
+      "y": 13.0,
+      "rotation": 90.0,
+      "side": "front",
+      "fabrication": {
+        "min_x": 33.5375,
+        "min_y": 12.15,
+        "max_x": 34.4625,
+        "max_y": 13.85
+      },
+      "body_height": 0.55
+    },
+    {
+      "reference": "R16",
+      "footprint": "R_0603_1608Metric",
+      "x": 42.0,
+      "y": 13.0,
+      "rotation": -90.0,
+      "side": "front",
+      "fabrication": {
+        "min_x": 41.5375,
+        "min_y": 12.15,
+        "max_x": 42.4625,
+        "max_y": 13.85
+      },
+      "body_height": 0.55
+    },
+    {
+      "reference": "R17",
+      "footprint": "R_0603_1608Metric",
       "x": 32.4,
       "y": 13.0,
       "rotation": 90.0,
@@ -674,6 +719,21 @@
         "min_x": 31.9375,
         "min_y": 12.15,
         "max_x": 32.8625,
+        "max_y": 13.85
+      },
+      "body_height": 0.55
+    },
+    {
+      "reference": "R18",
+      "footprint": "R_0603_1608Metric",
+      "x": 38.8,
+      "y": 13.0,
+      "rotation": -90.0,
+      "side": "front",
+      "fabrication": {
+        "min_x": 38.3375,
+        "min_y": 12.15,
+        "max_x": 39.2625,
         "max_y": 13.85
       },
       "body_height": 0.55

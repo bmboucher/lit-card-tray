@@ -21,7 +21,7 @@ _LEFT, _RIGHT = driver_models.LabelStyle.LEFT, driver_models.LabelStyle.RIGHT
 _ROTATED, _ABOVE = driver_models.LabelStyle.BELOW_ROTATED, driver_models.LabelStyle.ABOVE_HORIZONTAL
 
 SIGNALS: dict[int, controller_models.TestSignal] = {
-    1: _signal("BTN2_RAW", "B2", _LEFT),
+    1: _signal("USB_SENSE", "USB", _LEFT),
     2: _signal("DBG_TX", "TX", _LEFT),
     3: _signal("+5V", "VIN", _RIGHT),
     4: _signal(GROUND_NET, "GND", _RIGHT),

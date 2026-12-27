@@ -73,9 +73,8 @@ ISR(RTC_PIT_vect)
     }
 }
 
-/* The buttons' pin interrupt; the vector's port is checked against board.h. */
+/* The button's pin interrupt; the vector's port is checked against board.h. */
 _Static_assert(BOARD_PORT_OF_BTN1 == BOARD_PORT_ID_D, "the button interrupt handler is for port D");
-_Static_assert(BOARD_PORT_OF_BTN2 == BOARD_PORT_ID_D, "the button interrupt handler is for port D");
 
 ISR(PORTD_PORT_vect)
 {
@@ -148,7 +147,6 @@ int main(void)
         inputs.now_ms = read_milliseconds();
         inputs.ticks = ticks;
         inputs.button_pressed = hal_avr_button_pressed();
-        inputs.button2_pressed = hal_avr_button2_pressed();
         sleep = controller_step(&controller, &inputs);
         if (sleep != CONTROLLER_RUN_AGAIN) {
             sleep_until_interrupt(sleep);

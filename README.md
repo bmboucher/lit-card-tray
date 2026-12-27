@@ -108,13 +108,13 @@ What was checked, and by what:
 - **Spacer checks**, run by `python -m lit_card_tray.jig.build`: see [Checks](#checks).
 - **A test suite** in `tests/` for the layout rules, the mechanical model, the board generators, the release
   packaging, the test jig software and its PC tools.
-  Run it with `python -m pytest`. On the last run 1272 tests passed and 2 were skipped: the full
+  Run it with `python -m pytest`. On the last run 1305 tests passed and 2 were skipped: the full
   routing of the driver board (it runs only when the environment variable `LIT_CARD_TRAY_ROUTER_FULL`
-  is set to 1) and a test that applies only to an unrouted board. 79 of the passed tests need
+  is set to 1) and a test that applies only to an unrouted board. 83 of the passed tests need
   MicroPython and are skipped without it. `python -m pyright` reports 0 errors.
 - **Pin tables of the firmware:** `firmware/tools/check_pin_map.py` compares them with the board
   design and reports "board.h agrees with the board design: 8 lines, 10 signals". For the controller,
-  `firmware/controller/tools/check_pin_map.py` reports "board.h agrees with the board design: 11 signals, 8 count
+  `firmware/controller/tools/check_pin_map.py` reports "board.h agrees with the board design: 12 signals, 8 count
   jumpers". Run them again after any pin change.
 - **OpenSCAD:** `cad/row_assembly.scad` evaluates, also with `-D show_neighbours=true`.
 
@@ -126,7 +126,8 @@ What is not done:
   not been assembled or used. No firmware has run on hardware.
 - The test jig software (`firmware/test_jig/`) has not run on a Pico, a jig or a board, and several of its
   limits are estimates.
-- The controller board takes a plain 5 V input. The power source, and protection of the input, are not designed.
+- The power source is a one-cell lithium-ion pack on an Adafruit PowerBoost 1000C (see [Battery and charger](#battery-and-charger)).
+  Nothing of it has been tried. The 5 V input of the controller board has no protection of its own.
 - The card bin of the controller tray is one open space. Dividers for it are not designed.
 - [What has not been verified](#what-has-not-been-verified) lists the properties that only a
   real print or a real board can show.
@@ -1254,7 +1255,7 @@ size of a card tray and is cut into two halves at the same place with the same k
 The wires of the button and the light sensor are soldered into the holes J4 along the bottom edge of the controller
 board. They leave the back face of the board and run straight back through the wire window into the control chamber and
 up to the deck. The 5 V leads are soldered into the same row of holes and go on from the chamber through the supply
-window into the card bin and out past the lid. The power source is still to be decided.
+window into the card bin and out past the lid.
 
 ### The controller board
 
@@ -1262,7 +1263,7 @@ The board (revision A) has the outline, mounting holes and pin header J2 of the 
 assembled parts are on the front. J2 is the only pin header. The back has the pogo pads J5 and the test pads TP1 to TP29.
 
 - **Wire holes J4:** eight plated holes (1.0 mm drill) along the bottom edge, at the places of the driver board's J4.
-  From the left as seen from the front: 5V, GND, B2, GND, LDR, GND, B1, GND. The wires are AWG 22 stranded at most. Each
+  From the left as seen from the front: 5V, GND, USB, BAT, LDR, GND, B1, GND. The wires are AWG 22 stranded at most. Each
   is inserted from the back and soldered on the component face, before the board is mounted.
 - **Input:** 5 V on the 5V hole and the GND hole beside it, with a 100 uF can (C1) and 10 uF (C2). There is **no reverse
   polarity or short circuit protection**. Before the first power-up, check with a meter that 5V is not shorted to GND,
@@ -1275,19 +1276,46 @@ assembled parts are on the front. J2 is the only pin header. The back has the po
 - **Logic supply:** 3.3 V from an XC6206 (U2) behind 100 ohm and 10 uF.
 - **Bus:** 1.5 kohm pull-ups (R7, R8) fed from a microcontroller pin, so that they are off while the driver boards are
   unpowered. SDA on PC2, SCL on PC3.
-- **Inputs:** button on PD6 (hole B1) and a second button input on PD2 (hole B2, also the back pad TP1), each through
-  1 kohm and 100 nF (the firmware only reports the second one on the debug output); light sensor between the LDR hole and ground with a 1 Mohm resistor (R10) from a pin that is high only while sampling.
+- **Inputs:** button on PD6 (hole B1) through 1 kohm and 100 nF; charger on PD2 (hole USB) and battery on PD3 (hole BAT),
+  each through a divider by two (100 kohm and 100 kohm) with 100 nF. The back pad TP1 is on the PD2 side of the charger
+  divider. Light sensor between the LDR hole and ground with a 1 Mohm resistor (R10) from a pin that is high only while sampling.
 - **Count jumpers** JP1 to JP8 on PA0 to PA7, in one row labelled FULL SLOTS: see
   [The seven trays in the box](#the-seven-trays-in-the-box).
 - **Other:** status LED D1. The debug output is on the back pad TP2 (marked TX, PF0).
+
+#### Battery and charger
+
+The board is made to be fed by an Adafruit PowerBoost 1000C (product 2465) with a 3.7 V, 4400 mAh lithium-ion pack
+(product 354). Four wires join them; the names are those printed on the PowerBoost:
+
+| PowerBoost pin | Hole of J4 | Use |
+| --- | --- | --- |
+| 5V | 5V | supply, about 5.2 V |
+| GND | GND (beside 5V) | ground |
+| USB | USB | charger plugged in or not |
+| Bat | BAT | battery voltage |
+
+The hole BAT carries the battery voltage without a fuse of its own: check for shorts before the battery is connected.
+Everything below is calculated from data sheets; **none of it is measured**.
+
+- **Current:** the PowerBoost gives about 1 A at 5 V with a low battery. The firmware lights one slot of each driver board
+  at a time, 0.3 to 0.4 A at the peak. The 1.5 A that the controller board is designed for is more than this source gives.
+- **Standby:** the boost converter stays on, because the controller runs from its 5 V. As sold it draws about 5 mA, which
+  empties the pack in about five weeks. Most of that is its blue LED: remove the resistor R5 of the PowerBoost. Its red
+  LED (R20) draws about 1.3 mA once the battery is low. Without both, about 0.3 mA is expected.
+- **Charging:** 1 A, from a supply of 2 A. The charger chip gets hot. If it gets too hot in the box, changing R16 of the
+  PowerBoost from 1 kohm to 2 kohm halves the charging current.
+- **No battery wire:** below 2.0 V at the hole BAT the firmware takes it that no battery is connected, and neither locks nor
+  shows the gauge, so that the board also runs from a plain 5 V supply. A broken wire therefore also switches the
+  low battery lockout off; the pack's own protection remains.
 
 #### Supply current
 
 The board is designed for 1.5 A continuous from the wire holes through Q1 and J2: 0.25 A for each of the six driver
 boards. All figures here are calculated from the board and from assumed part and contact values; **none is measured**.
 
-- **Copper resistance:** 3.33 milliohm from the 5V hole to Q1, 6.38 and 2.92 milliohm from Q1 to pins 2 and 5 of J2, and
-  3.27 and 3.14 milliohm for the ground return. At 1.8 A the worst path in series drops about 24 mV (the build fails above
+- **Copper resistance:** 3.33 milliohm from the 5V hole to Q1, 6.49 and 3.05 milliohm from Q1 to pins 2 and 5 of J2, and
+  3.22 and 3.21 milliohm for the ground return. At 1.8 A the worst path in series drops about 24 mV (the build fails above
   50 mV).
 - **Voltage drop at 1.5 A** from the holes to J2, both rails together: about 100 mV typical and 147 mV worst, almost all
   of it in Q1. With the 3.4 V gate drive of a 5 V input, Q1 has about 70 milliohm at 25 C (estimated between the data
@@ -1333,6 +1361,8 @@ The pogo pads J5 (UPDI, GND, 3V3) and the test pads TP1 to TP29 are on the back 
 so the board goes on the [test jig](#test-jig) like a driver board, J4 edge at the edge marked J4 EDGE. The same Pico
 program handles both boards: select the board (or run `jig.py flash controller`), and every run identifies the board on
 the jig before it programs or tests it (see the [jig README](firmware/test_jig/README.md); not run on hardware).
+The test drives the charger sense input through TP1. The battery input has no pad, so of it the test only checks that
+it reads "no battery".
 `pcb/controller_board/jig_pinout.md` lists what each pin touches and the rules for the software. There is
 no programming header: without the jig, program through J5 with a pogo clip or temporary wires.
 
@@ -1353,8 +1383,10 @@ This is what the firmware is written to do; **none of it has run on hardware**. 
 | IDLE | Rail off, asleep, light read once a second. A short press shows the current selection, or draws one if there is none; a long press draws. Dark for 60 s goes to CLOSED. |
 | DRAW | Ten new slots are picked and a selection animation plays, then SHOW. Presses do nothing. |
 | SHOW | The picked slots are lit. A short press or 10 minutes goes to IDLE, keeping the selection; a long press draws. |
+| BATTERY | Battery gauge, on a double tap in WAKE, IDLE or SHOW: 1 to 24 slots of every card tray are lit for the charge left. After 5 s it goes back to SHOW if it was called from there, else to IDLE. While charging, the last lit slot blinks. |
+| LOCKOUT | Battery below 3.3 V for 4 s and no charger: LEDs off, asleep, presses and light do nothing, the selection is dropped. A charger, or a battery at 3.5 V, goes to CLOSED; with the lid open the box then wakes. |
 
-- The box starts in the WAKE animation when power is applied.
+- The box starts in the WAKE animation when power is applied, or in LOCKOUT with a low battery and no charger.
 - A long press is a press held for 800 ms. The selection does not survive closing the lid.
 - The light is read only while the rail is off, so a lid closed during WAKE or SHOW is noticed after that state ends.
 - The status LED shows a driver board that does not answer or a rail that does not come up.
@@ -2001,7 +2033,7 @@ part has been tried. In particular:
 - whether the seven trays can be plugged together and lowered in as one block;
 - the controller board and tray: none has been made. Not tried: the switch-on and switch-off of the 5 V rail (simulated
   only), the inrush, the sleep current, the capacitor leakage, the light sensor and its thresholds, the bus at 400 kHz,
-  fitting the button from below, soldering the J4 wires, the supply current of 1.5 A and the bench load test, programming
+  fitting the button from below, soldering the J4 wires, the supply current of 1.5 A and the bench load test, the battery, the charger and the gauge, programming
   and testing on the jig, and the placement rotations;
 - the power figures: the resistance of the board and the contacts, the current drawn and the
   voltage drop along the chain are estimates;

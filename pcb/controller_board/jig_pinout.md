@@ -8,7 +8,7 @@ Positions are in millimetres: in the jig frame, and in the board frame as seen f
 
 | Pin | Jig x, y | Board x, y | Contact | Controller net | Jig net | Jig circuit | Ratio | Expected |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| P1 | 59.4, 28 | 55.4, 28 | TP1 | BTN2_RAW | DUT_PF3 | GP2 through R3 1k | - | 3.3 V from the firmware's pull-up on PD2; 0 V while the Pico pulls it low |
+| P1 | 59.4, 28 | 55.4, 28 | TP1 | USB_SENSE | DUT_PF3 | GP2 through R3 1k | - | 0 V with hole 3 open (R16 holds it low), about 2.5 V with 5 V on it; GP2 high means a charger is present, only while the board is powered |
 | P2 | 59.4, 31.5 | 55.4, 31.5 | TP2 | DBG_TX | DUT_PF4 | GP3 through R4 1k | - | serial output of the board; 3.3 V while idle |
 | P3 | 16.6, 26.9 | 12.6, 26.9 | TP3 | +5V | DUT_VBUS | R20 22R 1W from V_SW; GP28/ADC2 through R23 100k 0.1% | 0.5000 | 4.3 to 4.6 V (the board's supply, behind R20) |
 | P4 | 16.6, 29.5 | 12.6, 29.5 | TP4 | GND | GND | GND | - | 0 V |
@@ -48,5 +48,5 @@ Positions are in millimetres: in the jig frame, and in the board frame as seen f
 3. The software in firmware/test_jig identifies the board and refuses a mismatch with its active selection.
 4. Never drive GP4 or GP5 high: use them as open-drain bus lines. The firmware holds SDA and SCL low while its rail is off, and R5 and R6 of the jig then draw about 0.7 mA each from the board's 3.3 V.
 5. The supply comes through R20, so the board sees about 4.3 to 4.6 V and its firmware takes the 300 ms timeout path. When the board turns its rail on, C8 and C9 charge through R20 (45 to 76 mA peak, below the 100 mA trip) and the input dips to about 3.3 to 3.5 V for 10 to 15 ms.
-6. The board has no serial input. GP2 presses the second button: pull it low or leave it as an input, never drive it high. GP3 receives the debug output of the board, with a PIO program (not verified).
+6. The board has no serial input. GP2 drives the charger sense input (TP1): high means a charger is present. Drive it high only while the board is powered; otherwise hold it low or release it. GP3 receives the debug output of the board, with a PIO program (not verified).
 7. The jig cannot load the rail. Q1 under load, the copper drop and the current sharing of the J2 pins need the load test of the fabrication notes.

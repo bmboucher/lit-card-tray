@@ -1,8 +1,8 @@
 # Controller board firmware
 
 Firmware for the ATmega4808 on the controller board. It is plain C (avr-gcc) with no Arduino framework. The controller
-is the I2C master of the six [driver boards](../README.md), reads the push button and the light sensor, and switches
-the driver boards' 5 V rail.
+is the I2C master of the six [driver boards](../README.md), reads the push button, the light sensor, the battery
+voltage and the charger, and switches the driver boards' 5 V rail.
 
 Nothing here has run on hardware. See "Not verified" at the end.
 
@@ -15,8 +15,10 @@ Nothing here has run on hardware. See "Not verified" at the end.
 | IDLE (2) | Rail off, asleep, light read once a second. | Short press: DRAW if there is no selection, else SHOW. Long press: DRAW. Dark for 60 s: to CLOSED. |
 | DRAW (3) | Ten new slots are picked and a selection animation plays. Presses do nothing. | The animation ends: to SHOW. |
 | SHOW (4) | The picked slots are lit. | Short press or 10 minutes: to IDLE, keeping the selection. Long press: DRAW. |
+| BATTERY (5) | The battery gauge. | 5 s: to SHOW if it was called from there, else IDLE. Short press: to IDLE. Long press: DRAW. |
+| LOCKOUT (6) | Low battery, no charger: rail off, power-down sleep. Presses and light do nothing. No selection. | Charger plugged in, or battery at 3.5 V: to CLOSED. |
 
-- The box starts in WAKE when power is applied.
+- The box starts in WAKE when power is applied, or in LOCKOUT with a low battery and no charger.
 - A long press acts when the button has been held for 800 ms, not on release.
 - A press is judged by the state in which it began. One that began in DRAW or CLOSED does nothing. A short press is
   ignored if the state has changed before the release (a time limit ran out). A long press that began in WAKE, IDLE
@@ -25,6 +27,23 @@ Nothing here has run on hardware. See "Not verified" at the end.
 - The dark time of 60 s starts again on entering IDLE and on every press.
 - The light sensor is read only when the driver rail is off and has decayed. A closed lid is therefore noticed only
   in IDLE: after closing it during WAKE or SHOW, the state times out first.
+
+### Battery and charger
+
+Both inputs are read every 0.5 s in every state.
+
+- **Double tap:** a second press that starts within 300 ms of the release of a short press shows the gauge. The first
+  press acts at once, as always; a draw that it started is dropped. After a press the rail stays on, dark, until the
+  300 ms are over. A double tap whose first press began in CLOSED, DRAW, BATTERY or LOCKOUT does nothing.
+- **Gauge:** registers 0 up to the charge left, 1 to 24, on all six driver boards, whatever the jumpers say. The
+  charge comes from a table of the voltage of a resting cell and the average of the last eight readings with the rail
+  off. While charging, 100 mV are taken off and the last lit slot blinks; the gauge
+  then stops at 22 of 24 slots, even with a full battery.
+- **Lockout:** eight readings in a row (4 s) below 3.3 V, with no charger. At power-up the first reading decides, so that
+  a low battery does not light the LEDs after each restart. Two readings in a row (1 s) that show a
+  charger end it, as do eight at 3.5 V or more. It goes to CLOSED, which reads the light at once: an open box wakes.
+- **No battery:** a reading below 2.0 V, such as an open input. Then there is no lockout and no gauge, and a double tap
+  is two presses.
 
 ### Slots in use
 
@@ -70,15 +89,16 @@ long press from IDLE or SHOW therefore relies mostly on the state carried over f
 
 ### Sleep
 
-In CLOSED, IDLE and SHOW the processor is in power-down and wakes on a button (PD6, PD2) or the periodic interrupt of the
-RTC (every 1/16 s). It uses idle sleep with a 1 ms timer while a press is being timed, during the two animations and
+In CLOSED, IDLE, SHOW and LOCKOUT the processor is in power-down and wakes on the button (PD6) or the periodic interrupt of the
+RTC (every 1/16 s). It uses idle sleep with a 1 ms timer while a press is being timed, during the animations and the gauge and
 while the rail is switching. Unused and analog pins have their input buffers off, the ADC is enabled only for a
 reading, and the sensor divider is powered only around a sample.
 
 ## Wires
 
 The button and the light sensor are wired to the bottom row of holes: the button to B1 and the GND hole beside it, the
-sensor to LDR and the GND hole beside it.
+sensor to LDR and the GND hole beside it. The hole USB takes the wire from the pin USB of the PowerBoost 1000C and the
+hole BAT the wire from its pin Bat.
 
 ## Constants to tune
 
@@ -92,11 +112,23 @@ All are in `src/config.h`.
 | `CONFIG_LONG_PRESS_MS`, `CONFIG_DEBOUNCE_MS` | 800, 30 | Button timing. |
 | `CONFIG_WAKE_TIMEOUT_MS`, `CONFIG_SHOW_TIMEOUT_MS` | 8000, 600000 | State time limits. |
 | `CONFIG_SHOW_BRIGHTNESS` | 180 | Brightness of the picked slots. |
+| `CONFIG_BATTERY_FULL_SCALE_MV` | 6600 | Battery voltage at a reading of 1023: see "Calibrating the battery gauge". |
+| `CONFIG_BATTERY_LOW_MV`, `CONFIG_BATTERY_OK_MV` | 3300, 3500 | Lockout below, release at or above. |
+| `CONFIG_BATTERY_SHOW_MS`, `CONFIG_BATTERY_BRIGHTNESS` | 5000, 120 | Duration and brightness of the gauge. |
+| `CONFIG_DOUBLE_TAP_MS` | 300 | Longest pause between the two taps. |
 | `CONFIG_BUS_HZ` | 400000 | Set to 100000 if the bus is unreliable. |
 | `CONFIG_DEBUG_UART_ENABLE` | 1 | Set to 0 after tuning: see below. The test jig needs 1. |
 
 The two light thresholds are estimates for a 1 Mohm resistor and a common 5 mm light dependent resistor. They have to
 be set on the real box.
+
+### Calibrating the battery gauge
+
+The readings are ratios of the 3.3 V supply, which can be 2 % off, and the voltage of the cell changes little between a
+quarter and three quarters full. Without calibration the gauge can be 25 to 35 points off in that range; with it about
+8 points, and about 20 while charging (calculated, not measured). With the charger unplugged and the LEDs off, measure
+the battery with a meter and read V from the debug output, then set
+`CONFIG_BATTERY_FULL_SCALE_MV` to 1023 x battery voltage in mV / V.
 
 ### Debug output and reading the light level
 
@@ -107,13 +139,15 @@ bit. The board only sends; it has no serial input.
 The back of the board faces into the box once it is mounted. To tune the light level inside the box, solder a wire to
 TP2 before mounting the board.
 
-There are four kinds of line:
+There are five kinds of line:
 
-- `F=2 J=<jumpers> R=<flags>`: once at start, with the firmware version, the jumper byte and the reset cause
+- `F=3 J=<jumpers> R=<flags>`: once at start, with the firmware version, the jumper byte and the reset cause
   (1 = power-on).
 - `S=2 N=144`: the state (numbers in the table above) and the slots in use, at start and at each change.
 - `L=412 D=0`: a light reading (0 to 1023, more dark = higher) and the answer (1 = dark).
-- `B=<1 or 2> P=<1 or 0>`: a button pressed or released. Button 2 has no other effect.
+- `B=1 P=<1 or 0>`: the button pressed or released.
+- `V=<battery> U=<charger>`: the two raw readings (0 to 1023, about 155 per volt at the hole), at start, when the battery
+  or the charger appears or goes or the battery becomes low or good, and every 8 s.
 
 **Set `CONFIG_DEBUG_UART_ENABLE` to 0 after tuning.** The debug output is estimated to add about 6 uA in CLOSED,
 more than the rest of the microcontroller draws there (calculated, not measured).
@@ -133,6 +167,7 @@ above the dim room reading, the sensor or the 1 Mohm resistor needs changing.
 | `src/state.h/.c` | State machine. Portable. |
 | `src/power.h/.c` | Rail and bus sequencer. Portable. |
 | `src/button.h/.c`, `src/light.h/.c` | Press classifier, light filter. Portable. |
+| `src/battery.h/.c` | Battery and charger decisions, gauge value. Portable. |
 | `src/slots.h`, `src/draw.h/.c`, `src/rng.h/.c`, `src/animation.h/.c` | Slot count and map, draw, generator, frames. Portable. |
 | `src/twi_baud.h` | TWI baud value. Portable. |
 | `src/hal.h` | What the portable code asks of the hardware. |
@@ -201,5 +236,7 @@ the saved generator state, which does no harm.
 - The rail thresholds and time limits against the real switch circuit, and whether the driver boards restart cleanly.
 - The bus at 400 kHz over the chain of six boards; the rise time used for the baud rate (200 ns) is assumed.
 - The light thresholds, the debounce time, and how the animations look.
+- The battery thresholds and the charge table, the charger detection, and the gauge on a real cell.
 - Brown-out detection is off (the factory fuse setting). Removing power during the EEPROM write can corrupt the saved
-  generator state; any value is accepted at the next start.
+  generator state; any value is accepted at the next start. If the battery's protection cuts the supply and the charger
+  comes back while the 3.3 V is still falling, the processor may not restart cleanly; unplug and wait if it hangs.

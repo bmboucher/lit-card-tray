@@ -6,7 +6,7 @@
 #define CONFIG_H
 
 /* Reported in the boot line of the debug UART. */
-#define CONFIG_FIRMWARE_VERSION 2u
+#define CONFIG_FIRMWARE_VERSION 3u
 
 /* ---- Light sensor. A reading is 0 to 1023 of the supply; more dark = higher. TUNE ON THE REAL BOX. ---- */
 /* A reading at or above this is dark (0.45 of full scale). */
@@ -24,6 +24,37 @@
 /* ---- Push button ---- */
 #define CONFIG_DEBOUNCE_MS 30u
 #define CONFIG_LONG_PRESS_MS 800u
+
+/* A second press starting at most this long after a short press is released is a double tap. */
+#define CONFIG_DOUBLE_TAP_MS 300u
+
+/* ---- Battery: one Li-ion cell, read through a divider by two against the 3.3 V supply. ---- */
+/*
+ * Battery voltage at a reading of 1023. One-point calibration: 1023 * measured battery mV / reading.
+ */
+#define CONFIG_BATTERY_FULL_SCALE_MV 6600u
+/* A sample below this means there is no battery (an open input reads 0 to 2). */
+#define CONFIG_BATTERY_ABSENT_MV 2000u
+/* This many samples in a row below LOW lock the box; as many at or above OK release it. */
+#define CONFIG_BATTERY_LOW_MV 3300u
+#define CONFIG_BATTERY_OK_MV 3500u
+/* Samples in the low / OK counts and in the average behind the gauge. */
+#define CONFIG_BATTERY_FILTER_SAMPLES 8u
+/* Timer ticks (1/16 s) from one battery sample to the next. */
+#define CONFIG_BATTERY_INTERVAL_TICKS 8u
+/* The debug line is also sent at every this many samples. */
+#define CONFIG_BATTERY_LOG_SAMPLES 16u
+/* Taken off the measured voltage for the gauge while the cell is charging. */
+#define CONFIG_BATTERY_CHARGE_OFFSET_MV 100u
+/* How long the gauge is shown, its brightness, and the time the blinking slot is on and off while charging. */
+#define CONFIG_BATTERY_SHOW_MS 5000UL
+#define CONFIG_BATTERY_BRIGHTNESS 120u
+#define CONFIG_BATTERY_BLINK_MS 500u
+
+/* ---- Charger. Reading of USB_SENSE, half the charger pin's voltage; two samples in a row change the answer. ---- */
+/* 4.3 V and 4.0 V at the pin: the charger chip needs about 4.35 V, and holds a weak source at about 4.55 V. */
+#define CONFIG_CHARGER_ON_READING 667u
+#define CONFIG_CHARGER_OFF_READING 620u
 
 /* ---- State timeouts ---- */
 #define CONFIG_WAKE_TIMEOUT_MS 8000UL

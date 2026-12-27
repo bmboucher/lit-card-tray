@@ -9,20 +9,20 @@ Surface finish: lead-free HASL
 Minimum clearance 0.15 mm; vias 0.3 mm drill, 0.6 mm pad (tented)
 Mounting: four non-plated 2.6 mm holes at (3.5, 3.5), (58.9, 3.5), (3.5, 36.5), (58.9, 36.5) mm from the lower-left corner, M2 x 4 mm screws from the component side
 
-Assembly: front side only, 32 parts from 18 BOM lines
+Assembly: front side only, 36 parts from 18 BOM lines
 Not assembled (no BOM or placement entry): J2 (right-angle pin header, fitted by hand), J4 (wire holes), J5 (pogo pads), JP1-JP8 (solder jumpers), TP1-TP29 (test pads)
 
 LCSC parts (confirm library status and stock on the JLCPCB parts search; extended parts carry a setup fee):
   C22843  1.5k  (R7,R8)
   C22775  100R  (R1)
-  C25803  100k  (R3,R11,R12)
-  C14663  100nF  (C5,C11,C12)
+  C25803  100k  (R3,R11,R12,R14,R16,R17,R18)
+  C14663  100nF  (C5,C11,C12,C14)
   C99838  100uF 16V  (C1,C9)
   C25804  10k  (R5)
   C57112  10nF 50V  (C13)
   C15850  10uF 25V  (C2,C3,C8)
   C22935  1M  (R10)
-  C21190  1k  (R6,R9,R13,R14,R15)
+  C21190  1k  (R6,R9,R13,R15)
   C15849  1uF  (C4,C6,C7)
   C28323  1uF 50V  (C10)
   C8545  2N7002  (Q2)
@@ -32,10 +32,12 @@ LCSC parts (confirm library status and stock on the JLCPCB parts search; extende
   C2286  RED  (D1)
   C5446  XC6206P332MR  (U2)
 
-Off the board: a momentary push button with a 7 mm bush and a body of at most 10 mm; a 5 mm light dependent resistor (GL5528 class); wires for the holes of J4 (AWG 22 stranded at most); a 5 V supply.
+Off the board: a momentary push button with a 7 mm bush and a body of at most 10 mm; a 5 mm light dependent resistor (GL5528 class); wires for the holes of J4 (AWG 22 stranded at most); a 5 V supply (a PowerBoost 1000C).
 
 J2 (right-angle 1x6 pin header) plugs into J1 of the first driver board; pins from the top: GND, VBUS, SDA, SCL, VBUS, GND.
-J4 (wire holes, 1 mm) takes the wires of the supply, the button and the light sensor. Holes from the left as seen from the front, printed name and net: 5V (+5V), GND, B2 (BTN2_RAW), GND, LDR (LIGHT_RAW), GND, B1 (BTN1_RAW), GND. The supply goes to 5V and the GND beside it, a button between B1 or B2 and GND, the light sensor between LDR and GND.
+J4 (wire holes, 1 mm) takes the wires of the supply, the charger and battery sense, the button and the light sensor. Holes from the left as seen from the front, printed name and net: 5V (+5V), GND, USB (USB_RAW), BAT (BAT_RAW), LDR (LIGHT_RAW), GND, B1 (BTN1_RAW), GND.
+From a PowerBoost 1000C: its 5V and GND pins go to holes 1 (5V) and 2 (GND), its pin marked USB to hole 3 (USB) and its pin marked Bat to hole 4 (BAT). Hole 4 carries the battery voltage with no fuse: check the wires and the board for shorts before the battery is connected.
+The button goes between B1 (hole 7) and the GND at hole 8, the light sensor between LDR (hole 5) and the GND at hole 6.
 Insert each wire from the back and solder it on the component face, before the board is mounted.
 Before the first power-up, check with a meter that hole 1 (5V) is not shorted to hole 2 (GND) (the reading rises while the capacitors charge and does not stay near zero), and check the polarity of the supply at the holes. The input has no fuse and no reverse-polarity protection.
 J5 (pads on the back) is the UPDI programming port: UPDI, GND, +3V3. Program through them with a pogo clip or temporary wires.

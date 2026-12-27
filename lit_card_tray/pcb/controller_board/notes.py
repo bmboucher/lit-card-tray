@@ -54,13 +54,18 @@ def fabrication_notes(dump: models.BoardDump) -> str:
     lines += [
         "",
         "Off the board: a momentary push button with a 7 mm bush and a body of at most 10 mm; a 5 mm light dependent "
-        "resistor (GL5528 class); wires for the holes of J4 (AWG 22 stranded at most); a 5 V supply.",
+        "resistor (GL5528 class); wires for the holes of J4 (AWG 22 stranded at most); a 5 V supply (a PowerBoost 1000C).",
         "",
         f"J2 (right-angle 1x6 pin header) plugs into J1 of the first driver board; pins from the top: "
         f"{', '.join(constants.CHAIN_PIN_NETS)}.",
-        f"J4 (wire holes, {constants.DRIVER_LINK_HOLE_DRILL:g} mm) takes the wires of the supply, the button and the light "
-        f"sensor. Holes from the left as seen from the front, printed name and net: {_hole_list()}. The supply goes to "
-        "5V and the GND beside it, a button between B1 or B2 and GND, the light sensor between LDR and GND.",
+        f"J4 (wire holes, {constants.DRIVER_LINK_HOLE_DRILL:g} mm) takes the wires of the supply, the charger and battery "
+        f"sense, the button and the light sensor. Holes from the left as seen from the front, printed name and net: "
+        f"{_hole_list()}.",
+        "From a PowerBoost 1000C: its 5V and GND pins go to holes 1 (5V) and 2 (GND), its pin marked USB to hole 3 (USB) "
+        "and its pin marked Bat to hole 4 (BAT). Hole 4 carries the battery voltage with no fuse: check the wires and the "
+        "board for shorts before the battery is connected.",
+        "The button goes between B1 (hole 7) and the GND at hole 8, the light sensor between LDR (hole 5) and the GND at "
+        "hole 6.",
         "Insert each wire from the back and solder it on the component face, before the board is mounted.",
         "Before the first power-up, check with a meter that hole 1 (5V) is not shorted to hole 2 (GND) (the reading "
         "rises while the capacitors charge and does not stay near zero), and check the polarity of the supply at the "

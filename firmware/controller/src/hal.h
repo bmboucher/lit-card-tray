@@ -31,6 +31,12 @@ void hal_set_light_power(bool on);
 /* ADC reading of the light sensor node (more dark = higher). */
 uint16_t hal_read_light(void);
 
+/* ADC reading of BAT_SENSE (half the battery voltage). */
+uint16_t hal_read_battery(void);
+
+/* ADC reading of USB_SENSE (half the voltage of the charger pin). */
+uint16_t hal_read_charger(void);
+
 /* The eight count jumpers, closed = 1; the pull-ups are on only during the read. */
 uint8_t hal_read_jumpers(void);
 
@@ -45,9 +51,11 @@ void hal_save_random(uint32_t state);
 /* Debug UART output. */
 /* Once at start: the firmware version, the raw jumper value and the reset flags register. */
 void hal_log_boot(uint8_t version, uint8_t jumpers, uint8_t reset_flags);
-/* A debounced change of button 1 or 2. */
+/* A debounced change of the button; its number is always 1. */
 void hal_log_button(uint8_t number, bool pressed);
 void hal_log_light(uint16_t reading, bool dark);
 void hal_log_state(uint8_t state, uint8_t count);
+/* The raw readings of the battery and the charger. */
+void hal_log_battery(uint16_t battery_reading, uint16_t charger_reading);
 
 #endif /* HAL_H */

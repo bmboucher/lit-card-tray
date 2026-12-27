@@ -26,8 +26,8 @@ MCU_SUPPLY_PIN: str = "28"
 MCU_ANALOG_SUPPLY_PIN: str = "18"
 """VDD and AVDD of the ATmega4808, tied together in the schematic."""
 
-MCU_UNUSED_PINS: tuple[str, ...] = ("6", "7", "13", "17", "21", "22", "25", "26")
-"""Pins of U1 left unconnected: PC0, PC1, PD3, PD7, PF1, PF2, PF5 and PF6."""
+MCU_UNUSED_PINS: tuple[str, ...] = ("6", "7", "17", "21", "22", "25", "26")
+"""Pins of U1 left unconnected: PC0, PC1, PD7, PF1, PF2, PF5 and PF6."""
 
 COUNT_JUMPERS: tuple[tuple[str, str, int], ...] = (
     ("JP1", "30", 1),
@@ -51,7 +51,7 @@ WIRE_HOLES_REFERENCE: str = "J4"
 POGO_REFERENCE: str = "J5"
 """UPDI pogo pads on the back (the footprint and the place of J5 of the driver board)."""
 
-WIRE_HOLE_NETS: tuple[str, ...] = ("+5V", "GND", "BTN2_RAW", "GND", "LIGHT_RAW", "GND", "BTN1_RAW", "GND")
+WIRE_HOLE_NETS: tuple[str, ...] = ("+5V", "GND", "USB_RAW", "BAT_RAW", "LIGHT_RAW", "GND", "BTN1_RAW", "GND")
 """Net of holes 1 to 8 of J4, from the left as seen from the front."""
 
 POGO_PAD_NETS: tuple[str, ...] = ("UPDI", "GND", "+3V3")
@@ -119,7 +119,7 @@ def parts() -> list[driver_models.PartSpec]:
         _part("C10", "1uF 50V", _CAP_0805, "C28323"),
         *(_part(reference, "1uF", _CAP_0603, "C15849") for reference in ("C4", "C6", "C7")),
         _part("C5", "100nF", _CAP_0603, "C14663"),
-        *(_part(reference, "100nF", _CAP_0603, "C14663") for reference in ("C11", "C12")),
+        *(_part(reference, "100nF", _CAP_0603, "C14663") for reference in ("C11", "C12", "C14")),
         _part("C13", "10nF 50V", _CAP_0603, "C57112"),
         _part("R1", "100R", _RES_0603, "C22775"),
         _part("R3", "100k", _RES_0603, "C25803"),
@@ -130,7 +130,8 @@ def parts() -> list[driver_models.PartSpec]:
         _part("R9", "1k", _RES_0603, "C21190"),
         _part("R10", "1M", _RES_0603, "C22935"),
         *(_part(reference, "100k", _RES_0603, "C25803") for reference in ("R11", "R12")),
-        *(_part(reference, "1k", _RES_0603, "C21190") for reference in ("R13", "R14", "R15")),
+        *(_part(reference, "1k", _RES_0603, "C21190") for reference in ("R13", "R15")),
+        *(_part(reference, "100k", _RES_0603, "C25803") for reference in ("R14", "R16", "R17", "R18")),
         _part(HEADER_REFERENCE, "Pin header 1x06", _PIN_HEADER, assembled=False),
         _part(WIRE_HOLES_REFERENCE, "Wire holes", _WIRE_HOLES, assembled=False, side=base_models.BoardSide.BACK),
         _part(POGO_REFERENCE, "UPDI pogo", _POGO_PADS, assembled=False, side=base_models.BoardSide.BACK),
@@ -163,11 +164,14 @@ def nets() -> dict[str, list[str]]:
         # Deck inputs.
         "BTN1_RAW": [*_hole_pins("BTN1_RAW"), "R13.1"],
         "BTN1": ["R13.2", "C11.1", "U1.16"],
-        "BTN2_RAW": [*_hole_pins("BTN2_RAW"), "R14.1"],
-        "BTN2": ["R14.2", "C12.1", "U1.12"],
         "LIGHT_PWR": ["U1.15", "R10.1"],
         "LIGHT_RAW": [*_hole_pins("LIGHT_RAW"), "R10.2", "C13.1", "R15.1"],
         "LIGHT": ["R15.2", "U1.14"],
+        # Charger and battery sense: each a divider by two with a filter capacitor.
+        "USB_RAW": [*_hole_pins("USB_RAW"), "R14.1"],
+        "USB_SENSE": ["R14.2", "C12.1", "R16.1", "U1.12"],
+        "BAT_RAW": [*_hole_pins("BAT_RAW"), "R17.1"],
+        "BAT_SENSE": ["R17.2", "R18.1", "C14.1", "U1.13"],
         # Status LED, programming and debug.
         "STATUS": ["U1.24", "R9.1"],
         "LED_A": ["R9.2", "D1.2"],
@@ -177,8 +181,8 @@ def nets() -> dict[str, list[str]]:
             *_header_pins("GND"),
             *_hole_pins("GND"),
             *_pogo_pins("GND"),
-            *(f"C{number}.2" for number in (1, 2, 3, 4, 6, 7, 8, 9, 11, 12, 13)),
-            "U1.19", "U1.29", "U2.1", "Q2.2", "R5.2", "R6.2", "R12.2", "D1.1",
+            *(f"C{number}.2" for number in (1, 2, 3, 4, 6, 7, 8, 9, 11, 12, 13, 14)),
+            "U1.19", "U1.29", "U2.1", "Q2.2", "R5.2", "R6.2", "R12.2", "R16.2", "R18.2", "D1.1",
             *(f"{reference}.2" for reference, _, _ in COUNT_JUMPERS),
         ],
     }

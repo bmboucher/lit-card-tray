@@ -13,6 +13,7 @@
 
 #define FAKE_LOG_SIZE 32
 #define FAKE_BUTTON_LOG_SIZE 16
+#define FAKE_LINE_LOG_SIZE 8
 
 /* Steps recorded in order. */
 enum fake_step {
@@ -36,6 +37,8 @@ struct fake {
     uint8_t missing_boards; /* bit mask */
     uint32_t board_boot_ms;
     uint16_t light_reading;
+    uint16_t battery_reading;
+    uint16_t charger_reading;
     uint8_t jumpers;
 
     /* state */
@@ -68,6 +71,11 @@ struct fake {
     uint8_t last_count;
     unsigned button_logs;                                  /* all of them */
     struct fake_button_log buttons[FAKE_BUTTON_LOG_SIZE];  /* the last ones, oldest first */
+    unsigned battery_logs;
+    uint16_t logged_battery;
+    uint16_t logged_charger;
+    unsigned line_count;
+    char lines[FAKE_LINE_LOG_SIZE]; /* the first letters of the first debug lines */
 };
 
 extern struct fake fake;

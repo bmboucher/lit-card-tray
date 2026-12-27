@@ -9,6 +9,13 @@
 
 struct fake fake;
 
+static void record_line(char first)
+{
+    if (fake.line_count < FAKE_LINE_LOG_SIZE) {
+        fake.lines[fake.line_count++] = first;
+    }
+}
+
 static void record(uint8_t step)
 {
     /* Repeated steps (the boot polls) are recorded once. */
@@ -133,6 +140,16 @@ uint16_t hal_read_light(void)
     return fake.light_reading;
 }
 
+uint16_t hal_read_battery(void)
+{
+    return fake.battery_reading;
+}
+
+uint16_t hal_read_charger(void)
+{
+    return fake.charger_reading;
+}
+
 uint8_t hal_read_jumpers(void)
 {
     return fake.jumpers;
@@ -158,10 +175,12 @@ void hal_log_light(uint16_t reading, bool dark)
 {
     (void)reading;
     (void)dark;
+    record_line('L');
 }
 
 void hal_log_state(uint8_t state, uint8_t count)
 {
+    record_line('S');
     fake.state_logs++;
     fake.last_state = state;
     fake.last_count = count;
@@ -169,6 +188,7 @@ void hal_log_state(uint8_t state, uint8_t count)
 
 void hal_log_boot(uint8_t version, uint8_t jumpers, uint8_t reset_flags)
 {
+    record_line('F');
     fake.boot_logs++;
     fake.boot_version = version;
     fake.boot_jumpers = jumpers;
@@ -179,6 +199,7 @@ void hal_log_button(uint8_t number, bool pressed)
 {
     unsigned index = fake.button_logs;
 
+    record_line('B');
     if (index >= FAKE_BUTTON_LOG_SIZE) {
         index = FAKE_BUTTON_LOG_SIZE - 1;
         memmove(fake.buttons, fake.buttons + 1, index * sizeof fake.buttons[0]);
@@ -186,4 +207,12 @@ void hal_log_button(uint8_t number, bool pressed)
     fake.buttons[index].number = number;
     fake.buttons[index].pressed = pressed;
     fake.button_logs++;
+}
+
+void hal_log_battery(uint16_t battery_reading, uint16_t charger_reading)
+{
+    record_line('V');
+    fake.battery_logs++;
+    fake.logged_battery = battery_reading;
+    fake.logged_charger = charger_reading;
 }
