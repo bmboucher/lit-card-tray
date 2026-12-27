@@ -300,7 +300,7 @@ Controller tray: joint, deck, card bin and faces
   [PASS] controller tray pieces: the keys engage (sideways move of the front piece): front piece moved sideways by 0.05 (flank clearance 0.1) overlaps 0.000000 mm^3 (expected 0); moved by 0.15 it overlaps 2.800 mm^3 at the least, over both directions (expected more than 0)
   [PASS] controller tray pieces: smallest distance between them: 0.065 (expected 0.065)
   [PASS] controller tray: the deck is closed from above except at the 1 button hole and the sensor seat: 26631 vertical rays at 0.25 mm over the back end, 0 differ from the layout (closed at Z 56.0 outside the holes, open inside them)
-  [PASS] controller tray: the controller board cannot be seen from above: 3898 vertical rays pass the board or its parts, 0 of them do not end on the deck first
+  [PASS] controller tray: the controller board cannot be seen from above: 3447 vertical rays pass the board or its parts, 0 of them do not end on the deck first
   [PASS] controller tray: the card bin is one open room with a closed floor: 15600 vertical rays at 1 mm, 0 do not end on the floor at Z 2.0
   [PASS] controller tray: the +Y side wall has no opening: 57008 rays along Y at 0.5 mm (the joint between the pieces left out), 0 do not meet the face
   [PASS] controller tray: nothing of the tray or what is on it beyond its +Y face: 33.635 (at most 33.635)
@@ -312,12 +312,12 @@ Controller tray: the controller board, the button and the sensor
   [PASS] controller board: outline against the driver board's (measured minus layout): 3 items, largest error +0.000 (width: measured 62.400, layout 62.400) (expected within 0.001)
   [PASS] controller board: J2 has one hole for each of the 6 pins: 6 holes
   [PASS] controller board: holes of J2 at the holes of the driver board's header (measured minus layout): 12 items, largest error -0.000 (pin 2 y: measured 26.810, layout 26.810) (expected within 0.001)
-  [PASS] controller board: J4 has one hole for each of the 6 pins: 6 holes
-  [PASS] controller board: holes of J4 at the holes of the driver board's socket (measured minus layout): 12 items, largest error -0.000 (pin 2 y: measured 26.810, layout 26.810) (expected within 0.001)
+  [PASS] controller board: J4 has the 8 holes of the driver board's: 8 holes
+  [PASS] controller board: holes of J4 are the driver board's J4 holes (measured minus layout): 32 items, largest error -0.000 (hole 8 x: measured 40.090, layout 40.090) (expected within 0.001)
   [PASS] controller board and parts to the side walls: 2 items, smallest 0.500 (+Y wall), largest 0.500 (-Y wall) (expected 0.500)
   [PASS] controller board and parts to the foot blocks below: 0.500 (expected 0.500)
   [PASS] controller board top edge to the ceiling: 1.350 (expected 1.350)
-  [PASS] controller parts to the ceiling (each part): 32 items, smallest 5.155 (part 18), largest 34.525 (part 27) (at least 1.000)
+  [PASS] controller parts to the ceiling (each part): 32 items, smallest 5.716 (part 21), largest 34.512 (part 4) (at least 1.000)
   [PASS] controller parts: height of the tallest above the component face: 5.700 (at most 6.025)
   [PASS] tallest controller part to the tray's back plane: 0.850 (at least 0.525)
   [PASS] controller board rests on each of its four lugs: 4 of 4 touch
@@ -333,14 +333,14 @@ Controller tray: the controller board, the button and the sensor
   [PASS] controller_screws does not overlap the board: overlap 0.000000 mm^3 (expected 0)
   [PASS] controller_screws does not overlap the parts: overlap 0.000000 mm^3 (expected 0)
   [PASS] controller_header does not overlap the parts: overlap 0.000000 mm^3 (expected 0)
-  [PASS] controller board screws: head to the parts: 4 items, smallest 4.035 (screw 2), largest 10.071 (screw 3) (at least 0.500)
-  [PASS] controller board: one solder joint room for each plated hole: 17 rods (expected 17)
-  [PASS] controller board: distance of each solder joint to the tray (all round): 17 items, smallest 0.500 (joint 1), largest 1.400 (joint 9) (at least 0.400)
+  [PASS] controller board screws: head to the parts: 4 items, smallest 4.035 (screw 2), largest 17.890 (screw 4) (at least 0.500)
+  [PASS] controller board: one solder joint room for each plated hole: 14 rods (expected 14)
+  [PASS] controller board: distance of each solder joint to the tray (all round): 14 items, smallest 0.500 (joint 1), largest 2.350 (joint 8) (at least 0.400)
   [PASS] push button 1 goes up into the control chamber from below: overlap 0.000000 mm^3 (expected 0)
   [PASS] sensor leads and wires reach down from the lead hole through the chamber: overlap 0.000006 mm^3 (expected 0)
-  [PASS] wire passage from the board's component side into the control chamber is open: overlap 0.000000 mm^3 (expected 0)
   [PASS] light sensor: its top is flush with the top of the deck: 56.000 (expected 56.000)
-  [PASS] controller board goes in straight from the back: swept volume 20466.2 mm^3, overlap 0.000000 mm^3 (expected 0)
+  [PASS] wires of the wire holes run straight back into the control chamber (distance to the tray): 8 items, smallest 0.760 (wire 1), largest 2.500 (wire 2) (at least 0.400)
+  [PASS] controller board goes in straight from the back: swept volume 20447.4 mm^3, overlap 0.000000 mm^3 (expected 0)
 
 Controller tray beside the first row
   [PASS] controller tray to the first row, at the row pitch: length of each pin inside the socket block (the pin overlaps the socket by design: that is the engagement, not an interference) (measured minus layout): 6 items, largest error +0.000 (pin 1: measured 4.999, layout 4.999) (expected within 0.002)
@@ -422,8 +422,8 @@ Clearances and dimensions (mm)
   [PASS] control chamber: length along X: 11.600 (expected 11.600)
   [PASS] control chamber: width: 60.470 (expected 60.470)
   [PASS] control chamber: height from the box floor to the underside of the deck: 53.000 (expected 53.000)
-  wire passage under the board: width: 20.980
-  wire passage under the board: height above the box floor: 4.600
+  wire window behind the board: width: 21.000
+  wire window behind the board: top above the box floor: 10.000
   [PASS] push button: body to the walls of the chamber: 0.800 (expected 0.800)
   push button: lower end of the body above the box floor: 33.000
   push button: flat deck round its axis, for the nut (radius): 7.800

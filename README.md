@@ -69,8 +69,9 @@ board revision A (1.6 mm thick), driver board revision B, a card tray of four ST
 controller tray of two STL files, and a test jig for the driver board (jig PCB revision B and a printed spacer). What
 changed is in [CHANGELOG.md](CHANGELOG.md).
 **The LED boards have been ordered by the owner, at 1.6 mm. The owner has printed a test piece of the
-card tray (earlier geometry, before the foot blocks). Nothing else has been printed, assembled or
-powered, and the driver board, the controller board and the test jig have not been ordered.** Everything below that
+card tray (earlier geometry, before the foot blocks). The test jig has been ordered; it has not been assembled or
+used. Nothing else has been printed, assembled or powered, and the driver board and the controller board have not been
+ordered.** Everything below that
 is called checked was checked by software on the generated files. No check was made on a physical
 part.
 
@@ -82,13 +83,13 @@ What exists:
 | Controller tray, two STL files | `stl/` | Generated. Fit checks on these exact files pass. Not printed. |
 | LED board, revision A | `pcb/led_board/` | Generated. KiCad ERC and DRC report no violations. Ordered by the owner, at 1.6 mm thickness. Not tested. |
 | Driver board, revision B | `pcb/driver_board/` | Generated. KiCad ERC and DRC report no violations. Not ordered. The two chain connectors are not part of the factory assembly. |
-| Controller board, revision A | `pcb/controller_board/` | Generated. KiCad ERC and DRC report no violations. Not ordered. The headers, wire pads, jumpers and test pads are not part of the factory assembly. |
-| Test jig PCB, revision B | `pcb/test_jig/` | Generated. KiCad ERC and DRC report no violations. Not ordered. Every part is through-hole: the board is ordered bare and soldered by hand. The Digi-Key parts list is `bom_digikey.csv`. |
+| Controller board, revision A | `pcb/controller_board/` | Generated. KiCad ERC and DRC report no violations. Not ordered. The pin header, wire holes, solder jumpers, pogo pads and test pads are not part of the factory assembly. |
+| Test jig PCB, revision B | `pcb/test_jig/` | Generated. KiCad ERC and DRC report no violations. Ordered; not assembled or used. Every part is through-hole: the board is ordered bare and soldered by hand. The Digi-Key parts list is `bom_digikey.csv`. |
 | Test jig spacer | `jig/` | Generated: `test_jig_spacer.stl` and its OpenSCAD source. Its checks pass. Not printed. |
 | Fit model, report and pictures | `cad/`, `renders/` | Generated. |
 | Firmware for the driver board | `firmware/` | Written and built. Has not run on hardware. See `firmware/README.md`. |
-| Firmware for the controller board | `firmware/controller/` | Written and built (6190 bytes of flash); the portable code has host tests against a model of the board. Has not run on hardware. See `firmware/controller/README.md`. |
-| Test software of the test jig | `firmware/test_jig/` | Written; tested against a simulated board. Has not run on hardware. See `firmware/test_jig/README.md`. |
+| Firmware for the controller board | `firmware/controller/` | Written and built (6540 bytes of flash); the portable code has host tests against a model of the board. Has not run on hardware. See `firmware/controller/README.md`. |
+| Software of the test jig | `firmware/test_jig/` | Written for the driver board and the controller board; tested against simulated boards. Has not run on hardware. See `firmware/test_jig/README.md`. |
 
 What was checked, and by what:
 
@@ -106,24 +107,25 @@ What was checked, and by what:
   limits and write `reports/supply_resistance.txt` in the folder of the board (see [Checks](#checks)).
 - **Spacer checks**, run by `python -m lit_card_tray.jig.build`: see [Checks](#checks).
 - **A test suite** in `tests/` for the layout rules, the mechanical model, the board generators, the release
-  packaging and the test jig software.
-  Run it with `python -m pytest`. On the last run 726 tests passed and 2 were skipped: the full
+  packaging, the test jig software and its PC tools.
+  Run it with `python -m pytest`. On the last run 1272 tests passed and 2 were skipped: the full
   routing of the driver board (it runs only when the environment variable `LIT_CARD_TRAY_ROUTER_FULL`
-  is set to 1) and a test that applies only to an unrouted board. `python -m pyright` reports 0 errors.
+  is set to 1) and a test that applies only to an unrouted board. 79 of the passed tests need
+  MicroPython and are skipped without it. `python -m pyright` reports 0 errors.
 - **Pin tables of the firmware:** `firmware/tools/check_pin_map.py` compares them with the board
   design and reports "board.h agrees with the board design: 8 lines, 10 signals". For the controller,
-  `firmware/controller/tools/check_pin_map.py` reports "board.h agrees with the board design: 12 signals, 8 count
+  `firmware/controller/tools/check_pin_map.py` reports "board.h agrees with the board design: 11 signals, 8 count
   jumpers". Run them again after any pin change.
 - **OpenSCAD:** `cad/row_assembly.scad` evaluates, also with `-D show_neighbours=true`.
 
 What is not done:
 
 - Apart from the test piece of the card tray (earlier geometry, before the foot blocks), nothing has been
-  printed, glued, soldered or put in a box. The driver board, the controller board and the test jig have
-  not been ordered; the LED boards have been ordered by the owner, at 1.6 mm. No firmware has run on
-  hardware.
-- The test software of the test jig (`firmware/test_jig/`) has not run on a Pico, a jig or a driver
-  board, and several of its limits are estimates.
+  printed, glued, soldered or put in a box. The driver board and the controller board have not been
+  ordered; the LED boards have been ordered by the owner, at 1.6 mm; the test jig has been ordered and has
+  not been assembled or used. No firmware has run on hardware.
+- The test jig software (`firmware/test_jig/`) has not run on a Pico, a jig or a board, and several of its
+  limits are estimates.
 - The controller board takes a plain 5 V input. The power source, and protection of the input, are not designed.
 - The card bin of the controller tray is one open space. Dividers for it are not designed.
 - [What has not been verified](#what-has-not-been-verified) lists the properties that only a
@@ -288,16 +290,16 @@ to print.
 | `cad/fit_report.txt` | Generated fit report: every check with its measured value and limit, printed volumes and masses. |
 | `pcb/led_board/` | KiCad project, Gerbers (`led_board_gerbers.zip`), `bom_jlcpcb.csv`, `cpl_jlcpcb.csv`, `fabrication_notes.txt`, `placement.json`, STEP and STL of the assembled board, ERC and DRC reports in `reports/`, pictures in `renders/`. |
 | `pcb/driver_board/` | The same set of files for the driver board, plus `netlist.txt` and `test_points.csv` (every contact a test jig touches or must clear). The BOM and the placement file for the factory do not list J1 to J5 or the test points. |
-| `pcb/controller_board/` | The same set of files for the controller board, plus `netlist.txt`. The BOM and the placement file do not list J2 to J5, JP1 to JP8 or TP1 to TP5. |
+| `pcb/controller_board/` | The same set of files for the controller board, plus `netlist.txt`, `test_points.csv` and `jig_pinout.md` (what each pin of the test jig touches). The BOM and the placement file do not list J2, J4, J5, JP1 to JP8 or TP1 to TP29. |
 | `pcb/test_jig/` | The test jig PCB: KiCad project, Gerbers (`test_jig_gerbers.zip`), `bom_digikey.csv` (the Digi-Key order), `fabrication_notes.md`, `jig_pinout.md` (the Pico pins and the multiplexer channels, for the test software), `netlist.txt`, `placement.json`, STEP and STL of the assembled board (the pogo pins are in the STL only: their model is VRML, which KiCad cannot put in a STEP file), ERC and DRC reports in `reports/`, pictures in `renders/`. |
 | `jig/` | The printed spacer of the test jig: `test_jig_spacer.stl`, its generated OpenSCAD source `test_jig_spacer.scad` and two pictures in `renders/`. |
 | `pcb/lib/` | The KiCad symbol and footprint libraries the four boards use, and `lit_card_tray.3dshapes/`, the 3D model of the pogo pin that the test jig build writes from its dimensions. |
 | `firmware/` | Firmware for the driver board and its tools, with its own [README](firmware/README.md). |
 | `firmware/controller/` | Firmware for the controller board, with its own [README](firmware/controller/README.md). |
-| `firmware/test_jig/` | MicroPython test software for the Pico 2 W of the test jig and its deploy script, with its own [README](firmware/test_jig/README.md). |
+| `firmware/test_jig/` | MicroPython software for the Pico 2 W of the test jig and its PC tools (`jig.py`, `deploy.py`), with its own [README](firmware/test_jig/README.md). |
 | `renders/` | Pictures of the row, the printed pieces, the chain connectors and dimensioned sections. |
 | `lit_card_tray/` | The Python package that generates all of the above (except the firmware) and packs the release archive. The DC resistance of the driver board's supply paths is computed in `lit_card_tray/pcb/resistance.py`. |
-| `tests/` | Tests for the layout rules, the mechanical model, the board generators and the test jig software. |
+| `tests/` | Tests for the layout rules, the mechanical model, the board generators, the release packaging and the test jig software. |
 
 ## Design
 
@@ -782,7 +784,8 @@ layer.
   row is higher by a further 0.02 V (15 to 21 x 0.3 A x 0.0039 ohm), plus the contact resistance of the six
   mated connections (unknown; 10 to 20 milliohm per rail and junction would add 0.1 to 0.25 V for
   the 5 V and the ground pins together). Feeding the chain in the middle halves the largest
-  current and cuts the drop in the boards to a third or less.
+  current and cuts the drop in the boards to a third or less. The controller board is designed for 1.5 A continuous
+  (0.25 A for each driver board), which is less than this example (see [The controller board](#the-controller-board)).
 - The firmware in `firmware/` lights one slot of a row at a time (three LEDs). With the values of
   the example that is about 0.05 A per row and 0.3 A for six rows, plus the supply current of the
   chips, and the drops are a sixth of the figures above.
@@ -1096,7 +1099,9 @@ microcontroller are fixed tracks (`fixed_tracks.py`) and are not part of this ch
 
 ## Test jig
 
-The test jig programs the driver board and tests it before the board goes into the tray. This is revision B of the
+The test jig programs the driver board and tests it before the board goes into the tray. It does the same for the
+[controller board](#programming-and-testing-on-the-jig), which has its pads at the same places. The jig has been
+ordered; it has not been assembled or used. This is revision B of the
 jig. A jig fits only boards of its own revision once J1 and J2 are fitted; a bare board of the other revision seats but its
 TP1 and TP2 miss the pogo pins and the tests of PF3 and PF4 fail, so check the revision printed on the board before testing.
 Revision B differs
@@ -1107,7 +1112,8 @@ unchanged. It is a jig PCB
 (`jig/test_jig_spacer.stl`) screwed onto it. The driver board lies back-down in the pocket of the spacer, and four M2 x 4
 screws through its mounting holes hold it on the pins. The pins touch TP1 to TP29 and the three pads of J5. The jig needs
 only 5 V and ground, on its screw terminal J1. The test software for the Pico is in `firmware/test_jig/`;
-see its [README](firmware/test_jig/README.md). It has not run on hardware.
+see its [README](firmware/test_jig/README.md). It is controlled over WiFi with `firmware/test_jig/tools/jig.py`, and has
+not run on hardware.
 
 ![Test jig PCB, component side](pcb/test_jig/renders/render_3d_top.png)
 
@@ -1185,8 +1191,9 @@ connected.
 
 ### Rules for the test software
 
-- The Pico is powered whenever the jig is, the driver board only while GP16 is high.
-- While the driver board is off, keep GP0, GP1, GP14 and GP15 low or as inputs, and GP4 and GP5 as inputs without
+- The Pico is powered whenever the jig is, the board on the jig only while GP16 is high.
+- Identify the board before programming or testing it, and write nothing to a board that is not the selected kind.
+- While the board is off, keep GP0, GP1, GP14 and GP15 low or as inputs, and GP4 and GP5 as inputs without
   pull-ups. Otherwise they feed current into the unpowered board through its pins.
 - After switching a multiplexer channel, wait about 7 ms before reading. The 10 nF capacitor on the common pin charges
   through the divider, up to 80 kohm, a time constant of 0.8 ms.
@@ -1244,34 +1251,90 @@ size of a card tray and is cut into two halves at the same place with the same k
 - **Card bin:** one open space, X 25.15 to 285.3, with a 2.0 mm floor on the box floor and a 3.4 mm front wall. Larger
   compartments for the cards that do not go in slots are not designed yet.
 
-The harness to the deck runs from the component face of the board, under its bottom edge, through the wire passage and
-wire window, into the control chamber.
+The wires of the button and the light sensor are soldered into the holes J4 along the bottom edge of the controller
+board. They leave the back face of the board and run straight back through the wire window into the control chamber and
+up to the deck. The 5 V leads are soldered into the same row of holes and go on from the chamber through the supply
+window into the card bin and out past the lid. The power source is still to be decided.
 
 ### The controller board
 
-The board has the outline, mounting holes and pin header J2 of the driver board (62.4 x 40.0 mm), all parts on the
-front.
+The board (revision A) has the outline, mounting holes and pin header J2 of the driver board (62.4 x 40.0 mm). Its
+assembled parts are on the front. J2 is the only pin header. The back has the pogo pads J5 and the test pads TP1 to TP29.
 
-- **Input:** 5 V on the two wire pads J5, with a 100 uF can (C1) and 10 uF (C2). There is **no reverse polarity or short
-  circuit protection**.
+- **Wire holes J4:** eight plated holes (1.0 mm drill) along the bottom edge, at the places of the driver board's J4.
+  From the left as seen from the front: 5V, GND, B2, GND, LDR, GND, B1, GND. The wires are AWG 22 stranded at most. Each
+  is inserted from the back and soldered on the component face, before the board is mounted.
+- **Input:** 5 V on the 5V hole and the GND hole beside it, with a 100 uF can (C1) and 10 uF (C2). There is **no reverse
+  polarity or short circuit protection**. Before the first power-up, check with a meter that 5V is not shorted to GND,
+  and check the polarity of the supply.
 - **Switched 5 V rail** to the driver boards: a P-channel MOSFET (Q1, AO3401A) driven by Q2 from the microcontroller,
   off while the microcontroller does not drive it, with 100 uF (C9) and 10 uF (C8) behind it, a 1 kohm bleed resistor
   (R6) and a divider (R11, R12) by which the firmware reads the rail voltage. C5 (100 nF), C10 (1 uF) and R4 (47 kohm)
   set the switch-on slew. A hand-written simulation with a square-law model of Q1 (**an estimate, not measured**) gives
   a rail up in 15 to 29 ms with a peak inrush of 0.20 to 0.26 A, and a rail below 0.5 V about 0.5 s after switching off.
-- **Copper resistance** (computed from the board, not measured): 5.56 milliohm from J5 to Q1, 4.58 and 2.04 milliohm
-  from Q1 to the two 5 V pins of J2, 1.89 and 1.53 milliohm for the ground return. At 1.8 A the worst path in series
-  drops 22 mV (the build fails above 50 mV). The on resistance of Q1 comes on top: the data sheet gives at most 85
-  milliohm at 2.5 V gate drive, and the gate drive here is about 3.4 V at a 5 V input.
 - **Logic supply:** 3.3 V from an XC6206 (U2) behind 100 ohm and 10 uF.
 - **Bus:** 1.5 kohm pull-ups (R7, R8) fed from a microcontroller pin, so that they are off while the driver boards are
   unpowered. SDA on PC2, SCL on PC3.
-- **Inputs:** button on PD2 through 1 kohm and 100 nF (a second input on PD6 whose parts R14 and C12 are not fitted);
-  light sensor between LIGHT_RAW and ground with a 1 Mohm resistor (R10) from a pin that is high only while sampling.
-- **Count jumpers** JP1 to JP8 on PA0 to PA7: see [The seven trays in the box](#the-seven-trays-in-the-box).
-- **Other:** status LED D1, UPDI header J3 (UPDI, GND, 3V3), test pads TX, RX, 5V (the switched rail), 3V3 and GND,
-  and the deck header J4 (pins from the top: BTN1_RAW, GND, LIGHT_RAW, GND, BTN2_RAW, GND;
-  the board prints B1, LDR and B2 for the three signals).
+- **Inputs:** button on PD6 (hole B1) and a second button input on PD2 (hole B2, also the back pad TP1), each through
+  1 kohm and 100 nF (the firmware only reports the second one on the debug output); light sensor between the LDR hole and ground with a 1 Mohm resistor (R10) from a pin that is high only while sampling.
+- **Count jumpers** JP1 to JP8 on PA0 to PA7, in one row labelled FULL SLOTS: see
+  [The seven trays in the box](#the-seven-trays-in-the-box).
+- **Other:** status LED D1. The debug output is on the back pad TP2 (marked TX, PF0).
+
+#### Supply current
+
+The board is designed for 1.5 A continuous from the wire holes through Q1 and J2: 0.25 A for each of the six driver
+boards. All figures here are calculated from the board and from assumed part and contact values; **none is measured**.
+
+- **Copper resistance:** 3.33 milliohm from the 5V hole to Q1, 6.38 and 2.92 milliohm from Q1 to pins 2 and 5 of J2, and
+  3.27 and 3.14 milliohm for the ground return. At 1.8 A the worst path in series drops about 24 mV (the build fails above
+  50 mV).
+- **Voltage drop at 1.5 A** from the holes to J2, both rails together: about 100 mV typical and 147 mV worst, almost all
+  of it in Q1. With the 3.4 V gate drive of a 5 V input, Q1 has about 70 milliohm at 25 C (estimated between the data
+  sheet maxima) and 82 to 87 milliohm when warm. It dissipates about 0.2 W and reaches about 65 to 80 C in a 40 C box
+  (limit 150 C).
+- **J2 contacts:** the two 5 V pins share the current according to their contact resistance; the worst pin carries about
+  0.89 A, against an assumed rating of 3 A per pin.
+- **Chain:** the last driver board is about 150 mV below J2 (20 milliohm per contact).
+
+The test jig draws under 0.1 A, so it cannot load the rail. `pcb/controller_board/fabrication_notes.txt` has a bench
+load test (a 3.3 ohm resistor on J2): after about 8 minutes the voltage from the 5V hole to J2 pin 2 should be at most
+0.16 V and Q1 at most 80 C.
+
+#### Decoupling and supply impedance of the controller board
+
+This was calculated on the routed copper with the method of [the driver board](#decoupling-and-supply-impedance) (a
+one-off calculation whose tool is not in the repository). Capacitor, regulator, diode, lead and source values are assumed.
+
+- **Loops**, copper and capacitor together: C6 and C7 at the microcontroller 1.7 and 1.2 nH, C3 and C4 at the regulator
+  4.0 and 3.0 nH, C2 and C1 at Q1 2.7 and 9.8 nH, C8 at J2 3.3 nH (pins 5 and 6) and 9.1 nH (pins 2 and 1), C9 at J2
+  9.5 and 15.2 nH.
+- **3.3 V:** |Z| at the microcontroller is at most 1.4 ohm with nominal values and 3.5 ohm with pessimistic ones, against
+  a target of 3.3 ohm that assumes far larger current steps than this firmware makes.
+- **Chain supply:** each driver board puts only C1 and C4 on VBUS (11 uF, 6.9 uF effective); its other large capacitors
+  are behind D1. The design aim at J2 is 0.25 ohm up to 1 MHz; it is an aim, not a requirement. The following assumes a
+  0.1 ohm source. With six boards lit |Z| is at most 0.18 ohm for leads of 0.3 to 2 uH. It is above the aim with no board
+  plugged in (up to 0.90 ohm, with no load there), with one board lit and a 2 uH lead with a cold or aged capacitor (up to
+  0.41 ohm), with one board's LEDs off and a long lead or a cold or aged capacitor (up to 0.64 ohm), and with six boards'
+  LEDs off, a 2 uH lead and pessimistic values (0.28 ohm).
+- **Voltage at the last board** with a 5.00 V source, six boards switching on 0.25 A each: at least 4.47 V on VBUS and
+  3.69 V on the driver supply VM. With a 4.75 V source that is 4.22 V and 3.44 V; the regulator of a driver board needs
+  about 3.6 V and the DRV8833 2.7 V.
+- **Connecting a live 5 V supply** can ring up to about 9 V on the input capacitors (16 and 25 V parts).
+- The controller's own current through R1 (100 ohm) is estimated at 7.5 mA during a frame write and 9 mA with the status
+  LED lit. With a 4.75 V source and 1.5 A on the chain, the input of the regulator U2 is then at about 3.7 V; it needs 3.5 V
+  at worst. Measure the current: above about 11 mA the 3.3 V supply would start to fall.
+
+No capacitor or layout change follows from these figures.
+
+#### Programming and testing on the jig
+
+The pogo pads J5 (UPDI, GND, 3V3) and the test pads TP1 to TP29 are on the back at the positions of the driver board's,
+so the board goes on the [test jig](#test-jig) like a driver board, J4 edge at the edge marked J4 EDGE. The same Pico
+program handles both boards: select the board (or run `jig.py flash controller`), and every run identifies the board on
+the jig before it programs or tests it (see the [jig README](firmware/test_jig/README.md); not run on hardware).
+`pcb/controller_board/jig_pinout.md` lists what each pin touches and the rules for the software. There is
+no programming header: without the jig, program through J5 with a pogo clip or temporary wires.
 
 The board has not been ordered. Its part numbers were read from the LCSC or JLCPCB catalogue pages; stock and the
 assembly library status were not checked, and the leakage current of the 100 uF capacitor (C1 stays on the 5 V input at
@@ -1295,8 +1358,9 @@ This is what the firmware is written to do; **none of it has run on hardware**. 
 - A long press is a press held for 800 ms. The selection does not survive closing the lid.
 - The light is read only while the rail is off, so a lid closed during WAKE or SHOW is noticed after that state ends.
 - The status LED shows a driver board that does not answer or a rail that does not come up.
-- The debug UART on test pad TX (TP1, 115200 baud) prints the light readings and the states, for tuning the light
-  thresholds; the firmware README says to switch it off after tuning. The thresholds (dark at 0.45 of full scale or above, light at 0.29 or below) are **estimates that have not
+- The debug UART on the back pad TP2 (marked TX, 115200 baud) prints the light readings and the states, for tuning the
+  light thresholds; to use it in the box, solder a wire to TP2 before mounting the board. The firmware README says to
+  switch the output off after tuning. The thresholds (dark at 0.45 of full scale or above, light at 0.29 or below) are **estimates that have not
   been tuned** on a real sensor in a real box.
 
 ## The seven trays in the box
@@ -1352,12 +1416,11 @@ One per box:
 | --- | --- | --- |
 | Printed pieces | 2 | `controller_tray_back_body` and `controller_tray_front_body`. |
 | Controller board, revision A | 1 | |
-| Right-angle 1x6 pin header, 2.54 mm | 2 | J2 (to the driver board of the card tray next to it, address 0x25) and J4 (deck wires, pins pointing into the board). Fitted by hand. |
-| Right-angle 1x3 pin header, 2.54 mm | 1 | J3, UPDI programming. |
+| Right-angle 1x6 pin header, 2.54 mm | 1 | J2, to the driver board of the card tray next to it (address 0x25). Fitted by hand. |
 | M2 heat-set inserts, 3.0 mm long, and M2 x 4 mm screws | 4 each | The lugs of the compartment. |
 | Momentary push button | 1 | 7 mm bush, body at most 10 mm diameter. No part has been chosen. |
 | Light dependent resistor | 1 | 5 mm, GL5528 class. No part has been bought or measured. |
-| Jumper wires, 2.54 mm, and supply wires | | Button and sensor to J4; 5 V and ground to J5. |
+| Insulated stranded wire, AWG 22 at most | | Button, sensor, 5 V and ground, soldered into J4. |
 
 ## Printing
 
@@ -1518,8 +1581,8 @@ three files; read the notes.
   (UPDI header holes), J4 (LED link holes), J5 (UPDI pogo pads, on the back), SJ1 to SJ4 (solder jumpers), TP1
   to TP29 (test pads on the back), and R3 and R4 (do not populate). The BOM and the placement file do not list J1 to J5. On
   the LED board, the pads J1 and J2 are bare copper with no paste.
-- On the controller board, J2 to J4 (headers), J5 (wire pads), JP1 to JP8 and TP1 to TP5 are not assembled, and R14
-  and C12 are not populated. The placement rotations of C1 and C9 (CP_Elec), U2, Q1 and Q2 (SOT-23) and U1 (TQFP-32)
+- On the controller board, J2 (pin header), J4 (wire holes), J5 (pogo pads), JP1 to JP8 and TP1 to TP29 are not
+  assembled. The placement rotations of C1 and C9 (CP_Elec), U2, Q1 and Q2 (SOT-23) and U1 (TQFP-32)
   are community values and **unverified**. A reversed C1 is across the 5 V input and can overheat: check the polarity of
   C1 and C9, and of U1, U2, Q1, Q2 and D1, in the placement preview.
 - **Check the connector you buy against the dimensions** of
@@ -1613,16 +1676,20 @@ which faces the tray, so they are used before the board is mounted.
 Nothing of this has been built. Do the steps in this order.
 
 1. Glue the two halves of the controller tray together as in step 1 above, and press the four inserts into the lugs.
-2. Solder J2, J3 and J4 to the controller board, J4 with its pins pointing into the board. Set the count jumpers JP1 to
-   JP8. Solder the two supply wires to J5, **taking care of the polarity: +5V and GND are marked, and nothing protects
-   the board against a swap**.
+2. Solder the pin header J2 to the controller board and set the count jumpers JP1 to JP8. Program the board through the
+   J5 pads on its back. To read the light level in the box later, solder a wire to TP2.
 3. Put the push button into its hole **from below** and fit its nut **from above**. Put the light sensor into its
-   counterbore from above, leads down through the lead hole.
-4. Solder or crimp the button and sensor leads to jumper wires and **plug them onto J4 before the board is mounted**:
-   button between B1 and GND, sensor between LDR and GND.
-5. Slide the board into the compartment from the back, lead the wires under its bottom edge and through the wire window
-   into the control chamber, and screw it to the lugs with four M2 x 4 screws. The supply wires go out through the window
-   in the chamber front wall.
+   counterbore from above, leads down through the lead hole. Solder a wire to each of their contacts and lead the wires
+   out of the back of the tray through the wire window.
+4. **Solder the wires into J4 before the board is mounted:** insert each from the back and solder it on the component
+   face. The supply goes to 5V and the GND beside it, the button to B1 and the GND beside it, the sensor to LDR and the
+   GND beside it. Lead the supply wires through the wire window too. **Take care of the polarity of the supply: nothing
+   protects the board against a swap.**
+5. Before the first power-up, check with a meter that 5V is not shorted to GND (the reading rises while the capacitors
+   charge and does not stay near zero).
+6. Slide the board into the compartment from the back, with the wires running straight back through the wire window into
+   the control chamber, and screw it to the lugs with four M2 x 4 screws. The supply wires go out through the window in
+   the chamber front wall, the card bin and past the lid.
 
 ## Firmware notes
 
@@ -1635,8 +1702,9 @@ with the board design by `firmware/tools/check_pin_map.py` (see [Status](#status
 - **Controller:** ATmega4808 at 3.3 V. See `firmware/README.md` for the clock the firmware uses.
 - **I2C:** SDA on PC2, SCL on PC3. The pull-ups are not on the driver board (R3 and R4 are not populated); they are on the
   controller board.
-- **Programming:** UPDI through J3 pad 1 (board mounted) or J5 pad 1 (on the back, before the board is mounted; pad 2 is ground, pad 3 is 3.3 V on both). The
-  3.3 V pad is the board's 3.3 V net. See `firmware/README.md` for how to connect it.
+- **Programming (driver board):** UPDI through J3 pad 1 (board mounted) or J5 pad 1 (on the back, before the board is mounted; pad 2 is ground, pad 3 is 3.3 V on both). The
+  3.3 V pad is the board's 3.3 V net. See `firmware/README.md` for how to connect it. The
+  controller board is programmed only through its J5 pads; see the controller firmware README.
 - **Address jumpers:** PF0 to PF2 read the jumpers. A closed jumper connects its pin to ground, so
   the pins need the internal pull-ups; a closed jumper then reads low and adds its value (1, 2 or
   4) to the address.
@@ -1687,7 +1755,7 @@ Then:
 - `pcb.build led_board`, `pcb.build driver_board` and `pcb.build controller_board` write, for each board, the KiCad project,
   the Gerbers and their zip, the BOM, the placement files, the fabrication notes, the STEP and STL
   of the assembled board, `reports/` (ERC and DRC) and `renders/`; the driver board and the controller board
-  also get `netlist.txt`. Every board build runs ERC and DRC and fails if either reports anything.
+  also get `netlist.txt`, and the controller board build writes `test_points.csv` and `jig_pinout.md`. Every board build runs ERC and DRC and fails if either reports anything.
 - Run the board builds first. The mechanical build reads the part positions from
   `pcb/*/placement.json` and the assembled board meshes, and checks them against the tray.
 - `mechanical.build` writes `cad/dimensions.scad`, the six STL files in `stl/`, the intermediate
@@ -1762,7 +1830,7 @@ of pour as a starved thermal. After moving parts, check that the corridors still
 ## Making a release
 
 The release archive has only what is needed to build the hardware: the STL files, the Gerbers, parts lists and placement
-files, the compiled firmware of the driver and controller boards, the test jig software, short instructions and the licenses. It is written to
+files, the compiled firmware of the driver and controller boards, the test jig software with its PC tools, short instructions and the licenses. It is written to
 `dist/`, which is not in the repository. To regenerate everything and pack it:
 
 ```
@@ -1771,7 +1839,7 @@ files, the compiled firmware of the driver and controller boards, the test jig s
 
 Without `--rebuild` it packs the generated files as they are, and stops with a list if any are missing. Both ways compile
 both firmwares, so they need the AVR toolchain described in [firmware/README.md](firmware/README.md). The WiFi credentials
-of the test jig (`wifi_config.py`) are never packed. Then create a GitHub release with the tag `v1.1.0` and attach the
+of the test jig (`wifi_config.py`) and its key (`firmware/test_jig/local/`) are never packed. Then create a GitHub release with the tag `v1.1.0` and attach the
 `.zip` and `.zip.sha256` files from `dist/`.
 
 ## Checks
@@ -1804,8 +1872,9 @@ or the built KiCad files and compared with a named limit or with the layout's va
   and taken out straight from below.
 - **Controller tray and controller board:** the two STL files are watertight, one solid each, fit the build volume and
   have only the expected overhangs and bridges; the keys engage; the deck is closed except for the button hole and the
-  sensor seat; the board's clearances, lugs, screws and solder joints and its straight way in from the back; room for
-  the button body and the sensor wires; no connector beyond the closed side wall.
+  sensor seat; the board's clearances, lugs, screws and solder joints and its straight way in from the back; J4 on the
+  holes of the driver board's J4 and its wires running straight back into the control chamber; room for the button body
+  and the sensor wires; no connector beyond the closed side wall.
 - **Driver board in its compartment:** gaps to walls, foot blocks and ceiling; the wire passage
   between the foot blocks is open below the floor underside from the back end to the LED board
   compartment; parts
@@ -1854,9 +1923,11 @@ the four drivers, both rounded up to 0.5 milliohm), and the values are written t
 [Decoupling and supply impedance](#decoupling-and-supply-impedance)) is a one-off calculation and is not run by the build.
 
 For the controller board the board checks cover: outline, edge keep-out, the netlist against the design, parts on the
-front within the height limit, J2 equal to the driver board's, the jumper labels and room for a soldering iron, the plug
-areas of J3 and J4, through-hole joints over the openings of the compartment wall, courtyards, track widths, pours, the
-stored routes, and the copper resistance of the supply paths, per path and as a voltage drop at 1.8 A.
+front within the height limit, J2 equal to the driver board's and the only pin header, the orientation of polarised parts,
+the J4 holes on those of the driver board, every test pad and J5 pad on the back under the jig pin of the driver board's
+contact of the same name, nothing past the left edge, the jumper labels and room for a soldering iron, through-hole joints
+over the openings of the compartment wall, courtyards, track widths, pours, the stored routes, and the copper resistance
+of the supply paths, per path and as a voltage drop at 1.8 A.
 
 For the test jig PCB the board checks cover: outline; the 32 pogo pads at the contact positions the spacer uses, on their
 nets, with a 1.2 mm hole and a 2.0 mm pad; the six screw holes at the insert holes in the underside of the spacer, with
@@ -1880,9 +1951,17 @@ watertight mesh of the planned size. The tests also probe the exported STL: it m
 insert hole and the J4 wire slot, closed at the end of every insert hole, solid at a list of points that must hold
 plastic, and within 5 mm3 of the planned volume.
 
-The **test jig software** is checked by `tests/test_jig_firmware_*.py`: whole test runs against a simulated
-driver board with injected faults, the pin handling against fake `machine` and `rp2` modules, the report
-server, the deploy script, the pin and slot tables against `jig_pinout.md` and the charlieplexing table above,
+`tests/test_jig_micropython.py` runs the Pico program of the test jig, unmodified, under a real MicroPython against the
+same simulated boards as the CPython tests, and compares the reports of the two. It needs the `unix` or `windows` port of
+MicroPython (1.22 or later): set the environment variable `MICROPYTHON` to the executable, or put `micropython` on PATH.
+Without one the tests are skipped. They do not replace a run on the Pico: `machine`, `rp2`, `network` and sockets are
+fakes, and the PC ports use double-precision floats.
+
+The **test jig software** is also checked by `tests/test_jig_firmware_*.py` and `tests/test_jig_tools_*.py`: whole test runs
+against simulated driver and controller boards with injected faults, the identification of the board, the pin handling
+against fake `machine` and `rp2` modules, the signed HTTP server, the flash writes, the program update and rollback,
+the PC tools against that server, the deploy script, the pin and slot tables against the two `jig_pinout.md` files and
+the charlieplexing table above,
 and a compile of every device file with `mpy-cross` (skipped when WSL or that program is missing). None of
 this runs on the real hardware.
 
@@ -1922,7 +2001,8 @@ part has been tried. In particular:
 - whether the seven trays can be plugged together and lowered in as one block;
 - the controller board and tray: none has been made. Not tried: the switch-on and switch-off of the 5 V rail (simulated
   only), the inrush, the sleep current, the capacitor leakage, the light sensor and its thresholds, the bus at 400 kHz,
-  fitting the button from below, and the placement rotations;
+  fitting the button from below, soldering the J4 wires, the supply current of 1.5 A and the bench load test, programming
+  and testing on the jig, and the placement rotations;
 - the power figures: the resistance of the board and the contacts, the current drawn and the
   voltage drop along the chain are estimates;
 - whether the seam links and the wire joints can be soldered as the model assumes;

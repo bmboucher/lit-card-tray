@@ -1,18 +1,36 @@
-"""Order of one test run, what stops it, and the guarantee that the board is switched off at its end."""
+"""
+Order of one run, what stops it, and the guarantee that the board is switched off at its end. Nothing is programmed
+or tested before the board on the jig has been identified as the selected kind.
+"""
 
-from jig_firmware import checks, image as image_module
-from jig_firmware.checks import faults, outputs, programming, registers, startup, supplies
+from jig_firmware import boards, checks, image as image_module
+from jig_firmware.checks import (controller_bus, controller_inputs, controller_power, faults, identify, outputs,
+                                 programming, registers, startup, supplies)
 
 TYPE_CHECKING = False
 if TYPE_CHECKING:
     from jig_firmware import driver_client, interfaces, report as report_module  # pyright: ignore[reportMissingModuleSource]
 
+PROGRAM = "program"
+"""Action: identify and program, no test."""
+TEST = "test"
+"""Action: identify and test what is on the board."""
+BOTH = "both"
+"""Action: identify, program and test."""
+ACTIONS = (BOTH, PROGRAM, TEST)
+"""Every action of a run."""
 
-def run(jig: "interfaces.Jig", report: "report_module.Report", image_path: str = image_module.FILE_NAME) -> None:
-    """Program and test the board. Never raises for a test failure or a fault; the result is in the report."""
+
+def run(jig: "interfaces.Jig", report: "report_module.Report", board: str, action: str,
+        image: "interfaces.ImageLoader") -> None:
+    """
+    Program and test the board of kind ``board``, as ``action`` says. ``image`` is called, before the board is
+    powered, only for an action that programs. Never raises for a test failure or a fault; the result is in the
+    report.
+    """
     jig.set_leds(True, True)
     try:
-        _run_steps(jig, report, image_path)
+        _run_steps(jig, report, board, action, image)
     except checks.Abort as abort:
         jig.power_off()
         report.abort(str(abort))
@@ -33,21 +51,50 @@ def run(jig: "interfaces.Jig", report: "report_module.Report", image_path: str =
 
 ###### PRIVATE #######
 
-def _run_steps(jig: "interfaces.Jig", report: "report_module.Report", image_path: str) -> None:
+def _run_steps(jig: "interfaces.Jig", report: "report_module.Report", board: str, action: str,
+               image: "interfaces.ImageLoader") -> None:
+    if board not in boards.KINDS:
+        raise checks.Abort("no board is selected")
+    if action not in ACTIONS:
+        raise checks.Abort("unknown action: {}".format(action))
+    loaded = None if action == TEST else _load_image(report, board, image)
+
+    # Unpowered, then powered, identified and programmed.
+    supplies.check_switch_off(jig, report)
+    switched_on = jig.ticks_ms()
+    jig.power_on()
+    vsw = supplies.check_before_programming(jig, report, board)
+    jig.check_current()
+    identify.check_board(jig, report, board, switched_on)
+    if loaded is not None:
+        jig.check_current()
+        programming.program(jig, report, loaded)
+    if action == PROGRAM:
+        return
+
+    if board == boards.DRIVER:
+        _test_driver(jig, report, vsw)
+    else:
+        _test_controller(jig, report)
+
+
+def _load_image(report: "report_module.Report", board: str,
+                image: "interfaces.ImageLoader") -> "image_module.Image":
     try:
-        image = image_module.load(image_path)
+        loaded = image()
     except image_module.ImageError as error:
         report.check("Flash image", False, str(error))
         raise checks.Abort("no usable flash image")
-    report.note("Image: {} bytes, CRC32 {:08X}".format(len(image.data), image.crc32))
+    # The loader checks the marker too; an image of the other kind must not get past here by any path.
+    reason = image_module.problem(loaded.data, board)
+    if reason:
+        report.check("Flash image", False, reason)
+        raise checks.Abort("no usable flash image")
+    report.note("Image: {} bytes, CRC32 {:08X}".format(len(loaded.data), loaded.crc32))
+    return loaded
 
-    # Unpowered, then powered and programmed.
-    supplies.check_switch_off(jig, report)
-    jig.power_on()
-    vsw = supplies.check_before_programming(jig, report)
-    jig.check_current()
-    programming.program(jig, report, image)
 
+def _test_driver(jig: "interfaces.Jig", report: "report_module.Report", vsw: float) -> None:
     # Restart with the new firmware.
     jig.check_current()
     startup.power_cycle_and_check_pulse(jig, report, vsw)
@@ -85,3 +132,20 @@ def _run_lit_checks(jig: "interfaces.Jig", report: "report_module.Report",
         client.fill(0)
     except OSError as error:
         report.check("Registers cleared at the end", False, "I2C error: {}".format(error))
+
+
+def _test_controller(jig: "interfaces.Jig", report: "report_module.Report") -> None:
+    jig.check_current()
+    monitor = controller_power.check_start(jig, report)
+    jig.check_current()
+    controller_inputs.check_short_press(jig, report, monitor)
+    jig.check_current()
+    controller_inputs.check_asleep(jig, report, monitor)
+    jig.check_current()
+    controller_inputs.check_button2(jig, report, monitor)
+    jig.check_current()
+    controller_inputs.check_long_press(jig, report, monitor)
+    jig.check_current()
+    controller_bus.check_frames(jig, report, monitor)
+    jig.check_current()
+    controller_inputs.check_end(jig, report, monitor)

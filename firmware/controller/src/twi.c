@@ -7,6 +7,7 @@
 #include "board.h"
 #include "config.h"
 #include "hal.h"
+#include "hal_avr.h"
 #include "twi_baud.h"
 
 #define BUS_PINS (BOARD_MASK_SDA | BOARD_MASK_SCL)
@@ -14,6 +15,10 @@
 #define RECOVERY_CLOCKS 9
 #define RECOVERY_HALF_PERIOD_US 5
 #define ERROR_FLAGS (TWI_ARBLOST_bm | TWI_BUSERR_bm)
+
+/* The ALT2 route of TWI0 fixes the two bus pins; this file uses PORTC for them. */
+_Static_assert(BOARD_PORT_OF_SDA == BOARD_PORT_ID_C && BOARD_BIT_OF_SDA == 2, "SDA is not on PC2");
+_Static_assert(BOARD_PORT_OF_SCL == BOARD_PORT_ID_C && BOARD_BIT_OF_SCL == 3, "SCL is not on PC3");
 
 static uint8_t baud;
 
@@ -55,7 +60,7 @@ void hal_bus_attach(void)
 {
     PORTC.OUTCLR = BUS_PINS;
     PORTC.DIRCLR = BUS_PINS;
-    PORTF.OUTSET = BOARD_MASK_I2C_PULLUP;
+    BOARD_SET_HIGH(I2C_PULLUP);
     _delay_us(PULLUP_SETTLE_US);
     recover_bus();
     enable_host();
@@ -64,7 +69,7 @@ void hal_bus_attach(void)
 void hal_bus_release(void)
 {
     TWI0.MCTRLA = 0u;
-    PORTF.OUTCLR = BOARD_MASK_I2C_PULLUP;
+    BOARD_SET_LOW(I2C_PULLUP);
     PORTC.OUTCLR = BUS_PINS;
     PORTC.DIRSET = BUS_PINS;
 }

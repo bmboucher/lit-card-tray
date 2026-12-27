@@ -5,6 +5,9 @@
 #ifndef CONFIG_H
 #define CONFIG_H
 
+/* Reported in the boot line of the debug UART. */
+#define CONFIG_FIRMWARE_VERSION 2u
+
 /* ---- Light sensor. A reading is 0 to 1023 of the supply; more dark = higher. TUNE ON THE REAL BOX. ---- */
 /* A reading at or above this is dark (0.45 of full scale). */
 #define CONFIG_LIGHT_DARK_READING 460u
@@ -65,7 +68,7 @@
  */
 #define CONFIG_BUS_TIMEOUT_US 2000u
 
-/* ---- Debug UART on TP1 ---- */
+/* ---- Debug UART on TP2 ---- */
 #define CONFIG_DEBUG_UART_ENABLE 1
 #define CONFIG_DEBUG_BAUD 115200UL
 

@@ -1,7 +1,7 @@
 """
 Fit checks of the controller board in its compartment and of the parts in the deck: clearances, the lugs it rests on, its
-screws and solder joints, the way it goes in, the room for the push button, the light sensor and their wires, and the board
-files against the layout.
+screws and solder joints, the way it goes in, the room for the push button, the light sensor and the wires of the board's
+wire holes, and the board files against the layout.
 """
 
 import pathlib
@@ -38,8 +38,14 @@ _SIDE_WALL_PROBE_X: float = 0.1
 _LUG_AREA_TOLERANCE: float = 0.05
 """Largest difference in mm^2 between the contact area of a lug here and in the regular tray."""
 
-_SOCKET_HEADER_REFERENCE: str = "J4"
-"""Reference of the header of the deck wires, on the holes of the driver board's socket."""
+_WIRE_HOLES_REFERENCE: str = "J4"
+"""Reference of the wire holes of the controller board, which are the driver board's J4 holes."""
+
+_WIRE_INSULATION_DIAMETER: float = 1.7
+"""Outside diameter of the insulated AWG 22 wire that is soldered into a wire hole."""
+
+_MIN_WIRE_CLEARANCE: float = 0.4
+"""Smallest distance from a wire running straight back from its hole to the tray."""
 
 
 def measure(model: fit_assembly.Assembly, regular: fit_assembly.Assembly, pcb_dir: pathlib.Path) -> mech_models.Findings:
@@ -52,6 +58,7 @@ def measure(model: fit_assembly.Assembly, regular: fit_assembly.Assembly, pcb_di
         *_screw_checks(model),
         *_joint_checks(model, pcb_dir),
         *_chamber_checks(model),
+        *_wire_checks(model, pcb_dir),
     ]
     insertion = fit_sweeps.sweep_check(
         "controller board goes in straight from the back",
@@ -67,7 +74,8 @@ def measure(model: fit_assembly.Assembly, regular: fit_assembly.Assembly, pcb_di
 
 
 def _board_file_checks(pcb_dir: pathlib.Path) -> list[mech_models.CheckResult]:
-    """The outline is the driver board's, and the holes of the two headers are where the layout has the connectors."""
+    """The outline is the driver board's, the holes of the pin header are where the layout has the connector and the wire
+    holes are the driver board's J4 holes."""
     placement = pcb_data.load_placement(pcb_data.CONTROLLER_BOARD, pcb_dir)
     outline = [
         mech_models.Expected(label=label, measured=measured, expected=expected)
@@ -79,27 +87,55 @@ def _board_file_checks(pcb_dir: pathlib.Path) -> list[mech_models.CheckResult]:
     ]
     holes = pcb_data.read_plated_holes(pcb_data.CONTROLLER_BOARD, pcb_dir)
     checks = [fit_results.all_match("controller board: outline against the driver board's", outline)]
-    for reference, kind in (
-        (pcb_data.CONTROLLER_HEADER_REFERENCE, models.ChainConnectorKind.HEADER),
-        (_SOCKET_HEADER_REFERENCE, models.ChainConnectorKind.SOCKET),
-    ):
-        found = sorted((hole for hole in holes if hole.reference == reference), key=lambda hole: -hole.center_y)
-        pins = driver.chain_pins(kind)
-        offsets: list[mech_models.Expected] = []
-        for hole, pin in zip(found, pins, strict=False):
-            offsets.append(mech_models.Expected(label=f"pin {pin.number} x", measured=hole.center_x, expected=pin.center.x))
-            offsets.append(mech_models.Expected(label=f"pin {pin.number} y", measured=hole.center_y, expected=pin.center.y))
-        checks.append(
-            fit_results.check(
-                f"controller board: {reference} has one hole for each of the {len(pins)} pins",
-                len(found) == len(pins),
-                f"{len(found)} holes",
+    return [*checks, *_header_hole_checks(holes), *_wire_hole_checks(_wire_holes(pcb_dir))]
+
+
+def _header_hole_checks(holes: list[mech_models.BoardHole]) -> list[mech_models.CheckResult]:
+    reference = pcb_data.CONTROLLER_HEADER_REFERENCE
+    kind = models.ChainConnectorKind.HEADER
+    found = sorted((hole for hole in holes if hole.reference == reference), key=lambda hole: -hole.center_y)
+    pins = driver.chain_pins(kind)
+    offsets: list[mech_models.Expected] = []
+    for hole, pin in zip(found, pins, strict=False):
+        offsets.append(mech_models.Expected(label=f"pin {pin.number} x", measured=hole.center_x, expected=pin.center.x))
+        offsets.append(mech_models.Expected(label=f"pin {pin.number} y", measured=hole.center_y, expected=pin.center.y))
+    return [
+        fit_results.check(
+            f"controller board: {reference} has one hole for each of the {len(pins)} pins",
+            len(found) == len(pins),
+            f"{len(found)} holes",
+        ),
+        fit_results.all_match(f"controller board: holes of {reference} at the holes of the driver board's {kind}", offsets),
+    ]
+
+
+def _wire_hole_checks(found: list[mech_models.BoardPad]) -> list[mech_models.CheckResult]:
+    pads = driver.link_pads()
+    sizes: list[mech_models.Expected] = []
+    for index, (hole, pad) in enumerate(zip(found, pads, strict=False)):
+        sizes += [
+            mech_models.Expected(label=f"hole {index + 1} {label}", measured=measured, expected=expected)
+            for label, measured, expected in (
+                ("x", hole.center_x, pad.board_x),
+                ("y", hole.center_y, constants.DRIVER_LINK_HOLE_HEIGHT),
+                ("pad", hole.size_x, constants.DRIVER_LINK_PAD_DIAMETER),
+                ("drill", hole.drill, constants.DRIVER_LINK_HOLE_DRILL),
             )
-        )
-        checks.append(
-            fit_results.all_match(f"controller board: holes of {reference} at the holes of the driver board's {kind}", offsets)
-        )
-    return checks
+        ]
+    return [
+        fit_results.check(
+            f"controller board: {_WIRE_HOLES_REFERENCE} has the {len(pads)} holes of the driver board's",
+            len(found) == len(pads),
+            f"{len(found)} holes",
+        ),
+        fit_results.all_match(f"controller board: holes of {_WIRE_HOLES_REFERENCE} are the driver board's J4 holes", sizes),
+    ]
+
+
+def _wire_holes(pcb_dir: pathlib.Path) -> list[mech_models.BoardPad]:
+    """The pads of the wire holes of the board file, in increasing board x."""
+    pads = pcb_data.read_pads(pcb_data.CONTROLLER_BOARD, pcb_dir, (_WIRE_HOLES_REFERENCE,))
+    return sorted(pads, key=lambda pad: pad.center_x)
 
 
 #### Clearances ####
@@ -265,14 +301,25 @@ def _rising_column(cylinder: models.Cylinder, top: float) -> solids.Solid:
     return solids.cylinder(2, (_BELOW_FLOOR, top), (cylinder.x_span.start, cylinder.y_span.start), cylinder.diameter)
 
 
-def _harness_passage() -> solids.Solid:
-    """The way of the deck wires: from the board's component side under its bottom edge and through the wire window into the
-    control chamber, as wide as the wire window and as high as the foot blocks."""
-    half = compartment.wire_window().y_span.end - solids.CONTACT_PROBE
-    top = constants.DRIVER_BOARD_BOTTOM_Z - constants.FOOT_BLOCK_BOARD_CLEARANCE
-    return solids.block(
-        (constants.TRAY_START_X, controller_tray.chamber_x_span().end - solids.CONTACT_PROBE), (-half, half), (constants.BOX_FLOOR_Z, top)
-    )
+def _wire_runs(pcb_dir: pathlib.Path) -> list[solids.Solid]:
+    """Each wire as it leaves its hole: straight from the back face of the board through the wire window to the axis of the
+    deck holes in the control chamber."""
+    x_span = (frames.driver_face_x(models.BoardSide.BACK), controller_tray.deck_hole_x())
+    positions = [frames.driver_board_to_row(models.BoardPoint(x=hole.center_x, y=hole.center_y)) for hole in _wire_holes(pcb_dir)]
+    return [solids.cylinder(0, x_span, (position.row_y, position.row_z), _WIRE_INSULATION_DIAMETER) for position in positions]
+
+
+def _wire_checks(model: fit_assembly.Assembly, pcb_dir: pathlib.Path) -> list[mech_models.CheckResult]:
+    body = fit_controller.tray_body(model)
+    gaps = [
+        mech_models.Labelled(label=f"wire {index + 1}", value=solids.min_gap(wire, body))
+        for index, wire in enumerate(_wire_runs(pcb_dir))
+    ]
+    return [
+        fit_results.smallest_at_least(
+            "wires of the wire holes run straight back into the control chamber (distance to the tray)", gaps, _MIN_WIRE_CLEARANCE
+        )
+    ]
 
 
 def _chamber_checks(model: fit_assembly.Assembly) -> list[mech_models.CheckResult]:
@@ -291,10 +338,6 @@ def _chamber_checks(model: fit_assembly.Assembly) -> list[mech_models.CheckResul
             "sensor leads and wires reach down from the lead hole through the chamber",
             solids.overlap_volume(_rising_column(lead, lead.z_span.end), fixed),
         ),
-        fit_results.zero_volume(
-            "wire passage from the board's component side into the control chamber is open",
-            solids.overlap_volume(_harness_passage(), fixed),
-        ),
         fit_results.equals(
             "light sensor: its top is flush with the top of the deck",
             solids.bounds(model.solid(controller_parts.PART_SENSOR)).high[2],
@@ -305,7 +348,7 @@ def _chamber_checks(model: fit_assembly.Assembly) -> list[mech_models.CheckResul
 
 
 def _room_measurements(model: fit_assembly.Assembly) -> list[mech_models.Measurement]:
-    """The room in the chamber, under the board and on the deck for the button, its nut and the wires."""
+    """The room in the chamber, in the wire window behind the board and on the deck for the button, its nut and the wires."""
     body = fit_controller.tray_body(model)
     chamber = controller_tray.chamber_box()
     start = (chamber.x_span.center, _CHAMBER_PROBE_Y, chamber.z_span.center)
@@ -313,15 +356,15 @@ def _room_measurements(model: fit_assembly.Assembly) -> list[mech_models.Measure
     def reach(direction: solids.Vector) -> float:
         return solids.distance_or_unbounded(solids.first_distance(body, start, direction))
 
-    passage = solids.bounds(_harness_passage())
+    window = compartment.wire_window()
     result = [
         fit_results.measurement("control chamber: length along X", reach(solids.PLUS_X) + reach(solids.MINUS_X), chamber.x_span.length),
         fit_results.measurement("control chamber: width", reach(solids.PLUS_Y) + reach(solids.MINUS_Y), chamber.y_span.length),
         fit_results.measurement(
             "control chamber: height from the box floor to the underside of the deck", start[2] + reach(solids.PLUS_Z), chamber.z_span.length
         ),
-        fit_results.measurement("wire passage under the board: width", passage.size[1]),
-        fit_results.measurement("wire passage under the board: height above the box floor", passage.size[2]),
+        fit_results.measurement("wire window behind the board: width", window.y_span.length),
+        fit_results.measurement("wire window behind the board: top above the box floor", window.z_span.end - constants.BOX_FLOOR_Z),
     ]
     for button in controller_tray.button_bodies():
         below_deck = solids.clip(

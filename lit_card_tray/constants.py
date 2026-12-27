@@ -1265,11 +1265,9 @@ TEST_JIG_ROUTER_REPAIR_EXPANSIONS: int = 4_000_000
 CONTROLLER_BOARD_INPUT_TRACK_WIDTH: float = 1.0
 """Width of the tracks of the +5V input net, which carry the supply of every row."""
 
-CONTROLLER_BOARD_J4_PLUG_ZONE: tuple[float, float, float, float] = (10.3, 15.4, 24.3, 30.6)
-"""Area (min x, min y, max x, max y, board frame) that the plug of the deck wires on J4 takes; no part stands in it."""
-
-CONTROLLER_BOARD_J3_PLUG_ZONE: tuple[float, float, float, float] = (24.3, 7.0, 32.0, 20.6)
-"""Area (min x, min y, max x, max y, board frame) that the programming plug on J3 takes; no part stands in it."""
+CONTROLLER_BOARD_SUPPLY_CORRIDOR: tuple[float, float, float, float] = (24.2, 2.9, 44.0, 8.9)
+"""Front strip above the wire holes (min x, min y, max x, max y) that the router leaves to the 5 V pour, so that the
+pour of the switched rail runs unbroken from Q1 to J2."""
 
 CONTROLLER_BOARD_JUMPER_IRON_DISTANCE: float = 3.0
 """Distance from the pads of a count jumper within which no part is taller than CONTROLLER_BOARD_JUMPER_LOW_HEIGHT, so
@@ -1278,13 +1276,24 @@ that a soldering iron reaches the jumper."""
 CONTROLLER_BOARD_JUMPER_LOW_HEIGHT: float = 1.5
 """Tallest a part near a count jumper may be."""
 
-CONTROLLER_BOARD_SUPPLY_LIMITS_MILLIOHM: tuple[float, float, float] = (7.0, 6.0, 2.5)
-"""Largest DC resistance of the copper, in milliohm: of the +5V input (J5 to Q1), of the switched rail (Q1 to either
-5 V pin of J2) and of the ground return (either ground pin of J2 to J5). Each is 1.25 times the largest value of its
-kind on the routed revision A board, rounded up to the next 0.5 milliohm, so that a cut pour or a long detour fails."""
+CONTROLLER_BOARD_INPUT_LIMIT_MILLIOHM: float = 4.5
+"""Largest DC resistance of the copper of the +5V input, hole 1 of J4 to Q1, in milliohm. This limit and the two below
+are each 1.25 times the largest value of their paths on the routed revision A board, rounded up to the next 0.5 milliohm,
+so that a cut pour or a long detour fails."""
+
+CONTROLLER_BOARD_RAIL_LIMITS_MILLIOHM: dict[int, float] = {2: 8.5, 5: 4.0}
+"""Largest DC resistance of the copper of the switched rail, Q1 to J2, in milliohm, for each 5 V pin of J2. Pin 5 is much
+nearer to Q1 than pin 2 and has its own limit."""
+
+CONTROLLER_BOARD_GROUND_LIMIT_MILLIOHM: float = 4.5
+"""Largest DC resistance of the copper of the ground return, either ground pin of J2 to hole 2 of J4, in milliohm."""
+
+CONTROLLER_BOARD_SUPPLY_DESIGN_CURRENT: float = 1.5
+"""Continuous current in ampere that the 5 V supply of the driver boards is designed for: about four times the planned
+current of the driver boards."""
 
 CONTROLLER_BOARD_SUPPLY_CURRENT: float = 1.8
-"""Current in ampere that the 5 V supply of the driver boards is checked for."""
+"""Current in ampere that the build checks the copper drop of the supply at: 1.2 times the design current."""
 
 CONTROLLER_BOARD_COPPER_DROP_LIMIT: float = 0.05
 """Largest voltage drop in volt (1 percent of 5 V) over the copper of the controller board at

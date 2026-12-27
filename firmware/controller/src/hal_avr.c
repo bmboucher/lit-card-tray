@@ -20,9 +20,41 @@
 /* Data sheet 9.3.2.3: offset of the saved generator state in the EEPROM. */
 #define RANDOM_EEPROM_OFFSET 0u
 
+/* The signal's bit if it is on the port with this number, else 0. */
+#define MASK_ON_PORT(id, name) (BOARD_PORT_OF_##name == (id) ? BOARD_MASK_##name : 0)
+/* The pins of a port that keep their digital input buffer: the bus, the buttons and the driven outputs. */
+#define KEPT_INPUTS(id) \
+    (MASK_ON_PORT(id, SDA) | MASK_ON_PORT(id, SCL) | MASK_ON_PORT(id, BTN1) | MASK_ON_PORT(id, BTN2) | \
+     MASK_ON_PORT(id, LIGHT_PWR) | \
+     MASK_ON_PORT(id, SW_EN) | MASK_ON_PORT(id, I2C_PULLUP) | MASK_ON_PORT(id, STATUS))
+
+/* Data sheet 16.3.3.1: only Px2 and Px6 are fully asynchronous, so only they wake on both edges from power-down. */
+_Static_assert(BOARD_BIT_OF_BTN1 == 2 || BOARD_BIT_OF_BTN1 == 6, "BTN1 must be on a fully asynchronous pin");
+_Static_assert(BOARD_BIT_OF_BTN2 == 2 || BOARD_BIT_OF_BTN2 == 6, "BTN2 must be on a fully asynchronous pin");
+
+/* AINn is on PDn. */
+_Static_assert(BOARD_PORT_OF_VSENSE == BOARD_PORT_ID_D && BOARD_BIT_OF_VSENSE == BOARD_ADC_VSENSE,
+               "VSENSE is not on the pin of its ADC input");
+_Static_assert(BOARD_PORT_OF_LIGHT == BOARD_PORT_ID_D && BOARD_BIT_OF_LIGHT == BOARD_ADC_LIGHT,
+               "LIGHT is not on the pin of its ADC input");
+
+/* hal_read_jumpers reads port A as one number. */
+#define CHECK_JUMPER_(name, port, bit, value) \
+    _Static_assert(BOARD_PORT_ID_##port == BOARD_PORT_ID_A && (value) == 1 << (bit), #name " does not fit PORTA");
+BOARD_JUMPER_TABLE(CHECK_JUMPER_)
+#undef CHECK_JUMPER_
+
+#if CONFIG_DEBUG_UART_ENABLE
+/* USART2 on its default pins (PORTMUX untouched): TXD is PF0. The receiver is not used. */
+#define DEBUG_USART USART2
+_Static_assert(BOARD_PORT_OF_DBG_TX == BOARD_PORT_ID_F && BOARD_BIT_OF_DBG_TX == 0, "DBG_TX is not TXD of USART2");
+#endif
+
 volatile uint16_t hal_avr_edge_count;
 
+#if CONFIG_DEBUG_UART_ENABLE
 static bool log_used;
+#endif
 
 /* Data sheet 16.3.1: unused and analog pins have their digital input buffer disabled. */
 static void disable_inputs(PORT_t *port, uint8_t mask)
@@ -40,24 +72,30 @@ static void disable_inputs(PORT_t *port, uint8_t mask)
 void hal_avr_init_pins(void)
 {
     /* Rail off and pull-ups unpowered; SDA and SCL driven low until the rail is up. */
-    PORTF.OUTCLR = BOARD_MASK_SW_EN | BOARD_MASK_I2C_PULLUP | BOARD_MASK_STATUS;
-    PORTF.DIRSET = BOARD_MASK_SW_EN | BOARD_MASK_I2C_PULLUP | BOARD_MASK_STATUS;
-    PORTC.OUTCLR = BOARD_MASK_SDA | BOARD_MASK_SCL;
-    PORTC.DIRSET = BOARD_MASK_SDA | BOARD_MASK_SCL;
-    PORTD.OUTCLR = BOARD_MASK_LIGHT_PWR;
-    PORTD.DIRSET = BOARD_MASK_LIGHT_PWR;
+    BOARD_SET_LOW(SW_EN);
+    BOARD_MAKE_OUTPUT(SW_EN);
+    BOARD_SET_LOW(I2C_PULLUP);
+    BOARD_MAKE_OUTPUT(I2C_PULLUP);
+    BOARD_SET_LOW(STATUS);
+    BOARD_MAKE_OUTPUT(STATUS);
+    BOARD_SET_LOW(SDA);
+    BOARD_MAKE_OUTPUT(SDA);
+    BOARD_SET_LOW(SCL);
+    BOARD_MAKE_OUTPUT(SCL);
+    BOARD_SET_LOW(LIGHT_PWR);
+    BOARD_MAKE_OUTPUT(LIGHT_PWR);
 
-    /* Jumpers (enabled only while read), the DBG pins, and the unused and analog pins. */
-    disable_inputs(&PORTA, 0xFFu);
-    disable_inputs(&PORTC, BOARD_MASK_DBG_TX | BOARD_MASK_DBG_RX);
-    disable_inputs(&PORTD, (uint8_t)~(BOARD_MASK_BTN1 | BOARD_MASK_LIGHT_PWR));
-    disable_inputs(&PORTF, (uint8_t)~(BOARD_MASK_SW_EN | BOARD_MASK_I2C_PULLUP | BOARD_MASK_STATUS));
+    /* Jumpers (enabled only while read), the debug output pin, and the unused, unconnected and analog pins. */
+    disable_inputs(&PORTA, (uint8_t)~KEPT_INPUTS(BOARD_PORT_ID_A));
+    disable_inputs(&PORTC, (uint8_t)~KEPT_INPUTS(BOARD_PORT_ID_C));
+    disable_inputs(&PORTD, (uint8_t)~KEPT_INPUTS(BOARD_PORT_ID_D));
+    disable_inputs(&PORTF, (uint8_t)~KEPT_INPUTS(BOARD_PORT_ID_F));
 
     /*
-     * The button on PD2. Data sheet 16.3.3.1: Px2 is a fully asynchronous pin, so both edges wake the device
-     * from power-down.
+     * The buttons: both edges wake the device from power-down.
      */
-    PORTD.PIN2CTRL = PORT_PULLUPEN_bm | PORT_ISC_BOTHEDGES_gc;
+    BOARD_PIN_CONTROL(BTN1) = PORT_PULLUPEN_bm | PORT_ISC_BOTHEDGES_gc;
+    BOARD_PIN_CONTROL(BTN2) = PORT_PULLUPEN_bm | PORT_ISC_BOTHEDGES_gc;
 }
 
 void hal_avr_init_peripherals(uint32_t clock_hz)
@@ -68,11 +106,11 @@ void hal_avr_init_peripherals(uint32_t clock_hz)
     ADC0.SAMPCTRL = ADC_SAMPLE_LENGTH;
 
 #if CONFIG_DEBUG_UART_ENABLE
-    /* USART1 on its default pins: TXD is PC0. Normal mode: BAUD = 64 * f / (16 * baud), data sheet 23.3. */
-    USART1.BAUD = (uint16_t)((4UL * clock_hz + CONFIG_DEBUG_BAUD / 2UL) / CONFIG_DEBUG_BAUD);
-    PORTC.OUTSET = BOARD_MASK_DBG_TX;
-    PORTC.DIRSET = BOARD_MASK_DBG_TX;
-    USART1.CTRLB = USART_TXEN_bm;
+    /* Normal mode: BAUD = 64 * f / (16 * baud), data sheet 23.3. */
+    DEBUG_USART.BAUD = (uint16_t)((4UL * clock_hz + CONFIG_DEBUG_BAUD / 2UL) / CONFIG_DEBUG_BAUD);
+    BOARD_SET_HIGH(DBG_TX);
+    BOARD_MAKE_OUTPUT(DBG_TX);
+    DEBUG_USART.CTRLB = USART_TXEN_bm;
 #else
     (void)clock_hz;
 #endif
@@ -80,33 +118,38 @@ void hal_avr_init_peripherals(uint32_t clock_hz)
 
 bool hal_avr_button_pressed(void)
 {
-    return !(PORTD.IN & BOARD_MASK_BTN1);
+    return !BOARD_READ(BTN1);
+}
+
+bool hal_avr_button2_pressed(void)
+{
+    return !BOARD_READ(BTN2);
 }
 
 void hal_set_rail_switch(bool on)
 {
     if (on) {
-        PORTF.OUTSET = BOARD_MASK_SW_EN;
+        BOARD_SET_HIGH(SW_EN);
     } else {
-        PORTF.OUTCLR = BOARD_MASK_SW_EN;
+        BOARD_SET_LOW(SW_EN);
     }
 }
 
 void hal_set_light_power(bool on)
 {
     if (on) {
-        PORTD.OUTSET = BOARD_MASK_LIGHT_PWR;
+        BOARD_SET_HIGH(LIGHT_PWR);
     } else {
-        PORTD.OUTCLR = BOARD_MASK_LIGHT_PWR;
+        BOARD_SET_LOW(LIGHT_PWR);
     }
 }
 
 void hal_set_status_led(bool on)
 {
     if (on) {
-        PORTF.OUTSET = BOARD_MASK_STATUS;
+        BOARD_SET_HIGH(STATUS);
     } else {
-        PORTF.OUTCLR = BOARD_MASK_STATUS;
+        BOARD_SET_LOW(STATUS);
     }
 }
 
@@ -202,10 +245,10 @@ void hal_save_random(uint32_t state)
 #if CONFIG_DEBUG_UART_ENABLE
 static void log_char(char character)
 {
-    while (!(USART1.STATUS & USART_DREIF_bm)) {
+    while (!(DEBUG_USART.STATUS & USART_DREIF_bm)) {
     }
-    USART1.STATUS = USART_TXCIF_bm;
-    USART1.TXDATAL = (uint8_t)character;
+    DEBUG_USART.STATUS = USART_TXCIF_bm;
+    DEBUG_USART.TXDATAL = (uint8_t)character;
     log_used = true;
 }
 
@@ -223,17 +266,25 @@ static void log_number(uint16_t value)
     }
 }
 
-static void log_line(char first, uint16_t value, char second, uint16_t other)
+static void log_pair(char key, uint16_t value)
 {
-    log_char(first);
+    log_char(key);
     log_char('=');
     log_number(value);
-    log_char(' ');
-    log_char(second);
-    log_char('=');
-    log_number(other);
+}
+
+static void log_end(void)
+{
     log_char('\r');
     log_char('\n');
+}
+
+static void log_line(char first, uint16_t value, char second, uint16_t other)
+{
+    log_pair(first, value);
+    log_char(' ');
+    log_pair(second, other);
+    log_end();
 }
 #endif
 
@@ -259,11 +310,42 @@ void hal_log_state(uint8_t state, uint8_t count)
 #endif
 }
 
+/* "F=<version> J=<jumpers> R=<reset flags>", after a line end that separates it from anything before it. */
+void hal_log_boot(uint8_t version, uint8_t jumpers, uint8_t reset_flags)
+{
+#if CONFIG_DEBUG_UART_ENABLE
+    log_end();
+    log_pair('F', version);
+    log_char(' ');
+    log_pair('J', jumpers);
+    log_char(' ');
+    log_pair('R', reset_flags);
+    log_end();
+#else
+    (void)version;
+    (void)jumpers;
+    (void)reset_flags;
+#endif
+}
+
+/* "B=<button number> P=<1 pressed, 0 released>" */
+void hal_log_button(uint8_t number, bool pressed)
+{
+#if CONFIG_DEBUG_UART_ENABLE
+    log_line('B', number, 'P', pressed);
+#else
+    (void)number;
+    (void)pressed;
+#endif
+}
+
 void hal_avr_flush_log(void)
 {
+#if CONFIG_DEBUG_UART_ENABLE
     if (log_used) {
-        while (!(USART1.STATUS & USART_TXCIF_bm)) {
+        while (!(DEBUG_USART.STATUS & USART_TXCIF_bm)) {
         }
         log_used = false;
     }
+#endif
 }

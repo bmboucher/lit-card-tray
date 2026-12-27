@@ -14,9 +14,11 @@
 
 #define LIGHT_ROOM 100
 #define DARK_BOX 900
+#define RESET_FLAGS 0x21
 
 static struct controller controller;
 static bool button_down;
+static bool button2_down;
 
 /* The processor's side of main.c. */
 static struct {
@@ -25,6 +27,7 @@ static struct {
     uint8_t ticks;
     bool powered_down;
     bool seen_button;
+    bool seen_button2;
 } mcu;
 
 /* Situations in which a millisecond time base is needed, and how often each was met. */
@@ -43,7 +46,7 @@ static void check_sleep(enum controller_sleep sleep)
     needs[NEED_RISING] = controller.power.phase == POWER_RISING;
     needs[NEED_BOOTING] = controller.power.phase == POWER_BOOTING;
     needs[NEED_BLANKING] = controller.power.phase == POWER_BLANKING;
-    needs[NEED_PRESS] = button_busy(&controller.button);
+    needs[NEED_PRESS] = button_busy(&controller.button) || button_busy(&controller.button2);
     for (need = 0; need < NEED_COUNT; need++) {
         need_seen[need] += needs[need];
         need_broken[need] += needs[need] && sleep != CONTROLLER_SLEEP_IDLE;
@@ -60,6 +63,7 @@ static enum controller_sleep step(void)
     inputs.now_ms = mcu.now_ms;
     inputs.ticks = mcu.ticks;
     inputs.button_pressed = button_down;
+    inputs.button2_pressed = button2_down;
     while ((sleep = controller_step(&controller, &inputs)) == CONTROLLER_RUN_AGAIN) {
         if (++passes > 10) {
             CHECK(!"the step never settles");
@@ -91,8 +95,9 @@ static void run(uint32_t milliseconds)
             }
             woken = true;
         }
-        if (button_down != mcu.seen_button) {
+        if (button_down != mcu.seen_button || button2_down != mcu.seen_button2) {
             mcu.seen_button = button_down;
+            mcu.seen_button2 = button2_down;
             woken = true;
         }
         if (woken) {
@@ -119,14 +124,23 @@ static void press(uint32_t held_ms)
     run(60);
 }
 
+static void press2(uint32_t held_ms)
+{
+    button2_down = true;
+    run(held_ms);
+    button2_down = false;
+    run(60);
+}
+
 static void start(uint8_t jumpers)
 {
     fake_reset();
     fake.light_reading = LIGHT_ROOM;
     fake.jumpers = jumpers;
     button_down = false;
+    button2_down = false;
     memset(&mcu, 0, sizeof mcu);
-    controller_init(&controller, 12345u, 0);
+    controller_init(&controller, 12345u, 0, RESET_FLAGS);
 }
 
 static void close_lid(void)
@@ -385,6 +399,138 @@ static void test_counts_in_use(void)
     }
 }
 
+static void test_boot_report(void)
+{
+    start(20);
+    CHECK_EQ(fake.boot_logs, 1);
+    CHECK_EQ(fake.boot_version, CONFIG_FIRMWARE_VERSION);
+    CHECK_EQ(fake.boot_jumpers, 20);
+    CHECK_EQ(fake.boot_reset_flags, RESET_FLAGS);
+    CHECK_EQ(fake.state_logs, 1);
+    CHECK_EQ(fake.last_state, STATE_WAKE);
+    CHECK_EQ(fake.last_count, 20);
+    run(1000);
+    CHECK_EQ(fake.boot_logs, 1);
+}
+
+static void check_button_log(unsigned index, uint8_t number, bool pressed)
+{
+    CHECK_EQ(fake.buttons[index].number, number);
+    CHECK_EQ(fake.buttons[index].pressed, pressed);
+}
+
+static void test_button_reports(void)
+{
+    start(0);
+    run(500);
+    press(100);
+    CHECK_EQ(fake.button_logs, 2);
+    check_button_log(0, 1, true);
+    check_button_log(1, 1, false);
+
+    /* A long press: its release makes no event but is still reported. */
+    press(CONFIG_LONG_PRESS_MS + 200);
+    CHECK_EQ(fake.button_logs, 4);
+    check_button_log(2, 1, true);
+    check_button_log(3, 1, false);
+}
+
+/* What a press of button 2 must leave alone. */
+struct observed {
+    enum box_state state;
+    bool has_selection;
+    uint8_t picks[BOARD_PICK_COUNT];
+    uint32_t random;
+    unsigned saves;
+    uint8_t lit[BOARD_SLOT_COUNT];
+};
+
+static struct observed observe(void)
+{
+    struct observed seen;
+
+    memset(&seen, 0, sizeof seen);
+    seen.state = controller.box.state;
+    seen.has_selection = controller.box.has_selection;
+    memcpy(seen.picks, controller.picks, sizeof seen.picks);
+    seen.random = controller.rng.state;
+    seen.saves = fake.saves;
+    shown_slots(seen.lit);
+    return seen;
+}
+
+/* Brings a freshly started box into the given state and lets the rail settle. */
+static void reach(enum box_state state)
+{
+    start(0);
+    run(500);
+    if (state != STATE_WAKE) {
+        press(100); /* IDLE */
+        run(3000);
+    }
+    if (state == STATE_DRAW || state == STATE_SHOW) {
+        press(100);
+        run(state == STATE_SHOW ? CONFIG_DRAW_MS + 1000 : 500);
+    }
+    if (state == STATE_CLOSED) {
+        close_lid();
+    }
+    CHECK_EQ(controller.box.state, state);
+}
+
+static void test_button2_only_reports(void)
+{
+    static const enum box_state states[] = { STATE_WAKE, STATE_IDLE, STATE_DRAW, STATE_SHOW, STATE_CLOSED };
+    static const uint32_t holds[] = { 100, CONFIG_LONG_PRESS_MS + 200 };
+    unsigned state_index;
+    unsigned hold_index;
+
+    for (state_index = 0; state_index < sizeof states / sizeof states[0]; state_index++) {
+        for (hold_index = 0; hold_index < sizeof holds / sizeof holds[0]; hold_index++) {
+            enum box_state state = states[state_index];
+            struct observed without;
+            struct observed with;
+            unsigned logs;
+
+            /* The light samples stir the generator too, so compare with the same run without the press. */
+            reach(state);
+            run(holds[hold_index] + 60);
+            without = observe();
+
+            reach(state);
+            logs = fake.button_logs;
+            press2(holds[hold_index]);
+            with = observe();
+
+            CHECK_EQ(with.state, state);
+            CHECK_EQ(with.state, without.state);
+            CHECK_EQ(with.has_selection, without.has_selection);
+            CHECK(memcmp(with.picks, without.picks, sizeof with.picks) == 0);
+            CHECK_EQ(with.random, without.random);
+            CHECK_EQ(with.saves, without.saves);
+            CHECK(memcmp(with.lit, without.lit, sizeof with.lit) == 0);
+            CHECK_EQ(fake.button_logs, logs + 2);
+            check_button_log(logs, 2, true);
+            check_button_log(logs + 1, 2, false);
+            if (state == STATE_IDLE || state == STATE_CLOSED) {
+                CHECK_EQ(step(), CONTROLLER_SLEEP_DOWN);
+            }
+            CHECK_EQ(fake.violations, 0);
+        }
+    }
+
+    /* It does not restart the dark hold. */
+    start(0);
+    run(500);
+    press(100);
+    fake.light_reading = DARK_BOX;
+    run(50000);
+    CHECK_EQ(controller.box.state, STATE_IDLE);
+    press2(100);
+    run(CONFIG_DARK_HOLD_MS - 50000 + 2000);
+    CHECK_EQ(controller.box.state, STATE_CLOSED);
+}
+
 int main(void)
 {
     test_cycle();
@@ -395,6 +541,9 @@ int main(void)
     test_missing_driver_board();
     test_press_across_states();
     test_counts_in_use();
+    test_boot_report();
+    test_button_reports();
+    test_button2_only_reports();
     check_sleep_results();
     CHECK_FINISH();
 }

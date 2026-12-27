@@ -12,6 +12,7 @@
 #include "board.h"
 
 #define FAKE_LOG_SIZE 32
+#define FAKE_BUTTON_LOG_SIZE 16
 
 /* Steps recorded in order. */
 enum fake_step {
@@ -20,6 +21,11 @@ enum fake_step {
     FAKE_ATTACH,
     FAKE_RELEASE,
     FAKE_WRITE_ZEROS
+};
+
+struct fake_button_log {
+    uint8_t number;
+    bool pressed;
 };
 
 struct fake {
@@ -51,6 +57,17 @@ struct fake {
     unsigned violations;  /* bus used without rail, pull-ups without rail, light read with rail, ... */
     unsigned step_count;
     uint8_t steps[FAKE_LOG_SIZE];
+
+    /* debug output */
+    unsigned boot_logs;
+    uint8_t boot_version;
+    uint8_t boot_jumpers;
+    uint8_t boot_reset_flags;
+    unsigned state_logs;
+    uint8_t last_state;
+    uint8_t last_count;
+    unsigned button_logs;                                  /* all of them */
+    struct fake_button_log buttons[FAKE_BUTTON_LOG_SIZE];  /* the last ones, oldest first */
 };
 
 extern struct fake fake;

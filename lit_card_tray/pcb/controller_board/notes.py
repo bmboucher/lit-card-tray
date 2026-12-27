@@ -3,7 +3,7 @@
 from lit_card_tray import constants
 from lit_card_tray.layout import driver as driver_layout
 from lit_card_tray.pcb import fabrication, models
-from lit_card_tray.pcb.controller_board import design, rules
+from lit_card_tray.pcb.controller_board import design, jig_map, rules, silkscreen
 from lit_card_tray.pcb.driver_board import design as driver_design
 
 _CROP_MARGIN: float = 2.0
@@ -28,7 +28,6 @@ def fabrication_notes(dump: models.BoardDump) -> str:
     """Plain-text ordering notes."""
     bom = fabrication.bom_rows(dump)
     assembled = len(fabrication.cpl_rows(dump))
-    dnp = sorted(item.reference for item in dump.footprints if item.dnp)
     holes = ", ".join(f"({hole.center.x:g}, {hole.center.y:g})" for hole in driver_layout.mount_holes())
     lines = [
         f"Fabrication notes: {design.BOARD_NAME}, revision {design.BOARD_REVISION}",
@@ -46,9 +45,8 @@ def fabrication_notes(dump: models.BoardDump) -> str:
         f"M2 x {constants.SCREW_LENGTH:g} mm screws from the component side",
         "",
         f"Assembly: front side only, {assembled} parts from {len(bom)} BOM lines",
-        f"Do not populate: {', '.join(dnp)} (parts of the second push button)",
-        "Not assembled (no BOM or placement entry): J2, J3, J4 (right-angle pin headers, fitted by hand), J5 (wire pads), "
-        "JP1-JP8 (solder jumpers), TP1-TP5 (test pads)",
+        "Not assembled (no BOM or placement entry): J2 (right-angle pin header, fitted by hand), J4 (wire holes), J5 "
+        "(pogo pads), JP1-JP8 (solder jumpers), TP1-TP29 (test pads)",
         "",
         "LCSC parts (confirm library status and stock on the JLCPCB parts search; extended parts carry a setup fee):",
     ]
@@ -56,16 +54,28 @@ def fabrication_notes(dump: models.BoardDump) -> str:
     lines += [
         "",
         "Off the board: a momentary push button with a 7 mm bush and a body of at most 10 mm; a 5 mm light dependent "
-        "resistor (GL5528 class); 2.54 mm jumper wires; a 5 V supply on two wires to J5 (+5V and GND). The input has no "
-        "reverse polarity or short circuit protection.",
+        "resistor (GL5528 class); wires for the holes of J4 (AWG 22 stranded at most); a 5 V supply.",
         "",
         f"J2 (right-angle 1x6 pin header) plugs into J1 of the first driver board; pins from the top: "
         f"{', '.join(constants.CHAIN_PIN_NETS)}.",
-        f"J4 (right-angle 1x6 pin header, pins pointing into the board) takes the deck wires; pins from the top: "
-        f"{', '.join(design.DECK_PIN_NETS)}. The button goes between BTN1_RAW and GND, the light sensor between "
-        "LIGHT_RAW and GND.",
-        "J3 (right-angle 1x3 pin header) is the UPDI programming port: UPDI, GND, 3V3.",
+        f"J4 (wire holes, {constants.DRIVER_LINK_HOLE_DRILL:g} mm) takes the wires of the supply, the button and the light "
+        f"sensor. Holes from the left as seen from the front, printed name and net: {_hole_list()}. The supply goes to "
+        "5V and the GND beside it, a button between B1 or B2 and GND, the light sensor between LDR and GND.",
+        "Insert each wire from the back and solder it on the component face, before the board is mounted.",
+        "Before the first power-up, check with a meter that hole 1 (5V) is not shorted to hole 2 (GND) (the reading "
+        "rises while the capacitors charge and does not stay near zero), and check the polarity of the supply at the "
+        "holes. The input has no fuse and no reverse-polarity protection.",
+        f"J5 (pads on the back) is the UPDI programming port: {', '.join(design.POGO_PAD_NETS)}. Program through them "
+        "with a pogo clip or temporary wires.",
+        "The test pads and J5 are where the driver board's test jig has its pogo pins. Do not put this board on a jig "
+        "with the jig software of release 1.0.1: it does not refuse the board, erases it and writes the driver firmware. "
+        f"pcb/{design.BOARD_NAME}/{jig_map.PINOUT_NAME} in the source repository lists what each pin touches.",
         "Count jumpers JP1-JP8 (front): the number of card slots in use is the sum of the values of the closed jumpers.",
+        "",
+        f"Supply current: the board is designed for {constants.CONTROLLER_BOARD_SUPPLY_DESIGN_CURRENT:g} A continuous "
+        f"through J4, Q1 and J2; the build checks the copper drop at {constants.CONTROLLER_BOARD_SUPPLY_CURRENT:g} A.",
+        "",
+        *_load_test(),
         "",
         "Rotation: the CPL rotations include per-footprint offsets (fabrication.JLCPCB_ROTATION_OFFSETS). The offsets "
         "of CP_Elec (C1, C9), SOT-23 (U2, Q1, Q2) and TQFP-32 (U1) are community values and all UNVERIFIED.",
@@ -79,13 +89,37 @@ def crop_regions() -> dict[str, models.BoundingBox]:
     """Crops of the front layer plot, in millimetres of the plotted image."""
     width, height = constants.DRIVER_BOARD_WIDTH, constants.DRIVER_BOARD_HEIGHT
     return {
-        "front_jumpers": _box(0.0, height - _JUMPER_CROP_HEIGHT, width / 2 + _CROP_MARGIN, height),
-        "front_supply": _box(width / 2, 0.0, width, height / 2 + _CROP_MARGIN),
-        "front_inputs": _box(0.0, 0.0, width / 2 + _CROP_MARGIN, height / 2 + _CROP_MARGIN),
+        "front_jumpers": _box(0.0, height - _JUMPER_CROP_HEIGHT, width, height),
+        "front_supply": _box(0.0, 0.0, width / 2 + _CROP_MARGIN, height / 2 + _CROP_MARGIN),
+        "front_inputs": _box(width / 4, 0.0, 3 * width / 4, height / 2 + _CROP_MARGIN),
     }
 
 
 ###### PRIVATE ######
+
+
+def _hole_list() -> str:
+    """The holes of J4 as "name" or "name (net)" where the printed name differs from the net."""
+    names = zip(silkscreen.WIRE_HOLE_NAMES, design.WIRE_HOLE_NETS, strict=True)
+    return ", ".join(name if name == net else f"{name} ({net})" for name, net in names)
+
+
+def _load_test() -> list[str]:
+    """The load test of an assembled board, which the test jig cannot do."""
+    return [
+        "Load test of an assembled, programmed board (the test jig draws under 0.1 A). No driver board is plugged in.",
+        "1. Connect a 3.3 ohm resistor rated for 10 W or more from J2 VBUS to J2 GND (use pins 2 and 5 together and pins 1 "
+        "and 6 together). It dissipates about 7 W and gets hot: keep it off anything that can burn and do not touch it.",
+        "2. Solder wires into holes 1 (5V) and 2 (GND) from a supply of at least 2 A set to 5.0 V, and into the B1 hole "
+        "and a GND hole for a button (or touch the two wires together as the button).",
+        "3. Switch the supply on, wait two seconds, then close the B1 contact for a full second and release it. Do this "
+        "within a minute of switching on: without a light sensor the board takes the box as closed after that, and the "
+        "first press then only wakes it (press again for a full second).",
+        "4. The long press starts a draw, and the 5 V output then stays on for 10 minutes. The status LED stays lit because "
+        "no driver board answers; that is expected and does not switch the output off.",
+        "5. After about 8 minutes measure: the voltage from hole 1 to J2 pin 2 (VBUS) is at most 0.16 V and Q1 is at most "
+        "80 C.",
+    ]
 
 
 def _box(min_x: float, min_y: float, max_x: float, max_y: float) -> models.BoundingBox:

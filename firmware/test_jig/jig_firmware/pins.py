@@ -49,6 +49,19 @@ VBUS_SIGNAL = "VBUS"
 """Name of the signal on its own ADC pin."""
 VBUS_RATIO = 0.5
 """Voltage at the VBUS ADC pin divided by VBUS."""
+
+BUTTON_PINS = {1: NFAULT, 2: PF3}
+"""Controller board: GPIO that presses button 1 and button 2, open drain, by button number."""
+DEBUG_RX = PF4
+"""Controller board: GPIO that receives its debug serial output."""
+CONTROLLER_RAIL = "VM"
+"""Controller board: the switched rail, on the signal the driver board calls VM."""
+CONTROLLER_SW_EN = "NSLEEP"
+"""Controller board: the rail switch enable, on the signal the driver board calls NSLEEP."""
+CONTROLLER_VIN_LDO = "VCP_U4"
+"""Controller board: the regulator input, on the signal the driver board calls VCP_U4."""
+CONTROLLER_LIGHT = "VINT_U3"
+"""Controller board: the light sensor line, on the signal the driver board calls VINT_U3."""
 MUX_A_SIGNALS = ("V_SW", "3V3", "VM", "STATUS", "NSLEEP", "ADDR0", "ADDR1", "ADDR2")
 """Signals of multiplexer A by channel number."""
 MUX_A_RATIOS = (0.5, 0.5, 0.5, 1.0, 1.0, 1.0, 1.0, 1.0)

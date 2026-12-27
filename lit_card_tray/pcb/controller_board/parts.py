@@ -1,10 +1,14 @@
-"""Library parts of the controller board: copies of KiCad standard parts and the shared mounting hole."""
+"""
+Library parts of the controller board: copies of KiCad standard parts, the wire holes and pogo pads of the driver board
+and the shared mounting hole.
+"""
 
 import pathlib
 
 from lit_card_tray import constants
 from lit_card_tray.pcb import catalog, library, models, mounting
 from lit_card_tray.pcb.controller_board import design
+from lit_card_tray.pcb.driver_board import parts as driver_parts
 
 POWER_FLAG_LIBRARY: str = "power"
 POWER_FLAG_SYMBOL: str = "PWR_FLAG"
@@ -29,12 +33,12 @@ def library_parts() -> models.LibraryParts:
     the driver board, which shares the library footprint."""
     parts = design.parts()
     symbols = {(part.symbol_library, part.symbol) for part in parts} | {(POWER_FLAG_LIBRARY, POWER_FLAG_SYMBOL)}
-    footprints = {(part.footprint_library, part.footprint) for part in parts}
+    footprints = {(part.footprint_library, part.footprint) for part in parts if part.footprint_library}
     return models.LibraryParts(
         symbols=[models.PartSource(library=library_name, name=name) for library_name, name in sorted(symbols)],
         footprints=[
             models.PartSource(library=library_name, name=name, drop_silkscreen=name == design.HEADER_FOOTPRINT)
             for library_name, name in sorted(footprints)
         ],
-        custom_footprints=[mounting.footprint()],
+        custom_footprints=[driver_parts.link_holes(), driver_parts.pogo_pads(), mounting.footprint()],
     )

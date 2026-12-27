@@ -1,0 +1,92 @@
+V_SW switched off
+VBUS switched off
+V_SW
+VBUS
+3V3
+VBUS - VM (diode D1)
+Supply current
+Signature (ATmega4808)
+Fuses
+Flash written and verified
+3V3 discharges
+STATUS start-up pulse
+V_SW
+VBUS
+3V3
+VBUS - VM (diode D1)
+Supply current
+NSLEEP
+U2 VINT
+U2 VCP
+U3 VINT
+U3 VCP
+U4 VINT
+U4 VCP
+U5 VINT
+U5 VCP
+ADDR0 jumper line
+ADDR1 jumper line
+ADDR2 jumper line
+I2C address 0x20
+Registers are 0 after start
+Pattern index * 11
+Complement pattern
+Pattern 55 AA
+Single register write
+Pointer 24 is refused
+Read past the last register
+Registers cleared to 0
+NFAULT high when released
+STATUS off without fault
+STATUS on with NFAULT low
+NFAULT high after release
+STATUS off after release
+PF3 period
+PF4 toggles
+Dark, BIAS low
+Dark, BIAS high
+NFAULT high before slots
+Slot 00 L0>L1
+Slot 01 L0>L2
+Slot 02 L0>L3
+Slot 03 L1>L0
+Slot 04 L1>L2
+Slot 05 L1>L3
+Slot 06 L2>L0
+Slot 07 L2>L1
+Slot 08 L2>L3
+Slot 09 L3>L0
+Slot 10 L3>L1
+Slot 11 L3>L2
+Slot 12 P0>P1
+Slot 13 P0>P2
+Slot 14 P0>P3
+Slot 15 P1>P0
+Slot 16 P1>P2
+Slot 17 P1>P3
+Slot 18 P2>P0
+Slot 19 P2>P1
+Slot 20 P2>P3
+Slot 21 P3>P0
+Slot 22 P3>P1
+Slot 23 P3>P2
+Slot 00 at 64
+Slot 00 at 128
+Slot 00 at 192
+Slot 07 at 64
+Slot 07 at 128
+Slot 07 at 192
+Slot 18 at 64
+Slot 18 at 128
+Slot 18 at 192
+NFAULT high with all on
+Supply current, all on
+L0 duty, all on
+P0 duty, all on
+L1 duty, all on
+P1 duty, all on
+L2 duty, all on
+P2 duty, all on
+L3 duty, all on
+P3 duty, all on
+NFAULT high after slots

@@ -69,11 +69,12 @@ These match MicroPython's `i2c.writeto_mem(0x20, 0, data)` and `i2c.readfrom_mem
 | `src/scan_edges.S` | The edge routine (AVR assembly). |
 | `src/i2c.h/.c` | TWI0 client (AVR). |
 | `src/main.c` | Start-up and idle loop (AVR). |
+| `src/image_marker.c` | The text `LCTFW:driver;`, by which the test jig and its tools know the image. |
 | `host_tests/` | Tests of the portable code, built with CMake. |
 | `tools/build.py` | Builds the firmware with avr-gcc directly. |
 | `tools/check_pin_map.py` | Compares `src/board.h` with the board design. |
 | `platformio.ini` | PlatformIO project (the build is tested, the upload is not). |
-| `test_jig/` | Test software for the Pico 2 W of the test jig, with its own [README](test_jig/README.md). |
+| `test_jig/` | Software of the Pico 2 W of the test jig, for this board and the controller board, with its own [README](test_jig/README.md). |
 
 ## Building
 
@@ -85,7 +86,7 @@ Direct build with avr-gcc (tested):
 .venv\Scripts\python.exe firmware\tools\build.py
 ```
 
-The script looks for the tools in the folder named by the environment variable `AVR_GCC_BIN`, otherwise in `C:\Program Files (x86)\Arduino\hardware\tools\avr\bin`. It writes `firmware/build/driver_board_firmware.elf`, `.hex` and `.lss` (disassembly with source) and prints `avr-size` output. It fails if anything is written to stderr, so warnings fail the build.
+The script looks for the tools in the folder named by the environment variable `AVR_GCC_BIN`, otherwise in `C:\Program Files (x86)\Arduino\hardware\tools\avr\bin`. It writes `firmware/build/driver_board_firmware.elf`, `.hex` and `.lss` (disassembly with source) and prints `avr-size` output. It fails if anything is written to stderr, so warnings fail the build. The link flag `-Wl,--undefined=image_marker`, in the script and in `platformio.ini`, keeps the image marker, which no code refers to.
 
 PlatformIO (build tested, upload untested): with the `atmelmegaavr` platform 1.10.0 (avr-gcc 7.3.0), `pio run -d firmware` builds without warnings and its flash image is byte-identical to the one from `tools/build.py`. For that reason `platformio.ini` removes the platform's default `-w` and `-flto`. When `pio` is not on the PATH it is at `%USERPROFILE%\.platformio\penv\Scripts\pio.exe`.
 
@@ -96,7 +97,7 @@ pio run -d firmware
 ## Flashing
 
 The test jig programs the board through J5 as the first part of its test; see
-[test_jig/README.md](test_jig/README.md). Without the jig:
+[test_jig/README.md](test_jig/README.md) (`jig.py flash driver`). Without the jig:
 
 Untested. Use a serial UPDI adapter: a USB serial adapter with a series resistor between its TX and the UPDI line, switched to 3.3 V (for example the Adafruit UPDI Friend). Connect it to J3 or J5: UPDI and GND. J3 is three unassembled holes for a 1x3 pin header on the component face; J5 is three bare round pads on the back, near the top edge, for the pogo pins of a programming and test jig. J5 is used by the jig before the board is mounted, because the back faces the tray afterwards; with the board mounted, program through J3 from the component face. Both carry UPDI, GND and 3V3 from left to right seen from the front. Connect one adapter at a time. Connect 3V3 only when the board is not powered from its bus. With `pymcuprog` (`COM3` is an example port):
 

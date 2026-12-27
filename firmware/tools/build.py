@@ -32,8 +32,8 @@ C_FLAGS = (
     "-ffunction-sections", "-fdata-sections", f"-DF_CPU={CPU_CLOCK_HZ}UL",
 )
 """Compiler flags for every source file."""
-LINK_FLAGS = (f"-mmcu={MCU}", "-Wl,--gc-sections")
-"""Linker flags."""
+LINK_FLAGS = (f"-mmcu={MCU}", "-Wl,--gc-sections", "-Wl,--undefined=image_marker")
+"""Linker flags. ``--undefined`` keeps the image marker, which nothing refers to."""
 
 
 class Toolchain(pydantic.BaseModel):

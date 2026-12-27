@@ -73,15 +73,23 @@ ISR(RTC_PIT_vect)
     }
 }
 
+/* The buttons' pin interrupt; the vector's port is checked against board.h. */
+_Static_assert(BOARD_PORT_OF_BTN1 == BOARD_PORT_ID_D, "the button interrupt handler is for port D");
+_Static_assert(BOARD_PORT_OF_BTN2 == BOARD_PORT_ID_D, "the button interrupt handler is for port D");
+
 ISR(PORTD_PORT_vect)
 {
-    PORTD.INTFLAGS = PORTD.INTFLAGS;
+    uint8_t flags = BOARD_PORT(BTN1).INTFLAGS;
+
+    BOARD_PORT(BTN1).INTFLAGS = flags;
     /*
      * The time of the edge within the millisecond, for the random generator. Bounce only overwrites it with a
      * later edge. An edge that ends power-down finds TCB0 where it stopped, so it adds little. This is the only
      * 16-bit read of TCB0, so nothing else can disturb its temporary register.
      */
-    hal_avr_edge_count = TCB0.CNT;
+    if (flags & BOARD_MASK_BTN1) {
+        hal_avr_edge_count = TCB0.CNT;
+    }
     button_changed = true;
 }
 
@@ -95,7 +103,7 @@ static uint32_t read_milliseconds(void)
     return value;
 }
 
-/* Sleeps until any interrupt, unless the button changed since its level was read. */
+/* Sleeps until any interrupt, unless a button changed since its level was read. */
 static void sleep_until_interrupt(enum controller_sleep sleep)
 {
     bool down = sleep == CONTROLLER_SLEEP_DOWN;
@@ -118,6 +126,10 @@ static void sleep_until_interrupt(enum controller_sleep sleep)
 
 int main(void)
 {
+    /* The flags add up over resets until cleared (by writing ones), so take them first. */
+    uint8_t reset_flags = RSTCTRL.RSTFR;
+    RSTCTRL.RSTFR = reset_flags;
+
     uint32_t clock_hz = select_clock();
 
     hal_avr_init_pins();
@@ -127,7 +139,7 @@ int main(void)
     start_tick_timer();
     sei();
 
-    controller_init(&controller, hal_avr_load_random(), read_milliseconds());
+    controller_init(&controller, hal_avr_load_random(), read_milliseconds(), reset_flags);
     for (;;) {
         struct controller_inputs inputs;
         enum controller_sleep sleep;
@@ -136,6 +148,7 @@ int main(void)
         inputs.now_ms = read_milliseconds();
         inputs.ticks = ticks;
         inputs.button_pressed = hal_avr_button_pressed();
+        inputs.button2_pressed = hal_avr_button2_pressed();
         sleep = controller_step(&controller, &inputs);
         if (sleep != CONTROLLER_RUN_AGAIN) {
             sleep_until_interrupt(sleep);

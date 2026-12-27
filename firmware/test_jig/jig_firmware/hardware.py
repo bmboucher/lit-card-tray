@@ -1,10 +1,11 @@
 """
 The only module that touches the pins, ADC, UART, I2C, PIO and DMA of the Pico.
 
-Safety rule: while the driver board is unpowered, no jig pin may feed current into it. UPDI TX/RX, SDA, SCL, BIAS
-and NFAULT are inputs without pulls whenever PWR_EN is low; ``machine.UART`` drives TX high and ``machine.I2C``
-enables pull-ups, so these peripherals are attached only while the board is powered and released before it is
-switched off. The input buffers of the pins that lead to the board are switched off as well while it is unpowered: with
+Safety rule: while the board under test is unpowered, no jig pin may feed current into it. UPDI TX/RX, PF3, PF4,
+SDA, SCL, BIAS and NFAULT are inputs without pulls whenever PWR_EN is low; ``machine.UART`` drives TX high,
+``machine.I2C`` and ``machine.I2CTarget`` enable pull-ups and the debug capture pulls PF4 up, so these are attached
+only while the board is powered and released before it is switched off. PF3, PF4, SDA, SCL and NFAULT are never
+driven high by a push-pull output. The input buffers of the pins that lead to the board are switched off as well while it is unpowered: with
 erratum E9 of the RP2350 A2 an enabled input at a middle voltage leaks current out of the pin, which could keep the
 3.3 V rail of the board from discharging.
 """
@@ -17,8 +18,8 @@ import rp2
 
 from jig_firmware import checks, limits, pins
 
-_RELEASED_WHEN_OFF = (pins.UPDI_TX, pins.UPDI_RX, pins.SDA, pins.SCL, pins.BIAS, pins.NFAULT)
-_INPUTS_OFF_WHEN_OFF = _RELEASED_WHEN_OFF + (pins.PF3, pins.PF4)
+_RELEASED_WHEN_OFF = (pins.UPDI_TX, pins.UPDI_RX, pins.PF3, pins.PF4, pins.SDA, pins.SCL, pins.BIAS, pins.NFAULT)
+_INPUTS_OFF_WHEN_OFF = _RELEASED_WHEN_OFF
 # RP2350 registers (pads_bank0.h, addressmap.h of the Pico SDK): writing a bit to the clear alias clears it.
 _PADS_CLEAR_GPIO0 = 0x40038000 + 0x3000 + 0x04
 _PAD_REGISTER_BYTES = 4
@@ -37,8 +38,18 @@ def _sample_program():
     in_(pins, 16)
 
 
+@rp2.asm_pio(in_shiftdir=rp2.PIO.SHIFT_RIGHT, autopush=True, push_thresh=8)
+def _serial_receive_program():
+    """8N1 receiver at 8 cycles per bit: each data bit is sampled in its middle; one word per character."""
+    wait(0, pin, 0)
+    set(x, 7)               [10]
+    label("bitloop")
+    in_(pins, 1)
+    jmp(x_dec, "bitloop")   [6]
+
+
 class JigHardware:
-    """The jig, with the driver board switched off until ``power_on``."""
+    """The jig, with the board under test switched off until ``power_on``."""
 
     def __init__(self) -> None:
         self._serial = None
@@ -47,6 +58,10 @@ class JigHardware:
         self._state_machine = None
         self._state_machine_id = 0
         self._dma = None
+        self._watchdog = None
+        self._target = None
+        self._debug_active = False
+        self._debug_read = 0
         self.power_off()
         self._select_pins = [machine.Pin(number, machine.Pin.OUT, value=0) for number in pins.MUX_SELECT]
         self._input_pins = [machine.Pin(number, machine.Pin.IN, pull=None)
@@ -59,12 +74,14 @@ class JigHardware:
         self._adc_b = machine.ADC(machine.Pin(pins.ADC_MUX_B))
         self._adc_vbus = machine.ADC(machine.Pin(pins.ADC_VBUS))
         self._samples = array.array("H", bytearray(2 * limits.SAMPLE_COUNT))
+        self._debug_words = array.array("I", bytearray(4 * limits.DEBUG_BUFFER_CHARS))
 
     ###### Time ######
 
     def sleep_ms(self, duration_ms: int) -> None:
         """Wait."""
         time.sleep_ms(duration_ms)
+        self.feed_watchdog()
 
     def ticks_ms(self) -> int:
         """Millisecond counter that wraps; compare with ``ticks_diff``."""
@@ -73,6 +90,29 @@ class JigHardware:
     def ticks_diff(self, later: int, earlier: int) -> int:
         """Milliseconds from ``earlier`` to ``later``."""
         return time.ticks_diff(later, earlier)
+
+    ###### Watchdog and reset ######
+
+    def start_watchdog(self) -> None:
+        """Start the watchdog, which resets the Pico unless it is fed in time."""
+        try:
+            self._watchdog = machine.WDT(timeout=limits.WATCHDOG_MS)
+        except ValueError:
+            self._watchdog = machine.WDT(timeout=limits.WATCHDOG_FALLBACK_MS)
+
+    def feed_watchdog(self) -> None:
+        """Feed the watchdog; does nothing before ``start_watchdog``."""
+        if self._watchdog is not None:
+            self._watchdog.feed()
+
+    def restart(self) -> None:
+        """Switch the board off and reset the Pico."""
+        self.power_off()
+        machine.reset()
+
+    def restarted_by_reset(self) -> bool:
+        """False when the Pico was started by applying power."""
+        return machine.reset_cause() != machine.PWRON_RESET
 
     ###### Analog ######
 
@@ -103,10 +143,12 @@ class JigHardware:
 
     ###### Power ######
 
-    def power_on(self, vsw_reference: float | None = None) -> list[tuple[int, float]]:
+    def power_on(self, vsw_reference: float | None = None,
+                 capture_debug: bool = False) -> list[tuple[int, float]]:
         """
         Switch the board on and watch the current for the guard time. With ``vsw_reference`` (the STATUS channel must
-        already be selected) the guard compares VBUS with that voltage and returns (ms, STATUS volts) samples.
+        already be selected) the guard compares VBUS with that voltage and returns (ms, STATUS volts) samples. With
+        ``capture_debug`` the serial output of the board is received from before the guard time on.
         """
         self._select(pins.MUX_A_SIGNALS.index("STATUS" if vsw_reference is not None else "V_SW"))
         trace: list[tuple[int, float]] = []
@@ -116,6 +158,8 @@ class JigHardware:
         try:
             for number in _INPUTS_OFF_WHEN_OFF:
                 _release(number)
+            if capture_debug:
+                self._start_debug()
             elapsed = 0
             while elapsed < limits.POWER_GUARD_MS:
                 vsw = vsw_reference if vsw_reference is not None else self.read_voltage("V_SW")
@@ -136,7 +180,9 @@ class JigHardware:
         try:
             for number in _RELEASED_WHEN_OFF:
                 _release(number)
+            self.close_i2c_target()
             self.close_updi_serial()
+            self._stop_debug()
         finally:
             self._power_enable = machine.Pin(pins.PWR_EN, machine.Pin.OUT, value=0)
             self._powered = False
@@ -196,16 +242,93 @@ class JigHardware:
         """Level of nFAULT."""
         return bool(machine.Pin(pins.NFAULT).value())
 
+    def read_lines(self) -> int:
+        """GP6 to GP13 as bits 0 to 7, in the order of ``pins.LINE_NAMES``."""
+        levels = 0
+        for bit, pin in enumerate(self._input_pins):
+            if pin.value():
+                levels |= 1 << bit
+        return levels
+
+    def nfault_recovers(self) -> bool | None:
+        """
+        Pull GP15 low, release it and read it ``NFAULT_RECOVERY_US`` later with the interrupts off. None when no try
+        was read in time.
+        """
+        self._require_power()
+        for _ in range(limits.NFAULT_RECOVERY_TRIES):
+            self.pull_nfault_low()
+            self.sleep_ms(limits.NFAULT_DISCHARGE_MS)
+            state = machine.disable_irq()
+            try:
+                nfault = machine.Pin(pins.NFAULT, machine.Pin.IN, pull=None)
+                released = time.ticks_us()
+                time.sleep_us(limits.NFAULT_RECOVERY_US)
+                level = bool(nfault.value())
+                elapsed = time.ticks_diff(time.ticks_us(), released)
+            finally:
+                machine.enable_irq(state)
+            if elapsed <= limits.NFAULT_RECOVERY_MAX_US:
+                return level
+        return None
+
+    def press_button(self, number: int) -> None:
+        """Pull the pin of a button of the controller board low (open drain, never driven high)."""
+        self._require_power()
+        button = machine.Pin(pins.BUTTON_PINS[number])
+        button.init(machine.Pin.OPEN_DRAIN, value=1)
+        button.value(0)
+
+    def release_button(self, number: int) -> None:
+        """Stop pulling the pin of a button."""
+        _release(pins.BUTTON_PINS[number])
+
+    def read_bus_lines(self) -> tuple[bool, bool]:
+        """Levels of SDA and SCL, read as plain inputs."""
+        return bool(machine.Pin(pins.SDA).value()), bool(machine.Pin(pins.SCL).value())
+
+    def open_i2c_target(self, address: int, memory: bytearray) -> bool:
+        """
+        Answer at ``address`` with ``memory`` as the registers, so that the board under test can write to them.
+        False when this MicroPython has no ``machine.I2CTarget``.
+        """
+        self._require_power()
+        target = getattr(machine, "I2CTarget", None)
+        if target is None:
+            return False
+        self.close_i2c_target()
+        self._target = target(0, addr=address, mem=memory, scl=machine.Pin(pins.SCL), sda=machine.Pin(pins.SDA))
+        return True
+
+    def close_i2c_target(self) -> None:
+        """Stop answering and release SDA and SCL."""
+        if self._target is None:
+            return
+        target, self._target = self._target, None
+        try:
+            target.deinit()
+        finally:
+            self.close_i2c()
+
+    def read_debug(self) -> bytes:
+        """Characters received on the debug line since the last call."""
+        if not self._debug_active:
+            return b""
+        received = len(self._debug_words) - self._dma.count
+        characters = bytes(self._debug_words[index] >> 24 for index in range(self._debug_read, received))
+        self._debug_read = received
+        return characters
+
     def capture_outputs(self):
         """Sample GP2 to GP17 at the sample rate; returns the sample buffer, overwritten by the next capture."""
+        if self._debug_active:
+            raise RuntimeError("the state machine is receiving the debug output")
         if self._state_machine is None:
             self._claim_sampler()
         state_machine, dma = self._state_machine, self._dma
         # Initialising again restarts the state machine and empties its FIFO.
         state_machine.init(_sample_program, freq=limits.SAMPLE_HZ, in_base=machine.Pin(pins.PF3))
-        treq = (self._state_machine_id // _STATE_MACHINES_PER_PIO << 3) \
-            + self._state_machine_id % _STATE_MACHINES_PER_PIO + _DREQ_RX_OFFSET
-        control = dma.pack_ctrl(size=_DMA_SIZE_WORD, inc_read=False, inc_write=True, treq_sel=treq)
+        control = dma.pack_ctrl(size=_DMA_SIZE_WORD, inc_read=False, inc_write=True, treq_sel=self._receive_request())
         dma.config(read=state_machine, write=self._samples, count=limits.SAMPLE_COUNT // _SAMPLES_PER_WORD,
                    ctrl=control, trigger=True)
         try:
@@ -250,6 +373,32 @@ class JigHardware:
         for _ in range(limits.ADC_AVERAGES):
             total += adc.read_u16()
         return total / limits.ADC_AVERAGES / _U16_FULL_SCALE * limits.ADC_FULL_SCALE_V
+
+    def _receive_request(self) -> int:
+        """DMA data request of the receive FIFO of the claimed state machine."""
+        return (self._state_machine_id // _STATE_MACHINES_PER_PIO << 3) \
+            + self._state_machine_id % _STATE_MACHINES_PER_PIO + _DREQ_RX_OFFSET
+
+    def _start_debug(self) -> None:
+        # The pull-up makes an undriven line read idle. It is removed before the board is switched off.
+        line = machine.Pin(pins.DEBUG_RX, machine.Pin.IN, machine.Pin.PULL_UP)
+        if self._state_machine is None:
+            self._claim_sampler()
+        state_machine, dma = self._state_machine, self._dma
+        state_machine.init(_serial_receive_program, freq=8 * limits.DEBUG_BAUD, in_base=line)
+        control = dma.pack_ctrl(size=_DMA_SIZE_WORD, inc_read=False, inc_write=True, treq_sel=self._receive_request())
+        dma.config(read=state_machine, write=self._debug_words, count=len(self._debug_words), ctrl=control,
+                   trigger=True)
+        self._debug_read = 0
+        self._debug_active = True
+        state_machine.active(1)
+
+    def _stop_debug(self) -> None:
+        if not self._debug_active:
+            return
+        self._debug_active = False
+        self._state_machine.active(0)
+        self._dma.active(0)
 
     def _claim_sampler(self) -> None:
         # The WiFi chip driver (cyw43) also uses a PIO state machine; which one it takes depends on the Pico SDK

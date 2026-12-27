@@ -20,10 +20,19 @@ JIG_STAGE_DESTINATION: str = "firmware/test_jig"
 JIG_PACKAGE_NAME: str = "jig_firmware"
 """Package folder in the staged jig firmware."""
 
-JIG_IMAGE_NAME: str = "driver_image.bin"
-"""Driver flash image that the jig programs."""
+JIG_TOOLS_NAME: str = "tools"
+"""Folder of the PC tools in the staged jig firmware."""
 
-JIG_REQUIRED_FILES: tuple[str, ...] = ("main.py", JIG_IMAGE_NAME, f"{JIG_PACKAGE_NAME}/wifi_config.py.example")
+JIG_IMAGE_NAMES: tuple[str, ...] = ("driver.bin", "controller.bin")
+"""Flash images of the two boards that the jig programs, in ``images/`` of the staged jig firmware."""
+
+JIG_REQUIRED_FILES: tuple[str, ...] = (
+    "main.py",
+    *(f"images/{name}" for name in JIG_IMAGE_NAMES),
+    f"{JIG_PACKAGE_NAME}/wifi_config.py.example",
+    f"{JIG_TOOLS_NAME}/deploy.py",
+    f"{JIG_TOOLS_NAME}/jig.py",
+)
 """Files that the staged jig firmware must contain."""
 
 _TRAY_COMMAND = "python -m lit_card_tray.mechanical.build"

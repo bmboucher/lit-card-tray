@@ -1,66 +1,70 @@
-"""Silkscreen texts of the controller board, all on the front (the back faces the tray)."""
+"""Silkscreen texts of the controller board: on the front, and mirrored on the back."""
 
 from lit_card_tray import constants
 from lit_card_tray import models as base_models
 from lit_card_tray.pcb import marks, models, transforms
-from lit_card_tray.pcb.controller_board import design, placement
+from lit_card_tray.pcb.controller_board import design, placement, testpoints
 from lit_card_tray.pcb.driver_board import models as driver_models
+from lit_card_tray.pcb.driver_board import parts as driver_parts
 from lit_card_tray.pcb.driver_board import placement as driver_placement
 from lit_card_tray.pcb.driver_board import silkscreen as driver_silkscreen
 
 TITLE_TEXT: str = "CONTROLLER"
 REVISION_TEXT: str = f"rev {design.BOARD_REVISION}"
-JUMPER_LEGEND: str = "SLOTS IN USE: CLOSED = ADD VALUE"
+JUMPER_LEGEND: str = "FULL SLOTS"
 """Legend above the count jumpers."""
 
 HEADER_LABEL: str = "J2 PIN HEADER"
-DECK_LABEL: str = "J4 DECK"
 
-DECK_PIN_NAMES: tuple[str, ...] = ("B1", "GND", "LDR", "GND", "B2", "GND")
-"""Names of pins 1 to 6 of J4: button 1, ground, light sensor, ground, button 2 (not fitted), ground."""
-
-UPDI_PIN_NAMES: tuple[str, str, str] = ("UPDI", "GND", "3V3")
-"""Names of pins 1 to 3 of J3, printed beyond the tips of its pins, reading upward."""
-INPUT_PAD_NAMES: tuple[str, str] = ("+5V", "GND")
-"""Names of pads 1 and 2 of J5."""
-
-TEST_POINT_NAMES: dict[str, str] = {"DBG_TX": "TX", "DBG_RX": "RX", "VBUS": "5V", "+3V3": "3V3", "GND": "GND"}
-"""Name printed below the test pad of each net."""
+WIRE_HOLE_NAMES: tuple[str, ...] = ("5V", "GND", "B2", "GND", "LDR", "GND", "B1", "GND")
+"""Names of holes 1 to 8 of J4: supply, button 2, light sensor and button 1, each beside a ground."""
 
 JUMPER_VALUE_DROP: float = 2.35
 """Distance below the centre of a count jumper at which its value is printed."""
 
-_TITLE_POSITION: tuple[float, float] = (44.0, 38.4)
-_REVISION_POSITION: tuple[float, float] = (53.0, 38.4)
-_LEGEND_POSITION: tuple[float, float] = (20.5, 38.3)
+_TITLE_POSITION: tuple[float, float] = (12.6, 38.3)
+_REVISION_POSITION: tuple[float, float] = (12.6, 36.4)
+_LEGEND_POSITION: tuple[float, float] = (31.2, 38.3)
 _HEADER_LABEL_POSITION: tuple[float, float] = (57.35, 32.2)
-_DECK_LABEL_POSITION: tuple[float, float] = (5.0, 14.9)
 _HEADER_NAME_GAP: float = 1.4
-"""Distance from a row of holes of J2 or J4 to the near end of its pin names."""
+"""Distance from the row of holes of J2 to the near end of its pin names."""
 
 _LAST_NAME_DROP: float = driver_silkscreen.LAST_HEADER_NAME_DROP
-_INPUT_NAME_DROP: float = 2.0
-_INPUT_PAD_PITCH: float = 4.6
-"""Pad pitch of the wire pads of J5."""
+_HOLE_NAME_Y: float = 3.0
+"""y at which the rotated name of each wire hole starts; it runs upward from there."""
 
-_UPDI_LABEL_Y: float = 15.2
-_UPDI_PIN_PITCH: float = 2.54
 _ROTATED: float = 90.0
-_TEST_NAME_DROP: float = 1.85
+_TEST_LABEL_DISTANCE: float = 3.0
+"""Distance from a test point centre to the centre of its name when the name lies to its side."""
+
+_TEST_RING_RADIUS: float = 1.01
+"""Outer radius of the silkscreen ring of a test point footprint."""
+
+_CONTACT_LABEL_GAP: float = 0.3
+"""Gap between a test contact and the near end of a name above or below it."""
+
+_BACK_TITLE_POSITION: tuple[float, float] = (15.0, 38.0)
 
 MARKS: models.MarksPlacement = models.MarksPlacement(
-    text_top=base_models.BoardPoint(x=14.6, y=12.9),
-    logo_center=base_models.BoardPoint(x=14.6, y=4.8),
+    text_top=base_models.BoardPoint(x=11.4, y=33.4),
+    logo_center=base_models.BoardPoint(x=44.6, y=27.8),
     logo_height=6.0,
     layer=models.Layer.FRONT_SILK,
     author_lines=(constants.AUTHOR_NAME, constants.BOARD_DATE, constants.AUTHOR_EMAIL),
 )
-"""The author lines and the open source hardware logo, at the bottom left, left of J3."""
+"""The author lines at the upper left and the open source hardware logo right of U1."""
 
 
 def texts() -> list[models.TextSpec]:
     """All silkscreen texts."""
-    return [*_fixed_texts(), *_header_texts(), *jumper_value_texts(), *_contact_texts(), *marks.author_texts(MARKS)]
+    return [
+        *_fixed_texts(),
+        *_header_texts(),
+        *jumper_value_texts(),
+        *_hole_texts(),
+        *_back_texts(),
+        *marks.author_texts(MARKS),
+    ]
 
 
 def jumper_value_texts() -> list[models.TextSpec]:
@@ -79,6 +83,7 @@ def _text(
     text: str,
     x_position: float,
     y_position: float,
+    layer: models.Layer = models.Layer.FRONT_SILK,
     *,
     large: bool = False,
     justify: models.Justify = models.Justify.CENTER,
@@ -89,10 +94,11 @@ def _text(
         position=base_models.BoardPoint(
             x=transforms.round_coordinate(x_position), y=transforms.round_coordinate(y_position)
         ),
-        layer=models.Layer.FRONT_SILK,
+        layer=layer,
         height=constants.PCB_SILK_TEXT_HEIGHT if large else constants.PCB_SILK_MIN_TEXT_HEIGHT,
         thickness=constants.PCB_SILK_STROKE if large else constants.PCB_SILK_MIN_STROKE,
         horizontal=justify,
+        mirrored=layer == models.Layer.BACK_SILK,
         rotation=rotation,
     )
 
@@ -107,14 +113,12 @@ def _fixed_texts() -> list[models.TextSpec]:
         _text(REVISION_TEXT, *_REVISION_POSITION),
         _text(JUMPER_LEGEND, *_LEGEND_POSITION),
         _text(HEADER_LABEL, *_HEADER_LABEL_POSITION, justify=models.Justify.RIGHT),
-        _text(DECK_LABEL, *_DECK_LABEL_POSITION),
     ]
 
 
 def _header_texts() -> list[models.TextSpec]:
-    """The pin names of J2 and J4, left of their rows of holes; the name of the last pin of J2 is below it, as on the
-    driver board."""
-    header, deck = _position(design.HEADER_REFERENCE), _position(design.DECK_HEADER_REFERENCE)
+    """The pin names of J2, left of its row of holes; the name of the last pin is below it, as on the driver board."""
+    header = _position(design.HEADER_REFERENCE)
     result: list[models.TextSpec] = []
     for number, name in enumerate(driver_silkscreen.CHAIN_PIN_NAMES, start=1):
         pin_y = driver_placement.chain_pin_y(number)
@@ -122,23 +126,53 @@ def _header_texts() -> list[models.TextSpec]:
             result.append(_text(name, header.x, pin_y - _LAST_NAME_DROP))
         else:
             result.append(_text(name, header.x - _HEADER_NAME_GAP, pin_y, justify=models.Justify.RIGHT))
-    for number, name in enumerate(DECK_PIN_NAMES, start=1):
-        pin_y = driver_placement.chain_pin_y(number)
-        result.append(_text(name, deck.x - _HEADER_NAME_GAP, pin_y, justify=models.Justify.RIGHT))
     return result
 
 
-def _contact_texts() -> list[models.TextSpec]:
-    """The names of the input pads, of the pins of J3 and of the test pads."""
-    pads = _position(design.INPUT_PADS_REFERENCE)
-    pad_x = (pads.x, pads.x - _INPUT_PAD_PITCH)
-    result = [_text(name, x, pads.y - _INPUT_NAME_DROP) for name, x in zip(INPUT_PAD_NAMES, pad_x, strict=True)]
-    header = _position(design.UPDI_HEADER_REFERENCE)
-    result += [
-        _text(name, header.x + index * _UPDI_PIN_PITCH, _UPDI_LABEL_Y, rotation=_ROTATED)
-        for index, name in enumerate(UPDI_PIN_NAMES)
+def _hole_texts() -> list[models.TextSpec]:
+    """The names of the wire holes, above each hole and reading upward, on the front and on the back."""
+    result: list[models.TextSpec] = []
+    for name, center in zip(WIRE_HOLE_NAMES, driver_parts.link_pad_centers(), strict=True):
+        result.append(_text(name, center.x, _HOLE_NAME_Y, justify=models.Justify.LEFT, rotation=_ROTATED))
+        # Mirrored text runs the other way from its anchor, so the right justification makes it run upward too.
+        result.append(
+            _text(name, center.x, _HOLE_NAME_Y, models.Layer.BACK_SILK, justify=models.Justify.RIGHT, rotation=_ROTATED)
+        )
+    return result
+
+
+def _contact_text(
+    text: str, style: driver_models.LabelStyle, x_position: float, y_position: float, radius: float
+) -> models.TextSpec:
+    """The back text of a contact name, placed from the contact's centre, the radius of its outline and the style."""
+    back = models.Layer.BACK_SILK
+    reach = radius + _CONTACT_LABEL_GAP
+    half_height = constants.PCB_SILK_MIN_TEXT_HEIGHT / 2
+    match style:
+        case driver_models.LabelStyle.LEFT:
+            return _text(text, x_position - _TEST_LABEL_DISTANCE, y_position, back)
+        case driver_models.LabelStyle.RIGHT:
+            return _text(text, x_position + _TEST_LABEL_DISTANCE, y_position, back)
+        case driver_models.LabelStyle.BELOW_ROTATED:
+            return _text(text, x_position, y_position - reach, back, justify=models.Justify.LEFT, rotation=_ROTATED)
+        case driver_models.LabelStyle.ABOVE_HORIZONTAL:
+            return _text(text, x_position, y_position + reach + half_height, back)
+        case driver_models.LabelStyle.BELOW_HORIZONTAL:
+            return _text(text, x_position, y_position - reach - half_height, back)
+
+
+def _back_texts() -> list[models.TextSpec]:
+    """The names of the test points and of the pads of J5, and the name of the side."""
+    result = [
+        _contact_text(point.label, point.label_style, point.x, point.y, _TEST_RING_RADIUS)
+        for point in testpoints.test_points()
+        if point.label is not None and point.label_style is not None
     ]
-    for reference, net in design.TEST_POINTS:
-        point = _position(reference)
-        result.append(_text(TEST_POINT_NAMES[net], point.x, point.y - _TEST_NAME_DROP))
+    origin = _position(design.POGO_REFERENCE)
+    radius = constants.DRIVER_POGO_PAD_DIAMETER / 2
+    result += [
+        _contact_text(name, driver_models.LabelStyle.BELOW_ROTATED, origin.x + offset, origin.y, radius)
+        for name, offset in zip(driver_silkscreen.POGO_PAD_NAMES, driver_parts.pogo_pad_offsets(), strict=True)
+    ]
+    result.append(_text(driver_silkscreen.BACK_TITLE, *_BACK_TITLE_POSITION, models.Layer.BACK_SILK))
     return result

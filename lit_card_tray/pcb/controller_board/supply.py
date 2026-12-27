@@ -20,18 +20,19 @@ _PASS_PFET: str = "Q1"
 
 
 def supply_paths(dump: models.BoardDump) -> list[controller_models.SupplyPath]:
-    """The paths: J5 to the source of Q1, the drain of Q1 to each 5 V pin of J2, and each ground pin of J2 to J5."""
+    """The paths: hole 1 of J4 to the source of Q1, the drain of Q1 to each 5 V pin of J2, and each ground pin of J2 to
+    hole 2 of J4."""
     kind = controller_models.SupplyPathKind
     header = design.HEADER_REFERENCE
-    pads = design.INPUT_PADS_REFERENCE
-    paths = [_path(dump, kind.INPUT, f"{pads} to {_PASS_PFET}", f"{pads}.1", f"{_PASS_PFET}.2")]
+    holes = design.WIRE_HOLES_REFERENCE
+    paths = [_path(dump, kind.INPUT, f"{holes} to {_PASS_PFET}", f"{holes}.1", f"{_PASS_PFET}.2")]
     for number, net in enumerate(constants.CHAIN_PIN_NETS, start=1):
         if net == "VBUS":
             label = f"{_PASS_PFET} to {header} pin {number}"
             paths.append(_path(dump, kind.SWITCHED_RAIL, label, f"{_PASS_PFET}.3", f"{header}.{number}"))
         elif net == "GND":
-            label = f"{header} pin {number} to {pads}"
-            paths.append(_path(dump, kind.GROUND_RETURN, label, f"{header}.{number}", f"{pads}.2"))
+            label = f"{header} pin {number} to {holes}"
+            paths.append(_path(dump, kind.GROUND_RETURN, label, f"{header}.{number}", f"{holes}.2"))
     return paths
 
 
@@ -75,11 +76,21 @@ def report_text(results: list[controller_models.SupplyResult]) -> str:
 def _path(
     dump: models.BoardDump, kind: controller_models.SupplyPathKind, description: str, source: str, sink: str
 ) -> controller_models.SupplyPath:
-    limits = dict(zip(controller_models.SupplyPathKind, constants.CONTROLLER_BOARD_SUPPLY_LIMITS_MILLIOHM, strict=True))
     reference, pad = source.split(".")
     net = next(
         item.net for footprint in dump.footprints if footprint.reference == reference for item in footprint.pads if item.name == pad
     )
     return controller_models.SupplyPath(
-        kind=kind, description=description, net=net, sources=[source], sinks=[sink], limit_milliohm=limits[kind]
+        kind=kind, description=description, net=net, sources=[source], sinks=[sink], limit_milliohm=_limit(kind, sink)
     )
+
+
+def _limit(kind: controller_models.SupplyPathKind, sink: str) -> float:
+    """The limit of a path: by its kind, and on the switched rail by the pin of J2 it ends at."""
+    match kind:
+        case controller_models.SupplyPathKind.INPUT:
+            return constants.CONTROLLER_BOARD_INPUT_LIMIT_MILLIOHM
+        case controller_models.SupplyPathKind.SWITCHED_RAIL:
+            return constants.CONTROLLER_BOARD_RAIL_LIMITS_MILLIOHM[int(sink.split(".")[1])]
+        case controller_models.SupplyPathKind.GROUND_RETURN:
+            return constants.CONTROLLER_BOARD_GROUND_LIMIT_MILLIOHM

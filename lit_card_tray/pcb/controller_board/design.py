@@ -6,7 +6,9 @@ generator derive from these tables (the board takes its nets from the netlist Ki
 """
 
 from lit_card_tray import constants
+from lit_card_tray import models as base_models
 from lit_card_tray.pcb import mounting
+from lit_card_tray.pcb.controller_board import testpoints
 from lit_card_tray.pcb.driver_board import design as driver_design
 from lit_card_tray.pcb.driver_board import models as driver_models
 
@@ -24,7 +26,8 @@ MCU_SUPPLY_PIN: str = "28"
 MCU_ANALOG_SUPPLY_PIN: str = "18"
 """VDD and AVDD of the ATmega4808, tied together in the schematic."""
 
-MCU_UNUSED_PINS: tuple[str, ...] = ("11", "13", "17", "20", "21", "25", "26")
+MCU_UNUSED_PINS: tuple[str, ...] = ("6", "7", "13", "17", "21", "22", "25", "26")
+"""Pins of U1 left unconnected: PC0, PC1, PD3, PD7, PF1, PF2, PF5 and PF6."""
 
 COUNT_JUMPERS: tuple[tuple[str, str, int], ...] = (
     ("JP1", "30", 1),
@@ -42,22 +45,21 @@ jumper adds."""
 HEADER_REFERENCE: str = "J2"
 """The pin header to the first driver board, the same part at the same place as J2 of a driver board."""
 
-UPDI_HEADER_REFERENCE: str = "J3"
-DECK_HEADER_REFERENCE: str = "J4"
-"""Header of the wires to the push buttons and the light sensor in the tray's deck."""
+WIRE_HOLES_REFERENCE: str = "J4"
+"""Row of eight wire holes along the bottom edge (the footprint and the place of J4 of the driver board)."""
 
-INPUT_PADS_REFERENCE: str = "J5"
-"""Wire pads of the 5 V input."""
+POGO_REFERENCE: str = "J5"
+"""UPDI pogo pads on the back (the footprint and the place of J5 of the driver board)."""
 
-DECK_PIN_NETS: tuple[str, ...] = ("BTN1_RAW", "GND", "LIGHT_RAW", "GND", "BTN2_RAW", "GND")
-"""Net of pins 1 to 6 of J4."""
+WIRE_HOLE_NETS: tuple[str, ...] = ("+5V", "GND", "BTN2_RAW", "GND", "LIGHT_RAW", "GND", "BTN1_RAW", "GND")
+"""Net of holes 1 to 8 of J4, from the left as seen from the front."""
 
-DNP_REFERENCES: tuple[str, ...] = ("R14", "C12")
-"""Parts of the second push button, which the board leaves unpopulated."""
+POGO_PAD_NETS: tuple[str, ...] = ("UPDI", "GND", "+3V3")
+"""Net of pads 1 to 3 of J5."""
 
 HEADER_FOOTPRINT: str = driver_design.CHAIN_HEADER_FOOTPRINT
-UPDI_HEADER_FOOTPRINT: str = "PinHeader_1x03_P2.54mm_Horizontal"
-INPUT_PADS_FOOTPRINT: str = "SolderWire-0.5sqmm_1x02_P4.6mm_D0.9mm_OD2.1mm"
+WIRE_HOLES_FOOTPRINT: str = driver_design.LINK_HOLES_FOOTPRINT
+POGO_PADS_FOOTPRINT: str = driver_design.POGO_PADS_FOOTPRINT
 CAN_FOOTPRINT: str = "CP_Elec_6.3x5.4"
 JUMPER_FOOTPRINT: str = "SolderJumper-2_P1.3mm_Open_RoundedPad1.0x1.5mm"
 
@@ -69,12 +71,12 @@ BODY_HEIGHTS: dict[str, float | None] = {
     "SOT-23": 1.3,
     CAN_FOOTPRINT: _CAN_NOMINAL_HEIGHT + _CAN_HEIGHT_TOLERANCE,
     HEADER_FOOTPRINT: constants.CHAIN_BODY_HEIGHT,
-    UPDI_HEADER_FOOTPRINT: constants.CHAIN_BODY_HEIGHT,
     "C_0805_2012Metric": 1.45,
     "C_0603_1608Metric": 0.9,
     "R_0603_1608Metric": 0.55,
     "LED_0603_1608Metric": 0.8,
-    INPUT_PADS_FOOTPRINT: None,
+    WIRE_HOLES_FOOTPRINT: None,
+    POGO_PADS_FOOTPRINT: None,
     JUMPER_FOOTPRINT: None,
     "TestPoint_Pad_D1.5mm": None,
     mounting.FOOTPRINT_NAME: None,
@@ -88,15 +90,6 @@ POWER_NETS: tuple[str, ...] = ("GND", "VBUS", "+3V3", "VIN_LDO")
 INPUT_NETS: tuple[str, ...] = ("+5V",)
 """Nets of the Input class: the unswitched 5 V input."""
 
-TEST_POINTS: tuple[tuple[str, str], ...] = (
-    ("TP1", "DBG_TX"),
-    ("TP2", "DBG_RX"),
-    ("TP3", "VBUS"),
-    ("TP4", "+3V3"),
-    ("TP5", "GND"),
-)
-"""Test pads on the front: reference and net."""
-
 _CAP_CAN = ("Device", "C_Polarized", "Capacitor_SMD", CAN_FOOTPRINT)
 _CAP_0805 = ("Device", "C", "Capacitor_SMD", "C_0805_2012Metric")
 _CAP_0603 = ("Device", "C", "Capacitor_SMD", "C_0603_1608Metric")
@@ -107,8 +100,8 @@ _PFET = ("Transistor_FET", "AO3401A", "Package_TO_SOT_SMD", "SOT-23")
 _NFET = ("Transistor_FET", "2N7002", "Package_TO_SOT_SMD", "SOT-23")
 _LED = ("Device", "LED", "LED_SMD", "LED_0603_1608Metric")
 _PIN_HEADER = ("Connector_Generic", "Conn_01x06", "Connector_PinHeader_2.54mm", HEADER_FOOTPRINT)
-_UPDI_HEADER = ("Connector_Generic", "Conn_01x03", "Connector_PinHeader_2.54mm", UPDI_HEADER_FOOTPRINT)
-_INPUT_PADS = ("Connector_Generic", "Conn_01x02", "Connector_Wire", INPUT_PADS_FOOTPRINT)
+_WIRE_HOLES = ("Connector_Generic", "Conn_01x08", "", WIRE_HOLES_FOOTPRINT)
+_POGO_PADS = ("Connector_Generic", "Conn_01x03", "", POGO_PADS_FOOTPRINT)
 _JUMPER = ("Jumper", "SolderJumper_2_Open", "Jumper", JUMPER_FOOTPRINT)
 _TEST_POINT = ("Connector", "TestPoint", "TestPoint", "TestPoint_Pad_D1.5mm")
 
@@ -139,11 +132,13 @@ def parts() -> list[driver_models.PartSpec]:
         *(_part(reference, "100k", _RES_0603, "C25803") for reference in ("R11", "R12")),
         *(_part(reference, "1k", _RES_0603, "C21190") for reference in ("R13", "R14", "R15")),
         _part(HEADER_REFERENCE, "Pin header 1x06", _PIN_HEADER, assembled=False),
-        _part(UPDI_HEADER_REFERENCE, "UPDI", _UPDI_HEADER, assembled=False),
-        _part(DECK_HEADER_REFERENCE, "Deck wires 1x06", _PIN_HEADER, assembled=False),
-        _part(INPUT_PADS_REFERENCE, "5V input", _INPUT_PADS, assembled=False),
+        _part(WIRE_HOLES_REFERENCE, "Wire holes", _WIRE_HOLES, assembled=False, side=base_models.BoardSide.BACK),
+        _part(POGO_REFERENCE, "UPDI pogo", _POGO_PADS, assembled=False, side=base_models.BoardSide.BACK),
         *(_part(reference, f"Slots +{value}", _JUMPER, assembled=False) for reference, _, value in COUNT_JUMPERS),
-        *(_part(reference, net, _TEST_POINT, assembled=False) for reference, net in TEST_POINTS),
+        *(
+            _part(point.reference, point.net, _TEST_POINT, assembled=False, side=base_models.BoardSide.BACK)
+            for point in testpoints.test_points()
+        ),
     ]
     return sorted(result, key=lambda part: driver_design.reference_sort_key(part.reference))
 
@@ -152,41 +147,43 @@ def nets() -> dict[str, list[str]]:
     """The netlist: net name to its ``reference.pin`` entries."""
     table: dict[str, list[str]] = {
         # Input, load switch and switched rail.
-        "+5V": ["J5.1", "C1.1", "C2.1", "Q1.2", "R3.1", "C10.1", "R1.1"],
+        "+5V": [*_hole_pins("+5V"), "C1.1", "C2.1", "Q1.2", "R3.1", "C10.1", "R1.1"],
         "GATE": ["Q1.1", "R3.2", "C10.2", "C5.1", "R4.1"],
         "GATE_DRV": ["R4.2", "Q2.3"],
-        "SW_EN": ["U1.22", "Q2.1", "R5.1"],
-        "VBUS": [*_header_pins("VBUS"), "Q1.3", "C5.2", "C8.1", "C9.1", "R6.1", "R11.1", "TP3.1"],
+        "SW_EN": ["U1.11", "Q2.1", "R5.1"],
+        "VBUS": [*_header_pins("VBUS"), "Q1.3", "C5.2", "C8.1", "C9.1", "R6.1", "R11.1"],
         "VSENSE": ["R11.2", "R12.1", "U1.10"],
         # Logic supply.
         "VIN_LDO": ["R1.2", "C3.1", "U2.3"],
-        "+3V3": ["U2.2", "C4.1", "U1.28", "U1.18", "C6.1", "C7.1", "J3.3", "TP4.1"],
+        "+3V3": ["U2.2", "C4.1", "U1.28", "U1.18", "C6.1", "C7.1", *_pogo_pins("+3V3")],
         # Bus.
         "SDA": [*_header_pins("SDA"), "U1.8", "R7.2"],
         "SCL": [*_header_pins("SCL"), "U1.9", "R8.2"],
         "I2C_PULLUP": ["U1.23", "R7.1", "R8.1"],
         # Deck inputs.
-        "BTN1_RAW": [*_deck_pins("BTN1_RAW"), "R13.1"],
-        "BTN1": ["R13.2", "C11.1", "U1.12"],
-        "BTN2_RAW": [*_deck_pins("BTN2_RAW"), "R14.1"],
-        "BTN2": ["R14.2", "C12.1", "U1.16"],
+        "BTN1_RAW": [*_hole_pins("BTN1_RAW"), "R13.1"],
+        "BTN1": ["R13.2", "C11.1", "U1.16"],
+        "BTN2_RAW": [*_hole_pins("BTN2_RAW"), "R14.1"],
+        "BTN2": ["R14.2", "C12.1", "U1.12"],
         "LIGHT_PWR": ["U1.15", "R10.1"],
-        "LIGHT_RAW": [*_deck_pins("LIGHT_RAW"), "R10.2", "C13.1", "R15.1"],
+        "LIGHT_RAW": [*_hole_pins("LIGHT_RAW"), "R10.2", "C13.1", "R15.1"],
         "LIGHT": ["R15.2", "U1.14"],
         # Status LED, programming and debug.
         "STATUS": ["U1.24", "R9.1"],
         "LED_A": ["R9.2", "D1.2"],
-        "UPDI": ["U1.27", "J3.1"],
-        "DBG_TX": ["U1.6", "TP1.1"],
-        "DBG_RX": ["U1.7", "TP2.1"],
+        "UPDI": ["U1.27", *_pogo_pins("UPDI")],
+        "DBG_TX": ["U1.20"],
         "GND": [
             *_header_pins("GND"),
-            *_deck_pins("GND"),
+            *_hole_pins("GND"),
+            *_pogo_pins("GND"),
             *(f"C{number}.2" for number in (1, 2, 3, 4, 6, 7, 8, 9, 11, 12, 13)),
-            "U1.19", "U1.29", "U2.1", "Q2.2", "R5.2", "R6.2", "R12.2", "D1.1", "J3.2", "J5.2", "TP5.1",
+            "U1.19", "U1.29", "U2.1", "Q2.2", "R5.2", "R6.2", "R12.2", "D1.1",
             *(f"{reference}.2" for reference, _, _ in COUNT_JUMPERS),
         ],
     }
+    for point in testpoints.test_points():
+        table[point.net].append(f"{point.reference}.1")
     for index, (reference, mcu_pin, _) in enumerate(COUNT_JUMPERS):
         table[f"COUNT{index}"] = [f"U1.{mcu_pin}", f"{reference}.1"]
     return table
@@ -206,7 +203,13 @@ def net_of_pin() -> dict[str, str]:
 
 
 def _part(
-    reference: str, value: str, kind: tuple[str, str, str, str], lcsc: str = "", *, assembled: bool = True
+    reference: str,
+    value: str,
+    kind: tuple[str, str, str, str],
+    lcsc: str = "",
+    *,
+    assembled: bool = True,
+    side: base_models.BoardSide = base_models.BoardSide.FRONT,
 ) -> driver_models.PartSpec:
     symbol_library, symbol, footprint_library, footprint = kind
     return driver_models.PartSpec(
@@ -217,8 +220,8 @@ def _part(
         footprint_library=footprint_library,
         footprint=footprint,
         lcsc=lcsc,
-        dnp=reference in DNP_REFERENCES,
         assembled=assembled,
+        side=side,
     )
 
 
@@ -226,5 +229,9 @@ def _header_pins(net: str) -> list[str]:
     return [f"{HEADER_REFERENCE}.{number}" for number, pin_net in enumerate(constants.CHAIN_PIN_NETS, start=1) if pin_net == net]
 
 
-def _deck_pins(net: str) -> list[str]:
-    return [f"{DECK_HEADER_REFERENCE}.{number}" for number, pin_net in enumerate(DECK_PIN_NETS, start=1) if pin_net == net]
+def _hole_pins(net: str) -> list[str]:
+    return [f"{WIRE_HOLES_REFERENCE}.{number}" for number, pin_net in enumerate(WIRE_HOLE_NETS, start=1) if pin_net == net]
+
+
+def _pogo_pins(net: str) -> list[str]:
+    return [f"{POGO_REFERENCE}.{number}" for number, pin_net in enumerate(POGO_PAD_NETS, start=1) if pin_net == net]

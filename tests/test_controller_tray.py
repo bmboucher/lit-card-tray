@@ -11,13 +11,14 @@ import numpy
 import pytest
 
 from lit_card_tray import constants
-from lit_card_tray.layout import check_controller, controller_tray
+from lit_card_tray.layout import check_controller, compartment, controller_tray
 from lit_card_tray.mechanical import (
     controller_parts,
     detailed,
     fit_assembly,
     fit_checks,
     fit_controller,
+    fit_controller_board,
     fit_print,
     mesh_models,
     parts,
@@ -29,6 +30,8 @@ from lit_card_tray.mechanical import (
 from lit_card_tray.mechanical import models as mech_models
 
 _MIN_PICTURE_COLORS: int = 20
+_POST_Y_START: float = 9.0
+"""Y from which a post fills the wire window up to its edge, across the wire of the outermost hole."""
 
 
 class Exported(NamedTuple):
@@ -90,6 +93,24 @@ def test_every_check_of_the_controller_tray_passes(exported: Exported) -> None:
         checks = [check for check in exported.report.checks if check.heading == heading]
         assert checks, heading
         assert [check.name for check in checks if not check.passed] == []
+
+
+_WIRE_LINE: str = "wires of the wire holes run straight back into the control chamber"
+
+
+def test_the_wires_of_the_wire_holes_reach_the_control_chamber(exported: Exported) -> None:
+    """Each wire clears the tray, and a post in the wire window in front of an outer hole fails the line."""
+    items = exported.controller.assembly
+    regular = fit_assembly.Assembly(exported.row)
+    body = next(item for item in items if item.name == controller_parts.PART_BACK_BODY)
+    wall = compartment.compartment_wall_span()
+    post = solids.block((wall.start, wall.end), (_POST_Y_START, constants.WIRE_WINDOW_HALF_WIDTH), (0.0, constants.WIRE_WINDOW_TOP_Z))
+    changed = mesh_models.PartMesh(spec=body.spec, mesh=solids.to_mesh(solids.union([solids.from_mesh(body.mesh), post])))
+    blocked = fit_assembly.Assembly([changed if item.name == body.name else item for item in items])
+
+    for assembly, expected in ((fit_assembly.Assembly(items), True), (blocked, False)):
+        findings = fit_controller_board.measure(assembly, regular, paths.PCB_DIR)
+        assert [check.passed for check in findings.checks if check.name.startswith(_WIRE_LINE)] == [expected]
 
 
 def test_the_bridges_of_the_controller_tray_are_the_chamber_roof_and_the_wire_window(exported: Exported) -> None:

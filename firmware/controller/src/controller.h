@@ -26,12 +26,14 @@ struct controller_inputs {
     uint32_t now_ms;
     uint8_t ticks;        /* count of the 1/16 s periodic interrupt, wrapping */
     bool button_pressed;  /* pin level: true while the button is down */
+    bool button2_pressed; /* the same for button 2, which has no function and is only reported */
 };
 
 struct controller {
     struct box box;
     struct power power;
     struct button button;
+    struct button button2;
     struct light light;
     struct rng rng;
     uint8_t count; /* slots in use */
@@ -47,7 +49,8 @@ struct controller {
     uint8_t frame[BOARD_SLOT_COUNT];
 };
 
-void controller_init(struct controller *controller, uint32_t random_seed, uint32_t now_ms);
+/* reset_flags is only reported in the boot line. */
+void controller_init(struct controller *controller, uint32_t random_seed, uint32_t now_ms, uint8_t reset_flags);
 
 enum controller_sleep controller_step(struct controller *controller, const struct controller_inputs *inputs);
 

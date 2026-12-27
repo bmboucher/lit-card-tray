@@ -3,16 +3,31 @@ A simulated test jig with a driver board in it, for the tests of the jig firmwar
 written from the specifications (the UPDI and NVMCTRL descriptions, firmware/README.md and regmap.c, the
 charlieplexing table of the README and jig_pinout.md), not by calling the code under test.
 
-Only the over-current exception class is taken from the firmware, because the suite catches it by type.
+Only the over-current exception class is taken from the firmware, because the suite catches it by type, and the
+table of pin names is written out here.
 """
 
 import collections.abc
 import pathlib
 
 from jig_firmware import checks
+from tests import jig_fakes
 
-IMAGE = bytes((index * 7 + 3) & 0xFF for index in range(700))
-"""A flash image of a few pages, the last one partly filled."""
+DRIVER_MARKER = b"LCTFW:driver;"
+"""Text that marks a driver board image."""
+CONTROLLER_MARKER = b"LCTFW:controller;"
+"""Text that marks a controller board image."""
+
+
+def _image(marker: bytes) -> bytes:
+    filler = bytes((index * 7 + 3) & 0xFF for index in range(700))
+    return filler[:64] + marker + filler[64 + len(marker):]
+
+
+IMAGE = _image(DRIVER_MARKER)
+"""A driver board image of a few pages, the last one partly filled."""
+CONTROLLER_IMAGE = _image(CONTROLLER_MARKER)
+"""A controller board image."""
 
 SLOT_LINES: tuple[tuple[str, str], ...] = tuple(
     (prefix + anode, prefix + cathode)
@@ -28,6 +43,14 @@ _FRAME_US = 1_000_000 / 60
 _SAMPLE_US = 20
 _SAMPLES = 3000
 _LED_PULSE_MS = (5, 205)
+_DROP_ASLEEP_V = 0.39
+_DROP_AWAKE_V = 0.65
+# Jig pins of the multiplexer signals. The channels with a series resistor keep the charge of the multiplexer
+# capacitor when their pad is open; the dividers discharge it.
+_SERIES_PINS = {"STATUS": "P7", "NSLEEP": "P8", "ADDR0": "P11", "ADDR1": "P12", "ADDR2": "P13"}
+_DIVIDER_PINS = {"3V3": "P32", "VM": "P10", "VINT_U4": "P14", "VCP_U4": "P15", "VINT_U5": "P16", "VCP_U5": "P17",
+                 "VINT_U3": "P18", "VCP_U3": "P19", "VINT_U2": "P20", "VCP_U2": "P21"}
+_LINE_PINS = {"P22": "L0", "P23": "P0", "P24": "L1", "P25": "P1", "P26": "L2", "P27": "P2", "P28": "L3", "P29": "P3"}
 
 
 class Faults:
@@ -49,7 +72,36 @@ class Faults:
         self.no_echo = False
         self.wrong_echo = False
         self.nfault_stuck_low = False
+        self.nfault_low_when_awake = False
         self.answering_address: int | None = None
+        self.open_pins: set[str] = set()
+        """Jig pins that do not touch, ``P1`` to ``P32``."""
+        self.sj4_closed = False
+        self.no_fault_pullup = False
+        self.firmware = "blank"
+        """What is on the chip at the start: ``blank``, ``driver`` or ``controller``."""
+
+
+class MuxModel:
+    """The multiplexer outputs: an open pad with a series resistor reads what the capacitor still holds."""
+
+    def __init__(self) -> None:
+        self.held = 0.0
+
+    def read(self, signal: str, volts: float, open_pins: set[str]) -> float:
+        """The voltage seen for a signal whose pad would be at ``volts``."""
+        if signal in _SERIES_PINS:
+            if _SERIES_PINS[signal] in open_pins:
+                return self.held
+            self.held = volts
+            return volts
+        if signal in ("V_SW", "3V3", "VM"):
+            seen = 0.0 if _DIVIDER_PINS.get(signal) in open_pins else volts
+            self.held = seen / 2
+            return seen
+        if signal != "VBUS" and _DIVIDER_PINS.get(signal) in open_pins:
+            return 0.0
+        return volts
 
 
 class RegisterMap:
@@ -91,6 +143,10 @@ class Chip:
         self.locked = faults.locked
         if faults.locked:
             self.flash[:4] = b"\x00\x00\x00\x00"
+        images = {"driver": IMAGE, "controller": CONTROLLER_IMAGE}
+        if faults.firmware in images:
+            content = images[faults.firmware]
+            self.flash[:len(content)] = content
         self.responses = bytearray()
         self.page_buffer: dict[int, int] = {}
         self.erase_count = 0
@@ -320,9 +376,9 @@ class SimulatedJig:
         self.jumpers = jumpers
         self.chip = Chip(self.faults)
         self.registers = RegisterMap()
-        self.now = 1000
+        self.now: int = 1000
         self.powered = False
-        self.powered_at = 0
+        self.powered_at: int = 0
         self.bias: bool | None = None
         self.nfault_pulled = False
         self.leds = (False, False)
@@ -331,6 +387,10 @@ class SimulatedJig:
         self.events: list[str] = []
         self.captures = 0
         self.fail_capture_number: int | None = None
+        self.mux = MuxModel()
+        self.watchdog_feeds = 0
+        self.watchdog_started = False
+        self.restarts = 0
 
     ###### Board state ######
 
@@ -342,6 +402,13 @@ class SimulatedJig:
     def firmware_running(self) -> bool:
         return (self.powered and not self.faults.board_missing and not self.chip.locked
                 and bytes(self.chip.flash[:len(IMAGE)]) == IMAGE)
+
+    def controller_firmware(self) -> bool:
+        return (self.powered and not self.chip.locked
+                and bytes(self.chip.flash[:len(CONTROLLER_IMAGE)]) == CONTROLLER_IMAGE)
+
+    def present(self) -> bool:
+        return not self.faults.board_missing and "P3" not in self.faults.open_pins
 
     def awake(self) -> bool:
         return self.firmware_running() and self.now - self.powered_at >= _LED_PULSE_MS[1] + 2
@@ -359,18 +426,22 @@ class SimulatedJig:
         self.now += duration_ms
 
     def ticks_ms(self) -> int:
-        return self.now
+        return jig_fakes.wrapped(self.now)
 
     def ticks_diff(self, later: int, earlier: int) -> int:
-        return later - earlier
+        return jig_fakes.ticks_diff(later, earlier)
 
     def read_voltage(self, signal: str) -> float:
+        return self.mux.read(signal, self._pad_voltage(signal), self.faults.open_pins)
+
+    def _pad_voltage(self, signal: str) -> float:
         live = self.powered or self.faults.powered_externally
         vsw = 4.75 if live else 0.0
         vbus = vsw - 22 * self.current()
-        present = live and not self.faults.board_missing
+        present = live and self.present()
         rail = 3.3 if present and not self.faults.short_circuit else 0.0
-        vm = vbus - 0.5 if present else 0.0
+        drop = 0.0 if self.faults.sj4_closed else _DROP_AWAKE_V if self.awake() else _DROP_ASLEEP_V
+        vm = vbus - drop if present else 0.0
         if signal in ("V_SW", "VBUS"):
             return vsw if signal == "V_SW" else vbus
         if signal in ("3V3", "VM"):
@@ -380,8 +451,11 @@ class SimulatedJig:
         if signal == "NSLEEP":
             return 3.3 if self.awake() else 0.0
         if signal.startswith("ADDR"):
-            closed = self.jumpers >> int(signal[-1]) & 1
-            return 3.3 if self.firmware_running() and not closed else 0.0
+            if not present or self.jumpers >> int(signal[-1]) & 1:
+                return 0.0
+            # Pulled up by the driver firmware; controller firmware drives ADDR0 as its serial output; else it floats.
+            driven = self.firmware_running() or (signal == "ADDR0" and self.controller_firmware())
+            return 3.3 if driven else self.mux.held
         if signal.startswith("VINT_"):
             return 3.3 if self.awake() else 0.0
         assert signal.startswith("VCP_"), signal
@@ -396,7 +470,9 @@ class SimulatedJig:
             self.power_off()
             raise checks.OverCurrentError(current)
 
-    def power_on(self, vsw_reference: float | None = None) -> list[tuple[int, float]]:
+    def power_on(self, vsw_reference: float | None = None,
+                 capture_debug: bool = False) -> list[tuple[int, float]]:
+        assert not capture_debug, "the driver board has no debug output"
         self.events.append("power_on")
         self.powered = True
         self.powered_at = self.now
@@ -447,7 +523,9 @@ class SimulatedJig:
         self.nfault_pulled = False
 
     def read_nfault(self) -> bool:
-        return self.powered and not self.nfault_pulled and not self.faults.nfault_stuck_low
+        if "P9" in self.faults.open_pins:
+            return False
+        return self.powered and not self.nfault_pulled and not self._drivers_report_fault()
 
     def capture_outputs(self) -> list[int]:
         self.captures += 1
@@ -464,13 +542,58 @@ class SimulatedJig:
     def start_pressed(self) -> bool:
         return False
 
+    def feed_watchdog(self) -> None:
+        self.watchdog_feeds += 1
+
+    def start_watchdog(self) -> None:
+        self.watchdog_started = True
+
+    def restart(self) -> None:
+        self.power_off()
+        self.restarts += 1
+
+    def restarted_by_reset(self) -> bool:
+        return False
+
+    def read_lines(self) -> int:
+        word = self._line_word(0, False) >> 4
+        return word if self.present() else (0xFF if self.bias else 0)
+
+    def nfault_recovers(self) -> bool | None:
+        assert self.powered, "NFAULT driven while the board is off"
+        faults = self.faults
+        return not (faults.no_fault_pullup or faults.nfault_stuck_low or "P9" in faults.open_pins)
+
+    # The driver board has no buttons and no debug output: its test must never use these.
+
+    def press_button(self, number: int) -> None:
+        raise AssertionError("a button was pressed on a driver board")
+
+    def release_button(self, number: int) -> None:
+        del number
+
+    def read_bus_lines(self) -> tuple[bool, bool]:
+        return self.powered, self.powered
+
+    def read_debug(self) -> bytes:
+        return b""
+
+    def open_i2c_target(self, address: int, memory: bytearray) -> bool:
+        raise AssertionError("an I2C target was opened against a driver board")
+
+    def close_i2c_target(self) -> None:
+        pass
+
     ###### PRIVATE #######
+
+    def _drivers_report_fault(self) -> bool:
+        return self.faults.nfault_stuck_low or (self.faults.nfault_low_when_awake and self.awake())
 
     def _status_high(self) -> bool:
         if not self.firmware_running():
             return False
         since = self.now - self.powered_at
-        fault = self.nfault_pulled or self.faults.nfault_stuck_low
+        fault = self.nfault_pulled or self._drivers_report_fault()
         return _LED_PULSE_MS[0] <= since < _LED_PULSE_MS[1] or (fault and since >= _LED_PULSE_MS[1])
 
     def _sample(self, time_us: float, words: dict[tuple[int, bool], int]) -> int:
@@ -493,10 +616,11 @@ class SimulatedJig:
             if slot in self.faults.swapped_slots:
                 anode, cathode = cathode, anode
             driven = {anode: 1, cathode: 0}
-        for name in self.faults.open_lines:
+        open_lines = self.faults.open_lines | {_LINE_PINS[pin] for pin in self.faults.open_pins if pin in _LINE_PINS}
+        for name in open_lines:
             driven.pop(name, None)
-        driven.update({name: 1 for name in self.faults.stuck_high})
-        driven.update({name: 0 for name in self.faults.stuck_low})
+        driven.update({name: 1 for name in self.faults.stuck_high if name not in open_lines})
+        driven.update({name: 0 for name in self.faults.stuck_low if name not in open_lines})
         for first, second in self.faults.shorted:
             levels = [driven[name] for name in (first, second) if name in driven]
             if levels:

@@ -28,3 +28,8 @@ fp-info-cache
 _autosave-*
 ~*.kicad_*
 *-bak
+
+# private files of the test jig: the HTTP key and the optional host name
+firmware/test_jig/local/
+jig_key.txt
+jig_key.txt.new

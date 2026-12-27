@@ -162,6 +162,28 @@ void hal_log_light(uint16_t reading, bool dark)
 
 void hal_log_state(uint8_t state, uint8_t count)
 {
-    (void)state;
-    (void)count;
+    fake.state_logs++;
+    fake.last_state = state;
+    fake.last_count = count;
+}
+
+void hal_log_boot(uint8_t version, uint8_t jumpers, uint8_t reset_flags)
+{
+    fake.boot_logs++;
+    fake.boot_version = version;
+    fake.boot_jumpers = jumpers;
+    fake.boot_reset_flags = reset_flags;
+}
+
+void hal_log_button(uint8_t number, bool pressed)
+{
+    unsigned index = fake.button_logs;
+
+    if (index >= FAKE_BUTTON_LOG_SIZE) {
+        index = FAKE_BUTTON_LOG_SIZE - 1;
+        memmove(fake.buttons, fake.buttons + 1, index * sizeof fake.buttons[0]);
+    }
+    fake.buttons[index].number = number;
+    fake.buttons[index].pressed = pressed;
+    fake.button_logs++;
 }

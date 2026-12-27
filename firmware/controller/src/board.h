@@ -11,16 +11,15 @@
 
 /* net name on the board, port, bit */
 #define BOARD_SIGNAL_TABLE(X) \
-    X(DBG_TX, C, 0) \
-    X(DBG_RX, C, 1) \
     X(SDA, C, 2) \
     X(SCL, C, 3) \
     X(VSENSE, D, 0) \
-    X(BTN1, D, 2) \
+    X(SW_EN, D, 1) \
+    X(BTN2, D, 2) \
     X(LIGHT, D, 4) \
     X(LIGHT_PWR, D, 5) \
-    X(BTN2, D, 6) \
-    X(SW_EN, F, 2) \
+    X(BTN1, D, 6) \
+    X(DBG_TX, F, 0) \
     X(I2C_PULLUP, F, 3) \
     X(STATUS, F, 4)
 
@@ -46,8 +45,19 @@
 #define BOARD_SLOT_COUNT 144
 #define BOARD_PICK_COUNT 10
 
-/* Bit masks of the signals, generated from BOARD_SIGNAL_TABLE. */
-#define BOARD_DECLARE_SIGNAL_(name, port, bit) BOARD_MASK_##name = 1 << (bit),
+/* Numbers for the port letters, used to select and compare ports at compile time. */
+#define BOARD_PORT_ID_A 0
+#define BOARD_PORT_ID_B 1
+#define BOARD_PORT_ID_C 2
+#define BOARD_PORT_ID_D 3
+#define BOARD_PORT_ID_E 4
+#define BOARD_PORT_ID_F 5
+
+/* Bit number, bit mask and port number of each signal, generated from BOARD_SIGNAL_TABLE. */
+#define BOARD_DECLARE_SIGNAL_(name, port, bit) \
+    BOARD_BIT_OF_##name = (bit), \
+    BOARD_MASK_##name = 1 << (bit), \
+    BOARD_PORT_OF_##name = BOARD_PORT_ID_##port,
 enum board_signal_constants {
     BOARD_SIGNAL_TABLE(BOARD_DECLARE_SIGNAL_)
     BOARD_SIGNAL_MASK_END_ = 0

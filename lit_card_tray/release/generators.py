@@ -45,7 +45,7 @@ def build_controller_firmware(project_root: pathlib.Path) -> None:
 
 
 def stage_jig_firmware(project_root: pathlib.Path, stage_dir: pathlib.Path) -> None:
-    """Rebuild the driver firmware and fill ``stage_dir`` with the jig firmware, without WiFi credentials."""
+    """Fill ``stage_dir`` with the jig program, its tools and freshly built images; no key or WiFi settings."""
     command = [sys.executable, str(project_root / _DEPLOY_SCRIPT), "--release-dir", str(stage_dir)]
     _run(command, project_root)
 

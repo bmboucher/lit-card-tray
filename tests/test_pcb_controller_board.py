@@ -13,33 +13,51 @@ import shapely.geometry
 
 from lit_card_tray import constants
 from lit_card_tray import models as base_models
+from lit_card_tray.jig import geometry
 from lit_card_tray.layout import driver as driver_layout
 from lit_card_tray.pcb import catalog, kicad, library, models, mounting, transforms
-from lit_card_tray.pcb.controller_board import build, checks, design, parts, placement, router_input, routes, rules, silkscreen, supply
+from lit_card_tray.pcb.controller_board import build, checks, design, jig_map, notes, parts, placement, router_input, routes, rules
+from lit_card_tray.pcb.controller_board import silkscreen, supply, testpoints
+from lit_card_tray.pcb.driver_board import contact_table
 from lit_card_tray.pcb.driver_board import design as driver_design
 from lit_card_tray.pcb.driver_board import models as driver_models
+from lit_card_tray.pcb.driver_board import parts as driver_parts
 from lit_card_tray.pcb.driver_board import placement as driver_placement
+from lit_card_tray.pcb.driver_board import testpoints as driver_testpoints
 from lit_card_tray.pcb.schematic import symbols
+from lit_card_tray.pcb.test_jig import design as jig_design
 
 _EXPECTED_MCU_NETS = {
     "30": "COUNT0", "31": "COUNT1", "32": "COUNT2", "1": "COUNT3", "2": "COUNT4", "3": "COUNT5", "4": "COUNT6",
-    "5": "COUNT7", "6": "DBG_TX", "7": "DBG_RX", "8": "SDA", "9": "SCL", "10": "VSENSE", "12": "BTN1", "14": "LIGHT",
-    "15": "LIGHT_PWR", "16": "BTN2", "22": "SW_EN", "23": "I2C_PULLUP", "24": "STATUS", "27": "UPDI", "28": "+3V3",
-    "18": "+3V3", "19": "GND", "29": "GND",
+    "5": "COUNT7", "8": "SDA", "9": "SCL", "10": "VSENSE", "11": "SW_EN", "12": "BTN2", "14": "LIGHT",
+    "15": "LIGHT_PWR", "16": "BTN1", "20": "DBG_TX", "23": "I2C_PULLUP", "24": "STATUS", "27": "UPDI",
+    "28": "+3V3", "18": "+3V3", "19": "GND", "29": "GND",
 }
 """The pin table of the specification, written out here."""
-_MCU_UNCONNECTED = {"11", "13", "17", "20", "21", "25", "26"}
+_MCU_UNCONNECTED = {"6", "7", "13", "17", "21", "22", "25", "26"}
 
 _EXPECTED_PIN_NETS = {
-    "J5.1": "+5V", "J5.2": "GND", "Q1.1": "GATE", "Q1.2": "+5V", "Q1.3": "VBUS", "Q2.1": "SW_EN", "Q2.2": "GND",
+    "Q1.1": "GATE", "Q1.2": "+5V", "Q1.3": "VBUS", "Q2.1": "SW_EN", "Q2.2": "GND",
     "Q2.3": "GATE_DRV", "U2.1": "GND", "U2.2": "+3V3", "U2.3": "VIN_LDO", "R3.1": "+5V", "R3.2": "GATE",
     "C10.1": "+5V", "C10.2": "GATE", "C5.1": "GATE", "C5.2": "VBUS", "R4.1": "GATE", "R4.2": "GATE_DRV",
     "R5.1": "SW_EN", "R5.2": "GND", "R6.1": "VBUS", "R1.1": "+5V", "R1.2": "VIN_LDO", "R10.1": "LIGHT_PWR",
     "R10.2": "LIGHT_RAW", "R15.1": "LIGHT_RAW", "R15.2": "LIGHT", "R13.1": "BTN1_RAW", "R13.2": "BTN1",
     "R7.1": "I2C_PULLUP", "R7.2": "SDA", "R8.2": "SCL", "D1.1": "GND", "D1.2": "LED_A", "C1.1": "+5V",
-    "C9.1": "VBUS", "J3.1": "UPDI", "J3.2": "GND", "J3.3": "+3V3",
+    "C9.1": "VBUS", "J5.1": "UPDI", "J5.2": "GND", "J5.3": "+3V3",
 }
 """Polarity and pin order of the parts where a swap would damage the board or stop it working."""
+
+_WIRE_HOLES = (
+    (22.31, "+5V", "5V"), (24.85, "GND", "GND"), (27.39, "BTN2_RAW", "B2"), (29.93, "GND", "GND"),
+    (32.47, "LIGHT_RAW", "LDR"), (35.01, "GND", "GND"), (37.55, "BTN1_RAW", "B1"), (40.09, "GND", "GND"),
+)
+"""x, net and printed name of holes 1 to 8 of J4."""
+
+_TEST_POINT_SIGNALS = {
+    1: "BTN2_RAW", 2: "DBG_TX", 3: "+5V", 4: "GND", 5: "SDA", 6: "SCL", 7: "STATUS", 8: "SW_EN", 9: "BTN1_RAW",
+    10: "VBUS", 15: "VIN_LDO", 18: "LIGHT_RAW",
+}
+"""Net of each test point that carries a signal or a name; every other test point is on GND."""
 
 _EXPECTED_VALUES = {
     "R3": "100k", "R4": "47k", "R5": "10k", "R6": "1k", "R7": "1.5k", "R8": "1.5k", "R10": "1M", "C5": "100nF",
@@ -136,8 +154,10 @@ def test_nets_use_each_pin_once_and_join_at_least_two() -> None:
     assert [net for net, pins in design.nets().items() if len(pins) < 2] == []
 
 
-def test_only_the_second_button_parts_are_not_populated() -> None:
-    assert {part.reference for part in design.parts() if part.dnp} == {"R14", "C12"}
+def test_every_part_is_populated_and_both_buttons_have_their_filter_assembled() -> None:
+    assert [part.reference for part in design.parts() if part.dnp] == []
+    assembled = {part.reference for part in design.parts() if part.assembled}
+    assert {"R13", "C11", "R14", "C12"} <= assembled
 
 
 def test_every_assembled_part_has_a_part_number() -> None:
@@ -152,6 +172,55 @@ def test_the_values_of_the_switch_gate_the_bus_and_the_sensor_parts() -> None:
 def test_the_gate_capacitors_have_a_ratio_of_ten() -> None:
     values = {part.reference: part.value for part in design.parts()}
     assert _farads(values["C10"]) / _farads(values["C5"]) == pytest.approx(10.0)
+
+
+def test_the_wire_holes_are_the_drivers_holes_with_a_ground_beside_every_signal() -> None:
+    pin_nets = design.net_of_pin()
+    assert [pin_nets[f"J4.{number}"] for number in range(1, 9)] == [net for _, net, _ in _WIRE_HOLES]
+    centers = driver_parts.link_pad_centers()
+    assert [center.x for center in centers] == pytest.approx([x_position for x_position, _, _ in _WIRE_HOLES])
+    mine = next(item for item in placement.placements() if item.reference == "J4")
+    theirs = next(item for item in driver_placement.placements() if item.reference == "J4")
+    assert (mine.x, mine.y, mine.rotation, mine.side) == (theirs.x, theirs.y, theirs.rotation, theirs.side)
+
+
+def test_the_pogo_pads_are_at_the_drivers_place_with_updi_ground_and_supply() -> None:
+    pin_nets = design.net_of_pin()
+    assert [pin_nets[f"J5.{number}"] for number in (1, 2, 3)] == ["UPDI", "GND", "+3V3"]
+    mine = next(item for item in placement.placements() if item.reference == "J5")
+    theirs = next(item for item in driver_placement.placements() if item.reference == "J5")
+    assert (mine.x, mine.y, mine.rotation, mine.side) == (theirs.x, theirs.y, theirs.rotation, theirs.side)
+
+
+def test_the_test_points_are_at_the_drivers_places() -> None:
+    points = testpoints.test_points()
+    theirs = driver_testpoints.test_points()
+    assert [(point.reference, point.x, point.y) for point in points] == [(point.reference, point.x, point.y) for point in theirs]
+    assert [point.net for point in points] == [_TEST_POINT_SIGNALS.get(number, "GND") for number in range(1, 30)]
+    placed = {item.reference: item for item in placement.placements()}
+    assert all(placed[point.reference].side == base_models.BoardSide.BACK for point in points)
+
+
+def test_every_pogo_pin_of_the_jig_has_a_pad() -> None:
+    pads = [point.reference for point in testpoints.test_points()] + [f"J5.{number}" for number in (1, 2, 3)]
+    assert [pin.contact for pin in jig_design.pogo_contacts()] == pads
+
+
+def test_the_only_pin_header_is_j2() -> None:
+    headers = [part.reference for part in design.parts() if "PinHeader" in part.footprint or "PinSocket" in part.footprint]
+    assert headers == ["J2"]
+
+
+def test_the_supply_is_checked_above_its_design_current() -> None:
+    assert constants.CONTROLLER_BOARD_SUPPLY_DESIGN_CURRENT == pytest.approx(1.5)
+    assert constants.CONTROLLER_BOARD_SUPPLY_CURRENT == pytest.approx(1.2 * constants.CONTROLLER_BOARD_SUPPLY_DESIGN_CURRENT)
+    limits = (
+        constants.CONTROLLER_BOARD_INPUT_LIMIT_MILLIOHM,
+        max(constants.CONTROLLER_BOARD_RAIL_LIMITS_MILLIOHM.values()),
+        constants.CONTROLLER_BOARD_GROUND_LIMIT_MILLIOHM,
+    )
+    drop = sum(limits) / 1000 * constants.CONTROLLER_BOARD_SUPPLY_CURRENT
+    assert drop <= constants.CONTROLLER_BOARD_COPPER_DROP_LIMIT
 
 
 def test_every_footprint_has_a_body_height_within_the_limit() -> None:
@@ -176,7 +245,12 @@ def test_the_header_is_the_driver_boards_header() -> None:
 def test_courtyards_do_not_overlap_and_stay_right_of_the_left_edge() -> None:
     courtyards = _courtyards()
     assert [reference for reference, shape in courtyards.items() if shape.bounds[0] < 0.0] == []
-    assert checks.overlapping_pairs(courtyards) == []
+    drilled = {name.split(".")[0] for name, _, _ in _through_hole_pads()}
+    sides = {
+        item.reference: list(base_models.BoardSide) if item.reference in drilled else [item.side]
+        for item in placement.placements()
+    }
+    assert checks.overlaps_by_side(courtyards, sides) == []
 
 
 def test_no_part_is_under_a_screw_head() -> None:
@@ -186,13 +260,9 @@ def test_no_part_is_under_a_screw_head() -> None:
             assert courtyard.distance(center) >= mounting.head_clearance(), reference
 
 
-def test_the_plug_areas_are_free() -> None:
-    assert checks.plug_zone_intruders({reference: [shape] for reference, shape in _courtyards().items()}) == []
-
-
 def test_through_hole_joints_are_over_the_openings_of_the_compartment_wall() -> None:
     pads = _through_hole_pads()
-    assert len(pads) == 6 + 6 + 3 + 2
+    assert len(pads) == 6 + 8
     assert [name for name, center, size in pads if not checks.joint_has_room(center, size, size)] == []
 
 
@@ -212,6 +282,29 @@ def test_no_tall_part_is_near_a_count_jumper() -> None:
     zone = jumpers.buffer(constants.CONTROLLER_BOARD_JUMPER_IRON_DISTANCE - 0.5)
     heights = {reference: design.BODY_HEIGHTS[part.footprint] for reference, part in specs.items()}
     assert checks.tall_parts_in_zone(zone, {reference: [shape] for reference, shape in courtyards.items()}, heights) == []
+
+
+def test_the_silkscreen_names_the_legend_and_the_holes_on_both_sides() -> None:
+    texts = silkscreen.texts()
+    front = [text for text in texts if text.layer == models.Layer.FRONT_SILK]
+    back = [text for text in texts if text.layer == models.Layer.BACK_SILK]
+    above_jumpers = [text.text for text in front if text.position.y > placement.JUMPER_ROW_Y and 20 < text.position.x < 45]
+    assert above_jumpers == ["FULL SLOTS"]
+    for side in (front, back):
+        names = [text for text in side if text.position.y == pytest.approx(3.0)]
+        assert [(text.text, text.position.x) for text in names] == [
+            (name, pytest.approx(x_position)) for x_position, _, name in _WIRE_HOLES
+        ]
+        assert all(text.rotation == 90.0 for text in names)
+    assert all(text.mirrored for text in back)
+    pad = testpoints.test_points()[0]
+    assert [text.text for text in back if text.position.y == pytest.approx(pad.y) and text.position.x < pad.x] == ["B2"]
+    assert {"BACK - FACES TRAY", "UPDI", "3V3", "B2", "TX", "VIN", "VOUT", "B1", "LDR"} <= {text.text for text in back}
+
+
+def test_no_text_or_note_names_a_removed_connector() -> None:
+    printed = " ".join(text.text for text in silkscreen.texts())
+    assert not any(word in printed for word in ("J3", "J4", "DECK"))
 
 
 #### Rules and routes ####
@@ -246,7 +339,7 @@ def test_the_input_hash_follows_the_placement(monkeypatch: pytest.MonkeyPatch) -
     original = placement.placements
 
     def shifted() -> list[driver_models.Placement]:
-        return [item.model_copy(update={"x": item.x + 0.5}) if item.reference == "R1" else item for item in original()]
+        return [item.model_copy(update={"x": item.x + 0.5}) if item.reference == "R9" else item for item in original()]
 
     monkeypatch.setattr(placement, "placements", shifted)
     assert routes.input_hash() != before
@@ -296,6 +389,8 @@ def test_the_build_writes_every_output(controller: pathlib.Path) -> None:
         "controller_board_gerbers.zip",
         "controller_board.stl",
         "reports/supply_resistance.txt",
+        "test_points.csv",
+        "jig_pinout.md",
     ):
         assert (controller / name).is_file(), name
 
@@ -316,6 +411,8 @@ def test_the_mounting_holes_and_marks_pass(dump: models.BoardDump) -> None:
 def test_the_supply_paths_are_within_their_limits(dump: models.BoardDump) -> None:
     results = supply.measure(dump)
     assert len(results) == 5
+    header_limits = {result.path.sinks[0]: result.path.limit_milliohm for result in results}
+    assert (header_limits["J2.2"], header_limits["J2.5"]) == (8.5, 4.0)
     assert checks.check_supply_resistance(results) == []
     assert 0.0 < checks.supply_drop(results) <= constants.CONTROLLER_BOARD_COPPER_DROP_LIMIT
     long_way = [result.model_copy(update={"milliohm": result.milliohm * 4}) for result in results]
@@ -326,11 +423,61 @@ def test_the_supply_paths_are_within_their_limits(dump: models.BoardDump) -> Non
 
 def test_the_checks_report_moved_parts(dump: models.BoardDump) -> None:
     assert any("J2 pad" in problem for problem in checks.check_header(_moved(dump, "J2", -0.5)))
-    assert any("R1 is in the plug area of J4" in problem for problem in checks.check_plug_zones(_moved(dump, "R1", -25.0, 15.0)))
-    assert any("J3.1" in problem for problem in checks.check_through_hole_joints(_moved(dump, "J3", -10.0)))
-    assert any("J4" in problem for problem in checks.check_nothing_past_left_edge(_moved(dump, "J4", -8.0)))
-    assert any("C9" in problem for problem in checks.check_iron_clearance(_moved(dump, "C9", -25.0, 16.0)))
+    assert any("J4 pad" in problem for problem in checks.check_wire_holes(_moved(dump, "J4", 0.5)))
+    assert any("TP9" in problem for problem in checks.check_jig_contacts(_moved(dump, "TP9", 0.5)))
+    assert any("J4.1" in problem for problem in checks.check_through_hole_joints(_moved(dump, "J4", -10.0)))
+    assert any("J4" in problem for problem in checks.check_nothing_past_left_edge(_moved(dump, "J4", -23.0)))
+    assert any("C9" in problem for problem in checks.check_iron_clearance(_moved(dump, "C9", -20.0, 22.0)))
     assert any("value 1 is not below JP1" in problem for problem in checks.check_jumper_labels(_moved(dump, "JP1", 0.0, -5.0)))
+
+
+@pytest.mark.parametrize("reference", ["C1", "C9", "D1", "Q1", "Q2", "U1", "U2"])
+def test_the_orientation_check_reports_a_turned_part(dump: models.BoardDump, reference: str) -> None:
+    assert checks.check_part_orientation(dump) == []
+    changed = dump.model_copy(deep=True)
+    footprint = next(item for item in changed.footprints if item.reference == reference)
+    for pad in footprint.pads:
+        pad.position.x = 2 * footprint.position.x - pad.position.x
+        pad.position.y = 2 * footprint.position.y - pad.position.y
+    assert any(problem.startswith(f"{reference} is turned") for problem in checks.check_part_orientation(changed))
+
+
+def test_the_pin_header_check_reports_a_second_header(dump: models.BoardDump) -> None:
+    changed = dump.model_copy(deep=True)
+    holes = next(item for item in changed.footprints if item.reference == "J4")
+    holes.lib_id = "lit_card_tray:PinHeader_1x08_P2.54mm_Horizontal"
+    assert any("J4" in problem for problem in checks.check_only_pin_header(changed))
+
+
+def test_the_jig_table_has_one_row_per_pogo_pin(dump: models.BoardDump) -> None:
+    table = jig_map.rows(dump)
+    assert [row.pin for row in table] == [f"P{number}" for number in range(1, 33)]
+    assert [row.contact for row in table] == [pin.contact for pin in jig_design.pogo_contacts()]
+    pin_nets = design.net_of_pin()
+    assert [row.net for row in table] == [pin_nets[row.contact if "." in row.contact else f"{row.contact}.1"] for row in table]
+    for row in table:
+        position = geometry.dut_point(row.board_x, row.board_y)
+        assert (row.jig_x, row.jig_y) == pytest.approx((position.x, position.y)), row.pin
+    by_pin = {row.pin: row for row in table}
+    assert by_pin["P1"].circuit == "GP2 through R3 1k"
+    assert by_pin["P4"].ratio is None
+    assert by_pin["P10"].ratio == pytest.approx(0.5)
+    assert by_pin["P18"].ratio == pytest.approx(100 / 490)
+    assert by_pin["P32"].circuit.startswith("mux A channel 1")
+
+
+def test_the_generated_jig_files_match_the_board(controller: pathlib.Path, dump: models.BoardDump) -> None:
+    assert (controller / jig_map.PINOUT_NAME).read_text(encoding="utf-8") == jig_map.pinout_markdown(dump)
+    lines = (controller / contact_table.CONTACT_TABLE_NAME).read_text(encoding="utf-8").splitlines()
+    assert lines[0] == ",".join(contact_table.HEADER)
+    assert len(lines) == 1 + len(contact_table.rows(dump))
+    assert len(contact_table.surface_rows(dump)) == jig_design.POGO_COUNT
+
+
+def test_the_notes_state_the_supply_current(dump: models.BoardDump) -> None:
+    text = notes.fabrication_notes(dump)
+    assert "1.5 A continuous" in text
+    assert "FULL SLOTS" not in text and "J3" not in text
 
 
 def test_the_netlist_check_reports_a_default_off_resistor_on_the_wrong_net(dump: models.BoardDump) -> None:

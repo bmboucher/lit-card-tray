@@ -14,23 +14,36 @@ import shapely.geometry.base
 
 from lit_card_tray import constants
 from lit_card_tray import models as base_models
+from lit_card_tray.jig import geometry
 from lit_card_tray.layout import compartment, frames
 from lit_card_tray.layout import driver as driver_layout
 from lit_card_tray.pcb import copper, marks, models, mounting
 from lit_card_tray.pcb.controller_board import board, design, rules, silkscreen, supply
 from lit_card_tray.pcb.controller_board import models as controller_models
 from lit_card_tray.pcb.driver_board import checks as driver_checks
+from lit_card_tray.pcb.driver_board import contact_table
 from lit_card_tray.pcb.driver_board import models as driver_models
+from lit_card_tray.pcb.driver_board import parts as driver_parts
 from lit_card_tray.pcb.driver_board import placement as driver_placement
+from lit_card_tray.pcb.test_jig import design as jig_design
 
 UNCONNECTED_PREFIX: str = "unconnected-"
 """KiCad names the net of a pad left unconnected by a no-connect flag this way."""
 
-PLUG_ZONES: dict[str, tuple[float, float, float, float]] = {
-    design.DECK_HEADER_REFERENCE: constants.CONTROLLER_BOARD_J4_PLUG_ZONE,
-    design.UPDI_HEADER_REFERENCE: constants.CONTROLLER_BOARD_J3_PLUG_ZONE,
+_PIN_CONNECTOR_NAMES: tuple[str, ...] = ("PinHeader", "PinSocket")
+"""Parts of a footprint name that mark a pin header or socket."""
+
+_PIN_ONE_SIDES: dict[str, tuple[int, int]] = {
+    "C1": (1, 0),
+    "C9": (-1, 0),
+    "D1": (1, 0),
+    "Q1": (-1, 1),
+    "Q2": (1, 1),
+    "U1": (-1, 1),
+    "U2": (1, 1),
 }
-"""Area of the plug of each header that is plugged in on the board."""
+"""For each polarised or pin-critical part, the side of its centre that pad 1 lies on: the sign of x and of y, 0 for
+level with the centre."""
 
 _TOLERANCE: float = 1e-6
 _POUR_TOUCH_DISTANCE: float = 1e-3
@@ -60,11 +73,14 @@ def run_all(
         driver_checks.check_silkscreen,
         check_netlist,
         check_parts_front_and_low,
+        check_only_pin_header,
+        check_part_orientation,
+        check_wire_holes,
+        check_jig_contacts,
         check_nothing_past_left_edge,
         check_header,
         check_jumper_labels,
         check_iron_clearance,
-        check_plug_zones,
         check_through_hole_joints,
         check_courtyards,
         check_track_widths,
@@ -93,11 +109,12 @@ def check_netlist(dump: models.BoardDump) -> list[str]:
 
 
 def check_parts_front_and_low(dump: models.BoardDump) -> list[str]:
-    """Every footprint is on the front and has a known height of at most ``DRIVER_FRONT_HEIGHT_LIMIT``."""
+    """Every footprint with a body is on the front, and every footprint has a known height of at most
+    ``DRIVER_FRONT_HEIGHT_LIMIT``."""
     problems: list[str] = []
     for footprint in dump.footprints:
         package = footprint.lib_id.split(":", 1)[-1]
-        if footprint.side != base_models.BoardSide.FRONT:
+        if footprint.side != base_models.BoardSide.FRONT and design.BODY_HEIGHTS.get(package) is not None:
             problems.append(f"{footprint.reference} is not on the front")
         if package not in design.BODY_HEIGHTS:
             problems.append(f"{footprint.reference} ({package}) has no body height")
@@ -105,6 +122,67 @@ def check_parts_front_and_low(dump: models.BoardDump) -> list[str]:
         height = design.BODY_HEIGHTS[package]
         if height is not None and height > constants.DRIVER_FRONT_HEIGHT_LIMIT:
             problems.append(f"{footprint.reference} is {height} mm tall (limit {constants.DRIVER_FRONT_HEIGHT_LIMIT})")
+    return problems
+
+
+def check_only_pin_header(dump: models.BoardDump) -> list[str]:
+    """J2 is the only pin header or socket, and the only plated holes are those of J2, of J4 and of the mounting holes."""
+    holes_allowed = (design.HEADER_REFERENCE, design.WIRE_HOLES_REFERENCE)
+    problems: list[str] = []
+    for footprint in dump.footprints:
+        package = footprint.lib_id.split(":", 1)[-1]
+        if footprint.reference != design.HEADER_REFERENCE and any(name in package for name in _PIN_CONNECTOR_NAMES):
+            problems.append(f"{footprint.reference} ({package}) is a second pin header")
+        plated = any(pad.drill is not None and pad.kind == models.PadKind.THROUGH_HOLE for pad in footprint.pads)
+        if plated and footprint.reference not in holes_allowed and not mounting.is_hole(footprint):
+            problems.append(f"{footprint.reference} has a plated hole")
+    return problems
+
+
+def check_part_orientation(dump: models.BoardDump) -> list[str]:
+    """Each polarised or pin-critical part has pad 1 on its expected side, so that it is not turned."""
+    problems: list[str] = []
+    for reference, side in _PIN_ONE_SIDES.items():
+        footprint = _find(dump, reference)
+        pad = next(item for item in footprint.pads if item.name == "1")
+        offsets = (pad.position.x - footprint.position.x, pad.position.y - footprint.position.y)
+        found = tuple(0 if abs(offset) <= constants.PCB_GEOMETRY_TOLERANCE else (1 if offset > 0 else -1) for offset in offsets)
+        if found != side:
+            problems.append(f"{reference} is turned: pad 1 is on side {found} of its centre, expected {side}")
+    return problems
+
+
+def check_wire_holes(dump: models.BoardDump) -> list[str]:
+    """The holes of J4 are on the places of the holes of J4 of the driver board and on the nets of the design."""
+    pads = {pad.name: pad for pad in _find(dump, design.WIRE_HOLES_REFERENCE).pads}
+    problems: list[str] = []
+    places = zip(driver_parts.link_pad_centers(), design.WIRE_HOLE_NETS, strict=True)
+    for number, (center, net) in enumerate(places, start=1):
+        pad = pads.get(str(number))
+        if pad is None:
+            problems.append(f"J4 has no pad {number}")
+            continue
+        if not _same_place(pad.position, center):
+            problems.append(f"J4 pad {number} is at {pad.position.x:.3f}, {pad.position.y:.3f}, not on the driver's J4")
+        if pad.net != net:
+            problems.append(f"J4 pad {number} is on net {pad.net!r}, expected {net!r}")
+    return problems
+
+
+def check_jig_contacts(dump: models.BoardDump) -> list[str]:
+    """Every surface contact (test point or J5 pad) is on the back under the pogo pin of the same name of the driver
+    board's test jig, and every pogo pin has a contact."""
+    contacts = {_contact_name(row): row for row in contact_table.surface_rows(dump)}
+    pins = {pin.contact: base_models.BoardPoint(x=pin.x, y=pin.y) for pin in jig_design.pogo_contacts()}
+    problems = [f"no contact under the pogo pin for {name}" for name in pins if name not in contacts]
+    for name, row in contacts.items():
+        if name not in pins:
+            problems.append(f"no pogo pin touches {name}")
+            continue
+        if not _same_place(geometry.dut_point(row.x, row.y), pins[name]):
+            problems.append(f"{name} is at {row.x:.3f}, {row.y:.3f}, not under its pogo pin")
+        if _find(dump, row.reference).side != base_models.BoardSide.BACK:
+            problems.append(f"{name} is not on the back")
     return problems
 
 
@@ -202,27 +280,6 @@ def tall_parts_in_zone(
     return result
 
 
-def check_plug_zones(dump: models.BoardDump) -> list[str]:
-    """No other part stands in the area of the plug of J4 or J3."""
-    return [
-        f"{reference} is in the plug area of {header}"
-        for header, reference in plug_zone_intruders(_shapes_by_reference(dump))
-    ]
-
-
-def plug_zone_intruders(shapes: typing.Mapping[str, typing.Sequence[shapely.geometry.Polygon]]) -> list[tuple[str, str]]:
-    """(header, part) for every part with a shape in the plug area of a header other than itself."""
-    result: list[tuple[str, str]] = []
-    for header, limits in PLUG_ZONES.items():
-        zone = shapely.geometry.box(*limits)
-        result += [
-            (header, reference)
-            for reference, outlines in shapes.items()
-            if reference != header and any(shape.intersection(zone).area > _TOLERANCE for shape in outlines)
-        ]
-    return result
-
-
 def check_through_hole_joints(dump: models.BoardDump) -> list[str]:
     """Every through-hole pad lies wholly over the wire window or a solder relief of the compartment wall, so that its
     joint on the back of the board has room."""
@@ -248,13 +305,25 @@ def joint_has_room(center: base_models.BoardPoint, size_x: float, size_y: float)
 
 
 def check_courtyards(dump: models.BoardDump) -> list[str]:
-    """No two courtyards overlap."""
-    boxes = {
-        item.reference: copper.box_polygon(item.courtyard)
-        for item in dump.footprints
-        if item.courtyard is not None and not mounting.is_hole(item)
+    """No two courtyards on the same side overlap; a part with drilled pads counts on both sides."""
+    parts = [item for item in dump.footprints if item.courtyard is not None and not mounting.is_hole(item)]
+    shapes = {item.reference: copper.box_polygon(item.courtyard) for item in parts if item.courtyard is not None}
+    sides = {
+        item.reference: list(base_models.BoardSide) if any(pad.drill is not None for pad in item.pads) else [item.side]
+        for item in parts
     }
-    return [f"courtyards of {first} and {second} overlap" for first, second in overlapping_pairs(boxes)]
+    return [f"courtyards of {first} and {second} overlap" for first, second in overlaps_by_side(shapes, sides)]
+
+
+def overlaps_by_side(
+    shapes: typing.Mapping[str, shapely.geometry.Polygon],
+    sides: typing.Mapping[str, typing.Collection[base_models.BoardSide]],
+) -> list[tuple[str, str]]:
+    """The pairs of references whose shapes overlap on a side of the board that both take up."""
+    found: set[tuple[str, str]] = set()
+    for side in base_models.BoardSide:
+        found.update(overlapping_pairs({name: shape for name, shape in shapes.items() if side in sides[name]}))
+    return sorted(found)
 
 
 def overlapping_pairs(shapes: typing.Mapping[str, shapely.geometry.Polygon]) -> list[tuple[str, str]]:
@@ -318,7 +387,7 @@ def check_supply_pour_pieces(dump: models.BoardDump) -> list[str]:
 
 
 def check_supply_resistance(results: list[controller_models.SupplyResult]) -> list[str]:
-    """Each supply path has a resistance within the limit of its kind, and the three kinds in series drop at most
+    """Each supply path has a resistance within its own limit, and the three kinds in series drop at most
     ``CONTROLLER_BOARD_COPPER_DROP_LIMIT`` at ``CONTROLLER_BOARD_SUPPLY_CURRENT``."""
     problems = [
         f"{result.path.description} ({result.path.net}): {supply.describe(result)}, limit {result.path.limit_milliohm:.1f} milliohm"
@@ -348,6 +417,15 @@ def supply_drop(results: list[controller_models.SupplyResult]) -> float:
 
 def _shapes_by_reference(dump: models.BoardDump) -> dict[str, list[shapely.geometry.Polygon]]:
     return {footprint.reference: _body_shapes(footprint) for footprint in dump.footprints}
+
+
+def _same_place(first: base_models.BoardPoint, second: base_models.BoardPoint) -> bool:
+    return max(abs(first.x - second.x), abs(first.y - second.y)) <= constants.PCB_GEOMETRY_TOLERANCE
+
+
+def _contact_name(row: driver_models.ContactRow) -> str:
+    """The name the jig uses for a surface contact: the reference of a test point, ``J5.<pad>`` for a pogo pad."""
+    return f"{row.reference}.{row.pad}" if row.reference == design.POGO_REFERENCE else row.reference
 
 
 def _find(dump: models.BoardDump, reference: str) -> models.FootprintDump:

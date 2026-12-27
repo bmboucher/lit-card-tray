@@ -2,17 +2,22 @@
 
 import hashlib
 import pathlib
+import shutil
+import subprocess
+import sys
 import zipfile
 
 import deploy
 import pydantic
 import pytest
 
+from jig_tools import constants as jig_constants
 from lit_card_tray.release import build, generators, instructions, manifest, models
 
 _VERSION = "1.2.3"
-_INTERPRETER_ARGUMENTS = 2
-"""The leading ``<python> -m`` of the deploy script's command."""
+_JIG_DIR = pathlib.Path(__file__).resolve().parent.parent / "firmware" / "test_jig"
+_FAKE_KEY = "0123456789abcdef" * 4
+_FAKE_PASSWORD = "hunter2-wifi"
 _TOP = f"lit-card-tray-{_VERSION}/"
 _EXPECTED_ENTRIES = """
 CHANGELOG.md
@@ -25,11 +30,14 @@ LICENSES/GPL-3.0-or-later.txt
 README.txt
 firmware/controller_board/controller_firmware.hex
 firmware/driver_board/driver_board_firmware.hex
-firmware/test_jig/driver_image.bin
+firmware/test_jig/images/controller.bin
+firmware/test_jig/images/driver.bin
 firmware/test_jig/jig_firmware/__init__.py
 firmware/test_jig/jig_firmware/checks/power.py
 firmware/test_jig/jig_firmware/wifi_config.py.example
 firmware/test_jig/main.py
+firmware/test_jig/tools/deploy.py
+firmware/test_jig/tools/jig.py
 pcb/controller_board/bom_jlcpcb.csv
 pcb/controller_board/controller_board_gerbers.zip
 pcb/controller_board/cpl_jlcpcb.csv
@@ -56,7 +64,10 @@ print/stl/tray_front_light_pipes.stl
 """.split()
 _STAGED_FILES = (
     "main.py",
-    "driver_image.bin",
+    "images/driver.bin",
+    "images/controller.bin",
+    "tools/deploy.py",
+    "tools/jig.py",
     "jig_firmware/__init__.py",
     "jig_firmware/checks/power.py",
     "jig_firmware/wifi_config.py.example",
@@ -91,7 +102,10 @@ def test_every_missing_and_empty_source_is_reported(tmp_path: pathlib.Path) -> N
     assert not (tmp_path / "dist").exists()
 
 
-@pytest.mark.parametrize("name", ["jig_firmware/wifi_config.py", "jig_firmware/micropython.uf2"])
+@pytest.mark.parametrize("name", [
+    "jig_firmware/wifi_config.py", "jig_firmware/micropython.uf2", "jig_key.txt", "local/jig_key.txt",
+    "local/notes.py", "tools/jig_host.txt", "board.txt", "tools/firmware.bin",
+])
 def test_forbidden_staged_files_are_rejected(tmp_path: pathlib.Path, name: str) -> None:
     _make_project(tmp_path)
 
@@ -155,7 +169,7 @@ def test_invalid_versions(version: str) -> None:
         models.ReleaseOptions(version=version)
 
 
-def test_readme_names_the_version_and_the_deploy_copy_command(tmp_path: pathlib.Path) -> None:
+def test_readme_names_the_version_and_the_deploy_script(tmp_path: pathlib.Path) -> None:
     _make_project(tmp_path)
     result = _build(tmp_path)
     with zipfile.ZipFile(result.archive) as archive:
@@ -163,8 +177,63 @@ def test_readme_names_the_version_and_the_deploy_copy_command(tmp_path: pathlib.
 
     assert f"release {_VERSION}" in readme
     assert readme == instructions.render(_VERSION, manifest.FIRMWARE_HEX_NAME, manifest.CONTROLLER_HEX_NAME)
-    copy_command = deploy.mpremote_command(None)[_INTERPRETER_ARGUMENTS:]
-    assert " ".join(copy_command) in readme
+    assert "python tools/deploy.py" in readme
+
+
+def test_a_staged_release_holds_no_private_file_and_deploys(
+    tmp_path: pathlib.Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # A copy of the jig folder without the user's private files, with a fake key, fake WiFi settings and fake images.
+    jig_dir = tmp_path / "source" / "firmware" / "test_jig"
+    ignored = shutil.ignore_patterns("wifi_config.py", "local", "build", "__pycache__")
+    shutil.copytree(_JIG_DIR, jig_dir, ignore=ignored)
+    private = {
+        "local/jig_key.txt": _FAKE_KEY,
+        "local/jig_host.txt": "jig.invalid",
+        "jig_firmware/wifi_config.py": f'SSID = "home"\nPASSWORD = "{_FAKE_PASSWORD}"\n',
+        **{f"images/{board}.bin": f"LCTFW:{board};" for board in jig_constants.BOARDS},
+    }
+    for name, content in private.items():
+        (jig_dir / name).parent.mkdir(parents=True, exist_ok=True)
+        (jig_dir / name).write_text(content, encoding="utf-8")
+    monkeypatch.setattr(jig_constants, "JIG_DIR", jig_dir)
+    stage_dir = tmp_path / "release"
+
+    assert deploy.main(["--release-dir", str(stage_dir)]) == 0
+
+    staged = {path.relative_to(stage_dir).as_posix(): path for path in stage_dir.rglob("*") if path.is_file()}
+    assert set(manifest.JIG_REQUIRED_FILES) <= set(staged)
+    for name, path in staged.items():
+        assert path.name not in ("wifi_config.py", "jig_key.txt", "jig_host.txt"), name
+        assert "local" not in pathlib.PurePosixPath(name).parts, name
+        content = path.read_bytes()
+        assert _FAKE_KEY.encode() not in content and _FAKE_PASSWORD.encode() not in content, name
+
+    # The release build accepts exactly what was staged.
+    project = tmp_path / "project"
+    _make_project(project)
+
+    def copy_stage(project_root: pathlib.Path, target: pathlib.Path) -> None:
+        shutil.copytree(stage_dir, target, dirs_exist_ok=True)
+
+    result = build.build_release(models.ReleaseOptions(version=_VERSION), project, copy_stage, _fake_firmware)
+    with zipfile.ZipFile(result.archive) as archive:
+        assert {f"{_TOP}firmware/test_jig/{name}" for name in staged} <= set(archive.namelist())
+
+    # The extracted folder deploys by itself (dry run: no device and no key).
+    command = [sys.executable, str(stage_dir / "tools" / "deploy.py"), "--dry-run", "--no-wifi"]
+    completed = subprocess.run(command, cwd=stage_dir, capture_output=True, text=True)
+    assert completed.returncode == 0, completed.stderr
+    assert not (stage_dir / "local").exists()
+    assert (stage_dir / "build" / "images" / "controller.bin").is_file()
+
+
+def test_readme_names_the_controller_connectors_of_the_board() -> None:
+    readme = " ".join(instructions.render(_VERSION, manifest.FIRMWARE_HEX_NAME, manifest.CONTROLLER_HEX_NAME).split())
+
+    assert "the header J2 of the controller board" in readme
+    assert "programmed through the three J5 pads on its back" in readme
+    assert "J4 holes" in readme
 
 
 ###### PRIVATE #######

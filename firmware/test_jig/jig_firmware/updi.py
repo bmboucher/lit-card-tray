@@ -119,9 +119,10 @@ class Programmer:
         """Erase the flash."""
         self._nvm_command(_NVM_CHIP_ERASE)
 
-    def write_flash(self, data: bytes) -> None:
+    def write_flash(self, data: "bytes | memoryview") -> None:
         """Write the data from the start of the flash, page by page."""
         for offset, page in _pages(data):
+            self._clock.feed_watchdog()
             self._nvm_command(_NVM_BUFFER_CLEAR)
             self._set_pointer(FLASH_START + offset)
             self._store_control(_CS_CTRLA, _CTRLA_ACK_DELAY | _CTRLA_NO_ACK)
@@ -130,9 +131,10 @@ class Programmer:
             self._store_control(_CS_CTRLA, _CTRLA_ACK_DELAY)
             self._nvm_command(_NVM_WRITE_PAGE)
 
-    def verify_flash(self, data: bytes) -> None:
+    def verify_flash(self, data: "bytes | memoryview") -> None:
         """Read back every page and compare; raises with the first wrong address."""
         for offset, page in _pages(data):
+            self._clock.feed_watchdog()
             self._set_pointer(FLASH_START + offset)
             self._repeat(PAGE_SIZE)
             self._send(bytes((_SYNCH, _LD_INCREMENT_BYTE)))
@@ -263,10 +265,11 @@ class Programmer:
         self._wait_nvm_ready()
 
 
-def _pages(data: bytes):
+def _pages(data: "bytes | memoryview"):
     """Yield (offset, page) pairs, the last page filled with 0xFF."""
     if len(data) > FLASH_SIZE:
         raise UpdiError("the image is larger than the flash")
     for offset in range(0, len(data), PAGE_SIZE):
-        page = data[offset:offset + PAGE_SIZE]
+        # ``data`` may be a memoryview, which cannot be joined to bytes.
+        page = bytes(data[offset:offset + PAGE_SIZE])
         yield offset, page + b"\xff" * (PAGE_SIZE - len(page))

@@ -70,10 +70,15 @@ long press from IDLE or SHOW therefore relies mostly on the state carried over f
 
 ### Sleep
 
-In CLOSED, IDLE and SHOW the processor is in power-down and wakes on the button (PD2) or the periodic interrupt of the
+In CLOSED, IDLE and SHOW the processor is in power-down and wakes on a button (PD6, PD2) or the periodic interrupt of the
 RTC (every 1/16 s). It uses idle sleep with a 1 ms timer while a press is being timed, during the two animations and
 while the rail is switching. Unused and analog pins have their input buffers off, the ADC is enabled only for a
 reading, and the sensor divider is powered only around a sample.
+
+## Wires
+
+The button and the light sensor are wired to the bottom row of holes: the button to B1 and the GND hole beside it, the
+sensor to LDR and the GND hole beside it.
 
 ## Constants to tune
 
@@ -88,18 +93,27 @@ All are in `src/config.h`.
 | `CONFIG_WAKE_TIMEOUT_MS`, `CONFIG_SHOW_TIMEOUT_MS` | 8000, 600000 | State time limits. |
 | `CONFIG_SHOW_BRIGHTNESS` | 180 | Brightness of the picked slots. |
 | `CONFIG_BUS_HZ` | 400000 | Set to 100000 if the bus is unreliable. |
-| `CONFIG_DEBUG_UART_ENABLE` | 1 | Set to 0 after tuning: see below. |
+| `CONFIG_DEBUG_UART_ENABLE` | 1 | Set to 0 after tuning: see below. The test jig needs 1. |
 
 The two light thresholds are estimates for a 1 Mohm resistor and a common 5 mm light dependent resistor. They have to
 be set on the real box.
 
-### Reading the light level
+### Debug output and reading the light level
 
-Connect the RX line of a 3.3 V USB serial adapter to TP1 (PC0) and its ground to TP5, at 115200 baud, 8 data bits, no
-parity, 1 stop bit. The board only sends.
+The debug output is on TP2 (marked TX, PF0), a test pad on the back of the board. Connect the RX line of a 3.3 V USB
+serial adapter to it and the adapter's ground to any GND hole or pad, at 115200 baud, 8 data bits, no parity, 1 stop
+bit. The board only sends; it has no serial input.
 
+The back of the board faces into the box once it is mounted. To tune the light level inside the box, solder a wire to
+TP2 before mounting the board.
+
+There are four kinds of line:
+
+- `F=2 J=<jumpers> R=<flags>`: once at start, with the firmware version, the jumper byte and the reset cause
+  (1 = power-on).
+- `S=2 N=144`: the state (numbers in the table above) and the slots in use, at start and at each change.
 - `L=412 D=0`: a light reading (0 to 1023, more dark = higher) and the answer (1 = dark).
-- `S=2 N=144`: a new state (numbers in the table above) and the slots in use.
+- `B=<1 or 2> P=<1 or 0>`: a button pressed or released. Button 2 has no other effect.
 
 **Set `CONFIG_DEBUG_UART_ENABLE` to 0 after tuning.** The debug output is estimated to add about 6 uA in CLOSED,
 more than the rest of the microcontroller draws there (calculated, not measured).
@@ -123,6 +137,7 @@ above the dim room reading, the sensor or the 1 Mohm resistor needs changing.
 | `src/twi_baud.h` | TWI baud value. Portable. |
 | `src/hal.h` | What the portable code asks of the hardware. |
 | `src/hal_avr.h/.c` | Pins, ADC, debug UART, EEPROM (AVR). |
+| `src/image_marker.c` | The text `LCTFW:controller;`, by which the test jig and its tools know the image. |
 | `src/twi.h/.c` | TWI0 host on PC2/PC3 (AVR). |
 | `src/main.c` | Clock, timers, interrupts and sleep (AVR). |
 | `host_tests/` | Tests of the portable code against a model of the board. |
@@ -140,7 +155,8 @@ All commands are run from the project folder (the parent of `firmware/`).
 ```
 
 The tools are found as for the driver firmware (`AVR_GCC_BIN`, else the Arduino IDE's toolchain). The outputs are
-`firmware/controller/build/controller_firmware.elf`, `.hex` and `.lss`. Warnings fail the build.
+`firmware/controller/build/controller_firmware.elf`, `.hex` and `.lss`. Warnings fail the build. The link flag
+`--undefined=image_marker` keeps the marker, which no code refers to.
 
 Host tests (CMake and the MSVC build tools) and pin check:
 
@@ -156,8 +172,15 @@ The pin check imports the `lit_card_tray` package, so the package must be instal
 
 ## Flashing
 
-Untested. Use a serial UPDI adapter switched to 3.3 V, as for the driver board, on J3: UPDI, GND, 3V3 in the driver
-board's order. Connect 3V3 only when the board has no 5 V input. With `pymcuprog` (`COM3` is an example port):
+Untested. The [test jig](../test_jig/README.md) programs and tests the board:
+
+```
+.venv\Scripts\python.exe firmware\test_jig\tools\jig.py flash controller
+```
+
+Without the jig, use a serial UPDI adapter switched to 3.3 V, as for the driver board, on the three J5 pads on the back
+of the board: UPDI, GND, 3V3 in the driver board's order. Reach them with a pogo clip or temporary wires.
+Connect 3V3 only when the board has no 5 V input. With `pymcuprog` (`COM3` is an example port):
 
 ```
 pymcuprog write -t uart -u COM3 -d atmega4808 -f firmware\controller\build\controller_firmware.hex --erase --verify

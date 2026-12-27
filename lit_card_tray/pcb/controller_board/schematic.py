@@ -3,7 +3,7 @@
 from lit_card_tray import constants
 from lit_card_tray import models as base_models
 from lit_card_tray.pcb import models as pcb_models
-from lit_card_tray.pcb.controller_board import design, parts
+from lit_card_tray.pcb.controller_board import design, parts, testpoints
 from lit_card_tray.pcb.schematic import builder
 from lit_card_tray.pcb.schematic import models as sch_models
 
@@ -23,13 +23,14 @@ _FLAG_NETS: tuple[str, ...] = ("GND", "+5V", "VIN_LDO")
 """Nets driven by no power output pin; each gets a power flag."""
 
 _BLOCKS: tuple[tuple[str, float, float, tuple[str, ...], int], ...] = (
-    ("5 V INPUT AND LOAD SWITCH", 14, 20, ("J5", "C1", "C2", "R3", "C10", "Q1", "Q2", "R5", "R4", "C5"), 2),
+    ("5 V INPUT AND LOAD SWITCH", 14, 20, ("C1", "C2", "R3", "C10", "Q1", "Q2", "R5", "R4", "C5"), 2),
     ("SWITCHED RAIL", 90, 20, ("C8", "C9", "R6", "R11", "R12", "J2"), 2),
     ("LOGIC SUPPLY", 14, 118, ("R1", "C3", "U2", "C4", "C6", "C7"), 2),
-    ("BUS AND STATUS LED", 244, 20, ("R7", "R8", "R9", "D1", "J3"), 2),
-    ("DECK: BUTTONS AND LIGHT SENSOR", 244, 100, ("J4", "R13", "C11", "R14", "C12", "R10", "C13", "R15"), 2),
+    ("BUS AND STATUS LED", 244, 20, ("R7", "R8", "R9", "D1"), 2),
+    ("DECK: BUTTONS AND LIGHT SENSOR", 244, 100, ("R13", "C11", "R14", "C12", "R10", "C13", "R15"), 2),
     ("SLOT COUNT JUMPERS", 244, 178, tuple(reference for reference, _, _ in design.COUNT_JUMPERS), 4),
-    ("TEST PADS", 14, 178, tuple(reference for reference, _ in design.TEST_POINTS), 5),
+    ("WIRE HOLES AND POGO PADS", 286, 146, (design.POGO_REFERENCE, design.WIRE_HOLES_REFERENCE), 2),
+    ("TEST PADS", 14, 178, tuple(point.reference for point in testpoints.test_points()), 10),
 )
 """Block heading, position of its first symbol in grid units, references and symbols per row."""
 

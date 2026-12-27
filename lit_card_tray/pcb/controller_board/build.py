@@ -3,6 +3,7 @@ Builds everything of the controller board: library, project, schematic, board, c
 
 Output layout (under ``<project root>/pcb``): the shared ``lib/`` plus ``controller_board/`` with the KiCad project,
 ``gerbers/`` and its zip, BOM, CPL, placement.json, STEP and STL, ``netlist.txt``, ``fabrication_notes.txt``,
+``test_points.csv`` (every contact a jig touches), ``jig_pinout.md`` (the pin table of the driver board's test jig),
 ``reports/`` and ``renders/``. The normal build applies the stored routes (``routes.json``) and never runs the router.
 """
 
@@ -12,8 +13,9 @@ import tempfile
 from lit_card_tray import constants
 from lit_card_tray import models as base_models
 from lit_card_tray.pcb import fabrication, kicad, library, models, netlist, pipeline, project, renders, verification
-from lit_card_tray.pcb.controller_board import board, checks, design, notes, parts, reroute, rules, routes, schematic, supply
+from lit_card_tray.pcb.controller_board import board, checks, design, jig_map, notes, parts, reroute, rules, routes, schematic, supply
 from lit_card_tray.pcb.controller_board import models as controller_models
+from lit_card_tray.pcb.driver_board import contact_table
 from lit_card_tray.pcb.driver_board import models as driver_models
 from lit_card_tray.pcb.schematic import models as sch_models
 from lit_card_tray.pcb.schematic import symbols, writer
@@ -110,6 +112,8 @@ def _write_outputs(
         dump, constants.DRIVER_BOARD_WIDTH, constants.DRIVER_BOARD_HEIGHT, design.BODY_HEIGHTS
     )
     pipeline.write_json(placement, directory / pipeline.PLACEMENT_NAME)
+    contact_table.write_csv(contact_table.rows(dump), directory / contact_table.CONTACT_TABLE_NAME)
+    (directory / jig_map.PINOUT_NAME).write_text(jig_map.pinout_markdown(dump), encoding="utf-8")
     paths.report(supply.REPORT_NAME).write_text(supply.report_text(supply_results), encoding="utf-8")
     reroute.write_request(paths)
     fabrication.export_3d(paths.board, directory / f"{design.BOARD_NAME}.step", directory / f"{design.BOARD_NAME}.stl")

@@ -3,20 +3,34 @@
 ## 1.1.0 (not yet released)
 
 The seventh tray, with a controller. Nothing of it has been printed, assembled, powered or ordered, and no firmware has
-run on hardware. The LED board (revision A), the driver board (revision B), the card tray and the test jig are unchanged.
+run on hardware. The LED board (revision A), the driver board (revision B), the card tray and the test jig hardware are
+unchanged. The test jig has been ordered; it has not been assembled or used.
 
 - **Controller tray.** Two printed halves (`controller_tray_back_body.stl`, `controller_tray_front_body.stl`): the back
   compartment of the card tray with one connector notch, a control chamber with a push button and a light sensor in its
   deck, and one open card bin.
 - **Controller board, revision A.** ATmega4808 that switches the 5 V supply of the driver boards, reads the button and
-  the light sensor, and drives the rows over I2C. Eight solder jumpers set the number of card slots in use. 5 V input
-  without protection.
-- **Controller firmware** in `firmware/controller/`.
+  the light sensor, and drives the rows over I2C. A second button input (hole B2 and back pad TP1, so that the test jig
+  can press it) is fitted; the firmware only reports its presses on the debug output. Eight solder jumpers (FULL SLOTS) set the number of card slots in use.
+  The only pin header is J2, to the driver boards. The supply, button and light sensor wires (AWG 22 at most) are soldered
+  into the eight holes J4 on the bottom edge (5V, GND, B2, GND, LDR, GND, B1, GND). Designed for 1.5 A continuous
+  (calculated, not measured). 5 V input without protection; the power source is not decided.
+- **Programming and test pads** of the controller board (J5 and TP1 to TP29) are on its back at the positions of the
+  driver board's, for the same test jig.
+- **Controller firmware** in `firmware/controller/`. Debug output on the back pad TP2: a line at start, and lines for
+  state changes, light readings and button presses.
+- **Test jig software for both boards.** One Pico program with a stored board selection; every run identifies the board
+  on the jig and refuses a mismatch. Controller test sequence.
+- **Control over WiFi** with `firmware/test_jig/tools/jig.py`, in place of the report web page: every request is signed
+  with a key that `deploy.py` creates. Firmware images are uploaded and the jig program is updated, with rollback,
+  over the network. MicroPython 1.29 or later is recommended; 1.26.0 is the minimum.
+- **Image markers:** both firmwares carry a text that names their board; the jig and its tools check it.
 - **The seven trays are joined outside the box** and lowered in as one block. The far-right tray (seen from the back) is
   built without the pin header J2. The limit on how far the socket may stand out of a tray is now set by the header
   notch of the neighbouring row (1.845 mm) instead of by the spare width of the box (1.61 mm).
 - **Release archive:** adds the controller board order files, the two controller tray STL files and the controller
-  firmware image (`firmware/controller_board/controller_firmware.hex`).
+  firmware image (`firmware/controller_board/controller_firmware.hex`). The test jig folder holds the program, the PC
+  tools and both board images.
 
 ## 1.0.1 (2026-12-22)
 

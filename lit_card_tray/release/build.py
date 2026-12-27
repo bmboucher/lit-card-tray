@@ -2,9 +2,8 @@
 Entry point: ``python -m lit_card_tray.release.build --version 1.0.0`` writes
 ``dist/lit-card-tray-<version>.zip`` and its ``.sha256`` file.
 
-The existing outputs are packaged; ``--rebuild`` runs every generator first. The driver firmware is always rebuilt,
-because the jig firmware holds a copy of its image, and the controller firmware is always rebuilt too, so that neither
-image can be older than its source. The archive is deterministic: the same input files give the same bytes.
+The existing outputs are packaged; ``--rebuild`` runs every generator first. Both firmwares are always rebuilt, because
+the jig firmware holds copies of their images, so that no image can be older than its source. The archive is deterministic: the same input files give the same bytes.
 """
 
 import argparse
@@ -31,10 +30,11 @@ type FirmwareBuilder = collections.abc.Callable[[pathlib.Path], None]
 """Compiles a firmware of the project given."""
 
 _README_NAME = "README.txt"
-_FORBIDDEN_NAMES = ("wifi_config.py",)
+_FORBIDDEN_NAMES = ("wifi_config.py", "jig_key.txt", "jig_host.txt", "board.txt")
+_FORBIDDEN_FOLDER = "local"
 _FORBIDDEN_SUFFIXES = (".uf2", ".3mf", ".elf")
 _BINARY_SUFFIXES = (".bin", ".hex")
-_OWN_BINARIES = (manifest.FIRMWARE_HEX_NAME, manifest.CONTROLLER_HEX_NAME, manifest.JIG_IMAGE_NAME)
+_OWN_BINARIES = (manifest.FIRMWARE_HEX_NAME, manifest.CONTROLLER_HEX_NAME, *manifest.JIG_IMAGE_NAMES)
 _ZIP_TIMESTAMP = (1980, 1, 1, 0, 0, 0)
 _ZIP_UNIX_SYSTEM = 3
 _ZIP_PERMISSIONS = 0o100644 << 16
@@ -103,7 +103,7 @@ def _collect_files(
     except generators.GeneratorError as error:
         problems.append(f"the controller firmware could not be built: {error}")
 
-    # Staging rebuilds the driver firmware, so it runs before the hex file of the allowlist is read.
+    # Staging rebuilds both firmwares, so it runs before the hex files of the allowlist are read.
     with tempfile.TemporaryDirectory() as temporary:
         stage_dir = pathlib.Path(temporary) / "test_jig"
         try:
@@ -152,7 +152,9 @@ def _collect_staged(stage_dir: pathlib.Path) -> tuple[list[models.PackagedFile],
 
 
 def _is_package_source(name: str) -> bool:
-    return name.startswith(f"{manifest.JIG_PACKAGE_NAME}/") and name.endswith(".py")
+    """A module of the jig program or of its PC tools."""
+    folders = (f"{manifest.JIG_PACKAGE_NAME}/", f"{manifest.JIG_TOOLS_NAME}/")
+    return name.startswith(folders) and name.endswith(".py")
 
 
 def _forbidden_problems(files: list[models.PackagedFile]) -> list[str]:
@@ -162,7 +164,8 @@ def _forbidden_problems(files: list[models.PackagedFile]) -> list[str]:
         path = pathlib.PurePosixPath(packaged.destination)
         suffix = path.suffix.lower()
         foreign_binary = suffix in _BINARY_SUFFIXES and path.name not in _OWN_BINARIES
-        if path.name.lower() in _FORBIDDEN_NAMES or suffix in _FORBIDDEN_SUFFIXES or foreign_binary:
+        private = path.name.lower() in _FORBIDDEN_NAMES or _FORBIDDEN_FOLDER in (part.lower() for part in path.parts)
+        if private or suffix in _FORBIDDEN_SUFFIXES or foreign_binary:
             problems.append(f"must not be published: {packaged.destination}")
     return problems
 

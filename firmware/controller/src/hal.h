@@ -43,6 +43,10 @@ uint16_t hal_timer_count(void);
 void hal_save_random(uint32_t state);
 
 /* Debug UART output. */
+/* Once at start: the firmware version, the raw jumper value and the reset flags register. */
+void hal_log_boot(uint8_t version, uint8_t jumpers, uint8_t reset_flags);
+/* A debounced change of button 1 or 2. */
+void hal_log_button(uint8_t number, bool pressed);
 void hal_log_light(uint16_t reading, bool dark);
 void hal_log_state(uint8_t state, uint8_t count);
 

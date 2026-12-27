@@ -17,9 +17,9 @@ Status
 ------
 This is an untested design. The LED boards have been ordered by the owner, at
 1.6 mm. The owner has printed a test piece of an earlier geometry of the card
-tray. Nothing else has been printed, assembled or powered, and the driver board,
-the controller board and the test jig have not been ordered. No firmware has run
-on hardware. The checks of the design were made by software on the generated
+tray. The test jig has been ordered; it has not been assembled or used. Nothing
+else has been printed, assembled or powered, and the driver board and the
+controller board have not been ordered. No firmware has run on hardware. The checks of the design were made by software on the generated
 files.
 
 Source, full documentation and assembly
@@ -70,8 +70,9 @@ Set the options as in fabrication_notes.txt of each board. The LED board must be
 1.6 mm thick with white solder mask. The rotations in the placement files are
 not confirmed: check every polarised part in the placement preview. A reversed
 capacitor C1 of the controller board can overheat. The chain connectors J1 and
-J2 of the driver board and the headers J2, J3 and J4 of the controller board are
-not assembled; fit them by hand.
+J2 of the driver board and the header J2 of the controller board are not
+assembled; fit them by hand. The wires of the controller board (supply, button,
+light sensor) are soldered by hand into its J4 holes.
 
 Test jig board (optional): order it bare from test_jig_gerbers.zip with the
 settings in fabrication_notes.md, and solder the parts of bom_digikey.csv by
@@ -81,6 +82,8 @@ supports): the notes say what to change if its height differs.
 
 3. Flashing the boards (untested)
 ---------------------------------
+The test jig (section 4) programs and tests both boards. Without it:
+
 The driver board has an ATmega4808, programmed over UPDI at 3.3 V. Connect a
 serial UPDI adapter to header J3 (UPDI and GND; connect 3V3 only when the board
 is not powered from its bus). COM3 is an example port:
@@ -89,30 +92,44 @@ is not powered from its bus). COM3 is an example port:
 
 This writes the flash only. Do not write the fuses; no fuse changes are needed.
 
-The controller board has the same microcontroller and its own UPDI header J3
-(UPDI, GND, 3V3; connect 3V3 only when the board has no 5 V input). With
-pymcuprog and a serial UPDI adapter switched to 3.3 V:
+The controller board has the same microcontroller and is programmed through the
+three J5 pads on its back (UPDI, GND, 3V3; connect 3V3 only when the board has
+no 5 V input). It has no programming header: touch the pads with a pogo pin clip
+or solder temporary wires to them. With pymcuprog and a serial UPDI adapter
+switched to 3.3 V:
 
   pymcuprog write -t uart -u COM3 -d atmega4808 -f firmware/controller_board/$controller_hex_name --erase --verify
 
 No fuse changes are needed. See firmware/controller/README.md in the source
 repository, also for how to set the light sensor thresholds.
 
-4. Loading the test jig firmware (untested)
+4. Loading the test jig software (untested)
 -------------------------------------------
 1. Download the official MicroPython .uf2 for the board RPI_PICO2_W (version
-   1.25 or later) from micropython.org. Hold BOOTSEL while plugging in the Pico
-   and copy the file to the USB drive that appears.
-2. For WiFi, copy firmware/test_jig/jig_firmware/wifi_config.py.example to
-   wifi_config.py in the same folder and set SSID and PASSWORD. Leave it out for
-   no WiFi. The password is stored in plain text on the Pico.
-3. Install mpremote (python -m pip install mpremote). In the folder
-   firmware/test_jig run:
+   1.29 or later recommended, 1.26.0 at least) from micropython.org. Hold BOOTSEL
+   while plugging in the Pico and copy the file to the USB drive that appears.
+2. Install the two packages of the PC tools:
 
-  mpremote cp -r jig_firmware : + cp driver_image.bin :driver_image.bin + cp main.py :main.py + reset
+  python -m pip install mpremote pydantic
 
-The jig programs the driver board itself, so step 3 is not needed for it
-if it goes on the jig.
+3. For WiFi, copy firmware/test_jig/jig_firmware/wifi_config.py.example to
+   wifi_config.py in the same folder and set SSID and PASSWORD. The password is
+   stored in plain text on the Pico.
+4. With the Pico on USB, in the folder firmware/test_jig run:
+
+  python tools/deploy.py
+
+   This creates your own key in local/jig_key.txt and installs the program and
+   both board images. Without WiFi settings, add --no-wifi, and select the board
+   for the START button with --board driver or --board controller.
+5. Over WiFi, with a board on the jig:
+
+  python tools/jig.py flash driver
+  python tools/jig.py flash controller
+  python tools/jig.py
+
+   The last command prints the last report. See firmware/test_jig/README.md in
+   the source repository.
 
 License
 -------

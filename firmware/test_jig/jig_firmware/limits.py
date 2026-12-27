@@ -161,7 +161,157 @@ WIFI_RETRY_MS = 15000
 """Time between connection attempts."""
 HTTP_PORT = 80
 """Port of the report server."""
-HTTP_TIMEOUT_MS = 500
-"""A client that has not sent its request after this long is dropped. Browsers open spare connections that send nothing, and these hold up the idle loop."""
-HTTP_REQUEST_MAX_BYTES = 4096
-"""At most this much of a request is read."""
+
+###### BOARD IDENTIFICATION ######
+
+IDENTIFY_AFTER_POWER_ON_MS = 400
+"""Earliest time after switching on at which a board is identified. The driver firmware wakes its drivers about
+270 ms after switch-on (64 ms start-up time of the fuse, then 200 ms), which changes the drop of D1; both readings
+of the drop have to lie on the same side of that. ESTIMATE."""
+IDENTIFY_BIAS_SETTLE_MS = 2
+"""Wait after changing BIAS before reading the eight lines: 10 kohm into at most 1 nF is 10 us."""
+IDENTIFY_LINE_READS = 3
+"""Reads of the eight lines with BIAS high, which must agree on a controller board. ESTIMATE."""
+IDENTIFY_LINE_READ_GAP_MS = 1
+"""Time between those reads. ESTIMATE."""
+NFAULT_DISCHARGE_MS = 2
+"""How long the pull-up probe holds GP15 low: C11 100 nF through R13 and the jig's R7 (2 kohm) is 0.2 ms."""
+NFAULT_RECOVERY_US = 150
+"""Time after release at which GP15 is read. With R2 (10 kohm into at most 200 pF, 2 us) it is high; a controller's
+pull-up of at least 20 kohm (data sheet 20 to 50) into 100 nF has reached only 0.24 V."""
+NFAULT_RECOVERY_MAX_US = 400
+"""A read later than this is discarded: a controller's line is then at 0.60 V, still below the 0.8 V low level."""
+NFAULT_RECOVERY_TRIES = 3
+"""Attempts to read in time before the probe gives no answer. ESTIMATE."""
+IDENTIFY_DROP_INTERVAL_MS = 150
+"""Time between the two readings of VBUS - VM: a rail discharging through 1 kohm and 110 uF (0.11 s) moves by volts
+in this time; the rise takes under 30 ms (ESTIMATE)."""
+IDENTIFY_DROP_STABLE_V = 0.1
+"""Largest difference between the two readings of a diode drop. ESTIMATE."""
+ADDRESS_GROUNDED_MAX_V = 0.3
+"""An address pad of a controller board is a ground pad: below this after the multiplexer capacitor was charged."""
+
+###### CONTROLLER BOARD ######
+
+CTRL_BOOT_LINE_TIMEOUT_MS = 500
+"""Longest wait for the first debug line: 64 ms start-up time of the default fuse, plus the regulator. ESTIMATE."""
+CTRL_DEBUG_POLL_MS = 5
+"""Period of polling the debug output. ESTIMATE."""
+CTRL_SW_EN_TIMEOUT_MS = 500
+"""Longest wait for SW_EN to go high after the start. ESTIMATE."""
+CTRL_STATUS_ON_TIMEOUT_MS = 1500
+"""CONFIG_RAIL_UP_TIMEOUT_MS 300 + CONFIG_BOOT_TIMEOUT_MS 600 of the firmware, plus margin. ESTIMATE."""
+CTRL_RAIL_UP_TIMEOUT_MS = 600
+"""Longest wait for the switched rail to reach VBUS. ESTIMATE."""
+CTRL_RAIL_DROP_MAX_V = 0.2
+"""Largest VBUS - rail with the rail on: Q1 drops millivolts at 5 mA, the rest is the difference between two ADC
+paths. ESTIMATE."""
+CTRL_RAIL_OFF_MAX_V = 0.5
+"""The switched rail counts as off below this. ESTIMATE."""
+CTRL_RAIL_OFF_TIMEOUT_MS = 3000
+"""CONFIG_RAIL_OFF_TIMEOUT_MS of the firmware."""
+CTRL_VIN_LDO_MIN_V = 3.0
+"""Lowest regulator input. ESTIMATE."""
+CTRL_VIN_LDO_DROP_V = (-0.15, 1.0)
+"""VBUS less the regulator input, so that the limit follows the 5 V supply. The drop is across R1, 100 ohm: 1.0 V at
+10 mA. The two are read through different dividers (0.5 from 0.1 % parts, 390k / 100k from 1 % parts), which can differ
+by about 0.1 V at 5 V, hence the negative lower limit. ESTIMATE."""
+CTRL_DISCHARGE_TIMEOUT_MS = 20000
+"""Longest wait for the 3.3 V of the controller board to fall after switching off: it has a regulator behind 100 ohm
+and little load on it, so it takes longer than the driver board's. ESTIMATE."""
+CTRL_CURRENT_START_A = (0.0005, 0.040)
+"""Supply current before programming. ESTIMATE."""
+CTRL_CURRENT_WAKE_A = (0.004, 0.040)
+"""Supply current with the rail on. ESTIMATE."""
+CTRL_CURRENT_IDLE_A = (0.0008, 0.0030)
+"""Supply current asleep: 2 x 3.3 V / 4.7 kohm = 1.4 mA through the jig's pull-ups while the firmware holds the bus
+low. ESTIMATE."""
+CTRL_BUS_READS = 20
+"""Reads of SDA and SCL, one per CTRL_BUS_READ_GAP_MS. ESTIMATE."""
+CTRL_BUS_READ_GAP_MS = 1
+"""Time between those reads. ESTIMATE."""
+CTRL_BUS_HIGH_MIN = 18
+"""Reads of CTRL_BUS_READS that must be high on an idle bus with the rail on. ESTIMATE."""
+CTRL_PRESS_SHORT_MS = 150
+"""A short press; the firmware debounces for 30 ms and takes 800 ms as a long press. ESTIMATE."""
+CTRL_PRESS_LONG_MS = 1000
+"""A long press, above the 800 ms of the firmware. ESTIMATE."""
+CTRL_BUTTON_REPORT_MS = 300
+"""Longest wait for the debug line of a button edge. ESTIMATE."""
+CTRL_NO_CHANGE_MS = 500
+"""How long no state line may follow a press of button 2. ESTIMATE."""
+CTRL_LIGHT_PULSE_V = (0.95, 1.22)
+"""Light line while the firmware powers it, with no sensor: 3.3 x 490 / 1490 = 1.085 V, 12 % either way. ESTIMATE."""
+CTRL_LIGHT_OFF_MAX_V = 0.15
+"""Light line outside the pulse. ESTIMATE."""
+CTRL_LIGHT_READING = (300, 375)
+"""Reading of the firmware on the jig: 1.085 / 3.3 x 1023 = 336. ESTIMATE."""
+CTRL_LIGHT_WAIT_MS = 1500
+"""The firmware samples once per second and powers the sensor for 125 ms. ESTIMATE."""
+CTRL_DRAW_TIMEOUT_MS = 6500
+"""300 + 600 + CONFIG_DRAW_MS 3600 of the firmware, plus margin. ESTIMATE."""
+CTRL_FRAME_DWELL_MS = 100
+"""Longest wait for a frame to one address; frames come every 20 ms. ESTIMATE."""
+CTRL_REFRESH_WAIT_MS = 1300
+"""Longest wait for a frame after the draw; the firmware refreshes every second. ESTIMATE."""
+CTRL_PICK_COUNT = 10
+"""Slots the firmware picks in one draw (all of them when there are fewer)."""
+CTRL_PICK_BRIGHTNESS = 180
+"""Brightness byte of a picked slot in the firmware."""
+CONTROLLER_BUS_CHECK = True
+"""False skips the frame checks, for a jig where machine.I2CTarget does not work."""
+DEBUG_BAUD = 115200
+"""Debug output of the controller; its internal oscillator is a few percent off and mid-bit sampling tolerates about
+5 %. ESTIMATE."""
+DEBUG_BUFFER_CHARS = 4096
+"""Characters the capture holds between power-on and power-off. ESTIMATE."""
+
+###### HTTP SERVER AND UPKEEP ######
+
+HTTP_HEADER_MAX_BYTES = 2048
+"""Largest header block of a request."""
+HTTP_HEADER_TIMEOUT_MS = 2000
+"""A client that has not sent its header block after this long is dropped. ESTIMATE."""
+HTTP_BUSY_HEADER_TIMEOUT_MS = 150
+"""The same during a run, which waits meanwhile. ESTIMATE."""
+HTTP_BUSY_PERIOD_MS = 250
+"""During a run the server is polled at most this often. ESTIMATE."""
+HTTP_BODY_IDLE_MS = 3000
+"""Longest time without progress while a body is received. ESTIMATE."""
+HTTP_BODY_TOTAL_MS = 20000
+"""Longest time for a whole body. ESTIMATE."""
+HTTP_SEND_TIMEOUT_MS = 5000
+"""Longest time to send a response. ESTIMATE."""
+HTTP_BUSY_SEND_TIMEOUT_MS = 250
+"""The same during a run: a controller test step has about 8 s. ESTIMATE."""
+UPDATE_FILE_MAX_BYTES = 32768
+"""Largest program file accepted by an update; the largest module is about 12 KB."""
+NONCE_LIFETIME_S = 30
+"""Age at which a nonce stops being valid. ESTIMATE."""
+NONCE_MAX_USED = 64
+"""Used nonces remembered; one poll per second fills 30."""
+NONCE_RETRY_AFTER_S = 5
+"""Retry-After of the 503 answer when the used set is full. ESTIMATE."""
+RESTART_DELAY_MS = 500
+"""Time between answering a request that restarts the Pico and the restart. ESTIMATE."""
+WATCHDOG_FALLBACK_MS = 8300
+"""Watchdog time where MicroPython refuses WATCHDOG_MS: 1.26 to 1.28 allow at most 8388 ms on the RP2350. Every wait
+feeds the watchdog more often than this."""
+WATCHDOG_MS = 16000
+"""Watchdog period; the port's limit on the RP2350 is 16777 ms. main.py uses the same for a pending program."""
+UPDATE_CONFIRM_TIMEOUT_S = 180
+"""An updated program that has had no signed request after this long is restarted. ESTIMATE."""
+UPDATE_TRIES = 2
+"""Boots an updated program gets to be confirmed before the old one returns. ESTIMATE."""
+UPDATE_ACTIVATE_MAX_BYTES = 8192
+"""Largest body of an activation; 30 files take about 3 KB."""
+STEP_FAILURES_BEFORE_RESTART = 50
+"""Passes of the idle loop that may fail in a row before the Pico is restarted. ESTIMATE."""
+STEP_FAILURE_RESTART_MIN_UPTIME_S = 120
+"""No restart for failing passes before this uptime, so that a lasting fault cannot restart in a quick loop. ESTIMATE."""
+WIFI_REINIT_AFTER_MS = 300000
+"""After this long offline the WiFi interface is switched off and on. ESTIMATE."""
+LOG_LINES = 200
+"""Lines of the event log kept in RAM."""
+HISTORY_RUNS = 10
+"""Runs listed in the status."""

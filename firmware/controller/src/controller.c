@@ -46,7 +46,13 @@ static void handle_event(struct controller *controller, enum box_event event, ui
 
 static void step_button(struct controller *controller, const struct controller_inputs *inputs)
 {
+    bool was_pressed = controller->button.pressed;
     enum button_event event = button_step(&controller->button, inputs->button_pressed, inputs->now_ms);
+
+    /* Before the event, so that the button line precedes the state line it causes. */
+    if (controller->button.pressed != was_pressed) {
+        hal_log_button(1u, controller->button.pressed);
+    }
 
     if (event == BUTTON_NONE) {
         return;
@@ -57,6 +63,17 @@ static void step_button(struct controller *controller, const struct controller_i
         handle_event(controller, EVENT_PRESS, inputs->now_ms);
     } else {
         handle_event(controller, event == BUTTON_SHORT ? EVENT_SHORT : EVENT_LONG, inputs->now_ms);
+    }
+}
+
+/* Button 2 has no function: its debounced changes are reported and nothing else happens. */
+static void step_button2(struct controller *controller, const struct controller_inputs *inputs)
+{
+    bool was_pressed = controller->button2.pressed;
+
+    (void)button_step(&controller->button2, inputs->button2_pressed, inputs->now_ms);
+    if (controller->button2.pressed != was_pressed) {
+        hal_log_button(2u, controller->button2.pressed);
     }
 }
 
@@ -157,23 +174,30 @@ static enum controller_sleep sleep_wanted(const struct controller *controller)
 {
     enum power_phase phase = controller->power.phase;
     enum box_state state = controller->box.state;
-    bool needs_milliseconds = button_busy(&controller->button) || state == STATE_WAKE || state == STATE_DRAW
+    bool needs_milliseconds = button_busy(&controller->button) || button_busy(&controller->button2)
+        || state == STATE_WAKE || state == STATE_DRAW
         || phase == POWER_RISING || phase == POWER_BOOTING || phase == POWER_BLANKING;
 
     return needs_milliseconds ? CONTROLLER_SLEEP_IDLE : CONTROLLER_SLEEP_DOWN;
 }
 
-void controller_init(struct controller *controller, uint32_t random_seed, uint32_t now_ms)
+void controller_init(struct controller *controller, uint32_t random_seed, uint32_t now_ms, uint8_t reset_flags)
 {
+    uint8_t jumpers;
+
     memset(controller, 0, sizeof *controller);
     hal_set_light_power(false);
     hal_set_status_led(false);
     box_init(&controller->box);
     button_init(&controller->button);
+    button_init(&controller->button2);
     light_init(&controller->light);
     power_init(&controller->power, now_ms);
     rng_seed(&controller->rng, random_seed);
-    read_count(controller);
+    jumpers = hal_read_jumpers();
+    controller->count = slots_in_use(jumpers);
+    hal_log_boot(CONFIG_FIRMWARE_VERSION, jumpers, reset_flags);
+    hal_log_state((uint8_t)controller->box.state, controller->count);
 }
 
 enum controller_sleep controller_step(struct controller *controller, const struct controller_inputs *inputs)
@@ -182,6 +206,7 @@ enum controller_sleep controller_step(struct controller *controller, const struc
     enum power_phase phase = controller->power.phase;
 
     step_button(controller, inputs);
+    step_button2(controller, inputs);
     power_request(&controller->power, box_needs_power(controller->box.state));
     power_step(&controller->power, inputs->now_ms);
     step_light(controller, inputs);

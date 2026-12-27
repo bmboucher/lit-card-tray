@@ -1,6 +1,6 @@
 """Checks of the supply switch, the supply voltages and the supply current."""
 
-from jig_firmware import checks, limits, pins
+from jig_firmware import boards, checks, limits, pins
 
 TYPE_CHECKING = False
 if TYPE_CHECKING:
@@ -28,11 +28,17 @@ def check_switch_off(jig: "interfaces.Jig", report: "report_module.Report") -> N
         raise checks.Abort("the board is powered with the switch off (Q1 shorted, or powered through J1/J2)")
 
 
-def check_before_programming(jig: "interfaces.Jig", report: "report_module.Report") -> float:
-    """Supplies of the board as delivered. Aborts if it must not be programmed; returns V_SW."""
+def check_before_programming(jig: "interfaces.Jig", report: "report_module.Report",
+                             board: str = boards.DRIVER) -> float:
+    """
+    Supplies of the board as delivered. Aborts if it must not be programmed; returns V_SW. The controller board has no
+    diode between VBUS and VM (there VM is its switched rail), and its own current limits.
+    """
     report.heading("Supplies")
     jig.sleep_ms(limits.SUPPLY_SETTLE_MS)
-    vsw, good = _measure_supplies(jig, report, limits.CURRENT_ASLEEP_A)
+    driver = board == boards.DRIVER
+    vsw, good = _measure_supplies(jig, report, limits.CURRENT_ASLEEP_A if driver else limits.CTRL_CURRENT_START_A,
+                                  diode=driver)
     if not good:
         raise checks.Abort("VBUS, 3V3 or supply current is wrong; the board is not programmed")
     return vsw
@@ -51,11 +57,11 @@ def check_with_drivers_awake(jig: "interfaces.Jig", report: "report_module.Repor
                        limits.VCP_MAX_V)
 
 
-def wait_until_discharged(jig: "interfaces.Jig") -> bool:
+def wait_until_discharged(jig: "interfaces.Jig", timeout_ms: int = limits.DISCHARGE_TIMEOUT_MS) -> bool:
     """With the board switched off, wait for its 3.3 V to fall; False on timeout."""
     started = jig.ticks_ms()
     while jig.read_voltage("3V3") >= limits.DISCHARGED_3V3_MAX_V:
-        if jig.ticks_diff(jig.ticks_ms(), started) >= limits.DISCHARGE_TIMEOUT_MS:
+        if jig.ticks_diff(jig.ticks_ms(), started) >= timeout_ms:
             return False
         jig.sleep_ms(limits.POLL_MS)
     return True
@@ -64,12 +70,12 @@ def wait_until_discharged(jig: "interfaces.Jig") -> bool:
 ###### PRIVATE #######
 
 def _measure_supplies(jig: "interfaces.Jig", report: "report_module.Report",
-                      current_limits: tuple[float, float]) -> tuple[float, bool]:
+                      current_limits: tuple[float, float], diode: bool = True) -> tuple[float, bool]:
     """Returns V_SW, and whether VBUS, 3V3 and the current are all good."""
     vsw = jig.read_voltage("V_SW")
     vbus = jig.read_voltage(pins.VBUS_SIGNAL)
     rail = jig.read_voltage("3V3")
-    vm = jig.read_voltage("VM")
+    vm = jig.read_voltage("VM") if diode else 0.0
     current = jig.supply_current()
     vbus_good = vbus >= limits.VBUS_MIN_V
     absent = vbus_good and (rail < limits.DISCHARGED_3V3_MAX_V or current < current_limits[0])
@@ -78,9 +84,10 @@ def _measure_supplies(jig: "interfaces.Jig", report: "report_module.Report",
     report.measure("V_SW", vsw, limits.VSW_V[0], limits.VSW_V[1])
     report.measure("VBUS", vbus, limits.VBUS_MIN_V, None)
     rail_good = report.measure("3V3", rail, limits.RAIL_3V3_V[0], limits.RAIL_3V3_V[1], hint=hint)
-    drop = vbus - vm
-    report.measure("VBUS - VM (diode D1)", drop, limits.VM_DROP_V[0], limits.VM_DROP_V[1],
-                   hint=_SJ4_HINT if drop < limits.VM_DROP_V[0] else "")
+    if diode:
+        drop = vbus - vm
+        report.measure("VBUS - VM (diode D1)", drop, limits.VM_DROP_V[0], limits.VM_DROP_V[1],
+                       hint=_SJ4_HINT if drop < limits.VM_DROP_V[0] else "")
     current_good = report.measure("Supply current", current * _MILLIAMPS, current_limits[0] * _MILLIAMPS,
                                   current_limits[1] * _MILLIAMPS, unit="mA", hint=hint)
     return vsw, vbus_good and rail_good and current_good
