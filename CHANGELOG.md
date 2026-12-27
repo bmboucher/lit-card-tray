@@ -6,12 +6,14 @@ The seventh tray, with a controller. Nothing of it has been printed, assembled, 
 run on hardware. The LED board (revision A), the driver board (revision B), the card tray and the test jig hardware are
 unchanged. The test jig has been ordered; it has not been assembled or used.
 
-- **Controller tray.** Two printed halves (`controller_tray_back_body.stl`, `controller_tray_front_body.stl`): the back
-  compartment of the card tray with one connector notch, a control chamber with a push button and a light sensor in its
-  deck, room for a PowerBoost 1000C with its USB connector up, a crosswise battery bay and one open
-  card bin. The battery (two round cells, one above the other) lies on two 45 degree ledges under a roof close above it
-  and slides out through the outer side wall; a flat tongue with a lip holds it, and a window in that wall takes the
-  battery plug. The tongue's stiffness and strain are calculated only. The PowerBoost screws are to cut their own thread.
+- **Controller tray.** Three printed pieces (`controller_tray_back_body.stl`, `controller_tray_middle_body.stl`,
+  `controller_tray_front_body.stl`). The back piece has the back compartment of the card tray with one connector notch
+  and a deck with a push button, a light sensor, a slanted grille and a USB opening, over a PowerBoost 1000C on
+  heat-set inserts. The middle piece has a slanted wall on which the cards lean, at an angle derived so that they clear
+  the lid like a pile of ten cards in a card tray (14.16 degrees), a slanted battery bay behind it and inlet slots. The
+  two are held by two M2 x 4 screws; the middle and front piece are glued, and the card bin has a flat floor. The battery
+  pack slides in through the outer side wall and a flat tongue with a lip holds it. Its stiffness and strain are
+  calculated only.
 - **Controller board, revision A.** ATmega4808 that switches the 5 V supply of the driver boards, reads the button and
   the light sensor, and drives the rows over I2C. It senses the battery voltage (hole BAT) and the charger (hole USB, back
   pad TP1) of a PowerBoost 1000C. Eight solder jumpers (FULL SLOTS) set the number of card slots in use.
@@ -35,7 +37,7 @@ unchanged. The test jig has been ordered; it has not been assembled or used.
 - **The seven trays are joined outside the box** and lowered in as one block. The far-right tray (seen from the back) is
   built without the pin header J2. The limit on how far the socket may stand out of a tray is now set by the header
   notch of the neighbouring row (1.845 mm) instead of by the spare width of the box (1.61 mm).
-- **Release archive:** adds the controller board order files, the two controller tray STL files and the controller
+- **Release archive:** adds the controller board order files, the three controller tray STL files and the controller
   firmware image (`firmware/controller_board/controller_firmware.hex`). The test jig folder holds the program, the PC
   tools and both board images.
 - **Repository layout:** the folders `cad/`, `stl/`, `renders/` and `jig/` moved under `mechanical/`. The paths inside the

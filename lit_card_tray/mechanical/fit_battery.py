@@ -1,18 +1,20 @@
 """
-Fit checks of the battery bay and the PowerBoost of the controller tray: the battery on its two ledges, the lip of the
-tongue and the tongue bent to release it, the ways the battery, the PowerBoost, the screws, the screwdriver and the two
-plugs go in and out, and the walls left round them.
+Fit checks of the battery bay of the controller tray's middle piece and of the PowerBoost on the back piece: the pack held
+in its slanted bay, the lip of the tongue and the tongue bent to release it, the lead, the ways the battery, the
+PowerBoost, its screws, the screwdriver and the two plugs go in and out, and the walls left round them.
 """
 
 import math
+import typing
 
 import manifold3d
 import numpy
 import pydantic
+import shapely
 
 from lit_card_tray import constants, models
 from lit_card_tray.layout import battery_bay, check_battery, controller_tray, floor, powerboost
-from lit_card_tray.mechanical import controller_parts, fit_assembly, fit_controller, fit_results, fit_sweeps, solids
+from lit_card_tray.mechanical import controller_parts, fit_assembly, fit_plan, fit_results, fit_sweeps, solids
 from lit_card_tray.mechanical import models as mech_models
 
 _FAR_BELOW: float = -60.0
@@ -25,7 +27,10 @@ _FAR_OUT: float = 110.0
 """Y to which the battery and the plug are drawn out of the +Y side of the tray."""
 
 _DRIVER_END_X: float = 80.0
-"""X in the card bin from which the screwdriver reaches to a screw."""
+"""X from which the screwdriver reaches to a screw of the PowerBoost, or the board comes in."""
+
+_SERVICE_TRAVEL: float = 35.0
+"""How far the middle piece is slid from the back piece while the battery plug is fitted."""
 
 _TONGUE_STEPS: int = 34
 """Number of pieces of the outline of the bent tongue along its length."""
@@ -33,8 +38,20 @@ _TONGUE_STEPS: int = 34
 _TONGUE_CUT_MARGIN: float = 0.1
 """How much wider than the tongue the cut is that removes it before the bent one is added."""
 
-_LOWERED: float = 0.5
-"""How far the battery is moved down to show that each ledge is under it."""
+_PUSHED: float = 1.0
+"""How far the battery is moved along X and Z to show that the bay holds it."""
+
+_PUSHED_TO_SKIN: float = 0.3
+"""How far the battery is moved toward the skin on the -Y face, which stops it."""
+
+_PUSHED_TO_LIP: float = 0.8
+"""How far the battery is moved toward +Y, where the lip stops it."""
+
+_TILT_DEGREES: float = 3.0
+"""Tilt about its lower edge, and of one end against the other, that the bay does not allow."""
+
+_PLAY: float = 0.3
+"""Shift along X and Z within the clearance of the bay, at which the lip is still looked at."""
 
 _PULLED: float = 1.5
 """How far the battery is moved toward +Y from each place it can take, to show that the lip holds it."""
@@ -43,40 +60,52 @@ _LONGER: float = 0.4
 """How much longer than drawn the battery is taken to be when the lip rises behind it."""
 
 _POSE_STEP: float = 0.05
-"""Step of the lift of the -Y end of the battery in the search of the places it can take."""
+"""Step of the lift of the battery in the search of how far it can rise."""
 
 _POSE_LIMIT: float = 9.0
 """Lift at which that search gives up."""
 
-_TILT_PARTS: int = 2
-"""Number of tilts tried on each side of the level pack, up to the largest."""
-
 _RISE_STEPS: int = 10
 """Number of heights at which the lip is looked at while it comes up behind a longer pack."""
+
+_LIP_MARGIN: float = 0.5
+"""How far before the lip the flat part of the tongue ends."""
 
 _PROBE_WIDTH: float = 0.2
 """Width of the slabs that measure the tongue and the cell in the mesh."""
 
-_CYLINDER_SEGMENTS: int = 128
-
 _MIN_PART_GAP: float = 0.5
+_MIN_RESTING_ABOVE_TONGUE: float = 0.3
+_WIDE_PLUG_BODY: tuple[float, float] = (9.0, 12.0)
+"""Size (along X, along Y) of the widest body of a micro-B plug that has to reach the connector."""
+_MIN_PLUG_SIDE: float = 0.4
+_WALL_DIRECTIONS: int = 72
+"""Number of directions round an insert hole in which the wall of its boss is measured."""
 _MIN_LIP_OVER_PACK: float = 2.9
 _MIN_LIP_AT_EDGES: float = 2.0
 _MIN_HELD_HEIGHT: float = 1.0
 _MAX_RISE: float = 2.0
 _MAX_ROOF_GAP: float = 0.8
-_SLOPE_GAP_RANGE: tuple[float, float] = (0.4, 0.6)
-_MIN_WALL: float = 1.6
-_MIN_WINDOW_WALL: float = 1.8
-_RAY_X_BAY: float = 35.0
-_RAY_X_CHAMBER: float = 20.0
-_RAY_X_WINDOW: float = 18.0
-_RAY_X_BOSS: float = 13.0
-_RAY_Y_WINDOW: float = 32.0
-_RAY_Z: float = 20.0
-_RAY_Z_WINDOW: float = 40.0
-_RAY_Z_WEB: float = 39.0
-_RAY_X_LEFT_OF_WEB: float = 20.0
+_BAY_GAP_TOLERANCE: float = 5.0e-3
+"""Tolerance for a gap between the outlines of the pack and the bay, both drawn with arc steps of 3 degrees."""
+
+_MIN_SKIN: float = 0.6
+_MIN_WALL_OVER_BAY: float = 8.0
+_MIN_WALL_BEHIND_BAY: float = 8.0
+_MIN_RIB: float = 1.2
+_MIN_WALL_TO_BACK: float = 1.5
+_MIN_BOSS_WALL: float = 1.5
+_MIN_NOTCH_PLAY: float = 1.0
+_MIN_NOTCH_GAP: float = 0.5
+_MIN_NOTCH_ROOM: float = 0.5
+_PLAY_LIMIT: float = 3.0
+_MIN_ENGAGEMENT: float = 2.0
+_WALL_SECTION_END_X: float = 60.0
+_SIDE_WALL_OPENINGS: int = 4
+"""Separate openings of the +Y side wall: the three inlet slots and the bay with the lead notch and the tongue's channel."""
+
+_SECTION_MIN_AREA: float = 0.5
+"""Openings of the wall section smaller than this (mm^2) are slivers of the arcs, not openings."""
 
 
 def measure(model: fit_assembly.Assembly) -> mech_models.Findings:
@@ -87,11 +116,12 @@ def measure(model: fit_assembly.Assembly) -> mech_models.Findings:
         *_roof_checks(model),
         *_retention_checks(model),
         *_tongue_checks(model),
+        *_lead_checks(model),
         *_powerboost_checks(model),
         *_wall_checks(model),
     ]
     findings = mech_models.Findings(checks=checks, measurements=_measurements(model))
-    for sweep in (_battery_sweep(model), _powerboost_sweep(model), _driver_sweep(model), _plug_sweep(model)):
+    for sweep in (_battery_sweep(model), _powerboost_sweeps(model), _driver_sweep(model), _plug_sweep(model)):
         findings = findings + sweep
     return findings
 
@@ -139,27 +169,6 @@ def _cross_solid(outline: list[tuple[float, float]], x_span: models.Span) -> sol
     return section.extrude(x_span.length).transform(axes)
 
 
-def _pack_outline(y_end: float) -> solids.Solid:
-    """The two cells, their web and the lead, from the -Y end of the battery to ``y_end`` (the lead as far beyond it)."""
-    pack = battery_bay.battery_box()
-    radius = constants.CONTROLLER_BATTERY_THICKNESS / 2
-    length = y_end - pack.y_span.start
-    cells = [
-        manifold3d.Manifold.cylinder(length, radius, radius, _CYLINDER_SEGMENTS)
-        .rotate((-90.0, 0.0, 0.0))
-        .translate((center.x, pack.y_span.start, center.z))
-        for center in battery_bay.cell_centers()
-    ]
-    web = battery_bay.web_box()
-    lead = battery_bay.lead_box()
-    reach = lead.y_span.end - pack.y_span.end
-    return solids.union([
-        *cells,
-        solids.block((web.x_span.start, web.x_span.end), (pack.y_span.start, y_end), (web.z_span.start, web.z_span.end)),
-        solids.block((lead.x_span.start, lead.x_span.end), (y_end - radius, y_end + reach), (lead.z_span.start, lead.z_span.end)),
-    ])
-
-
 def _powerboost(model: fit_assembly.Assembly) -> solids.Solid:
     return model.union(list(controller_parts.POWERBOOST_NAMES))
 
@@ -168,10 +177,17 @@ def _controller_board(model: fit_assembly.Assembly) -> solids.Solid:
     return model.union(list(controller_parts.BOARD_PART_NAMES))
 
 
+def _back(model: fit_assembly.Assembly) -> solids.Solid:
+    return model.solid(controller_parts.PART_BACK_BODY)
+
+
+def _middle(model: fit_assembly.Assembly) -> solids.Solid:
+    return model.solid(controller_parts.PART_MIDDLE_BODY)
+
+
 def _wires() -> solids.Solid:
-    """The room of the wires from the controller board: from the compartment wall into the chamber, as wide and high as
-    the wire window."""
-    start = controller_tray.chamber_x_span().start
+    """The room of the wires from the controller board: from the panel forward, as wide and high as the wire window."""
+    start = controller_tray.panel_x()
     half = constants.WIRE_WINDOW_HALF_WIDTH
     return solids.block(
         (start, controller_tray.deck_hole_x()), (-half, half), (constants.BODY_BOTTOM_Z, constants.WIRE_WINDOW_TOP_Z)
@@ -179,9 +195,10 @@ def _wires() -> solids.Solid:
 
 
 def _overlaps(model: fit_assembly.Assembly) -> list[mech_models.CheckResult]:
-    body = fit_controller.tray_body(model)
     others = {
-        "the tray": body,
+        "the back piece": _back(model),
+        "the middle piece": _middle(model),
+        "the front piece": model.solid(controller_parts.PART_FRONT_BODY),
         "the controller board": _controller_board(model),
         "the wires": _wires(),
         "the push button": model.solid(controller_parts.PART_BUTTON),
@@ -189,6 +206,7 @@ def _overlaps(model: fit_assembly.Assembly) -> list[mech_models.CheckResult]:
     }
     mine = {
         "battery": model.solid(controller_parts.PART_BATTERY),
+        "battery lead": model.solid(controller_parts.PART_BATTERY_LEAD),
         "battery plug": model.solid(controller_parts.PART_PLUG),
         "PowerBoost": _powerboost(model),
     }
@@ -198,193 +216,201 @@ def _overlaps(model: fit_assembly.Assembly) -> list[mech_models.CheckResult]:
         for label, other in others.items()
     ]
     screws = model.solid(controller_parts.PART_POWERBOOST_SCREWS)
+    inserts = model.solid(controller_parts.PART_POWERBOOST_INSERTS)
     checks += [
-        fit_results.zero_volume(f"PowerBoost screws do not overlap {label}", solids.overlap_volume(screws, other))
+        fit_results.zero_volume(f"PowerBoost {kind} do not overlap {label}", solids.overlap_volume(solid, other))
+        for kind, solid in (("screws", screws), ("inserts", inserts))
         for label, other in others.items()
-        if label != "the tray"
     ]
     checks += [
         fit_results.zero_volume(f"{first} do not overlap {second}", solids.overlap_volume(a, b))
         for first, second, a, b in (
             ("battery", "PowerBoost", mine["battery"], mine["PowerBoost"]),
             ("battery", "battery plug", mine["battery"], mine["battery plug"]),
+            ("battery", "battery lead", mine["battery"], mine["battery lead"]),
+            ("battery lead", "battery plug", mine["battery lead"], mine["battery plug"]),
+            ("battery lead", "PowerBoost", mine["battery lead"], mine["PowerBoost"]),
             ("battery plug", "PowerBoost", mine["battery plug"], mine["PowerBoost"]),
             ("PowerBoost screws", "PowerBoost", screws, mine["PowerBoost"]),
         )
     ]
-    ring = math.pi / 4 * (constants.SCREW_DIAMETER**2 - constants.CONTROLLER_BOSS_PILOT_DIAMETER**2)
-    thread = ring * powerboost.thread_engagement() * len(constants.POWERBOOST_HOLES)
-    checks.append(
-        fit_results.equals(
-            "PowerBoost screws: volume in the walls of the pilot holes, where they cut their thread (mm^3)",
-            solids.overlap_volume(screws, body), thread, 0.2,
-        )
-    )
     return checks
+
+
+#### The pack in its bay ####
+
+
+def _inner_part(body: solids.Solid, z_range: solids.Range) -> solids.Solid:
+    """What a body has between the side walls in the given heights, in front of the chamber."""
+    half = floor.inner_half_width() - solids.CONTACT_PROBE
+    return solids.clip(body, x_range=(battery_bay.pack_center().x - 15.0, solids.UNBOUNDED), y_range=(-half, half), z_range=z_range)
+
+
+def _wall_gaps(model: fit_assembly.Assembly) -> list[mech_models.Labelled]:
+    """Distance of the pack to the slanted wall, to the cradle and to the edges of the hole in each side wall."""
+    middle = _middle(model)
+    battery = model.solid(controller_parts.PART_BATTERY)
+    inner, half = floor.inner_half_width(), floor.half_width()
+    cradle = battery_bay.cradle_top_z()
+    skin = battery_bay.skin_y_span().end
+    regions = {
+        "slanted wall": _inner_part(middle, (cradle + 1.0, battery_bay.bay_roof_z() - 1.0)),
+        "cradle": _inner_part(middle, (constants.BOX_FLOOR_Z, cradle)),
+        "hole in the -Y wall": solids.clip(middle, y_range=(skin + solids.CONTACT_PROBE, -inner)),
+        "hole in the +Y wall": solids.clip(middle, y_range=(inner, half)),
+    }
+    return [mech_models.Labelled(label=label, value=solids.min_gap(battery, other)) for label, other in regions.items()]
 
 
 def _cradle_checks(model: fit_assembly.Assembly) -> list[mech_models.CheckResult]:
-    body = fit_controller.tray_body(model)
     battery = model.solid(controller_parts.PART_BATTERY)
-    partition, front = _wall_gaps(model)
-    clearance = constants.CONTROLLER_BAY_CLEARANCE
-    bay = controller_tray.bay_x_span()
-    channel = battery_bay.channel_x_span()
-    ledge_z = (constants.BOX_FLOOR_Z, constants.CONTROLLER_BAY_LEDGE_WIDTH + solids.CONTACT_PROBE)
-    ledges = {
-        "partition-side": solids.clip(body, x_range=(bay.start - clearance, channel.start), z_range=ledge_z),
-        "bin-side": solids.clip(body, x_range=(channel.end, bay.end + clearance), z_range=ledge_z),
-    }
-    checks = [
-        fit_results.equals("battery to the partition", partition, clearance, fit_results.ROUND_TOLERANCE_MM),
-        fit_results.equals("battery to the front wall of the bay", front, clearance, fit_results.ROUND_TOLERANCE_MM),
-    ]
-    for label, shift in (("in the middle", 0.0), ("against the partition", -clearance), ("against the front wall", clearance)):
-        lowered = solids.translated(battery, (shift, 0.0, -_LOWERED))
-        holds = {name: solids.overlap_volume(lowered, ledge) for name, ledge in ledges.items()}
-        checks.append(
-            fit_results.check(
-                f"battery {label}: both ledges are under the lower cell",
-                all(volume > constants.INTERFERENCE_TOLERANCE_MM3 for volume in holds.values()),
-                f"battery moved {_LOWERED} mm down overlaps "
-                + ", ".join(f"the {name} ledge by {volume:.3f} mm^3" for name, volume in holds.items()),
-            )
-        )
-    end = solids.bounds(battery).low[1] + floor.half_width()
-    checks.append(
+    middle = _middle(model)
+    center = battery_bay.pack_center()
+    to_skin = solids.distance_or_unbounded(solids.first_distance(middle, (center.x, 0.0, center.z), solids.MINUS_Y))
+    end = solids.bounds(battery).low[1] + to_skin
+    return [
+        fit_results.all_equal(
+            "battery to the slanted wall, the cradle and the hole edges",
+            _wall_gaps(model),
+            constants.CONTROLLER_BAY_CLEARANCE,
+            _BAY_GAP_TOLERANCE,
+        ),
         fit_results.equals(
-            "battery -Y end inside the -Y face of the tray", end, constants.CONTROLLER_BATTERY_END_MARGIN,
+            "battery -Y end to the skin over the bay", end, constants.CONTROLLER_BATTERY_END_MARGIN,
             fit_results.ROUND_TOLERANCE_MM,
-        )
-    )
-    return checks
-
-
-def _wall_gaps(model: fit_assembly.Assembly) -> tuple[float, float]:
-    """Distance of the battery to the partition and to the front wall of the bay, above the ledges."""
-    body = fit_controller.tray_body(model)
-    battery = model.solid(controller_parts.PART_BATTERY)
-    walls = solids.clip(
-        body, z_range=(constants.CONTROLLER_BAY_LEDGE_WIDTH + _LOWERED, constants.CONTROLLER_WINDOW_BOTTOM_Z - _LOWERED)
-    )
-    middle = controller_tray.bay_x_span().center
-    return (
-        solids.min_gap(battery, solids.clip(walls, x_range=(-solids.UNBOUNDED, middle))),
-        solids.min_gap(battery, solids.clip(walls, x_range=(middle, solids.UNBOUNDED))),
-    )
+        ),
+    ]
 
 
 def _tongue_part(model: fit_assembly.Assembly) -> solids.Solid:
-    """The free length of the tongue with its lip, cut out of the tray."""
+    """The free length of the tongue with its lip, cut out of the middle piece."""
     span = battery_bay.tongue_x_span()
     return solids.clip(
-        fit_controller.tray_body(model),
+        _middle(model),
         x_range=(span.start - _TONGUE_CUT_MARGIN, span.end + _TONGUE_CUT_MARGIN),
         y_range=(constants.CONTROLLER_TONGUE_ROOT_Y, _FAR_OUT),
         z_range=(constants.BOX_FLOOR_Z - 1.0, constants.CONTROLLER_LIP_TOP_Z + solids.CONTACT_PROBE),
     )
 
 
-class _Pose(pydantic.BaseModel):
-    """A place the battery can take in the bay: moved along X, and each end lifted from where it rests."""
+class _Move(pydantic.BaseModel):
+    """A displacement of the pack: a shift, a tilt about its lower edge (about Y) and one of its ends against the other
+    (about X), in degrees."""
 
-    shift: float
-    lift_inner: float
-    lift_outer: float
-
-
-def _posed(battery: solids.Solid, pose: _Pose) -> solids.Solid:
-    """The battery moved to a pose: tilted about the line under its -Y end, then moved."""
-    low = solids.bounds(battery).low
-    angle = math.degrees(math.atan((pose.lift_outer - pose.lift_inner) / constants.CONTROLLER_BATTERY_LENGTH))
-    turned = battery.translate((0.0, -low[1], -low[2])).rotate((angle, 0.0, 0.0)).translate((0.0, low[1], low[2]))
-    return solids.translated(turned, (pose.shift, 0.0, pose.lift_inner))
+    label: str
+    shift: tuple[float, float, float] = (0.0, 0.0, 0.0)
+    lean: float = 0.0
+    yaw: float = 0.0
 
 
-def _is_free(battery: solids.Solid, body: solids.Solid, pose: _Pose) -> bool:
-    return solids.overlap_volume(_posed(battery, pose), body) <= constants.INTERFERENCE_TOLERANCE_MM3
+def _moved(battery: solids.Solid, move: _Move) -> solids.Solid:
+    lower, center = battery_bay.lower_cell_axis(), solids.center(battery)
+    turned = battery.translate((-lower.x, 0.0, -lower.z)).rotate((0.0, move.lean, 0.0)).translate((lower.x, 0.0, lower.z))
+    turned = turned.translate((0.0, -center[1], -center[2])).rotate((move.yaw, 0.0, 0.0)).translate((0.0, center[1], center[2]))
+    return solids.translated(turned, move.shift)
 
 
-def _lifts(battery: solids.Solid, body: solids.Solid, shift: float, tilt: float) -> list[_Pose]:
-    """The free poses with one shift and tilt, from the lowest lift upward to the first at which the pack is stopped."""
-    result: list[_Pose] = []
-    for step in range(int(_POSE_LIMIT / _POSE_STEP) + 1):
-        lift = step * _POSE_STEP - min(tilt, 0.0)
-        pose = _Pose(shift=shift, lift_inner=lift, lift_outer=lift + tilt)
-        if _is_free(battery, body, pose):
-            result.append(pose)
-        elif result:
-            break
-    return result
-
-
-def _poses(model: fit_assembly.Assembly) -> list[_Pose]:
-    """Every sampled place of the battery: at both walls and in the middle, level and tilted as far as the roof allows."""
-    battery = model.solid(controller_parts.PART_BATTERY)
-    body = fit_controller.tray_body(model)
-    level = _lifts(battery, body, 0.0, 0.0)
-    largest = max((pose.lift_inner for pose in level), default=0.0)
-    clearance = constants.CONTROLLER_BAY_CLEARANCE
+def _held_moves() -> list[_Move]:
+    """Every movement that the bay, the skin or the lip stops."""
     return [
-        pose
-        for shift in (-clearance, 0.0, clearance)
-        for part in range(-_TILT_PARTS, _TILT_PARTS + 1)
-        for pose in _lifts(battery, body, shift, largest * part / _TILT_PARTS)
+        _Move(label="1.0 toward +X", shift=(_PUSHED, 0.0, 0.0)),
+        _Move(label="1.0 toward -X", shift=(-_PUSHED, 0.0, 0.0)),
+        _Move(label="1.0 up", shift=(0.0, 0.0, _PUSHED)),
+        _Move(label="1.0 down", shift=(0.0, 0.0, -_PUSHED)),
+        _Move(label="0.3 toward -Y", shift=(0.0, -_PUSHED_TO_SKIN, 0.0)),
+        _Move(label="0.8 toward +Y", shift=(0.0, _PUSHED_TO_LIP, 0.0)),
+        _Move(label="tipped back", lean=-_TILT_DEGREES),
+        _Move(label="tipped forward", lean=_TILT_DEGREES),
+        _Move(label="+Y end up", yaw=_TILT_DEGREES),
+        _Move(label="+Y end down", yaw=-_TILT_DEGREES),
     ]
 
 
-def _retention_checks(model: fit_assembly.Assembly) -> list[mech_models.CheckResult]:
-    """Wherever the battery can be, the lip is in its way out, and the roof keeps it near where it rests."""
+def _is_free(body: solids.Solid, battery: solids.Solid) -> bool:
+    return solids.overlap_volume(battery, body) <= constants.INTERFERENCE_TOLERANCE_MM3
+
+
+def _places(model: fit_assembly.Assembly) -> list[solids.Solid]:
+    """The pack at every place within its play that it can take."""
+    body = _middle(model)
     battery = model.solid(controller_parts.PART_BATTERY)
+    shifts = (-_PLAY, 0.0, _PLAY)
+    moved = [solids.translated(battery, (along, 0.0, up)) for along in shifts for up in shifts]
+    return [place for place in moved if _is_free(body, place)]
+
+
+def _highest_rise(model: fit_assembly.Assembly) -> float:
+    body = _middle(model)
+    battery = model.solid(controller_parts.PART_BATTERY)
+    rise = 0.0
+    while rise < _POSE_LIMIT and _is_free(body, solids.translated(battery, (0.0, 0.0, rise + _POSE_STEP))):
+        rise += _POSE_STEP
+    return rise
+
+
+def _retention_checks(model: fit_assembly.Assembly) -> list[mech_models.CheckResult]:
+    """The bay holds the pack, and wherever within its play it is, the lip is in its way out."""
+    body = _middle(model)
+    battery = model.solid(controller_parts.PART_BATTERY)
+    free = [move.label for move in _held_moves() if _is_free(body, _moved(battery, move))]
     tongue = _tongue_part(model)
     lip = solids.clip(tongue, y_range=(battery_bay.lip_y_span().start - _TONGUE_CUT_MARGIN, _FAR_OUT))
-    poses = _poses(model)
+    places = _places(model)
     heights: list[float] = []
-    for pose in poses:
-        caught = solids.intersection(solids.translated(_posed(battery, pose), (0.0, _PULLED, 0.0)), lip)
+    for place in places:
+        caught = solids.intersection(solids.translated(place, (0.0, _PULLED, 0.0)), lip)
         empty = solids.is_empty(caught)
         heights.append(0.0 if empty else solids.bounds(caught).high[2] - solids.bounds(caught).low[2])
-    least = min(heights, default=0.0)
-    rise = max((max(pose.lift_inner, pose.lift_outer) for pose in poses), default=_POSE_LIMIT)
     return [
+        fit_results.check(
+            "battery: every movement out of its place is stopped",
+            not free,
+            f"{len(_held_moves())} movements, free: {', '.join(free) or 'none'}",
+        ),
         fit_results.at_least(
             "battery: height of the lip in its way, the least over every place it can take, moved toward +Y",
-            least,
+            min(heights, default=0.0),
             _MIN_HELD_HEIGHT,
-            f" over {len(poses)} places (both walls and the middle, level and tilted)",
+            f" over {len(places)} places within its play",
         ),
-        fit_results.at_most("battery: the highest either end can rise before the roof stops it", rise, _MAX_RISE),
+        fit_results.at_most("battery: the highest it can rise before the roof stops it", _highest_rise(model), _MAX_RISE),
     ]
 
 
 def _roof_checks(model: fit_assembly.Assembly) -> list[mech_models.CheckResult]:
-    body = fit_controller.tray_body(model)
+    middle = _middle(model)
     battery = model.solid(controller_parts.PART_BATTERY)
-    bay = controller_tray.bay_x_span()
     roof = battery_bay.bay_roof_x_span()
-    upper = battery_bay.cell_centers()[1]
-    above = solids.clip(body, z_range=(upper.z, solids.UNBOUNDED))
-    sloped = solids.clip(body, z_range=(constants.CONTROLLER_BAY_SIDE_Z + _LOWERED, solids.UNBOUNDED))
-    flat = solids.min_gap(battery, solids.clip(above, x_range=(roof.start + 1.0, roof.end - 1.0)))
+    upper = battery_bay.upper_cell_axis()
+    inner = floor.inner_half_width()
+    skin = battery_bay.skin_y_span().end + solids.CONTACT_PROBE
+    walls = solids.union([
+        solids.clip(middle, y_range=(skin, -inner), z_range=(upper.z, solids.UNBOUNDED)),
+        solids.clip(middle, y_range=(inner, solids.UNBOUNDED), z_range=(upper.z, solids.UNBOUNDED)),
+    ])
+    flat = solids.min_gap(battery, solids.clip(walls, x_range=(roof.start + 1.0, roof.end - 1.0)))
     slopes = [
-        solids.min_gap(battery, solids.clip(sloped, x_range=span))
-        for span in ((bay.start - 1.0, roof.start - 0.5), (roof.end + 0.5, bay.end + 1.0))
+        mech_models.Labelled(label=label, value=solids.min_gap(battery, solids.clip(walls, x_range=span)))
+        for label, span in (
+            ("back slope", (-solids.UNBOUNDED, roof.start - 0.5)),
+            ("front slope", (roof.end + 0.5, solids.UNBOUNDED)),
+        )
     ]
-    low, high = _SLOPE_GAP_RANGE
     return [
         fit_results.at_most("battery to the flat top of the bay", flat, _MAX_ROOF_GAP),
-        fit_results.check(
-            "battery to the 45 degree slopes of the bay",
-            all(low <= gap <= high for gap in slopes),
-            ", ".join(f"{gap:.3f}" for gap in slopes) + f" (between {low} and {high})",
+        fit_results.all_equal(
+            "battery to the round and 45 degree faces above its upper edge",
+            slopes,
+            constants.CONTROLLER_BAY_CLEARANCE,
+            _BAY_GAP_TOLERANCE,
         ),
     ]
 
 
 def _cell_bottom(model: fit_assembly.Assembly, offset: float) -> float:
-    """Lowest Z of the battery in a thin slab ``offset`` along X from the middle of the bay, at its +Y end."""
-    centre = controller_tray.bay_x_span().center + offset
-    end = battery_bay.battery_box().y_span.end
+    """Lowest Z of the battery in a thin slab ``offset`` along X from the axis of its lower edge, at its +Y end."""
+    centre = battery_bay.lower_cell_axis().x + offset
+    end = battery_bay.battery_y_span().end
     slab = solids.clip(
         model.solid(controller_parts.PART_BATTERY),
         x_range=(centre - _PROBE_WIDTH / 2, centre + _PROBE_WIDTH / 2),
@@ -415,7 +441,7 @@ def _measured_tongue(model: fit_assembly.Assembly) -> _Tongue:
     lip = solids.bounds(solids.clip(tongue, y_range=(lip_start + _PROBE_WIDTH, _FAR_OUT)))
     slit_x = middle.high[0] + _PROBE_WIDTH
     slit = solids.clip(
-        fit_controller.tray_body(model),
+        _middle(model),
         x_range=(slit_x, slit_x + _PROBE_WIDTH),
         y_range=(-floor.half_width() / 2, lip_start),
         z_range=(constants.BOX_FLOOR_Z + _PROBE_WIDTH, constants.BOX_FLOOR_Z + 2 * _PROBE_WIDTH),
@@ -447,12 +473,17 @@ def _tongue_checks(model: fit_assembly.Assembly) -> list[mech_models.CheckResult
     battery = model.solid(controller_parts.PART_BATTERY)
     tongue = _tongue_part(model)
     lip_start = battery_bay.lip_y_span().start
-    plate = solids.clip(tongue, y_range=(constants.CONTROLLER_TONGUE_ROOT_Y, lip_start - _LOWERED))
+    plate = solids.clip(tongue, y_range=(constants.CONTROLLER_TONGUE_ROOT_Y, lip_start - _LIP_MARGIN))
     measured = _measured_tongue(model)
     half = measured.width / 2 - _PROBE_WIDTH
     deflection = measured.lip_top - solids.bounds(battery).low[2] + constants.CONTROLLER_RELEASE_MARGIN
     return [
         fit_results.at_least("battery above the tongue", solids.min_gap(battery, plate), _MIN_PART_GAP),
+        fit_results.at_least(
+            "battery resting on the edges of its holes above the tongue",
+            solids.min_gap(solids.translated(battery, (0.0, 0.0, -constants.CONTROLLER_BAY_CLEARANCE)), plate),
+            _MIN_RESTING_ABOVE_TONGUE,
+        ),
         fit_results.at_least(
             "lip above the round end of the cell, at the middle of the lip",
             measured.lip_top - _cell_bottom(model, 0.0),
@@ -488,14 +519,75 @@ def _tongue_checks(model: fit_assembly.Assembly) -> list[mech_models.CheckResult
     ]
 
 
+def _notch_walls(model: fit_assembly.Assembly) -> solids.Solid:
+    """The +Y side wall round the lead notch."""
+    center = battery_bay.pack_center()
+    return solids.clip(
+        _middle(model), x_range=(-solids.UNBOUNDED, center.x - 5.0), y_range=(floor.inner_half_width(), floor.half_width()),
+        z_range=(center.z - 10.0, center.z + 3.0),
+    )
+
+
+def _lead_in_notch(lead: solids.Solid) -> solids.Solid:
+    """The part of the lead in the +Y side wall and beyond it, behind the pack."""
+    return solids.clip(
+        lead,
+        x_range=(-solids.UNBOUNDED, battery_bay.pack_center().x - 5.0),
+        y_range=(floor.inner_half_width(), solids.UNBOUNDED),
+    )
+
+
+def _play(lead: solids.Solid, walls: solids.Solid, direction: tuple[float, float]) -> float:
+    """How far the lead can be moved along the (X, Z) ``direction`` before it meets the walls."""
+    travel = 0.0
+    while travel < _PLAY_LIMIT:
+        step = travel + _POSE_STEP
+        moved = solids.translated(lead, (step * direction[0], 0.0, step * direction[1]))
+        if solids.overlap_volume(moved, walls) > constants.INTERFERENCE_TOLERANCE_MM3:
+            break
+        travel = step
+    return travel
+
+
+def _lead_checks(model: fit_assembly.Assembly) -> list[mech_models.CheckResult]:
+    """The lead passes the notch in the +Y wall and stays clear of what is in the chamber."""
+    lead = model.solid(controller_parts.PART_BATTERY_LEAD)
+    notch = _notch_walls(model)
+    gaps = [
+        mech_models.Labelled(label=label, value=solids.min_gap(lead, other))
+        for label, other in (
+            ("back piece", _back(model)),
+            ("push button", model.solid(controller_parts.PART_BUTTON)),
+            ("light sensor", model.solid(controller_parts.PART_SENSOR)),
+            ("PowerBoost", _powerboost(model)),
+            ("controller board joints", model.solid(controller_parts.PART_JOINTS)),
+        )
+    ]
+    spare = constants.BOX_INNER_WIDTH - constants.ROW_COUNT * constants.TRAY_WIDTH
+    up_x, up_z = controller_tray.slant_unit()
+    in_notch = _lead_in_notch(lead)
+    sideways = _play(in_notch, notch, (up_x, up_z)) + _play(in_notch, notch, (-up_x, -up_z))
+    outward = _play(in_notch, notch, controller_tray.back_unit())
+    return [
+        fit_results.zero_volume("battery lead does not overlap the walls of the lead notch", solids.overlap_volume(lead, notch)),
+        fit_results.at_least("battery lead: distance to the walls of the lead notch", solids.min_gap(in_notch, notch), _MIN_NOTCH_GAP),
+        fit_results.at_least("battery lead: play across the lead notch, both ways together", sideways, _MIN_NOTCH_PLAY),
+        fit_results.at_least("battery lead: room left in the depth of the lead notch", outward, _MIN_NOTCH_ROOM),
+        fit_results.smallest_at_least("battery lead: distance to the parts in the chamber", gaps, _MIN_PART_GAP),
+        fit_results.at_most(
+            "battery lead beyond the +Y face, with a millimetre of the spare width of the box left",
+            solids.bounds(lead).high[1] - floor.half_width(),
+            spare - 1.0,
+        ),
+    ]
+
+
 def _powerboost_checks(model: fit_assembly.Assembly) -> list[mech_models.CheckResult]:
-    body = fit_controller.tray_body(model)
     module = _powerboost(model)
-    partition = solids.clip(body, x_range=(controller_tray.partition_x_span().start - solids.CONTACT_PROBE, solids.UNBOUNDED))
     gaps = [
         mech_models.Labelled(label=label, value=solids.min_gap(module, other))
         for label, other in (
-            ("partition", partition),
+            ("middle piece", _middle(model)),
             ("push button", model.solid(controller_parts.PART_BUTTON)),
             ("light sensor", model.solid(controller_parts.PART_SENSOR)),
             ("wires", _wires()),
@@ -503,7 +595,48 @@ def _powerboost_checks(model: fit_assembly.Assembly) -> list[mech_models.CheckRe
             ("battery", model.solid(controller_parts.PART_BATTERY)),
         )
     ]
-    return [fit_results.smallest_at_least("PowerBoost: distance to its neighbours", gaps, _MIN_PART_GAP)]
+    inserts = solids.bounds(model.solid(controller_parts.PART_POWERBOOST_INSERTS))
+    screws = solids.bounds(model.solid(controller_parts.PART_POWERBOOST_SCREWS))
+    engagement = inserts.high[0] - max(screws.low[0], inserts.low[0])
+    usb = powerboost.usb_plug_box()
+    plug = solids.block((usb.x_span.start, usb.x_span.end), (usb.y_span.start, usb.y_span.end), (usb.z_span.start, usb.z_span.end))
+    chamber = solids.union([_back(model), model.solid(controller_parts.PART_BUTTON), model.solid(controller_parts.PART_SENSOR)])
+    return [
+        fit_results.smallest_at_least("PowerBoost: distance to its neighbours", gaps, _MIN_PART_GAP),
+        fit_results.at_least("PowerBoost screws: length in their inserts", engagement, _MIN_ENGAGEMENT),
+        fit_results.zero_volume("body of a mated micro-B plug meets nothing in the chamber", solids.overlap_volume(plug, chamber)),
+        *_plug_room_checks(model),
+    ]
+
+
+def _plug_body(size: tuple[float, float], bottom: float) -> solids.Solid:
+    """The body of a micro-B plug of the given size on the axis of the connector, from ``bottom`` up out of the deck."""
+    connector = powerboost.usb_box()
+    length, width = size
+    return solids.block(
+        (connector.x_span.center - length / 2, connector.x_span.center + length / 2),
+        (connector.y_span.center - width / 2, connector.y_span.center + width / 2),
+        (bottom, _FAR_ABOVE),
+    )
+
+
+def _plug_room_checks(model: fit_assembly.Assembly) -> list[mech_models.CheckResult]:
+    """A wide plug body reaches down to the mouth of the connector, and the usual one has room beside it."""
+    back = _back(model)
+    mouth = solids.bounds(model.solid(controller_parts.PART_POWERBOOST_PARTS)).high[2]
+    wide = _plug_body(_WIDE_PLUG_BODY, mouth)
+    usual = _plug_body(constants.CONTROLLER_USB_PLUG_SIZE, mouth)
+    above = solids.clip(back, z_range=(mouth + solids.CONTACT_PROBE, solids.UNBOUNDED))
+    size = f"{_WIDE_PLUG_BODY[0]:g} x {_WIDE_PLUG_BODY[1]:g} mm"
+    return [
+        fit_results.zero_volume(
+            f"a micro-B plug body of {size} reaches down to the mouth of the connector", solids.overlap_volume(wide, back)
+        ),
+        fit_results.at_least("micro-B plug body: room on each side above the mouth", solids.min_gap(usual, above), _MIN_PLUG_SIDE),
+    ]
+
+
+#### Walls ####
 
 
 def _thickness(body: solids.Solid, start: solids.Vector, direction: solids.Vector) -> float:
@@ -512,72 +645,160 @@ def _thickness(body: solids.Solid, start: solids.Vector, direction: solids.Vecto
     return hits[1] - hits[0] if len(hits) > 1 else 0.0
 
 
-def _wall_checks(model: fit_assembly.Assembly) -> list[mech_models.CheckResult]:
-    body = fit_controller.tray_body(model)
-    screw = powerboost.pilot_holes()[0]
-    screw_y, screw_z = screw.y_span.start, screw.z_span.start
-    under_roof = constants.CONTROLLER_BAY_SIDE_Z
-    walls = [
-        mech_models.Labelled(label=label, value=_thickness(body, start, direction))
-        for label, start, direction in (
-            ("partition", (_RAY_X_CHAMBER, 0.0, _RAY_Z), solids.PLUS_X),
-            ("front wall of the bay", (_RAY_X_BAY, 0.0, _RAY_Z), solids.PLUS_X),
-            ("+Y side wall below the window", (_RAY_X_WINDOW, floor.half_width() + 1.0, _RAY_Z), solids.MINUS_Y),
-            ("over the battery bay", (_RAY_X_BAY, 0.0, under_roof), solids.PLUS_Z),
-            ("between the bay and a screwdriver hole", (_RAY_X_BAY, screw_y, under_roof), solids.PLUS_Z),
-            ("compartment wall behind a pilot hole", (_RAY_X_BOSS, screw_y, screw_z), solids.MINUS_X),
-        )
+def _side_wall_openings(model: fit_assembly.Assembly) -> list[shapely.Polygon]:
+    """The openings of the +Y side wall around the bay, as areas in (X, Z), from a section of the middle piece through the
+    middle of the wall."""
+    middle_y = (floor.inner_half_width() + floor.half_width()) / 2
+    section = _middle(model).rotate((90.0, 0.0, 0.0)).slice(middle_y)
+    x_range = (controller_tray.card_part_start_x(), _WALL_SECTION_END_X)
+    z_range = (-controller_tray.deck_seat_z(), -controller_tray.floor_top_z())
+    opened = fit_plan.rectangle(x_range, z_range) - section
+    return [_outline_of(part) for part in opened.decompose() if float(part.area()) > _SECTION_MIN_AREA]
+
+
+def _outline_of(section: manifold3d.CrossSection) -> shapely.Polygon:
+    """The outer contour of a connected area."""
+    contours = typing.cast("list[numpy.ndarray]", section.to_polygons())  # pyright: ignore[reportUnknownMemberType]
+    return shapely.Polygon(contours[0])
+
+
+def _opening_checks(model: fit_assembly.Assembly) -> list[mech_models.CheckResult]:
+    openings = _side_wall_openings(model)
+    between = [
+        mech_models.Labelled(label=f"openings {first + 1} and {second + 1}", value=openings[first].distance(openings[second]))
+        for first in range(len(openings))
+        for second in range(first + 1, len(openings))
     ]
-    round_window = [
-        mech_models.Labelled(label=label, value=_thickness(body, start, direction))
-        for label, start, direction in (
-            ("toward the compartment", (_RAY_X_WINDOW, _RAY_Y_WINDOW, _RAY_Z_WINDOW), solids.MINUS_X),
-            ("above", (_RAY_X_WINDOW, _RAY_Y_WINDOW, _RAY_Z_WINDOW), solids.PLUS_Z),
-            ("toward the bay", (_RAY_X_LEFT_OF_WEB, _RAY_Y_WINDOW, _RAY_Z_WEB), solids.PLUS_X),
-        )
+    back = controller_tray.card_part_start_x()
+    to_back = [
+        mech_models.Labelled(label=f"opening {index + 1}", value=shape.bounds[0] - back)
+        for index, shape in enumerate(openings)
     ]
     return [
-        fit_results.smallest_at_least(
-            "controller tray: walls round the battery bay and the PowerBoost", walls, _MIN_WALL - solids.CONTACT_PROBE
+        fit_results.check(
+            "controller tray: the inlet slots and the bay are separate openings of the +Y wall",
+            len(openings) == _SIDE_WALL_OPENINGS,
+            f"{len(openings)} openings (expected {_SIDE_WALL_OPENINGS})",
         ),
+        fit_results.smallest_at_least("controller tray: wall between the openings of the +Y wall", between, _MIN_RIB),
         fit_results.smallest_at_least(
-            "controller tray: walls round the plug window", round_window, _MIN_WINDOW_WALL - solids.CONTACT_PROBE
+            "controller tray: wall between the openings of the +Y wall and its back face", to_back, _MIN_WALL_TO_BACK
         ),
     ]
+
+
+def _boss_walls(model: fit_assembly.Assembly) -> list[mech_models.Labelled]:
+    """The thinnest plastic round each insert hole of the PowerBoost bosses, over every direction across the hole, the
+    side toward the room of the USB plug included."""
+    back = _back(model)
+    walls: list[mech_models.Labelled] = []
+    for index, hole in enumerate(powerboost.insert_holes()):
+        start = (hole.x_span.center, hole.y_span.start, hole.z_span.start)
+        for step in range(_WALL_DIRECTIONS):
+            angle = 2 * math.pi * step / _WALL_DIRECTIONS
+            direction = (0.0, math.cos(angle), math.sin(angle))
+            label = f"boss {index + 1} at {360 * step / _WALL_DIRECTIONS:g} degrees from +Y"
+            walls.append(mech_models.Labelled(label=label, value=_thickness(back, start, direction)))
+    return walls
+
+
+def _wall_checks(model: fit_assembly.Assembly) -> list[mech_models.CheckResult]:
+    middle = _middle(model)
+    center = battery_bay.pack_center()
+    skin = _thickness(middle, (center.x, 0.0, center.z), solids.MINUS_Y)
+    wall_y = (floor.inner_half_width() + floor.half_width()) / 2
+    roof = (battery_bay.upper_cell_axis().x, wall_y, battery_bay.bay_roof_z() - _PROBE_WIDTH)
+    over = _thickness(middle, roof, solids.PLUS_Z)
+    upper = battery_bay.upper_cell_axis()
+    behind = _thickness(middle, (upper.x, -wall_y, upper.z), solids.MINUS_X)
+    return [
+        fit_results.at_least("controller tray: skin over the battery bay on the -Y face", skin, _MIN_SKIN),
+        fit_results.at_least("controller tray: side wall above the roof of the bay", over, _MIN_WALL_OVER_BAY),
+        fit_results.at_least("controller tray: side wall behind the battery bay", behind, _MIN_WALL_BEHIND_BAY),
+        *_opening_checks(model),
+        fit_results.smallest_at_least(
+            "controller tray: walls round the insert holes of the PowerBoost bosses", _boss_walls(model),
+            _MIN_BOSS_WALL - solids.CONTACT_PROBE,
+        ),
+    ]
+
+
+#### Ways in and out ####
+
+
+def _drawn_out(solid: solids.Solid, offset: tuple[float, float, float]) -> solids.Solid:
+    """The space that a convex part passes when it is moved by ``offset``."""
+    return solids.hull(solids.union([solid, solids.translated(solid, offset)]))
+
+
+def _pack_and_lead(model: fit_assembly.Assembly) -> list[solids.Solid]:
+    """The pack and the two runs of its lead that lie on it, as convex parts."""
+    lead = model.solid(controller_parts.PART_BATTERY_LEAD)
+    parts = [model.solid(controller_parts.PART_BATTERY)]
+    for run in battery_bay.lead_boxes():
+        outline = [(point.x, point.z) for point in run.profile]
+        section = manifold3d.CrossSection([outline])
+        if section.area() == 0.0:
+            section = manifold3d.CrossSection([outline[::-1]])
+        region = section.extrude(run.y_span.length).rotate((90.0, 0.0, 0.0)).translate((0.0, run.y_span.end, 0.0))
+        parts.append(solids.intersection(lead, region))
+    return parts
 
 
 def _battery_sweep(model: fit_assembly.Assembly) -> mech_models.Findings:
-    """The battery with its lead slides out along Y through the +Y side wall, with the tongue bent and the plug out."""
+    """The battery with the lead on it slides along Y through the +Y side wall with the tongue bent, and not with it up."""
+    swept = solids.union([_drawn_out(part, (0.0, _FAR_OUT, 0.0)) for part in _pack_and_lead(model)])
     obstacles = {
-        "the controller tray": bent_tray(fit_controller.tray_body(model)),
+        "the middle piece": bent_tray(_middle(model)),
         "the PowerBoost": _powerboost(model),
+        "the push button": model.solid(controller_parts.PART_BUTTON),
     }
-    return fit_sweeps.sweep_check(
-        "battery slides out of the +Y side over its full length, the tongue bent", _pack_outline(_FAR_OUT), obstacles
+    result = fit_sweeps.sweep_check(
+        "battery slides out of the +Y side over its full length, the tongue bent", swept, obstacles
     )
+    held = solids.overlap_volume(swept, _middle(model))
+    result += mech_models.Findings(
+        checks=[
+            fit_results.check(
+                "battery cannot slide out with the tongue up",
+                held > constants.INTERFERENCE_TOLERANCE_MM3,
+                f"the swept volume overlaps the middle piece by {held:.3f} mm^3 (expected more than 0)",
+            )
+        ]
+    )
+    return result
 
 
-def _powerboost_sweep(model: fit_assembly.Assembly) -> mech_models.Findings:
+def _powerboost_sweeps(model: fit_assembly.Assembly) -> mech_models.Findings:
+    """The PowerBoost goes onto its bosses of the back piece alone from below and from the front."""
     boxes = [powerboost.plate_box(), *powerboost.component_boxes()]
-    swept = solids.union([
+    from_below = solids.union([
         solids.block(
             (box.x_span.start, box.x_span.end), (box.y_span.start, box.y_span.end), (_FAR_BELOW, box.z_span.end)
         )
         for box in boxes
     ])
+    from_front = solids.union([
+        solids.block(
+            (box.x_span.start, _DRIVER_END_X), (box.y_span.start, box.y_span.end), (box.z_span.start, box.z_span.end)
+        )
+        for box in boxes
+    ])
     obstacles = {
-        "the controller tray": fit_controller.tray_body(model),
+        "the back piece": _back(model),
         "the push button": model.solid(controller_parts.PART_BUTTON),
         "the light sensor": model.solid(controller_parts.PART_SENSOR),
         "the controller board": _controller_board(model),
     }
-    return fit_sweeps.sweep_check("PowerBoost goes straight up into the control chamber from below", swept, obstacles)
+    result = fit_sweeps.sweep_check("PowerBoost goes straight up into the chamber from below", from_below, obstacles)
+    return result + fit_sweeps.sweep_check("PowerBoost comes straight onto its bosses from the front", from_front, obstacles)
 
 
 def _driver_sweep(model: fit_assembly.Assembly) -> mech_models.Findings:
-    """Screw and screwdriver come from the card bin, on the axis of each screw; the USB plug comes from above."""
+    """Screw and screwdriver come from the front under the deck, on the axis of each screw of the PowerBoost; the USB plug
+    comes from above."""
     result = mech_models.Findings()
-    obstacles = {"the controller tray": fit_controller.tray_body(model), "the PowerBoost": _powerboost(model)}
+    obstacles = {"the back piece": _back(model), "the PowerBoost": _powerboost(model)}
     for index, head in enumerate(powerboost.screw_heads()):
         path = solids.cylinder(
             0, (head.x_span.end, _DRIVER_END_X), (head.y_span.start, head.z_span.start), constants.SCREW_HEAD_DIAMETER
@@ -590,46 +811,56 @@ def _driver_sweep(model: fit_assembly.Assembly) -> mech_models.Findings:
         (connector.y_span.center - width / 2, connector.y_span.center + width / 2),
         (connector.z_span.end, _FAR_ABOVE),
     )
+    obstacles["the push button"] = model.solid(controller_parts.PART_BUTTON)
     return result + fit_sweeps.sweep_check("micro-B plug goes down through the deck to the connector", plug, obstacles)
 
 
 def _plug_sweep(model: fit_assembly.Assembly) -> mech_models.Findings:
-    """The plug goes straight along Y from outside, through the window, to the socket of the PowerBoost."""
-    socket = powerboost.jst_box()
-    margin = constants.CONTROLLER_PLUG_MARGIN
-    swept = solids.block(
-        (socket.x_span.start - margin, socket.x_span.end + margin),
-        (socket.y_span.end, _FAR_OUT),
-        (socket.z_span.start - margin, socket.z_span.end + margin - solids.CONTACT_PROBE),
+    """The plug goes along Y into the socket of the PowerBoost with the middle piece slid forward."""
+    swept = _drawn_out(model.solid(controller_parts.PART_PLUG), (0.0, _FAR_OUT, 0.0))
+    slid = solids.union([_middle(model), *_pack_and_lead(model), model.solid(controller_parts.PART_JOINT_INSERTS)])
+    obstacles = {
+        "the back piece": _back(model),
+        "the PowerBoost": _powerboost(model),
+        "the push button": model.solid(controller_parts.PART_BUTTON),
+        f"the middle piece slid {_SERVICE_TRAVEL:g} forward": solids.translated(slid, (_SERVICE_TRAVEL, 0.0, 0.0)),
+    }
+    return fit_sweeps.sweep_check(
+        "battery plug goes straight into its socket along Y with the card part slid forward", swept, obstacles
     )
-    obstacles = {"the controller tray": fit_controller.tray_body(model), "the PowerBoost": _powerboost(model)}
-    return fit_sweeps.sweep_check("battery plug goes straight in through the window from outside", swept, obstacles)
+
+
+#### Measurements ####
 
 
 def _measurements(model: fit_assembly.Assembly) -> list[mech_models.Measurement]:
-    partition, front = _wall_gaps(model)
-    module = _powerboost(model)
-    body = fit_controller.tray_body(model)
+    return [*_bay_measurements(model), *_chamber_measurements(model)]
+
+
+def _bay_measurements(model: fit_assembly.Assembly) -> list[mech_models.Measurement]:
     battery = model.solid(controller_parts.PART_BATTERY)
-    wall = controller_tray.partition_x_span().start
-    parts_end = solids.bounds(module).high[0]
-    lead_end = solids.bounds(battery).high[1]
+    lead = model.solid(controller_parts.PART_BATTERY_LEAD)
+    middle = _middle(model)
     plate = solids.clip(
-        _tongue_part(model), y_range=(constants.CONTROLLER_TONGUE_ROOT_Y, battery_bay.lip_y_span().start - _LOWERED)
+        _tongue_part(model), y_range=(constants.CONTROLLER_TONGUE_ROOT_Y, battery_bay.lip_y_span().start - _LIP_MARGIN)
     )
     measured = _measured_tongue(model)
-    poses = _poses(model)
+    wall_y = (floor.inner_half_width() + floor.half_width()) / 2
+    back = controller_tray.card_part_start_x()
+    upper = battery_bay.upper_cell_axis()
+    behind = solids.distance_or_unbounded(solids.first_distance(middle, (upper.x, -wall_y, upper.z), solids.MINUS_X))
+    roof = (upper.x, wall_y, battery_bay.bay_roof_z() - _PROBE_WIDTH)
+    wall = next(item for item in _wall_gaps(model) if item.label == "slanted wall")
     return [
-        fit_results.measurement("battery to the partition", partition, constants.CONTROLLER_BAY_CLEARANCE),
-        fit_results.measurement("battery to the front wall of the bay", front, constants.CONTROLLER_BAY_CLEARANCE),
+        fit_results.measurement("battery to the back face of the slanted wall", wall.value, constants.CONTROLLER_BAY_CLEARANCE),
         fit_results.measurement(
             "battery: top of the pack below the flat top of the bay",
             battery_bay.bay_roof_z() - solids.bounds(battery).high[2],
         ),
-        fit_results.measurement(
-            "battery: highest either end can rise", max(max(pose.lift_inner, pose.lift_outer) for pose in poses)
-        ),
+        fit_results.measurement("battery: the highest it can rise", _highest_rise(model)),
         fit_results.measurement("battery above the tongue", solids.min_gap(battery, plate)),
+        fit_results.measurement("battery bay: back-most point to the back face of the middle piece", upper.x - behind - back),
+        fit_results.measurement("side wall above the roof of the bay", _thickness(middle, roof, solids.PLUS_Z)),
         fit_results.measurement(
             "lip of the tongue above the lowest line of the battery", measured.lip_top - solids.bounds(battery).low[2]
         ),
@@ -638,15 +869,43 @@ def _measurements(model: fit_assembly.Assembly) -> list[mech_models.Measurement]
         fit_results.measurement("tongue: strain (%)", 100 * check_battery.tongue_strain()),
         fit_results.measurement("tongue: stiffness at the lip (N per mm)", check_battery.tongue_stiffness()),
         fit_results.measurement("tongue: force at the lip that frees the battery (N)", check_battery.release_force()),
-        fit_results.measurement("tongue tip beyond the +Y face", battery_bay.tongue_protrusion()),
-        fit_results.measurement("battery lead end beyond the +Y face", lead_end - floor.half_width(), battery_bay.lead_protrusion()),
-        fit_results.measurement("PowerBoost: highest part to the partition", wall - parts_end),
-        fit_results.measurement("PowerBoost to the push button", solids.min_gap(module, model.solid(controller_parts.PART_BUTTON))),
+        fit_results.measurement("tongue tip beyond the +Y face", solids.bounds(middle).high[1] - floor.half_width(), battery_bay.tongue_protrusion()),
+        fit_results.measurement("battery lead end beyond the +Y face", solids.bounds(lead).high[1] - floor.half_width(), battery_bay.lead_protrusion()),
+        fit_results.measurement("battery lead: modelled length from the pack to the plug", battery_bay.lead_model_length()),
+        fit_results.measurement(
+            "battery lead: smallest gap to the middle piece, with the loose run in the chamber as drawn",
+            solids.min_gap(lead, _middle(model)),
+        ),
+    ]
+
+
+def _chamber_measurements(model: fit_assembly.Assembly) -> list[mech_models.Measurement]:
+    battery = model.solid(controller_parts.PART_BATTERY)
+    module = _powerboost(model)
+    parts_mesh = model.solid(controller_parts.PART_POWERBOOST_PARTS)
+    button = model.solid(controller_parts.PART_BUTTON)
+
+    def part(box: models.Box) -> solids.Solid:
+        return solids.clip(
+            parts_mesh,
+            x_range=(box.x_span.start, box.x_span.end),
+            y_range=(box.y_span.start, box.y_span.end),
+            z_range=(box.z_span.start, box.z_span.end),
+        )
+
+    return [
+        fit_results.measurement("battery to the push button", solids.min_gap(battery, button)),
+        fit_results.measurement("battery to the PowerBoost inductor", solids.min_gap(battery, part(powerboost.inductor_box()))),
+        fit_results.measurement("battery to the mated battery plug", solids.min_gap(battery, model.solid(controller_parts.PART_PLUG))),
+        fit_results.measurement("battery to the PowerBoost parts block", solids.min_gap(battery, part(powerboost.parts_box()))),
+        fit_results.measurement(
+            "battery to the PowerBoost board", solids.min_gap(battery, model.solid(controller_parts.PART_POWERBOOST_BOARD))
+        ),
+        fit_results.measurement("PowerBoost to the push button", solids.min_gap(module, button)),
         fit_results.measurement("PowerBoost to the light sensor", solids.min_gap(module, model.solid(controller_parts.PART_SENSOR))),
         fit_results.measurement("PowerBoost: its lower edge above the wire window", solids.bounds(module).low[2] - constants.WIRE_WINDOW_TOP_Z),
         fit_results.measurement(
-            "battery plug: from its free end to the +Y face",
-            floor.half_width() - solids.bounds(model.solid(controller_parts.PART_PLUG)).high[1],
+            "battery plug: from its free end to the +Y side wall",
+            floor.inner_half_width() - solids.bounds(model.solid(controller_parts.PART_PLUG)).high[1],
         ),
-        fit_results.measurement("deck and bay: end of the deck (start of the card bin) along X", solids.bounds(solids.clip(body, z_range=(constants.WALL_TOP_Z - 1.0, constants.WALL_TOP_Z), x_range=(wall, controller_tray.bay_front_wall_x_span().end + 10.0), y_range=(-1.0, 1.0))).high[0]),
     ]

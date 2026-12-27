@@ -38,7 +38,8 @@ TEXT_GAP: float = 1.5
 """Distance in mm between the edge of a drawn window and a column of texts beside it."""
 
 _WINDOW_TOLERANCE: float = 1e-6
-_FILL_LIGHTEN: float = 0.55
+FILL_LIGHTEN: float = 0.55
+"""Share by which the fill of a cut face is lighter than the colour of its part."""
 _GRID_ALPHA: float = 0.5
 _LEAN_ARC_STEPS: int = 16
 _LEAN_ZORDER: int = 6
@@ -114,8 +115,8 @@ def draw_pieces(
 ) -> None:
     """Fill each cut face with its part colour and (unless ``hatched`` is false) hatch."""
     for piece in pieces:
-        base = style.KIND_COLORS[piece.spec.kind]
-        face = tuple(channel + (1.0 - channel) * _FILL_LIGHTEN for channel in base)
+        base = style.part_color(piece.spec.name, piece.spec.kind)
+        face = tuple(channel + (1.0 - channel) * FILL_LIGHTEN for channel in base)
         for polygon in _polygons(piece):
             patch = matplotlib.patches.PathPatch(
                 _polygon_path(polygon),

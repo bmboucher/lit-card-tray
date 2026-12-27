@@ -1,7 +1,6 @@
 """
-The Adafruit PowerBoost 1000C in the control chamber of the controller tray, in the tray's row frame: the board and its
-parts, the two bosses that carry it, its screws, the screwdriver holes to them, and the openings in the deck
-over it.
+The Adafruit PowerBoost 1000C in front of the panel of the controller tray, in the tray's row frame: the board and its
+parts, the two bosses with inserts that carry it, its screws, and the USB opening in the deck over it.
 
 The board stands upright with its micro-B connector up and its components toward +X, so board x runs downward and board
 y toward +Y.
@@ -97,15 +96,26 @@ def bosses() -> list[models.Lug]:
     return result
 
 
-def pilot_holes() -> list[models.Cylinder]:
-    """The pilot holes through the bosses, which end at the face of the compartment wall; the screws cut their thread."""
-    span = models.Span(start=compartment.compartment_wall_span().end, end=back_x())
-    return [_screw_axis(constants.CONTROLLER_BOSS_PILOT_DIAMETER, span, hole) for hole in constants.POWERBOOST_HOLES]
+def insert_holes() -> list[models.Cylinder]:
+    """The holes for the heat-set inserts in the bosses, from the boss faces to the panel."""
+    span = models.Span(start=back_x() - constants.LED_INSERT_HOLE_DEPTH, end=back_x())
+    return [_screw_axis(constants.INSERT_HOLE_DIAMETER, span, hole) for hole in constants.POWERBOOST_HOLES]
 
 
-def thread_engagement() -> float:
-    """Length of each screw that lies in its boss (2.4)."""
-    return constants.SCREW_LENGTH - constants.POWERBOOST_THICKNESS
+def inserts() -> list[models.Cylinder]:
+    """The two installed heat-set inserts, flush with the boss faces."""
+    span = models.Span(start=back_x() - constants.INSERT_LENGTH, end=back_x())
+    return [_screw_axis(constants.INSERT_HOLE_DIAMETER, span, hole) for hole in constants.POWERBOOST_HOLES]
+
+
+def insert_engagement() -> float:
+    """Length of each screw that lies in its insert (2.4)."""
+    return min(constants.SCREW_LENGTH - constants.POWERBOOST_THICKNESS, constants.INSERT_LENGTH)
+
+
+def iron_room() -> float:
+    """Room from the axes of the inserts up to the underside of the deck, for the iron that presses them (5.44)."""
+    return controller_tray.deck_z_span().start - max(hole.z_span.start for hole in insert_holes())
 
 
 def screw_shafts() -> list[models.Cylinder]:
@@ -118,14 +128,6 @@ def screw_heads() -> list[models.Cylinder]:
     """The heads of the two screws, against the component face."""
     span = models.Span(start=front_x(), end=front_x() + constants.SCREW_HEAD_HEIGHT)
     return [_screw_axis(constants.SCREW_HEAD_DIAMETER, span, hole) for hole in constants.POWERBOOST_HOLES]
-
-
-def access_holes() -> list[models.Cylinder]:
-    """The screwdriver holes on the axes of the screws, from the control chamber to the card bin."""
-    span = models.Span(
-        start=controller_tray.partition_x_span().start, end=controller_tray.bay_front_wall_x_span().end
-    )
-    return [_screw_axis(constants.CONTROLLER_ACCESS_HOLE_DIAMETER, span, hole) for hole in constants.POWERBOOST_HOLES]
 
 
 #### Deck ####
@@ -142,23 +144,29 @@ def usb_opening() -> models.Box:
     )
 
 
-def vent_slots() -> list[models.Box]:
-    """The vent slots through the deck beside the USB opening."""
-    half = constants.CONTROLLER_VENT_WIDTH / 2
-    start, end = constants.CONTROLLER_VENT_X_SPAN
-    return [
-        models.Box(
-            x_span=models.Span(start=start, end=end),
-            y_span=models.Span(start=slot_y - half, end=slot_y + half),
-            z_span=controller_tray.deck_z_span(),
-        )
-        for slot_y in constants.CONTROLLER_VENT_ROW_Y
-    ]
+def usb_plug_box() -> models.Box:
+    """The room of the plastic body of a mated micro-B plug, from the mouth of the connector up through the deck."""
+    size_x, size_y = constants.CONTROLLER_USB_PLUG_SIZE
+    connector = usb_box()
+    return models.Box(
+        x_span=models.Span(start=connector.x_span.center - size_x / 2, end=connector.x_span.center + size_x / 2),
+        y_span=models.Span(start=connector.y_span.center - size_y / 2, end=connector.y_span.center + size_y / 2),
+        z_span=models.Span(start=connector.z_span.end, end=constants.WALL_TOP_Z),
+    )
+
+
+def usb_relief() -> models.Box:
+    """The room cut for the body of the USB plug: the outline of the USB opening from the top of the deck down to the
+    mouth of the connector, through the deck and the inner corners of the two bosses."""
+    opening = usb_opening()
+    z_span = models.Span(start=usb_box().z_span.end, end=opening.z_span.end)
+    return models.Box(x_span=opening.x_span, y_span=opening.y_span, z_span=z_span)
 
 
 def deck_openings() -> list[models.Box]:
-    """The rectangular openings through the deck: the USB opening and the vent slots."""
-    return [usb_opening(), *vent_slots()]
+    """The rectangular openings through the deck: the USB opening, cut down to the connector as ``usb_relief`` (the slits
+    of the grille are in ``grille``)."""
+    return [usb_relief()]
 
 
 ###### PRIVATE ######

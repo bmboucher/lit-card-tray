@@ -43,7 +43,8 @@ _CONTROLLER_FIRMWARE_COMMAND = "python firmware/controller/tools/build.py"
 
 _LICENSE_NAMES = ("GPL-3.0-or-later.txt", "CERN-OHL-S-2.0.txt", "CC-BY-SA-4.0.txt", "AVR-LibC.txt")
 _TRAY_STL_NAMES = ("tray_back_body.stl", "tray_back_light_pipes.stl", "tray_front_body.stl", "tray_front_light_pipes.stl")
-_CONTROLLER_TRAY_STL_NAMES = ("controller_tray_back_body.stl", "controller_tray_front_body.stl")
+_CONTROLLER_TRAY_STL_NAMES = (
+    "controller_tray_back_body.stl", "controller_tray_middle_body.stl", "controller_tray_front_body.stl")
 _ASSEMBLED_BOARDS = ("led_board", "driver_board", "controller_board")
 _ASSEMBLED_BOARD_FILES = ("bom_jlcpcb.csv", "cpl_jlcpcb.csv", "fabrication_notes.txt")
 _JIG_BOARD_FILES = ("test_jig_gerbers.zip", "bom_digikey.csv", "fabrication_notes.md", "jig_pinout.md")

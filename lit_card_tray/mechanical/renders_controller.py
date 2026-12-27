@@ -1,103 +1,138 @@
 # pyright: reportUnknownMemberType=false, reportUnknownVariableType=false, reportUnknownArgumentType=false, reportUnknownParameterType=false
 # (matplotlib, pyvista and shapely ship incomplete type information; this file only calls them)
-"""Renders of the controller tray with its board, and of all seven trays as they stand in the box."""
+"""Pictures of the three pieces of the controller tray with its boards, and of all seven trays as they stand in the box."""
 
 import pathlib
 
 from lit_card_tray import constants
 from lit_card_tray.layout import controller_tray
-from lit_card_tray.mechanical import controller_parts, mesh_models, parts, render_core, solids
+from lit_card_tray.mechanical import controller_parts, mesh_models, parts, render_core, renders_lead, section_controller, solids
 from lit_card_tray.mechanical import models as mech_models
 
-RENDER_NAMES: tuple[str, ...] = ("controller_tray", "controller_tray_top", "box_seven_trays")
-"""File stems (without .png) of the renders of the controller tray, in drawing order."""
+RENDER_NAMES: tuple[str, ...] = (
+    "controller_tray",
+    "controller_tray_top",
+    "controller_tray_exploded",
+    "controller_panel",
+    "section_controller",
+    "box_seven_trays",
+)
+"""File stems (without .png) of the pictures of the controller tray, in drawing order."""
 
-_BOARD_NAMES: tuple[str, ...] = (*controller_parts.BOARD_PART_NAMES, controller_parts.PART_SCREWS)
-_BEHIND_DIRECTION: tuple[float, float, float] = (-1.0, -0.45, 0.3)
-_CLOSED_SIDE_DIRECTION: tuple[float, float, float] = (-0.55, 1.0, 0.3)
-_BEHIND_FOCAL: tuple[float, float, float] = (10.0, -3.0, 28.0)
-_BEHIND_SCALE: float = 42.0
-_CUT_DIRECTION: tuple[float, float, float] = (0.2, -1.0, 0.15)
-_CUT_FOCAL: tuple[float, float, float] = (26.0, 0.0, 29.0)
-_CUT_SCALE: float = 33.0
-_CUT_END_X: float = 55.0
-"""The cut view shows the back end of the tray up to this X."""
-_DECK_DIRECTION: tuple[float, float, float] = (-0.5, -0.45, 0.75)
-_DECK_FOCAL: tuple[float, float, float] = (18.0, -6.0, 46.0)
-_DECK_SCALE: float = 45.0
-_PANEL_DISTANCE: float = 400.0
+_END_X: float = 62.0
+"""The views of the back end show the tray up to this X."""
+
+_UP: tuple[float, float, float] = (0.0, 0.0, 1.0)
 _PANEL_WINDOW: tuple[int, int] = (1500, 1250)
 _PANEL_FIGURE: tuple[float, float] = (16.0, 14.5)
-_PIECE_GAP_X: float = 30.0
-_WHOLE_DIRECTION: tuple[float, float, float] = (-0.5, -0.55, 0.7)
-_WHOLE_FOCAL_Z: float = 14.0
-_WHOLE_DISTANCE: float = 900.0
-_WHOLE_SCALE: float = 120.0
-_WHOLE_WINDOW: tuple[int, int] = (2600, 1600)
+_FRONT_ABOVE: tuple[float, float, float] = (0.75, 0.55, 0.6)
+_BEHIND: tuple[float, float, float] = (-1.0, 0.3, 0.3)
+_PLUS_Y_SIDE: tuple[float, float, float] = (0.12, 1.0, 0.12)
+_CUT: tuple[float, float, float] = (0.25, -1.0, 0.15)
+_PANEL_FRONT: tuple[float, float, float] = (1.0, -0.4, -0.35)
+_PANEL_BACK: tuple[float, float, float] = (-1.0, -0.3, 0.2)
+_TOP_DIRECTION: tuple[float, float, float] = (0.0, 0.0, 1.0)
+_TOP_UP: tuple[float, float, float] = (0.0, 1.0, 0.0)
+_TOP_WINDOW: tuple[int, int] = (3000, 800)
+_EXPLODE_BACK_DX: float = -90.0
+_EXPLODE_FRONT_DX: float = 30.0
+_EXPLODE_SCREW_DX: float = -40.0
+"""Further move of the joint screws behind the back piece."""
+_EXPLODE_DIRECTION: tuple[float, float, float] = (-0.5, 0.65, 0.55)
+_EXPLODE_WINDOW: tuple[int, int] = (2600, 1500)
 _BOX_DIRECTION: tuple[float, float, float] = (-0.55, 0.0, 0.85)
-_BOX_UP: tuple[float, float, float] = (0.0, 0.0, 1.0)
 _BOX_DISTANCE: float = 1500.0
 _BOX_SCALE: float = 180.0
 _BOX_WINDOW: tuple[int, int] = (2600, 1850)
 _BOX_HIDDEN_KINDS: set[mech_models.PartKind] = {mech_models.PartKind.BOX, mech_models.PartKind.LID}
-_PANEL_TITLES: tuple[str, ...] = (
-    "Back end from behind: the board on the lugs, the pin header in the -Y notch",
-    "The +Y side, toward the box wall: the pack, the tongue and the plug window",
-    "Cut along the axis of the button: board, button body in the chamber, deck",
-    "The deck: push button and light sensor toward the next tray, USB opening and vents",
+_BOARD_NAMES: tuple[str, ...] = (
+    *controller_parts.BOARD_PART_NAMES,
+    controller_parts.PART_SCREWS,
+    *controller_parts.POWERBOOST_NAMES,
+    controller_parts.PART_POWERBOOST_SCREWS,
 )
+"""The two boards with what is on them and their screws."""
+_FITTING_NAMES: tuple[str, ...] = (controller_parts.PART_BUTTON, controller_parts.PART_SENSOR)
+_INSERT_NAMES: tuple[str, ...] = (controller_parts.PART_INSERTS, controller_parts.PART_POWERBOOST_INSERTS)
 
 
 def render_all(
     controller_items: list[mesh_models.PartMesh], row_items: list[mesh_models.PartMesh], render_dir: pathlib.Path
 ) -> dict[str, mech_models.RenderRecord]:
-    """Write the renders of the controller tray and of the seven trays; return what each shows, by file stem."""
+    """Write the pictures of the controller tray and of the seven trays; return what each shows, by file stem."""
+    items = [item for item in renders_lead.on_insert(controller_items) if item.name != controller_parts.PART_JOINTS]
     paths = {name: render_dir / f"{name}.png" for name in RENDER_NAMES}
     records = [
-        render_controller_tray(controller_items, paths["controller_tray"]),
-        render_controller_tray_top(controller_items, paths["controller_tray_top"]),
-        render_seven_trays(controller_items, row_items, paths["box_seven_trays"]),
+        render_controller_tray(items, paths["controller_tray"]),
+        render_controller_tray_top(items, paths["controller_tray_top"]),
+        render_exploded(items, paths["controller_tray_exploded"]),
+        render_panel(items, paths["controller_panel"]),
+        section_controller.draw(items, paths["section_controller"]),
+        render_seven_trays(items, row_items, paths["box_seven_trays"]),
     ]
     return {name: record for name, record in zip(RENDER_NAMES, records, strict=True)}
 
 
 def render_controller_tray(items: list[mesh_models.PartMesh], path: pathlib.Path) -> mech_models.RenderRecord:
-    """The back end of the controller tray from behind, from its closed side, cut along the button and from above."""
-    scene = [item for item in items if item.name != controller_parts.PART_JOINTS]
-    back = [item for item in scene if item.name != controller_parts.PART_FRONT_BODY]
-    views = (
-        (back, _BEHIND_DIRECTION, _BEHIND_FOCAL, _BEHIND_SCALE),
-        (back, _CLOSED_SIDE_DIRECTION, _BEHIND_FOCAL, _BEHIND_SCALE),
-        (_cut_open(scene), _CUT_DIRECTION, _CUT_FOCAL, _CUT_SCALE),
-        (back, _DECK_DIRECTION, _DECK_FOCAL, _DECK_SCALE),
-    )
-    shots = [
-        mesh_models.Shot(
-            items=list(shown),
-            view=mech_models.View(focal=focal, direction=direction, distance=_PANEL_DISTANCE, parallel_scale=scale),
-            window=_PANEL_WINDOW,
-        )
-        for shown, direction, focal, scale in views
+    """The assembled back end from the front, from behind, from the +Y side and cut along the button."""
+    back = back_end(items)
+    views = ((back, _FRONT_ABOVE), (back, _BEHIND), (back, _PLUS_Y_SIDE), (_cut_along_button(items), _CUT))
+    titles = [
+        "From the front and above: deck with the grille, slanted wall, start of the card bin",
+        "From behind: controller board on its lugs, the two bores of the joint screws above it",
+        "The +Y side: inlet slots, end of the battery pack, wires, tongue; seam under the deck",
+        "Cut along the axis of the button, seen from -Y: boards, button body, pack, slanted wall",
     ]
-    return render_core.compose(shots, list(_PANEL_TITLES), path, (2, 2), (1.0, 1.0), _PANEL_FIGURE)
+    shots = _panel_shots(views)
+    return render_core.compose(shots, titles, path, (2, 2), (1.0, 1.0), _PANEL_FIGURE)
 
 
 def render_controller_tray_top(items: list[mesh_models.PartMesh], path: pathlib.Path) -> mech_models.RenderRecord:
-    """The whole controller tray from above, with the front piece drawn apart from the back piece."""
-    scene = [
-        render_core.shifted(item, _PIECE_GAP_X if item.name == controller_parts.PART_FRONT_BODY else 0.0, 0.0)
-        for item in items
-        if item.name != controller_parts.PART_JOINTS
-    ]
-    view = mech_models.View(
-        focal=((constants.BOX_INNER_LENGTH + _PIECE_GAP_X) / 2, 0.0, _WHOLE_FOCAL_Z), direction=_WHOLE_DIRECTION,
-        distance=_WHOLE_DISTANCE, parallel_scale=_WHOLE_SCALE,
-    )
+    """The whole assembled controller tray straight from above."""
     title = (
-        f"The controller tray: deck over the board, control chamber and battery bay, and one card bin (front piece moved "
-        f"{_PIECE_GAP_X:.0f} mm along X)"
+        "The controller tray straight from above (the back end is on the left): the deck with button, light sensor,\n"
+        "grille and USB opening, and one card bin"
     )
-    return render_core.save(mesh_models.Shot(items=scene, view=view, window=_WHOLE_WINDOW), path, title=title)
+    view = render_core.fitted_view(items, _TOP_DIRECTION, _TOP_WINDOW, _TOP_UP)
+    return render_core.save(mesh_models.Shot(items=items, view=view, window=_TOP_WINDOW), path, title=title)
+
+
+def render_exploded(items: list[mesh_models.PartMesh], path: pathlib.Path) -> mech_models.RenderRecord:
+    """The three pieces drawn apart along X, each with what is mounted in it."""
+    moves = {
+        controller_parts.PART_FRONT_BODY: _EXPLODE_FRONT_DX,
+        controller_parts.PART_JOINT_SCREWS: _EXPLODE_BACK_DX + _EXPLODE_SCREW_DX,
+        **{
+            name: _EXPLODE_BACK_DX
+            for name in (controller_parts.PART_BACK_BODY, *_BOARD_NAMES, *_FITTING_NAMES, *_INSERT_NAMES)
+        },
+    }
+    left_out = (controller_parts.PART_BATTERY_LEAD, controller_parts.PART_PLUG)
+    scene = [render_core.shifted(item, moves.get(item.name, 0.0), 0.0) for item in items if item.name not in left_out]
+    view = render_core.fitted_view(scene, _EXPLODE_DIRECTION, _EXPLODE_WINDOW)
+    title = (
+        f"The three pieces apart along X, seen from behind and the +Y side: back piece {-_EXPLODE_BACK_DX:.0f} mm back with both boards (the PowerBoost is behind the panel), "
+        f"joint screws {-_EXPLODE_SCREW_DX:.0f} mm further back,\nmiddle piece in place with the battery pack, front piece "
+        f"{_EXPLODE_FRONT_DX:.0f} mm forward (battery wires and plug not drawn)"
+    )
+    return render_core.save(mesh_models.Shot(items=scene, view=view, window=_EXPLODE_WINDOW), path, title=title)
+
+
+def render_panel(items: list[mesh_models.PartMesh], path: pathlib.Path) -> mech_models.RenderRecord:
+    """The back piece alone from both sides of its panel, with the boards and without them."""
+    with_boards = _named(items, (controller_parts.PART_BACK_BODY, *_BOARD_NAMES, *_FITTING_NAMES, *_INSERT_NAMES))
+    bare = _named(items, (controller_parts.PART_BACK_BODY, *_INSERT_NAMES))
+    views = ((with_boards, _PANEL_FRONT), (with_boards, _PANEL_BACK), (bare, _PANEL_FRONT), (bare, _PANEL_BACK))
+    titles = [
+        "Front of the panel, from below the deck: PowerBoost on its bosses; button, sensor",
+        "Back of the panel, through the open back end: controller board on its lugs",
+        "Front of the panel without boards: two bosses with inserts, two tenons at the sides",
+        "Back of the panel without boards: four lugs with inserts, two bores for the joint screws",
+    ]
+    shots = _panel_shots(views)
+    return render_core.compose(
+        shots, titles, path, (2, 2), (1.0, 1.0), _PANEL_FIGURE, "The back piece alone: both faces of the panel are open"
+    )
 
 
 def render_seven_trays(
@@ -117,7 +152,7 @@ def render_seven_trays(
         ]
     scene += [render_core.shifted(item, 0.0, 0.0, middle * constants.ROW_PITCH) for item in controller_items]
     view = mech_models.View(
-        focal=(constants.BOX_INNER_LENGTH / 2, 0.0, 0.0), direction=_BOX_DIRECTION, distance=_BOX_DISTANCE, up=_BOX_UP,
+        focal=(constants.BOX_INNER_LENGTH / 2, 0.0, 0.0), direction=_BOX_DIRECTION, distance=_BOX_DISTANCE, up=_UP,
         parallel_scale=_BOX_SCALE,
     )
     title = (
@@ -127,15 +162,41 @@ def render_seven_trays(
     return render_core.save(mesh_models.Shot(items=scene, view=view, window=_BOX_WINDOW), path, title=title)
 
 
-###### PRIVATE ######
+def back_end(items: list[mesh_models.PartMesh]) -> list[mesh_models.PartMesh]:
+    """The parts cut off at the X up to which the views of the back end show the tray."""
+    return clipped(items, (-solids.UNBOUNDED, _END_X))
 
 
-def _cut_open(items: list[mesh_models.PartMesh]) -> list[mesh_models.PartMesh]:
-    """The back end of the tray and what is in it on the +Y side of the plane through the axis of the button."""
-    cut_y = controller_tray.button_body().y_span.start
+def clipped(
+    items: list[mesh_models.PartMesh], x_range: solids.Range, y_range: solids.Range | None = None,
+    z_range: solids.Range | None = None,
+) -> list[mesh_models.PartMesh]:
+    """What lies of the parts inside the given ranges."""
     result: list[mesh_models.PartMesh] = []
     for item in items:
-        kept = solids.clip(solids.from_mesh(item.mesh), x_range=(-solids.UNBOUNDED, _CUT_END_X), y_range=(cut_y, solids.UNBOUNDED))
+        kept = solids.clip(solids.from_mesh(item.mesh), x_range=x_range, y_range=y_range, z_range=z_range)
         if not solids.is_empty(kept):
             result.append(mesh_models.PartMesh(spec=item.spec, mesh=solids.to_mesh(kept)))
     return result
+
+
+###### PRIVATE ######
+
+
+def _panel_shots(
+    views: tuple[tuple[list[mesh_models.PartMesh], tuple[float, float, float]], ...],
+) -> list[mesh_models.Shot]:
+    return [
+        mesh_models.Shot(items=shown, view=render_core.fitted_view(shown, direction, _PANEL_WINDOW), window=_PANEL_WINDOW)
+        for shown, direction in views
+    ]
+
+
+def _named(items: list[mesh_models.PartMesh], names: tuple[str, ...]) -> list[mesh_models.PartMesh]:
+    return [item for item in items if item.name in names]
+
+
+def _cut_along_button(items: list[mesh_models.PartMesh]) -> list[mesh_models.PartMesh]:
+    """The back end of the tray on the +Y side of the plane through the axis of the button."""
+    cut_y = controller_tray.button_body().y_span.center
+    return clipped(items, (-solids.UNBOUNDED, _END_X), (cut_y, solids.UNBOUNDED))

@@ -39,6 +39,8 @@ _LEGEND_FONT_SIZE: float = 9.0
 _LEGEND_STRIP_HEIGHT: float = 0.09
 """Fraction of the figure height kept free at the bottom for the legend."""
 _SPECULAR: float = 0.15
+_FIT_MARGIN: float = 1.05
+"""Share by which a fitted view is wider than the parts in it."""
 _TRIANGLE_VERTEX_COUNT: int = 3
 _KIND_CODE_STEP: int = 10
 """Difference between the red levels of two kinds in the flat pass that finds the visible kinds."""
@@ -100,6 +102,29 @@ def under_view(
     )
 
 
+def fitted_view(
+    items: list[mesh_models.PartMesh], direction: tuple[float, float, float], window: tuple[int, int],
+    up: tuple[float, float, float] = (0.0, 0.0, 1.0),
+) -> mech_models.View:
+    """Parallel view from ``direction`` that holds every part completely, centred, with a small margin."""
+    toward = numpy.array(direction, dtype=numpy.float64)
+    toward /= numpy.linalg.norm(toward)
+    right = numpy.cross(numpy.array(up, dtype=numpy.float64), toward)
+    right /= numpy.linalg.norm(right)
+    basis = numpy.array([right, numpy.cross(toward, right), toward])
+    points = numpy.vstack([numpy.asarray(item.mesh.vertices, dtype=numpy.float64) for item in items]) @ basis.T
+
+    low, high = points.min(axis=0), points.max(axis=0)
+    center = (low + high) / 2
+    half_width, half_height = (high[0] - low[0]) / 2, (high[1] - low[1]) / 2
+    scale = max(half_height, half_width * window[1] / window[0]) * _FIT_MARGIN
+    focal = center @ basis
+    return mech_models.View(
+        focal=(float(focal[0]), float(focal[1]), float(focal[2])), direction=direction, distance=UNDER_DISTANCE, up=up,
+        parallel_scale=float(scale),
+    )
+
+
 def compartment_view() -> mech_models.View:
     """Parallel view of the driver compartment from behind, from the side of the driver board's component face."""
     return mech_models.View(
@@ -125,7 +150,7 @@ def save(
     path.parent.mkdir(parents=True, exist_ok=True)
     image = screenshot(shot)
     kinds = visible_kinds(shot)
-    legend_rows = -(-len(kinds) // _LEGEND_COLUMNS)
+    legend_rows = -(-len(_legend_handles(kinds, shot.items)) // _LEGEND_COLUMNS)
     strip = legend_rows * _LEGEND_ROW_HEIGHT_INCHES + _LEGEND_MARGIN_INCHES
     head = _title_height(title)
     width = image.shape[1] / _FIGURE_DPI
@@ -138,7 +163,7 @@ def save(
     if title:
         axes.set_title(title, fontsize=_TITLE_SIZE)
     figure.legend(
-        handles=_legend_handles(kinds), loc="lower center", ncol=_LEGEND_COLUMNS, frameon=True,
+        handles=_legend_handles(kinds, shot.items), loc="lower center", ncol=_LEGEND_COLUMNS, frameon=True,
         fontsize=_LEGEND_FONT_SIZE, bbox_to_anchor=(0.5, _LEGEND_MARGIN_INCHES / 2 / total),
     )
     if annotate is not None:
@@ -182,8 +207,8 @@ def compose(
     if title:
         figure.suptitle(title, fontsize=_TITLE_SIZE)
     figure.legend(
-        handles=_legend_handles(kinds), loc="lower center", ncol=_LEGEND_COLUMNS, frameon=True,
-        fontsize=_LEGEND_FONT_SIZE,
+        handles=_legend_handles(kinds, [item for shot in shots for item in shot.items]), loc="lower center",
+        ncol=_LEGEND_COLUMNS, frameon=True, fontsize=_LEGEND_FONT_SIZE,
     )
     figure.tight_layout(rect=(0.0, _LEGEND_STRIP_HEIGHT, 1.0, 1.0 - _suptitle_fraction(title, figure_size[1])))
     figure.savefig(path, dpi=_FIGURE_DPI, facecolor="white")
@@ -226,7 +251,7 @@ def _polydata(item: mesh_models.PartMesh) -> pyvista.PolyData:
 
 def _add_part(plotter: pyvista.Plotter, item: mesh_models.PartMesh) -> None:
     data = _polydata(item)
-    plotter.add_mesh(data, color=style.KIND_COLORS[item.kind], smooth_shading=False, specular=_SPECULAR)
+    plotter.add_mesh(data, color=style.part_color(item.name, item.kind), smooth_shading=False, specular=_SPECULAR)
     edges = data.extract_feature_edges(
         feature_angle=_EDGE_ANGLE_DEGREES, boundary_edges=False, non_manifold_edges=False, manifold_edges=False
     )
@@ -247,11 +272,17 @@ def _aim(plotter: pyvista.Plotter, view: mech_models.View) -> None:
         plotter.camera.parallel_scale = view.parallel_scale
 
 
-def _legend_handles(kinds: tuple[mech_models.PartKind, ...]) -> list[matplotlib.lines.Line2D]:
+def _legend_handles(
+    kinds: tuple[mech_models.PartKind, ...], items: list[mesh_models.PartMesh]
+) -> list[matplotlib.lines.Line2D]:
+    """One entry per kind, then one per part with its own colour; a kind all of whose parts have their own is left out."""
+    plain = {item.kind for item in items if item.name not in style.PART_COLORS}
+    names = {item.name for item in items}
+    entries = [(style.KIND_COLORS[kind], style.KIND_LABELS[kind]) for kind in kinds if kind in plain]
+    entries += [(color, style.PART_LABELS[name]) for name, color in style.PART_COLORS.items() if name in names]
     return [
         matplotlib.lines.Line2D(
-            [0], [0], marker="s", linestyle="", markersize=10, markerfacecolor=style.KIND_COLORS[kind],
-            markeredgecolor="black", label=style.KIND_LABELS[kind],
+            [0], [0], marker="s", linestyle="", markersize=10, markerfacecolor=color, markeredgecolor="black", label=label
         )
-        for kind in kinds
+        for color, label in entries
     ]

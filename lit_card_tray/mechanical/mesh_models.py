@@ -64,7 +64,7 @@ class ControllerMeshes(pydantic.BaseModel, arbitrary_types_allowed=True):
     """Everything the OpenSCAD export produced for the controller tray, loaded."""
 
     printed: dict[str, trimesh.Trimesh]
-    """The two printed pieces in their print frames, by piece name (the stem of the STL file)."""
+    """The three printed pieces in their print frames, by piece name (the stem of the STL file)."""
     assembly: list[PartMesh]
     """The controller tray with its board and what is on it, in the row frame of the controller tray."""
 

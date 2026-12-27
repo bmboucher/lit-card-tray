@@ -517,17 +517,13 @@ DRIVER_LUG_HALF_SIZE: float = 3.2
 """Half the size of a lug around its screw hole, in Y and Z."""
 
 ###### CONTROLLER TRAY ######
-# The seventh tray. Its back end holds the controller board in a compartment like the driver compartment; behind the
-# compartment wall are the control chamber under its deck and then the open card bin.
-
-CONTROLLER_CHAMBER_LENGTH: float = 11.6
-"""Length along X of the control chamber under the deck, from the compartment wall to the chamber front wall."""
-
-CONTROLLER_PARTITION_THICKNESS: float = 2.0
-"""Thickness along X of the partition between the control chamber and the battery bay."""
+# The seventh tray. Its back end holds the controller board in a compartment like the driver compartment. It is printed
+# in three pieces: the back piece (the compartment and the deck in front of the compartment wall), the middle piece (the
+# slanted wall on which the cards lean, the battery bay and the start of the card bin), screwed to the back piece, and the
+# front piece (the far end of the card bin), glued to the middle piece.
 
 CONTROLLER_DECK_THICKNESS: float = 3.0
-"""Thickness of the deck over the control chamber."""
+"""Thickness of the deck, which covers the chamber in front of the compartment wall."""
 
 CONTROLLER_FLOOR_THICKNESS: float = 2.0
 """Thickness of the floor of the card bin, which lies on the box floor."""
@@ -535,7 +531,7 @@ CONTROLLER_FLOOR_THICKNESS: float = 2.0
 CONTROLLER_FRONT_WALL_THICKNESS: float = 3.4
 """Thickness along X of the front wall of the card bin."""
 
-CONTROLLER_BUTTON_ROW_Y: float = -18.0
+CONTROLLER_BUTTON_ROW_Y: float = -19.0
 """Row-frame Y of the push button in the deck."""
 
 CONTROLLER_BUTTON_HOLE_DIAMETER: float = 7.2
@@ -547,7 +543,7 @@ CONTROLLER_BUTTON_BODY_DIAMETER: float = 10.0
 CONTROLLER_BUTTON_BODY_DEPTH: float = 20.0
 """Room for the body and the wires of a push button below the deck."""
 
-CONTROLLER_SENSOR_ROW_Y: float = -6.0
+CONTROLLER_SENSOR_ROW_Y: float = -8.0
 """Row-frame Y of the light sensor in the deck."""
 
 CONTROLLER_SENSOR_SEAT_DIAMETER: float = 5.4
@@ -559,49 +555,138 @@ CONTROLLER_SENSOR_SEAT_DEPTH: float = 2.2
 CONTROLLER_SENSOR_LEAD_HOLE_DIAMETER: float = 4.0
 """Diameter of the hole for the sensor leads, from the bottom of the counterbore through the deck."""
 
+CONTROLLER_SLANT_FOOT_X: float = 52.2
+"""X of the line in which the front face of the slanted wall meets the floor of the card bin."""
+
+CONTROLLER_SLANT_WALL_THICKNESS: float = 2.0
+"""Thickness of the slanted wall, perpendicular to its faces."""
+
+CONTROLLER_DECK_HOLE_OFFSET: float = 5.8
+"""Distance of the axes of the button and the sensor from the front face of the compartment wall."""
+
+CONTROLLER_SEAM_GAP: float = 0.1
+"""Modelled gap between the back and the middle piece where they butt: the compartment wall against the side walls
+and floor, and the deck underside against the wall tops and the ledge."""
+
+CONTROLLER_LAP_GAP: float = 0.15
+"""Gap between the front edge of the deck and the head of the slanted wall (along X), and between each locating
+tenon and its side wall."""
+
+CONTROLLER_LAP_LAND: float = 0.8
+"""Height of the vertical land at the bottom of the front edge of the deck."""
+
+CONTROLLER_LEDGE_WIDTH: float = 1.5
+"""Width along X of the ledge of the slanted wall under the front edge of the deck."""
+
+CONTROLLER_LEDGE_GUSSET_Z: float = 49.5
+"""Z at which the gusset under the ledge leaves the back face of the slanted wall."""
+
+CONTROLLER_TENON_Z_SPAN: tuple[float, float] = (30.0, 40.0)
+"""Z extent of the two locating tenons on the front face of the compartment wall."""
+
+CONTROLLER_TENON_LENGTH: float = 3.0
+"""How far a tenon stands out of the compartment wall (X); its underside is a 45 degree gusset of the same length."""
+
+CONTROLLER_TENON_WIDTH: float = 1.5
+"""Width along Y of a tenon."""
+
+CONTROLLER_JOINT_SCREW_Y: float = 28.4
+"""Distance from the centreline of the two screws that join the back and the middle piece."""
+
+CONTROLLER_JOINT_SCREW_Z: float = 50.0
+"""Row-frame Z of the two joint screws."""
+
+CONTROLLER_JOINT_COUNTERBORE_DIAMETER: float = 4.4
+"""Diameter of the bore for the head of a joint screw and the screwdriver."""
+
+CONTROLLER_JOINT_BOSS_LENGTH: float = 4.0
+"""Length along X of an insert boss of the joint."""
+
+CONTROLLER_JOINT_BOSS_WALL: float = 1.4
+"""Wall of a joint boss beside its insert hole, toward the centreline."""
+
+CONTROLLER_JOINT_BOSS_FLOOR: float = 1.6
+"""Wall of a joint boss below its insert hole."""
+
+CONTROLLER_INLET_X: tuple[float, ...] = (13.6, 16.6, 19.6)
+"""X of the back edge of each air inlet slot in the +Y side wall."""
+
+CONTROLLER_INLET_WIDTH: float = 1.6
+"""Width along X of an inlet slot."""
+
+CONTROLLER_INLET_Z_SPAN: tuple[float, float] = (8.0, 26.0)
+"""Z extent of the straight part of an inlet slot; a 45 degree point of half its width closes it."""
+
+CONTROLLER_GRILLE_SLIT_WIDTH: float = 1.2
+"""Width along X of a slit of the grille at the surfaces of the deck."""
+
+CONTROLLER_GRILLE_PITCH: float = 2.4
+"""Distance along X from slit to slit."""
+
+CONTROLLER_GRILLE_SHIFT: float = 1.5
+"""How far a slit moves toward +X from the top of the deck to its underside."""
+
+CONTROLLER_GRILLE_SEGMENT_LENGTH: float = 12.0
+"""Length along Y of a slit between two cross ribs."""
+
+CONTROLLER_GRILLE_CROSS_RIB: float = 1.6
+"""Width along Y of a cross rib."""
+
+CONTROLLER_GRILLE_EDGE_MARGIN: float = 2.0
+"""Solid margin of the deck along the compartment wall and along its front edge."""
+
+CONTROLLER_GRILLE_SIDE_LIMIT: float = 28.0
+"""Largest distance of a slit from the centreline."""
+
+CONTROLLER_GRILLE_MIN_SLIT_LENGTH: float = 3.0
+"""A clipped slit shorter than this is left out."""
+
+CONTROLLER_BUTTON_ZONE_RADIUS: float = 9.0
+"""Radius of the solid zone of the deck round the axis of the button."""
+
+CONTROLLER_SENSOR_ZONE_RADIUS: float = 5.5
+"""Radius of the solid zone of the deck round the axis of the sensor."""
+
+CONTROLLER_USB_FRAME: float = 2.0
+"""Solid frame of the deck round the USB opening."""
+
+CONTROLLER_GRILLE_PART_MARGIN: float = 1.0
+"""Solid margin round the plan outline of the PowerBoost with its bosses, and of the joint bosses."""
+
 ###### CONTROLLER BATTERY BAY ######
-# The battery is two round cells, one above the other, crosswise (their axes along Y), in a bay behind the control chamber
-# that is open downward and through both side walls. It lies in the V of two ledges and slides in and out along Y; the lip
-# of a flat tongue between the ledges holds its +Y end.
+# The battery is a pack in one obround sleeve (37.2 x 18.9 in section, 66 long) with an insulating insert in each open
+# end; its two wires lie across the insert of one end. It lies crosswise (along Y), leaning at the angle of the slanted
+# wall behind which it stands, in a bay through both side walls. It slides in along Y through the +Y side wall, and the
+# lip of a flat tongue in the floor holds that end.
 
 CONTROLLER_BATTERY_LENGTH: float = 66.0
 """Length of the battery pack (along Y in the tray), without its lead."""
 
 CONTROLLER_BATTERY_LENGTH_WITH_LEAD: float = 67.5
-"""Length of the battery pack with the power lead that leaves one end (the +Y end)."""
+"""Length of the battery pack with the two wires that lie across the insulating insert of one end (the +Y end): the
+difference from CONTROLLER_BATTERY_LENGTH is the diameter of one wire."""
 
 CONTROLLER_BATTERY_HEIGHT: float = 37.2
-"""Height of the battery pack: its two cells, one above the other."""
+"""Long side of the obround section of the pack's sleeve: its height, along the slant in the tray."""
 
 CONTROLLER_BATTERY_THICKNESS: float = 18.9
-"""Thickness of the battery pack (along X in the tray), which is the diameter of its two cells."""
-
-CONTROLLER_BATTERY_WEB_WIDTH: float = 8.0
-"""Width along X of the flat web between the two cells."""
+"""Short side of the obround section of the pack's sleeve, which is the diameter of its round edges."""
 
 CONTROLLER_BATTERY_BOTTOM_Z: float = 3.01
-"""Row-frame Z of the lowest line of the pack, at which it lies on the ledges."""
+"""Row-frame Z of the lowest line of the pack."""
 
 CONTROLLER_BATTERY_END_MARGIN: float = 0.1
 """Distance of the -Y end of the battery inside the -Y face of the tray, which faces the next tray."""
 
 CONTROLLER_BAY_CLEARANCE: float = 0.35
-"""Clearance of the battery to each of the two walls of the bay along X."""
-
-CONTROLLER_BAY_SIDE_Z: float = 35.1
-"""Row-frame Z of the top of the vertical walls of the bay; above it they close at 45 degrees."""
+"""Clearance round the pack in the holes of the two side walls and at the slanted wall."""
 
 CONTROLLER_BAY_ROOF_WIDTH: float = 8.0
 """Width along X of the flat top of the bay (a printed bridge)."""
 
-CONTROLLER_BAY_FRONT_WALL_THICKNESS: float = 2.0
-"""Thickness along X of the wall between the battery bay and the card bin."""
-
-CONTROLLER_BAY_LEDGE_WIDTH: float = 8.89
-"""Width along X and height of each of the two 45 degree ledges at the bottom of the walls of the bay."""
-
 CONTROLLER_BAY_CHANNEL_WIDTH: float = 9.2
-"""Width along X of the gap between the toes of the two ledges, in which the tongue lies."""
+"""Width along X of the channel in which the tongue lies, cut through the floor, the cradle and the +Y wall below the
+battery bay."""
 
 CONTROLLER_TONGUE_WIDTH: float = 8.0
 """Width along X of the retaining tongue."""
@@ -612,13 +697,10 @@ CONTROLLER_TONGUE_THICKNESS: float = 2.2
 CONTROLLER_TONGUE_ROOT_Y: float = -11.0
 """Row-frame Y of the fixed end of the tongue; it reaches from there toward +Y."""
 
-CONTROLLER_TONGUE_ROOT_LENGTH: float = 4.0
-"""Length along Y of the block that joins the root of the tongue to both ledges."""
-
 CONTROLLER_LIP_GAP: float = 0.5
 """Distance from the +Y end of the battery to the lip of the tongue."""
 
-CONTROLLER_LIP_LENGTH: float = 1.2
+CONTROLLER_LIP_LENGTH: float = 1.0
 """Length along Y of the lip, which is also the depth of its flat top. Both its faces are upright: it has no lead-in, so
 the tongue is held down while the pack goes in."""
 
@@ -629,7 +711,7 @@ CONTROLLER_RELEASE_MARGIN: float = 0.3
 """How far below the lowest line of the pack the top of the lip is bent to free the pack."""
 
 CONTROLLER_SCOOP_WIDTH: float = 11.0
-"""Width along X of the room cut from the ledges at the +Y face, beside the tip of the tongue, for a finger nail."""
+"""Width along X of the room cut from the cradle and the +Y wall beside the tip of the tongue, for a finger nail."""
 
 CONTROLLER_SCOOP_LENGTH: float = 3.0
 """Length along Y of that room, inward from the face."""
@@ -637,17 +719,26 @@ CONTROLLER_SCOOP_LENGTH: float = 3.0
 CONTROLLER_PLUG_SIZE: tuple[float, float, float] = (8.0, 8.0, 6.0)
 """Envelope of the battery plug mated with the PowerBoost's socket (along Y, along Z, along X)."""
 
-CONTROLLER_PLUG_MARGIN: float = 1.0
-"""Room round the plug in the window, on each side along X and above."""
+CONTROLLER_BAY_SKIN_THICKNESS: float = 0.6
+"""Wall left on the -Y face of the tray, which closes the battery bay there."""
 
-CONTROLLER_WINDOW_BOTTOM_Z: float = 30.0
-"""Row-frame Z of the bottom of the window through the +Y side wall for the plug and the lead."""
+CONTROLLER_CRADLE_HALF_WIDTH: float = 8.0
+"""Half the width along X of the cradle behind the axis of the pack's lower round edge."""
 
-CONTROLLER_LEAD_WAY_WIDTH: float = 4.0
-"""Depth along Y, inward from the +Y face, of the opening that joins the window to the battery bay, for the lead."""
+CONTROLLER_LEAD_NOTCH_WIDTH: float = 5.7
+"""Width of the lead notch in the +Y side wall, along the flat of the pack."""
+
+CONTROLLER_LEAD_NOTCH_DEPTH: float = 2.2
+"""Depth of the lead notch, perpendicular to the flat of the pack."""
+
+CONTROLLER_BATTERY_LEAD_FREE_LENGTH: float = 100.0
+"""Assumed length of the battery lead from the edge of the pack to its plug (not measured)."""
+
+CONTROLLER_BATTERY_WIRE_PAIR_WIDTH: float = 3.0
+"""Assumed width of the two wires of the lead side by side (not measured)."""
 
 ###### CONTROLLER POWERBOOST ######
-# The Adafruit PowerBoost 1000C stands upright in the control chamber, its micro-B connector up and its components toward
+# The Adafruit PowerBoost 1000C stands upright in front of the compartment wall, under the deck, its micro-B connector up and its components toward
 # +X. Its frame: x along its length from the edge with the connector, y across its width. The USB-A socket is not fitted.
 
 POWERBOOST_LENGTH: float = 36.07
@@ -689,40 +780,24 @@ POWERBOOST_PARTS_AREA: tuple[tuple[float, float], tuple[float, float]] = ((5.6, 
 POWERBOOST_PARTS_HEIGHT: float = 3.0
 """Height of that block."""
 
-CONTROLLER_POWERBOOST_ROW_Y: float = 13.5
+CONTROLLER_POWERBOOST_ROW_Y: float = 6.5
 """Row-frame Y of the middle of the PowerBoost."""
 
-CONTROLLER_POWERBOOST_TOP_Z: float = 52.6
+CONTROLLER_POWERBOOST_TOP_Z: float = 50.1
 """Row-frame Z of the edge of the PowerBoost with the micro-B connector."""
 
 CONTROLLER_POWERBOOST_STANDOFF: float = 3.2
 """Height of the two bosses of the PowerBoost in front of the compartment wall: room for solder tails, and the depth of
-the pilot holes, which therefore end at the face of the wall and leave the compartment wall whole."""
-
-CONTROLLER_BOSS_PILOT_DIAMETER: float = 1.6
-"""Diameter of the pilot hole of a boss, in which an M2 screw cuts its own thread."""
+the insert holes, which therefore end at the face of the wall and leave the compartment wall whole."""
 
 CONTROLLER_BOSS_HALF_SIZE: float = 3.2
 """Half the size in Y and Z of a boss of the PowerBoost round its hole."""
-
-CONTROLLER_ACCESS_HOLE_DIAMETER: float = 5.0
-"""Diameter of the holes for the screwdriver (and the screw) through the partition, the solid above the battery bay and
-its front wall, on the axes of the two screws of the PowerBoost."""
 
 CONTROLLER_USB_OPENING_SIZE: tuple[float, float] = (10.5, 12.6)
 """Size (along X, along Y) of the opening in the deck over the micro-B connector, for the body of the plug."""
 
 CONTROLLER_USB_PLUG_SIZE: tuple[float, float] = (8.5, 11.0)
 """Largest size (along X, along Y) assumed for the plastic body of a micro-B plug."""
-
-CONTROLLER_VENT_X_SPAN: tuple[float, float] = (15.5, 21.5)
-"""Row-frame X span of the vent slots in the deck."""
-
-CONTROLLER_VENT_ROW_Y: tuple[float, ...] = (22.6, 25.4, 28.2)
-"""Row-frame Y of the middle of each vent slot."""
-
-CONTROLLER_VENT_WIDTH: float = 1.2
-"""Width along Y of a vent slot."""
 
 ###### 3D PRINTING ######
 

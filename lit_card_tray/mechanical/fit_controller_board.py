@@ -4,10 +4,11 @@ screws and solder joints, the way it goes in, the room for the push button, the 
 wire holes, and the board files against the layout.
 """
 
+import math
 import pathlib
 
 from lit_card_tray import constants, models
-from lit_card_tray.layout import compartment, controller_tray, driver, floor, frames
+from lit_card_tray.layout import compartment, controller_joint, controller_tray, driver, floor, frames, grille
 from lit_card_tray.mechanical import (
     controller_parts,
     fit_assembly,
@@ -30,7 +31,16 @@ _CHAMBER_PROBE_Y: float = -11.0
 """Y of the rays that measure the chamber, clear of the holes in the deck."""
 
 _CHAMBER_PROBE_Z: float = 50.0
-"""Z of the ray that measures the width of the chamber, above the lead channel."""
+"""Z of the ray that measures the width of the chamber, above the battery bay."""
+
+_CHAMBER_PROBE_X: float = 20.0
+"""X of the rays that measure the width and height of the chamber, in front of the joint bosses."""
+
+_CHAMBER_LENGTH_PROBE_Z: float = 40.0
+"""Z of the ray that measures the length of the chamber, from the panel to the slanted wall."""
+
+_MIN_TO_JOINT_BOSS: float = 0.8
+_MIN_TO_TENON: float = 0.5
 
 _DECK_STAND_OFF: float = 2.0
 """How far below the deck the button body is cut off before its distance to the walls is measured."""
@@ -299,14 +309,14 @@ def _swept_volume(model: fit_assembly.Assembly) -> solids.Solid:
 #### Control chamber ####
 
 
-def _rising_column(cylinder: models.Cylinder, top: float) -> solids.Solid:
-    """The space that something of the diameter of ``cylinder`` passes when it is pushed up from below to ``top``."""
-    return solids.cylinder(2, (_BELOW_FLOOR, top), (cylinder.x_span.start, cylinder.y_span.start), cylinder.diameter)
+def _rising_column(cylinder: models.Cylinder, bottom: float, top: float) -> solids.Solid:
+    """The space that something of the diameter of ``cylinder`` passes when it is pushed up from ``bottom`` to ``top``."""
+    return solids.cylinder(2, (bottom, top), (cylinder.x_span.start, cylinder.y_span.start), cylinder.diameter)
 
 
 def _wire_runs(pcb_dir: pathlib.Path) -> list[solids.Solid]:
     """Each wire as it leaves its hole: straight from the back face of the board through the wire window to the axis of the
-    deck holes in the control chamber."""
+    deck holes in front of the panel."""
     x_span = (frames.driver_face_x(models.BoardSide.BACK), controller_tray.deck_hole_x())
     positions = [frames.driver_board_to_row(models.BoardPoint(x=hole.center_x, y=hole.center_y)) for hole in _wire_holes(pcb_dir)]
     return [solids.cylinder(0, x_span, (position.row_y, position.row_z), _WIRE_INSULATION_DIAMETER) for position in positions]
@@ -326,80 +336,144 @@ def _wire_checks(model: fit_assembly.Assembly, pcb_dir: pathlib.Path) -> list[me
 
 
 def _chamber_checks(model: fit_assembly.Assembly) -> list[mech_models.CheckResult]:
-    body = fit_controller.tray_body(model)
-    fixed = solids.union([body, _board_solids(model), model.solid(controller_parts.PART_JOINTS)])
+    """The button and the sensor's wires go into the deck of the back piece alone, as it is assembled, and in the joined
+    tray the sensor's wires have room down to the floor and both parts stay clear of the joint bosses and the tenons."""
+    back = model.solid(controller_parts.PART_BACK_BODY)
+    board = [_board_solids(model), model.solid(controller_parts.PART_JOINTS)]
+    alone = solids.union([back, *board])
+    joined = solids.union([fit_controller.tray_body(model), *board])
     button = controller_tray.button_body()
-    checks = [
-        fit_results.zero_volume(
-            "push button goes up into the control chamber from below",
-            solids.overlap_volume(_rising_column(button, button.z_span.end), fixed),
-        )
-    ]
     lead = controller_tray.sensor_lead_hole()
-    checks += [
+    floor_top = controller_tray.floor_top_z()
+    return [
         fit_results.zero_volume(
-            "sensor leads and wires reach down from the lead hole through the chamber",
-            solids.overlap_volume(_rising_column(lead, lead.z_span.end), fixed),
+            "push button goes up into the deck of the back piece from below",
+            solids.overlap_volume(_rising_column(button, _BELOW_FLOOR, button.z_span.end), alone),
+        ),
+        fit_results.zero_volume(
+            "sensor leads and wires reach down from the lead hole through the back piece",
+            solids.overlap_volume(_rising_column(lead, _BELOW_FLOOR, lead.z_span.end), alone),
+        ),
+        fit_results.zero_volume(
+            "sensor leads and wires reach from the lead hole to the floor of the joined tray",
+            solids.overlap_volume(_rising_column(lead, floor_top, lead.z_span.end), joined),
         ),
         fit_results.equals(
             "light sensor: its top is flush with the top of the deck",
             solids.bounds(model.solid(controller_parts.PART_SENSOR)).high[2],
             constants.WALL_TOP_Z,
         ),
+        *_neighbour_gaps(model),
     ]
-    return checks
+
+
+def _neighbour_gaps(model: fit_assembly.Assembly) -> list[mech_models.CheckResult]:
+    """Distance of the button and the sensor to the joint bosses of the middle piece and to the tenons of the back piece."""
+    half = floor.inner_half_width()
+    bosses = solids.clip(
+        model.solid(controller_parts.PART_MIDDLE_BODY),
+        x_range=(-solids.UNBOUNDED, controller_joint.boss_x_span().end),
+        y_range=(-half + solids.CONTACT_PROBE, half - solids.CONTACT_PROBE),
+        z_range=(constants.CONTROLLER_TENON_Z_SPAN[1], controller_tray.deck_seat_z()),
+    )
+    panel = controller_tray.panel_x()
+    tenons = solids.union([
+        solids.clip(
+            model.solid(controller_parts.PART_BACK_BODY),
+            x_range=(panel + solids.CONTACT_PROBE, panel + constants.CONTROLLER_TENON_LENGTH),
+            y_range=span,
+            z_range=(
+                constants.CONTROLLER_TENON_Z_SPAN[0] - constants.CONTROLLER_TENON_LENGTH,
+                constants.CONTROLLER_TENON_Z_SPAN[1],
+            ),
+        )
+        for span in (
+            (half - constants.CONTROLLER_TENON_WIDTH - constants.CONTROLLER_LAP_GAP - solids.CONTACT_PROBE, half),
+            (-half, -half + constants.CONTROLLER_TENON_WIDTH + constants.CONTROLLER_LAP_GAP + solids.CONTACT_PROBE),
+        )
+    ])
+    items = (("push button", controller_parts.PART_BUTTON), ("light sensor", controller_parts.PART_SENSOR))
+    return [
+        fit_results.smallest_at_least(
+            f"push button and light sensor to the {what}",
+            [mech_models.Labelled(label=name, value=solids.min_gap(model.solid(part), other)) for name, part in items],
+            limit,
+        )
+        for what, other, limit in (
+            ("joint bosses", bosses, _MIN_TO_JOINT_BOSS),
+            ("locating tenons", tenons, _MIN_TO_TENON),
+        )
+    ]
 
 
 def _room_measurements(model: fit_assembly.Assembly) -> list[mech_models.Measurement]:
-    """The room in the chamber, in the wire window behind the board and on the deck for the button, its nut and the wires."""
+    """The room between panel, deck, floor and side walls, in the wire window behind the board and on the deck for the
+    button, its nut and the wires."""
     body = fit_controller.tray_body(model)
-    chamber = controller_tray.chamber_box()
-    start = (chamber.x_span.center, _CHAMBER_PROBE_Y, chamber.z_span.center)
 
-    def reach(direction: solids.Vector) -> float:
+    def reach(start: solids.Vector, direction: solids.Vector) -> float:
         return solids.distance_or_unbounded(solids.first_distance(body, start, direction))
 
+    along = (controller_tray.deck_hole_x(), _CHAMBER_PROBE_Y, _CHAMBER_LENGTH_PROBE_Z)
+    across = (_CHAMBER_PROBE_X, _CHAMBER_PROBE_Y, _CHAMBER_PROBE_Z)
+    height = controller_tray.deck_z_span().start - controller_tray.floor_top_z()
     window = compartment.wire_window()
-    across = (start[0], start[1], _CHAMBER_PROBE_Z)
-
-    def width(direction: solids.Vector) -> float:
-        return solids.distance_or_unbounded(solids.first_distance(body, across, direction))
-
     result = [
-        fit_results.measurement("control chamber: length along X", reach(solids.PLUS_X) + reach(solids.MINUS_X), chamber.x_span.length),
-        fit_results.measurement("control chamber: width", width(solids.PLUS_Y) + width(solids.MINUS_Y), chamber.y_span.length),
         fit_results.measurement(
-            "control chamber: height from the box floor to the underside of the deck", start[2] + reach(solids.PLUS_Z), chamber.z_span.length
+            f"control chamber: length along X from the panel to the slanted wall at Z {_CHAMBER_LENGTH_PROBE_Z:g}",
+            reach(along, solids.PLUS_X) + reach(along, solids.MINUS_X),
+            controller_tray.slant_back_x(_CHAMBER_LENGTH_PROBE_Z) - controller_tray.panel_x(),
+        ),
+        fit_results.measurement(
+            "control chamber: width between the side walls",
+            reach(across, solids.PLUS_Y) + reach(across, solids.MINUS_Y),
+            2 * floor.inner_half_width(),
+        ),
+        fit_results.measurement(
+            "control chamber: height from the floor to the underside of the deck",
+            reach(across, solids.PLUS_Z) + reach(across, solids.MINUS_Z),
+            height,
         ),
         fit_results.measurement("wire window behind the board: width", window.y_span.length),
         fit_results.measurement("wire window behind the board: top above the box floor", window.z_span.end - constants.BOX_FLOOR_Z),
     ]
+    return result + _button_measurements(model, body)
+
+
+def _button_measurements(model: fit_assembly.Assembly, body: solids.Solid) -> list[mech_models.Measurement]:
     button = controller_tray.button_body()
     below_deck = solids.clip(
         model.solid(controller_parts.PART_BUTTON), z_range=(button.z_span.start, button.z_span.end - _DECK_STAND_OFF)
     )
-    axis_x = button.x_span.start
+    axis = (button.x_span.start, button.y_span.start)
     seat = controller_tray.sensor_seat()
+    slit_gaps = [_plan_distance(axis, slit) for slit in grille.slits()]
     to_edge = min(
-        axis_x - constants.TRAY_START_X,
-        controller_tray.chamber_x_span().end - axis_x,
-        floor.half_width() - abs(button.y_span.start),
-        abs(button.y_span.start - seat.y_span.start) - seat.radius,
+        axis[0] - constants.TRAY_START_X,
+        controller_tray.deck_top_front_x() - axis[0],
+        floor.half_width() - abs(axis[1]),
+        abs(axis[1] - seat.y_span.start) - seat.radius,
+        *slit_gaps,
     )
-    result += [
+    column = _rising_column(controller_tray.sensor_lead_hole(), controller_tray.floor_top_z(), controller_tray.deck_z_span().start)
+    return [
         fit_results.measurement(
             "push button: body to the walls of the chamber",
             solids.min_gap(below_deck, body),
-            chamber.x_span.length / 2 - button.radius,
+            axis[0] - controller_tray.panel_x() - button.radius,
         ),
         fit_results.measurement("push button: lower end of the body above the box floor", button.z_span.start - constants.BOX_FLOOR_Z),
-        fit_results.measurement("push button: flat deck round its axis, for the nut (radius)", to_edge),
-        fit_results.measurement(
-            "push button: body to the column of the sensor wires",
-            solids.min_gap(below_deck, _rising_column(controller_tray.sensor_lead_hole(), chamber.z_span.end)),
-        ),
+        fit_results.measurement("push button: closed flat deck round its axis, for the nut (radius)", to_edge),
+        fit_results.measurement("push button: body to the column of the sensor wires", solids.min_gap(below_deck, column)),
+        fit_results.measurement("lid clearance over the deck, for the button and its nut", constants.BOX_INNER_HEIGHT - constants.WALL_TOP_Z),
     ]
-    result.append(
-        fit_results.measurement("lid clearance over the deck, for the button and its nut", constants.BOX_INNER_HEIGHT - constants.WALL_TOP_Z)
+
+
+def _plan_distance(point: tuple[float, float], slit: models.Prism) -> float:
+    """Distance in plan from a point to the opening of a slit at the top of the deck."""
+    top = controller_tray.deck_z_span().end
+    across = [each.x for each in slit.profile if each.z == top]
+    return math.hypot(
+        max(min(across) - point[0], 0.0, point[0] - max(across)),
+        max(slit.y_span.start - point[1], 0.0, point[1] - slit.y_span.end),
     )
-    return result

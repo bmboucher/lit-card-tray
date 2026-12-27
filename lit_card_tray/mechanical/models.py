@@ -74,7 +74,7 @@ class PartSpec(pydantic.BaseModel):
     kind: PartKind
     board: models.LedBoardId | None = None
     """LED board the part belongs to or sits on; None for parts shared by the row."""
-    piece: models.PieceId | None = None
+    piece: models.PieceId | models.ControllerPieceId | None = None
     """Printed tray piece the part belongs to or stands in; None for parts that belong to neither."""
 
 

@@ -38,8 +38,10 @@ What to make
 ------------
 The box holds six card trays and one controller tray.
 - 3D print, per card tray: the four tray_*.stl files in print/stl/.
-- 3D print, once: the two controller_tray_*.stl files in print/stl/.
+- 3D print, once: the three controller_tray_*.stl files in print/stl/.
 - Boards: 2 LED boards and 1 driver board per card tray, and 1 controller board.
+- Controller tray hardware: 8 M2 heat-set inserts (3.0 mm long) and 8 M2 x 4 mm
+  screws.
 - The test jig is optional.
 Join all seven trays outside the box and lower them in as one block. The driver
 board of the far-right card tray (seen from the back of the box) has no pin
@@ -54,13 +56,16 @@ half together, so that they keep their common coordinates:
   back half:  tray_back_body.stl  + tray_back_light_pipes.stl
   front half: tray_front_body.stl + tray_front_light_pipes.stl
 
-The controller tray has no light pipes: print controller_tray_back_body.stl and
-controller_tray_front_body.stl each as one object.
+The controller tray has no light pipes: print controller_tray_back_body.stl,
+controller_tray_middle_body.stl and controller_tray_front_body.stl each as one
+object. The back piece needs support under its whole deck and at the top of its
+wire window. The middle and front pieces need none. The middle and front piece
+are glued; the back and middle piece are screwed together.
 
 Do not load the back and the front half as one object. Print the body in opaque
 PETG and the light pipes in translucent PETG. Keep the orientation as exported
-(each half stands on its rails). Supports are needed only where the "Printing"
-section of the main README says so; follow it and check the sliced preview.
+(each piece stands as it does in the box). Supports are needed only where the
+"Printing" section of the main README says so; follow it and check the sliced preview.
 
 2. Ordering the boards
 ----------------------

@@ -26,6 +26,14 @@ class PieceId(enum.StrEnum):
     FRONT = "front"
 
 
+class ControllerPieceId(enum.StrEnum):
+    """The three printed pieces of the controller tray, from the controller board's end."""
+
+    BACK = "back"
+    MIDDLE = "middle"
+    FRONT = "front"
+
+
 class PieceKind(enum.StrEnum):
     """What a printed piece is: the opaque tray body (with its rails) or its translucent light pipes."""
 
@@ -59,6 +67,8 @@ class FastenerPurpose(enum.StrEnum):
 
     LED_BOARD = "led_board"
     DRIVER_BOARD = "driver_board"
+    POWERBOOST = "powerboost"
+    CONTROLLER_JOINT = "controller_joint"
 
 
 class ChainConnectorKind(enum.StrEnum):
@@ -321,6 +331,20 @@ class DriverWire(pydantic.BaseModel):
     """The four points of the centre line in the (X, Z) plane, from the driver board to the LED board."""
 
 
+class PlanPoint(pydantic.BaseModel):
+    """A point of the row frame seen from above."""
+
+    x: float
+    row_y: float
+
+
+class PlanZone(pydantic.BaseModel):
+    """A named area seen from above, as closed outlines that may overlap."""
+
+    name: str
+    outlines: list[list[PlanPoint]]
+
+
 class Prism(pydantic.BaseModel):
     """A solid of constant (X, Z) section between two values of Y."""
 
@@ -336,11 +360,12 @@ class CrossPrism(pydantic.BaseModel):
 
 
 class Lug(pydantic.BaseModel):
-    """A seat on the compartment wall that carries one corner of the driver board."""
+    """A seat or boss on the compartment wall: a block, with or without a 45 degree gusset under it."""
 
     block: Box
     gusset: list[ProfilePoint]
-    """(X, Z) triangle of the 45 degree underside of an upper lug, extruded over the Y span of ``block``; empty for a lower lug."""
+    """(X, Z) triangle of the 45 degree underside, extruded over the Y span of ``block``; empty where the block stands on
+    the floor."""
 
 
 class Fastener(pydantic.BaseModel):
@@ -381,12 +406,13 @@ class CardPlacement(pydantic.BaseModel):
 
 
 class PrintedPiece(pydantic.BaseModel):
-    """One of the four printed pieces: the body (with its rails) and the light pipes, each cut into a back and a front piece."""
+    """One printed piece: of the regular tray (body with its rails, or light pipes, back or front) or of the controller
+    tray (back, middle or front)."""
 
     name: str
     """Name of the exported STL file, without extension."""
     kind: PieceKind
-    piece: PieceId
+    piece: PieceId | ControllerPieceId
     x_span: Span
     """Extent along X over the whole piece, including keys and the slanted cut."""
     z_span: Span

@@ -1,7 +1,7 @@
 """The M2 screws and heat-set inserts that hold the three kinds of board: 12 for the LED boards, 4 for the driver board."""
 
 from lit_card_tray import constants, models
-from lit_card_tray.layout import compartment, floor, frames
+from lit_card_tray.layout import compartment, controller_joint, floor, frames, powerboost
 
 
 def led_board_fasteners() -> list[models.Fastener]:
@@ -60,6 +60,30 @@ def driver_board_fasteners() -> list[models.Fastener]:
 def fasteners() -> list[models.Fastener]:
     """All 16 fasteners: the LED board screws, then the driver board screws."""
     return [*led_board_fasteners(), *driver_board_fasteners()]
+
+
+def powerboost_fasteners() -> list[models.Fastener]:
+    """The two fasteners of the PowerBoost in the controller tray: inserts in its bosses, screws from the front."""
+    return [
+        models.Fastener(purpose=models.FastenerPurpose.POWERBOOST, board=None, hole=hole, insert=insert, shaft=shaft, head=head)
+        for hole, insert, shaft, head in zip(
+            powerboost.insert_holes(), powerboost.inserts(), powerboost.screw_shafts(), powerboost.screw_heads(), strict=True
+        )
+    ]
+
+
+def controller_joint_fasteners() -> list[models.Fastener]:
+    """The two fasteners that join the back and the middle piece of the controller tray, +Y first."""
+    return [
+        models.Fastener(purpose=models.FastenerPurpose.CONTROLLER_JOINT, board=None, hole=hole, insert=insert, shaft=shaft, head=head)
+        for hole, insert, shaft, head in zip(
+            controller_joint.insert_holes(),
+            controller_joint.inserts(),
+            controller_joint.screw_shafts(),
+            controller_joint.screw_heads(),
+            strict=True,
+        )
+    ]
 
 
 ###### PRIVATE ######

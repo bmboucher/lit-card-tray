@@ -1,11 +1,15 @@
 """
-The battery bay of the controller tray, in its row frame: the bay that is open downward and through both side walls, the
-two 45 degree ledges that carry the battery, the retaining tongue between them, the window in the +Y side wall for the
-plug and lead, and the battery itself.
+The battery bay of the middle piece of the controller tray, in the tray's row frame: the slanted bay through both side
+walls behind the slanted wall, the cradle under it, the retaining tongue, the lead notch, and the battery pack and its
+lead.
 
-The battery is two round cells, one above the other, with their axes along Y. The lower cell lies in the V of the ledges,
-so the pack slides in and out along Y through the +Y side wall. Its -Y end is held by the next tray and its +Y end by the
-lip of the tongue, which is released by bending the tongue down below the box floor (possible only out of the box).
+The pack is one obround sleeve that lies crosswise (its length along Y), leaning with the slanted wall, its front flat
+against that wall. It slides in and out along Y through the +Y side wall. A thin skin closes the bay on the -Y face, and
+the lip of the tongue holds the +Y end; it is released by bending the tongue down below the box floor (possible only out
+of the box). The two wires leave the +Y end at the edge of the front flat, cross the insert to the back flat and run
+into the chamber through the notch in the +Y wall.
+
+Points of the pack are (X, Z): the axes of its lower and upper round edges and its middle.
 """
 
 import math
@@ -13,102 +17,196 @@ import math
 from lit_card_tray import constants, models
 from lit_card_tray.layout import controller_tray, floor, powerboost
 
-_LEAD_MODEL_X: tuple[float, float] = (6.0, 12.0)
-"""Distances from the battery's -X face between which the display model of the lead leaves its +Y end."""
+_ARC_STEP_DEGREES: float = 3.0
+"""Largest angle between two points of an arc of the pack or bay outline."""
 
-_LEAD_MODEL_Z: tuple[float, float] = (28.0, 32.0)
-"""Heights above the bottom of the battery between which the display model of the lead leaves its +Y end."""
+_ROOF_EDGE_DEGREES: float = 45.0
+"""Slope from vertical of the two roof faces of the bay."""
 
-_ROOT_JOIN: float = 0.5
-"""How far the root of the tongue reaches into each ledge."""
+_DISPLAY_SLEEVE_THICKNESS: float = 0.4
+"""Thickness of the pack's sleeve round the insulating inserts (display model)."""
+
+_DISPLAY_INSERT_RECESS: float = 0.5
+"""How far an insert lies inside the end of the sleeve (display model)."""
+
+_LEAD_ALONG_END_Y: float = 22.0
+"""Row Y up to which the lead lies flat on the back of the pack (display model)."""
+
+_LEAD_LOW_Z: float = 12.0
+"""Height of the low run of the free lead (display model)."""
+
+_LEAD_RUN_X: float = 21.5
+"""X of the free run of the lead (display model)."""
+
+_LEAD_RUN_Y: float = 28.5
+"""Row Y beside the plug up which the free lead runs (display model)."""
+
+
+#### The pack ####
+
+
+def lower_cell_axis() -> models.ProfilePoint:
+    """(X, Z) of the axis of the lower round edge of the pack: the front flat stands ``CONTROLLER_BAY_CLEARANCE`` from
+    the back face of the slanted wall and the lowest line is at ``CONTROLLER_BATTERY_BOTTOM_Z``."""
+    axis_z = constants.CONTROLLER_BATTERY_BOTTOM_Z + _pack_radius()
+    reach = (_pack_radius() + constants.CONTROLLER_BAY_CLEARANCE) / math.cos(controller_tray.lean_angle())
+    return models.ProfilePoint(x=controller_tray.slant_back_x(axis_z) - reach, z=axis_z)
+
+
+def upper_cell_axis() -> models.ProfilePoint:
+    """(X, Z) of the axis of the upper round edge of the pack."""
+    return _up(lower_cell_axis(), _flat_length())
+
+
+def pack_center() -> models.ProfilePoint:
+    """(X, Z) of the middle of the pack's section."""
+    return _up(lower_cell_axis(), _flat_length() / 2)
+
+
+def battery_section() -> list[models.ProfilePoint]:
+    """Section (X, Z) of the pack: the obround round the line between the two axes."""
+    return _obround(_pack_radius())
+
+
+def insert_section() -> list[models.ProfilePoint]:
+    """Section (X, Z) of an insulating insert, inside the sleeve (display model)."""
+    return _obround(_pack_radius() - _DISPLAY_SLEEVE_THICKNESS)
+
+
+def insert_recess_spans() -> list[models.Span]:
+    """Y extents of the two hollows in the ends of the sleeve, -Y first (display model)."""
+    pack = battery_y_span()
+    return [
+        models.Span(start=pack.start, end=pack.start + _DISPLAY_INSERT_RECESS),
+        models.Span(start=pack.end - _DISPLAY_INSERT_RECESS, end=pack.end),
+    ]
+
+
+def battery_y_span() -> models.Span:
+    """Y extent of the pack without its wires."""
+    skin_face = -floor.half_width() + constants.CONTROLLER_BAY_SKIN_THICKNESS
+    start = skin_face + constants.CONTROLLER_BATTERY_END_MARGIN
+    return models.Span(start=start, end=start + constants.CONTROLLER_BATTERY_LENGTH)
+
+
+def battery_prism() -> models.Prism:
+    """The pack."""
+    return models.Prism(profile=battery_section(), y_span=battery_y_span())
+
+
+def battery_box() -> models.Box:
+    """The box that bounds the leaning pack, without its wires."""
+    lower, upper, radius = lower_cell_axis(), upper_cell_axis(), _pack_radius()
+    return models.Box(
+        x_span=models.Span(start=upper.x - radius, end=lower.x + radius),
+        y_span=battery_y_span(),
+        z_span=models.Span(start=lower.z - radius, end=upper.z + radius),
+    )
+
+
+#### The bay ####
+
+
+def bay_radius() -> float:
+    """Radius of the round edges of the bay (9.8)."""
+    return _pack_radius() + constants.CONTROLLER_BAY_CLEARANCE
 
 
 def bay_roof_z() -> float:
-    """Z of the flat top of the bay (45.8): the slopes rise at 45 degrees from the walls to the roof width."""
-    return constants.CONTROLLER_BAY_SIDE_Z + (controller_tray.bay_x_span().length - constants.CONTROLLER_BAY_ROOF_WIDTH) / 2
+    """Z of the flat top of the bay (40.063): its two 45 degree slopes are tangent to the upper arc."""
+    rise = bay_radius() / math.cos(math.radians(_ROOF_EDGE_DEGREES))
+    return upper_cell_axis().z + rise - constants.CONTROLLER_BAY_ROOF_WIDTH / 2
 
 
 def bay_roof_x_span() -> models.Span:
     """X extent of the flat top of the bay."""
-    center = controller_tray.bay_x_span().center
-    half = constants.CONTROLLER_BAY_ROOF_WIDTH / 2
+    center, half = upper_cell_axis().x, constants.CONTROLLER_BAY_ROOF_WIDTH / 2
     return models.Span(start=center - half, end=center + half)
 
 
 def bay_profile() -> list[models.ProfilePoint]:
-    """Section (X, Z) of the battery bay, open at the box floor; it is cut over the whole width of the tray."""
-    span = controller_tray.bay_x_span()
+    """Section (X, Z) of the battery bay: the obround of the pack with its clearance, its top drawn out into a roof. The
+    front flat coincides with the back face of the slanted wall."""
+    lean = math.degrees(controller_tray.lean_angle())
+    lower, upper, radius = lower_cell_axis(), upper_cell_axis(), bay_radius()
     roof = bay_roof_x_span()
     return [
-        models.ProfilePoint(x=span.start, z=constants.BOX_FLOOR_Z),
-        models.ProfilePoint(x=span.end, z=constants.BOX_FLOOR_Z),
-        models.ProfilePoint(x=span.end, z=constants.CONTROLLER_BAY_SIDE_Z),
+        *_arc(lower, radius, lean + 180.0, lean + 360.0),
+        *_arc(upper, radius, lean, _ROOF_EDGE_DEGREES),
         models.ProfilePoint(x=roof.end, z=bay_roof_z()),
         models.ProfilePoint(x=roof.start, z=bay_roof_z()),
-        models.ProfilePoint(x=span.start, z=constants.CONTROLLER_BAY_SIDE_Z),
+        *_arc(upper, radius, 180.0 - _ROOF_EDGE_DEGREES, lean + 180.0),
     ]
+
+
+def bay_y_span() -> models.Span:
+    """Y extent of the bay: from the skin on the -Y face to the +Y face."""
+    return models.Span(start=skin_y_span().end, end=floor.half_width())
+
+
+def skin_y_span() -> models.Span:
+    """Y extent of the skin that closes the bay on the -Y face."""
+    face = -floor.half_width()
+    return models.Span(start=face, end=face + constants.CONTROLLER_BAY_SKIN_THICKNESS)
+
+
+def wall_bearing() -> tuple[float, float]:
+    """Length of the pack that lies in the -Y and in the +Y side wall."""
+    inner, pack = floor.inner_half_width(), battery_y_span()
+    return -inner - pack.start, pack.end - inner
 
 
 #### Cradle ####
 
 
-def channel_x_span() -> models.Span:
-    """X extent of the gap between the toes of the two ledges, in which the tongue lies."""
-    center = controller_tray.bay_x_span().center
-    half = constants.CONTROLLER_BAY_CHANNEL_WIDTH / 2
-    return models.Span(start=center - half, end=center + half)
+def cradle_top_z() -> float:
+    """Z of the top of the cradle: where the lower arc of the bay crosses its back face."""
+    half = constants.CONTROLLER_CRADLE_HALF_WIDTH
+    return lower_cell_axis().z - math.sqrt(bay_radius() ** 2 - half**2)
 
 
-def ledges() -> list[models.Prism]:
-    """The two 45 degree ledges, along the partition and along the front wall of the bay, over the whole tray width."""
-    bay = controller_tray.bay_x_span()
-    channel = channel_x_span()
-    width = constants.CONTROLLER_BAY_LEDGE_WIDTH
-    toe_z = width - (channel.start - bay.start)
-    y_span = floor.symmetric_span(floor.half_width())
-    result: list[models.Prism] = []
-    for wall_x, toe_x in ((bay.start, channel.start), (bay.end, channel.end)):
-        profile = [
-            models.ProfilePoint(x=wall_x, z=constants.BOX_FLOOR_Z),
-            models.ProfilePoint(x=toe_x, z=constants.BOX_FLOOR_Z),
-            models.ProfilePoint(x=toe_x, z=toe_z),
-            models.ProfilePoint(x=wall_x, z=width),
-        ]
-        result.append(models.Prism(profile=profile, y_span=y_span))
-    return result
-
-
-def finger_scoop() -> models.Box:
-    """The room cut from both ledges at the +Y face, beside the tip of the tongue, for a finger nail."""
-    center = controller_tray.bay_x_span().center
-    half = constants.CONTROLLER_SCOOP_WIDTH / 2
-    return models.Box(
-        x_span=models.Span(start=center - half, end=center + half),
-        y_span=models.Span(start=floor.half_width() - constants.CONTROLLER_SCOOP_LENGTH, end=floor.half_width()),
-        z_span=models.Span(start=constants.BOX_FLOOR_Z, end=constants.CONTROLLER_BAY_LEDGE_WIDTH),
-    )
-
-
-def rest_z() -> float:
-    """Z of the lowest line of the pack when both ledges carry the lower cell."""
-    radius = constants.CONTROLLER_BATTERY_THICKNESS / 2
-    half_bay = controller_tray.bay_x_span().length / 2
-    return radius * math.sqrt(2.0) - half_bay + constants.CONTROLLER_BAY_LEDGE_WIDTH - radius
-
-
-def contact_offset() -> float:
-    """Distance along X from the middle of the bay to the line on which a ledge touches the lower cell (6.68)."""
-    return constants.CONTROLLER_BATTERY_THICKNESS / 2 / math.sqrt(2.0)
+def cradle_profile() -> list[models.ProfilePoint]:
+    """Section (X, Z) of the cradle before the bay is cut from it: the block between the floor and the slanted wall
+    that guides the lower edge of the pack across the tray."""
+    back = lower_cell_axis().x - constants.CONTROLLER_CRADLE_HALF_WIDTH
+    bottom, top = controller_tray.floor_top_z(), cradle_top_z()
+    return [
+        models.ProfilePoint(x=back, z=bottom),
+        models.ProfilePoint(x=controller_tray.slant_back_x(bottom), z=bottom),
+        models.ProfilePoint(x=controller_tray.slant_back_x(top), z=top),
+        models.ProfilePoint(x=back, z=top),
+    ]
 
 
 #### Tongue ####
 
 
+def channel_x_span() -> models.Span:
+    """X extent of the channel in which the tongue lies."""
+    return _around(lower_cell_axis().x, constants.CONTROLLER_BAY_CHANNEL_WIDTH)
+
+
+def channel_box() -> models.Box:
+    """The channel of the tongue, from its root to the +Y face, from the box floor up into the bay."""
+    return models.Box(
+        x_span=channel_x_span(),
+        y_span=models.Span(start=constants.CONTROLLER_TONGUE_ROOT_Y, end=floor.half_width()),
+        z_span=models.Span(start=constants.BOX_FLOOR_Z, end=lower_cell_axis().z),
+    )
+
+
+def finger_scoop() -> models.Box:
+    """The room cut from the cradle and the +Y wall beside the tip of the tongue, for a finger nail."""
+    return models.Box(
+        x_span=_around(lower_cell_axis().x, constants.CONTROLLER_SCOOP_WIDTH),
+        y_span=models.Span(start=floor.half_width() - constants.CONTROLLER_SCOOP_LENGTH, end=floor.half_width()),
+        z_span=models.Span(start=constants.BOX_FLOOR_Z, end=cradle_top_z()),
+    )
+
+
 def tongue_x_span() -> models.Span:
-    """X extent of the tongue, in the middle of the channel."""
-    center = controller_tray.bay_x_span().center
-    half = constants.CONTROLLER_TONGUE_WIDTH / 2
-    return models.Span(start=center - half, end=center + half)
+    """X extent of the tongue, under the axis of the lower round edge of the pack."""
+    return _around(lower_cell_axis().x, constants.CONTROLLER_TONGUE_WIDTH)
 
 
 def tongue_z_span() -> models.Span:
@@ -118,7 +216,7 @@ def tongue_z_span() -> models.Span:
 
 def lip_y_span() -> models.Span:
     """Y extent of the lip at the tip of the tongue, just beyond the +Y end of the battery."""
-    start = battery_box().y_span.end + constants.CONTROLLER_LIP_GAP
+    start = battery_y_span().end + constants.CONTROLLER_LIP_GAP
     return models.Span(start=start, end=start + constants.CONTROLLER_LIP_LENGTH)
 
 
@@ -127,19 +225,6 @@ def tongue_box() -> models.Box:
     return models.Box(
         x_span=tongue_x_span(),
         y_span=models.Span(start=constants.CONTROLLER_TONGUE_ROOT_Y, end=lip_y_span().end),
-        z_span=tongue_z_span(),
-    )
-
-
-def tongue_root_box() -> models.Box:
-    """The block that joins the root of the tongue to both ledges."""
-    channel = channel_x_span()
-    return models.Box(
-        x_span=models.Span(start=channel.start - _ROOT_JOIN, end=channel.end + _ROOT_JOIN),
-        y_span=models.Span(
-            start=constants.CONTROLLER_TONGUE_ROOT_Y - constants.CONTROLLER_TONGUE_ROOT_LENGTH,
-            end=constants.CONTROLLER_TONGUE_ROOT_Y,
-        ),
         z_span=tongue_z_span(),
     )
 
@@ -169,24 +254,27 @@ def tongue_length() -> float:
 
 
 def tongue_protrusion() -> float:
-    """How far the tip of the tongue reaches beyond the +Y face of the tray (0.53)."""
+    """How far the tip of the tongue reaches beyond the +Y face of the tray (0.93)."""
     return lip_y_span().end - floor.half_width()
+
+
+def lead_protrusion() -> float:
+    """How far the wires across the +Y end of the pack reach beyond the +Y face of the tray (0.93)."""
+    return battery_y_span().end + wire_diameter() - floor.half_width()
 
 
 def face_protrusion() -> float:
     """How far anything of the controller tray reaches beyond its +Y face, into the spare width of the box: the tip of the
-    tongue or the lead end of the battery, whichever is farther (0.53)."""
+    tongue or the wires of the battery, whichever is farther (0.93)."""
     return max(tongue_protrusion(), lead_protrusion())
 
 
-def ledge_face_below_contact() -> float:
-    """Length of the sloped face of a ledge below the line on which it touches the lower cell, where it is shortest: beside
-    the channel or the finger scoop."""
-    widest = max(constants.CONTROLLER_BAY_CHANNEL_WIDTH, constants.CONTROLLER_SCOOP_WIDTH)
-    return (contact_offset() - widest / 2) * math.sqrt(2.0)
+#### Lead ####
 
 
-#### Window for the plug and the lead ####
+def wire_diameter() -> float:
+    """Diameter of one wire of the battery lead: what the wires add to the length of the pack (1.5)."""
+    return constants.CONTROLLER_BATTERY_LENGTH_WITH_LEAD - constants.CONTROLLER_BATTERY_LENGTH
 
 
 def plug_box() -> models.Box:
@@ -200,79 +288,106 @@ def plug_box() -> models.Box:
     )
 
 
-def plug_window() -> models.Box:
-    """The window through the +Y side wall opposite the battery socket, from the mouth of the socket to the face."""
-    socket = powerboost.jst_box()
-    margin = constants.CONTROLLER_PLUG_MARGIN
-    return models.Box(
-        x_span=models.Span(start=socket.x_span.start - margin, end=socket.x_span.end + margin),
-        y_span=models.Span(start=socket.y_span.end, end=floor.half_width()),
-        z_span=models.Span(start=constants.CONTROLLER_WINDOW_BOTTOM_Z, end=socket.z_span.end + margin),
-    )
-
-
-def lead_way() -> models.CrossPrism:
-    """The opening that joins the window to the battery bay, for the lead: as deep in Y as the lead way, and with a roof
-    that rises at 45 degrees from the partition toward the face, so that it prints without support."""
-    face = floor.half_width()
-    depth = constants.CONTROLLER_LEAD_WAY_WIDTH
-    bottom = constants.CONTROLLER_WINDOW_BOTTOM_Z
-    side = constants.CONTROLLER_BAY_SIDE_Z
+def lead_notch() -> models.Prism:
+    """The notch through the +Y side wall, along the back flat of the pack, through which the wires pass; its upper edge
+    is a 45 degree roof."""
+    lean = controller_tray.lean_angle()
+    width, depth = constants.CONTROLLER_LEAD_NOTCH_WIDTH, constants.CONTROLLER_LEAD_NOTCH_DEPTH
+    run = depth / math.tan(math.radians(_ROOF_EDGE_DEGREES) + lean)
     profile = [
-        models.CrossPoint(row_y=face - depth, row_z=bottom),
-        models.CrossPoint(row_y=face, row_z=bottom),
-        models.CrossPoint(row_y=face, row_z=side + depth),
-        models.CrossPoint(row_y=face - depth, row_z=side),
+        _on_pack(-width / 2, bay_radius()),
+        _on_pack(-width / 2, bay_radius() + depth),
+        _on_pack(width / 2 - run, bay_radius() + depth),
+        _on_pack(width / 2, bay_radius()),
     ]
-    x_span = models.Span(start=plug_window().x_span.end, end=controller_tray.bay_x_span().start + depth)
-    return models.CrossPrism(profile=profile, x_span=x_span)
+    return models.Prism(profile=profile, y_span=models.Span(start=floor.inner_half_width(), end=floor.half_width()))
 
 
-#### Battery ####
-
-
-def battery_box() -> models.Box:
-    """The outline box of the battery pack without its lead, resting in the middle of the V of the ledges."""
-    x_start = controller_tray.bay_x_span().start + constants.CONTROLLER_BAY_CLEARANCE
-    y_start = -floor.half_width() + constants.CONTROLLER_BATTERY_END_MARGIN
-    z_start = constants.CONTROLLER_BATTERY_BOTTOM_Z
-    return models.Box(
-        x_span=models.Span(start=x_start, end=x_start + constants.CONTROLLER_BATTERY_THICKNESS),
-        y_span=models.Span(start=y_start, end=y_start + constants.CONTROLLER_BATTERY_LENGTH),
-        z_span=models.Span(start=z_start, end=z_start + constants.CONTROLLER_BATTERY_HEIGHT),
+def lead_boxes() -> list[models.Prism]:
+    """The two straight runs of the lead on the pack (display model): across the insert of the +Y end from the front flat
+    to the back flat, then flat on the back of the pack toward -Y."""
+    half = constants.CONTROLLER_BATTERY_WIRE_PAIR_WIDTH / 2
+    radius, wire = _pack_radius(), wire_diameter()
+    end = battery_y_span().end
+    spans = (
+        (-radius, radius, models.Span(start=end, end=end + wire)),
+        (radius, radius + wire, models.Span(start=_LEAD_ALONG_END_Y, end=end + wire)),
     )
+    return [
+        models.Prism(
+            profile=[_on_pack(-half, near), _on_pack(-half, far), _on_pack(half, far), _on_pack(half, near)],
+            y_span=y_span,
+        )
+        for near, far, y_span in spans
+    ]
 
 
-def cell_centers() -> list[models.ProfilePoint]:
-    """(X, Z) of the axes of the two cells, the lower one first."""
-    pack = battery_box()
-    radius = constants.CONTROLLER_BATTERY_THICKNESS / 2
-    return [models.ProfilePoint(x=pack.x_span.center, z=z) for z in (pack.z_span.start + radius, pack.z_span.end - radius)]
+def lead_path() -> list[tuple[float, float, float]]:
+    """(X, Y, Z) of the centre line of the free run of the lead, from the back of the pack to the plug (display model)."""
+    start = _on_pack(0.0, _pack_radius() + wire_diameter())
+    plug = plug_box()
+    return [
+        (start.x, _LEAD_ALONG_END_Y, start.z),
+        (_LEAD_RUN_X, _LEAD_ALONG_END_Y, _LEAD_LOW_Z),
+        (_LEAD_RUN_X, _LEAD_RUN_Y, _LEAD_LOW_Z),
+        (_LEAD_RUN_X, _LEAD_RUN_Y, plug.z_span.center),
+        (plug.x_span.center, plug.y_span.end + constants.CONTROLLER_BATTERY_WIRE_PAIR_WIDTH / 2, plug.z_span.center),
+    ]
 
 
-def web_box() -> models.Box:
-    """The flat web between the two cells."""
-    pack = battery_box()
-    half = constants.CONTROLLER_BATTERY_WEB_WIDTH / 2
-    lower, upper = cell_centers()
-    return models.Box(
-        x_span=models.Span(start=pack.x_span.center - half, end=pack.x_span.center + half),
-        y_span=pack.y_span,
-        z_span=models.Span(start=lower.z, end=upper.z),
-    )
+def lead_node_size() -> tuple[float, float, float]:
+    """Size along X, Y and Z of the blocks whose hulls make the free run of the lead (display model)."""
+    return wire_diameter(), constants.CONTROLLER_BATTERY_WIRE_PAIR_WIDTH, wire_diameter()
 
 
-def lead_box() -> models.Box:
-    """The room the lead takes beyond the +Y end of the battery (a display model; its place on that end is assumed)."""
-    battery = battery_box()
-    length = constants.CONTROLLER_BATTERY_LENGTH_WITH_LEAD - constants.CONTROLLER_BATTERY_LENGTH
-    return models.Box(
-        x_span=models.Span(start=battery.x_span.start + _LEAD_MODEL_X[0], end=battery.x_span.start + _LEAD_MODEL_X[1]),
-        y_span=models.Span(start=battery.y_span.end, end=battery.y_span.end + length),
-        z_span=models.Span(start=battery.z_span.start + _LEAD_MODEL_Z[0], end=battery.z_span.start + _LEAD_MODEL_Z[1]),
-    )
+def lead_model_length() -> float:
+    """Length of the modelled lead from the edge of the back flat of the pack, where it leaves the insert, to the plug."""
+    path = lead_path()
+    along_pack = battery_y_span().end + wire_diameter() / 2 - _LEAD_ALONG_END_Y
+    return along_pack + sum(math.dist(first, second) for first, second in zip(path, path[1:]))
 
 
-def lead_protrusion() -> float:
-    """How far the lead end of the battery reaches beyond the +Y face of the tray (0.33)."""
-    return lead_box().y_span.end - floor.half_width()
+###### PRIVATE ######
+
+
+def _pack_radius() -> float:
+    return constants.CONTROLLER_BATTERY_THICKNESS / 2
+
+
+def _flat_length() -> float:
+    return constants.CONTROLLER_BATTERY_HEIGHT - constants.CONTROLLER_BATTERY_THICKNESS
+
+
+def _obround(radius: float) -> list[models.ProfilePoint]:
+    lean = math.degrees(controller_tray.lean_angle())
+    return [
+        *_arc(lower_cell_axis(), radius, lean + 180.0, lean + 360.0),
+        *_arc(upper_cell_axis(), radius, lean, lean + 180.0),
+    ]
+
+
+def _up(point: models.ProfilePoint, distance: float) -> models.ProfilePoint:
+    """``point`` moved up the slant."""
+    up_x, up_z = controller_tray.slant_unit()
+    return models.ProfilePoint(x=point.x + distance * up_x, z=point.z + distance * up_z)
+
+
+def _on_pack(along: float, outward: float) -> models.ProfilePoint:
+    """The point ``along`` up the slant and ``outward`` toward the back end from the middle of the pack."""
+    out_x, out_z = controller_tray.back_unit()
+    base = _up(pack_center(), along)
+    return models.ProfilePoint(x=base.x + outward * out_x, z=base.z + outward * out_z)
+
+
+def _arc(center: models.ProfilePoint, radius: float, start: float, end: float) -> list[models.ProfilePoint]:
+    """Points of a circle from angle ``start`` to ``end`` (degrees from +X toward +Z), both included."""
+    count = math.ceil((end - start) / _ARC_STEP_DEGREES)
+    angles = [math.radians(start + (end - start) * index / count) for index in range(count + 1)]
+    return [
+        models.ProfilePoint(x=center.x + radius * math.cos(angle), z=center.z + radius * math.sin(angle))
+        for angle in angles
+    ]
+
+
+def _around(center: float, width: float) -> models.Span:
+    return models.Span(start=center - width / 2, end=center + width / 2)

@@ -1,6 +1,7 @@
 """Colours and display names shared by the 3D renders and the section drawings."""
 
 from lit_card_tray import constants
+from lit_card_tray.mechanical import controller_parts
 from lit_card_tray.mechanical import models as mech_models
 
 KIND_COLORS: dict[mech_models.PartKind, tuple[float, float, float]] = {
@@ -49,7 +50,7 @@ KIND_LABELS: dict[mech_models.PartKind, str] = {
     mech_models.PartKind.CONTROLLER_COMPONENT: "controller component",
     mech_models.PartKind.BUTTON: "push button",
     mech_models.PartKind.SENSOR: "light sensor",
-    mech_models.PartKind.BATTERY: "battery and lead",
+    mech_models.PartKind.BATTERY: "battery and plug",
     mech_models.PartKind.MODULE_BOARD: "PowerBoost PCB",
     mech_models.PartKind.MODULE_COMPONENT: "PowerBoost part",
     mech_models.PartKind.BOX: "box",
@@ -57,8 +58,27 @@ KIND_LABELS: dict[mech_models.PartKind, str] = {
 }
 """Human-readable name of every part kind, used in drawing labels and legends."""
 
+PART_COLORS: dict[str, tuple[float, float, float]] = {
+    controller_parts.PART_BACK_BODY: (0.80, 0.69, 0.56),
+    controller_parts.PART_MIDDLE_BODY: (0.55, 0.68, 0.80),
+    controller_parts.PART_BATTERY_LEAD: (1.0, 0.45, 0.0),
+}
+"""RGB colour of the parts that are told apart from the others of their kind."""
+
+PART_LABELS: dict[str, str] = {
+    controller_parts.PART_BACK_BODY: "back piece",
+    controller_parts.PART_MIDDLE_BODY: "middle piece",
+    controller_parts.PART_BATTERY_LEAD: "battery wires",
+}
+"""Legend text of the parts that have their own colour."""
+
 EMPTY_SLOTS_TEXT: str = (
     f"Slots {', '.join(str(slot) for slot in constants.EMPTY_ROW_SLOTS[:-1])} and {constants.EMPTY_ROW_SLOTS[-1]} "
     "(row slots counted from 0 at the driver end) are drawn without cards on purpose."
 )
 """The note that the empty row slots are intentional, for every picture that shows cards."""
+
+
+def part_color(name: str, kind: mech_models.PartKind) -> tuple[float, float, float]:
+    """The colour of a part: its own where it has one, else the colour of its kind."""
+    return PART_COLORS.get(name, KIND_COLORS[kind])

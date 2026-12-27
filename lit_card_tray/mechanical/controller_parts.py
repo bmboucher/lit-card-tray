@@ -1,8 +1,9 @@
 """
-The named parts of the controller tray assembly and its two printed pieces, and the export and loading of their meshes.
+The named parts of the controller tray assembly and its three printed pieces, and the export and loading of their meshes.
 
 The assembly part names must match the ``part`` selector of ``controller_assembly.scad``. The names of the printed pieces
-(``controller_tray_back_body``, ``controller_tray_front_body``) are the stems of their STL files.
+(``controller_tray_back_body``, ``controller_tray_middle_body``,
+``controller_tray_front_body``) are the stems of their STL files.
 """
 
 import pathlib
@@ -20,6 +21,9 @@ PIECE_SCAD: str = "controller_tray_piece.scad"
 
 PART_BACK_BODY: str = "controller_tray_back_body"
 """Name of the back piece of the controller tray."""
+
+PART_MIDDLE_BODY: str = "controller_tray_middle_body"
+"""Name of the middle piece of the controller tray."""
 
 PART_FRONT_BODY: str = "controller_tray_front_body"
 """Name of the front piece of the controller tray."""
@@ -49,7 +53,7 @@ PART_SENSOR: str = "controller_sensor"
 """Name of the light sensor in the deck."""
 
 PART_BATTERY: str = "controller_battery"
-"""Name of the battery pack with its lead."""
+"""Name of the battery pack."""
 
 PART_PLUG: str = "controller_battery_plug"
 """Name of the plug of the battery lead, mated with the PowerBoost."""
@@ -63,6 +67,18 @@ PART_POWERBOOST_PARTS: str = "controller_powerboost_parts"
 PART_POWERBOOST_SCREWS: str = "controller_powerboost_screws"
 """Name of the two screws of the PowerBoost."""
 
+PART_POWERBOOST_INSERTS: str = "controller_powerboost_inserts"
+"""Name of the two heat-set inserts in the bosses of the PowerBoost."""
+
+PART_JOINT_INSERTS: str = "controller_joint_inserts"
+"""Name of the two heat-set inserts of the joint of the back and middle piece."""
+
+PART_JOINT_SCREWS: str = "controller_joint_screws"
+"""Name of the two screws of that joint."""
+
+PART_BATTERY_LEAD: str = "controller_battery_lead"
+"""Name of the lead of the battery."""
+
 POWERBOOST_NAMES: tuple[str, ...] = (PART_POWERBOOST_BOARD, PART_POWERBOOST_PARTS)
 """Names of the PowerBoost board and its parts (without its fasteners)."""
 
@@ -73,6 +89,7 @@ _MESH_SUFFIX: str = ".3mf"
 _PRINT_PREFIX: str = "print_"
 _KINDS: dict[str, mech_models.PartKind] = {
     PART_BACK_BODY: mech_models.PartKind.BODY,
+    PART_MIDDLE_BODY: mech_models.PartKind.BODY,
     PART_FRONT_BODY: mech_models.PartKind.BODY,
     PART_BOARD: mech_models.PartKind.CONTROLLER_BOARD,
     PART_COMPONENTS: mech_models.PartKind.CONTROLLER_COMPONENT,
@@ -87,8 +104,16 @@ _KINDS: dict[str, mech_models.PartKind] = {
     PART_POWERBOOST_BOARD: mech_models.PartKind.MODULE_BOARD,
     PART_POWERBOOST_PARTS: mech_models.PartKind.MODULE_COMPONENT,
     PART_POWERBOOST_SCREWS: mech_models.PartKind.SCREW,
+    PART_POWERBOOST_INSERTS: mech_models.PartKind.INSERT,
+    PART_JOINT_INSERTS: mech_models.PartKind.INSERT,
+    PART_JOINT_SCREWS: mech_models.PartKind.SCREW,
+    PART_BATTERY_LEAD: mech_models.PartKind.BATTERY,
 }
-_BODY_PIECES: dict[str, models.PieceId] = {PART_BACK_BODY: models.PieceId.BACK, PART_FRONT_BODY: models.PieceId.FRONT}
+_BODY_PIECES: dict[str, models.ControllerPieceId] = {
+    PART_BACK_BODY: models.ControllerPieceId.BACK,
+    PART_MIDDLE_BODY: models.ControllerPieceId.MIDDLE,
+    PART_FRONT_BODY: models.ControllerPieceId.FRONT,
+}
 
 
 def part_specs() -> list[mech_models.PartSpec]:
@@ -97,7 +122,7 @@ def part_specs() -> list[mech_models.PartSpec]:
 
 
 def printed_piece_names() -> list[str]:
-    """Names (STL stems) of the two printed pieces, back first."""
+    """Names (STL stems) of the three printed pieces, back first."""
     return [piece.name for piece in controller_tray.printed_pieces()]
 
 
@@ -123,7 +148,7 @@ def export_jobs(cad_dir: pathlib.Path, cache_dir: pathlib.Path) -> list[mech_mod
 
 
 def export_all(cad_dir: pathlib.Path, cache_dir: pathlib.Path) -> mesh_models.ControllerMeshes:
-    """Export (or reuse cached) meshes of the two printed pieces and of every assembly part, and load them."""
+    """Export (or reuse cached) meshes of the three printed pieces and of every assembly part, and load them."""
     jobs = export_jobs(cad_dir, cache_dir)
     openscad.run_jobs(jobs, cad_dir)
     names = printed_piece_names()

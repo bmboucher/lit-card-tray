@@ -24,6 +24,8 @@ KIND_RELIEF: str = "solder relief top"
 KIND_CAVITY: str = "cavity ceiling"
 KIND_INSERT: str = "insert hole end"
 KIND_ROOF: str = "hollow roof"
+KIND_DECK_UNDERSIDE: str = "deck underside"
+"""The underside of the deck of the controller tray's back piece, printed on support."""
 
 _MATCH_HEIGHT: float = 0.02
 """Largest difference between the height of a patch and of the face of the layout it is matched with."""
@@ -91,7 +93,7 @@ def regular_design(piece: models.PieceId) -> mech_models.PrintDesign:
 def analyse(
     name: str,
     mesh: trimesh.Trimesh,
-    piece: models.PieceId | None = None,
+    piece: models.PieceId | models.ControllerPieceId | None = None,
     design: mech_models.PrintDesign | None = None,
 ) -> mech_models.Findings:
     """The checks and findings on the support a printed object needs (print frame, bed at Z = 0).
@@ -102,7 +104,7 @@ def analyse(
     faces of each kind must be the layout's, and none may float. ``design`` gives the faces of a piece that is not one of
     the regular tray; without it they are those of the regular piece ``piece``.
     """
-    if design is None and piece is not None:
+    if design is None and isinstance(piece, models.PieceId):
         design = regular_design(piece)
     found = patches(mesh)
     horizontal = [patch for patch in found if patch.horizontal]
@@ -224,7 +226,7 @@ def _floating(name: str, horizontal: list[mech_models.BridgePatch]) -> mech_mode
 def _supported_checks(
     name: str,
     mesh: trimesh.Trimesh,
-    piece: models.PieceId,
+    piece: models.PieceId | models.ControllerPieceId,
     design: mech_models.PrintDesign,
     matches: mech_models.BridgeMatches,
 ) -> list[mech_models.CheckResult]:
@@ -264,10 +266,12 @@ def _supported_checks(
     return checks
 
 
-def _column(piece: models.PieceId, item: mech_models.ExpectedBridge) -> solids.Solid:
+def _column(piece: models.PieceId | models.ControllerPieceId, item: mech_models.ExpectedBridge) -> solids.Solid:
     """The space straight below a face printed on support, from the bed to ``CONTACT_PROBE`` under the face."""
     height = item.height - solids.CONTACT_PROBE
-    if item.kind == KIND_FLOOR:
+    if item.kind == KIND_DECK_UNDERSIDE:
+        return fit_plan.deck_column_region().extrude(height)
+    if item.kind == KIND_FLOOR and isinstance(piece, models.PieceId):
         return fit_plan.floor_region(piece).extrude(height)
     return solids.block((item.x_start, item.x_end), (item.y_start, item.y_end), (0.0, height))
 

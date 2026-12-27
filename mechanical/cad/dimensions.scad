@@ -481,13 +481,7 @@ DRIVER_LUG_HALF_SIZE = 3.2;
 
 // ===== CONTROLLER TRAY =====
 
-// Length along X of the control chamber under the deck, from the compartment wall to the chamber front wall.
-CONTROLLER_CHAMBER_LENGTH = 11.6;
-
-// Thickness along X of the partition between the control chamber and the battery bay.
-CONTROLLER_PARTITION_THICKNESS = 2.0;
-
-// Thickness of the deck over the control chamber.
+// Thickness of the deck, which covers the chamber in front of the compartment wall.
 CONTROLLER_DECK_THICKNESS = 3.0;
 
 // Thickness of the floor of the card bin, which lies on the box floor.
@@ -497,7 +491,7 @@ CONTROLLER_FLOOR_THICKNESS = 2.0;
 CONTROLLER_FRONT_WALL_THICKNESS = 3.4;
 
 // Row-frame Y of the push button in the deck.
-CONTROLLER_BUTTON_ROW_Y = -18.0;
+CONTROLLER_BUTTON_ROW_Y = -19.0;
 
 // Diameter of the hole through the deck for the bush of a push button.
 CONTROLLER_BUTTON_HOLE_DIAMETER = 7.2;
@@ -509,7 +503,7 @@ CONTROLLER_BUTTON_BODY_DIAMETER = 10.0;
 CONTROLLER_BUTTON_BODY_DEPTH = 20.0;
 
 // Row-frame Y of the light sensor in the deck.
-CONTROLLER_SENSOR_ROW_Y = -6.0;
+CONTROLLER_SENSOR_ROW_Y = -8.0;
 
 // Diameter of the counterbore in the top of the deck that holds the 5 mm light sensor.
 CONTROLLER_SENSOR_SEAT_DIAMETER = 5.4;
@@ -520,45 +514,133 @@ CONTROLLER_SENSOR_SEAT_DEPTH = 2.2;
 // Diameter of the hole for the sensor leads, from the bottom of the counterbore through the deck.
 CONTROLLER_SENSOR_LEAD_HOLE_DIAMETER = 4.0;
 
+// X of the line in which the front face of the slanted wall meets the floor of the card bin.
+CONTROLLER_SLANT_FOOT_X = 52.2;
+
+// Thickness of the slanted wall, perpendicular to its faces.
+CONTROLLER_SLANT_WALL_THICKNESS = 2.0;
+
+// Distance of the axes of the button and the sensor from the front face of the compartment wall.
+CONTROLLER_DECK_HOLE_OFFSET = 5.8;
+
+// Modelled gap between the back and the middle piece where they butt: the compartment wall against the side walls
+// and floor, and the deck underside against the wall tops and the ledge.
+CONTROLLER_SEAM_GAP = 0.1;
+
+// Gap between the front edge of the deck and the head of the slanted wall (along X), and between each locating
+// tenon and its side wall.
+CONTROLLER_LAP_GAP = 0.15;
+
+// Height of the vertical land at the bottom of the front edge of the deck.
+CONTROLLER_LAP_LAND = 0.8;
+
+// Width along X of the ledge of the slanted wall under the front edge of the deck.
+CONTROLLER_LEDGE_WIDTH = 1.5;
+
+// Z at which the gusset under the ledge leaves the back face of the slanted wall.
+CONTROLLER_LEDGE_GUSSET_Z = 49.5;
+
+// Z extent of the two locating tenons on the front face of the compartment wall.
+CONTROLLER_TENON_Z_SPAN = [30.0, 40.0];
+
+// How far a tenon stands out of the compartment wall (X); its underside is a 45 degree gusset of the same length.
+CONTROLLER_TENON_LENGTH = 3.0;
+
+// Width along Y of a tenon.
+CONTROLLER_TENON_WIDTH = 1.5;
+
+// Distance from the centreline of the two screws that join the back and the middle piece.
+CONTROLLER_JOINT_SCREW_Y = 28.4;
+
+// Row-frame Z of the two joint screws.
+CONTROLLER_JOINT_SCREW_Z = 50.0;
+
+// Diameter of the bore for the head of a joint screw and the screwdriver.
+CONTROLLER_JOINT_COUNTERBORE_DIAMETER = 4.4;
+
+// Length along X of an insert boss of the joint.
+CONTROLLER_JOINT_BOSS_LENGTH = 4.0;
+
+// Wall of a joint boss beside its insert hole, toward the centreline.
+CONTROLLER_JOINT_BOSS_WALL = 1.4;
+
+// Wall of a joint boss below its insert hole.
+CONTROLLER_JOINT_BOSS_FLOOR = 1.6;
+
+// X of the back edge of each air inlet slot in the +Y side wall.
+CONTROLLER_INLET_X = [13.6, 16.6, 19.6];
+
+// Width along X of an inlet slot.
+CONTROLLER_INLET_WIDTH = 1.6;
+
+// Z extent of the straight part of an inlet slot; a 45 degree point of half its width closes it.
+CONTROLLER_INLET_Z_SPAN = [8.0, 26.0];
+
+// Width along X of a slit of the grille at the surfaces of the deck.
+CONTROLLER_GRILLE_SLIT_WIDTH = 1.2;
+
+// Distance along X from slit to slit.
+CONTROLLER_GRILLE_PITCH = 2.4;
+
+// How far a slit moves toward +X from the top of the deck to its underside.
+CONTROLLER_GRILLE_SHIFT = 1.5;
+
+// Length along Y of a slit between two cross ribs.
+CONTROLLER_GRILLE_SEGMENT_LENGTH = 12.0;
+
+// Width along Y of a cross rib.
+CONTROLLER_GRILLE_CROSS_RIB = 1.6;
+
+// Solid margin of the deck along the compartment wall and along its front edge.
+CONTROLLER_GRILLE_EDGE_MARGIN = 2.0;
+
+// Largest distance of a slit from the centreline.
+CONTROLLER_GRILLE_SIDE_LIMIT = 28.0;
+
+// A clipped slit shorter than this is left out.
+CONTROLLER_GRILLE_MIN_SLIT_LENGTH = 3.0;
+
+// Radius of the solid zone of the deck round the axis of the button.
+CONTROLLER_BUTTON_ZONE_RADIUS = 9.0;
+
+// Radius of the solid zone of the deck round the axis of the sensor.
+CONTROLLER_SENSOR_ZONE_RADIUS = 5.5;
+
+// Solid frame of the deck round the USB opening.
+CONTROLLER_USB_FRAME = 2.0;
+
+// Solid margin round the plan outline of the PowerBoost with its bosses, and of the joint bosses.
+CONTROLLER_GRILLE_PART_MARGIN = 1.0;
+
 // ===== CONTROLLER BATTERY BAY =====
 
 // Length of the battery pack (along Y in the tray), without its lead.
 CONTROLLER_BATTERY_LENGTH = 66.0;
 
-// Length of the battery pack with the power lead that leaves one end (the +Y end).
+// Length of the battery pack with the two wires that lie across the insulating insert of one end (the +Y end): the
+// difference from CONTROLLER_BATTERY_LENGTH is the diameter of one wire.
 CONTROLLER_BATTERY_LENGTH_WITH_LEAD = 67.5;
 
-// Height of the battery pack: its two cells, one above the other.
+// Long side of the obround section of the pack's sleeve: its height, along the slant in the tray.
 CONTROLLER_BATTERY_HEIGHT = 37.2;
 
-// Thickness of the battery pack (along X in the tray), which is the diameter of its two cells.
+// Short side of the obround section of the pack's sleeve, which is the diameter of its round edges.
 CONTROLLER_BATTERY_THICKNESS = 18.9;
 
-// Width along X of the flat web between the two cells.
-CONTROLLER_BATTERY_WEB_WIDTH = 8.0;
-
-// Row-frame Z of the lowest line of the pack, at which it lies on the ledges.
+// Row-frame Z of the lowest line of the pack.
 CONTROLLER_BATTERY_BOTTOM_Z = 3.01;
 
 // Distance of the -Y end of the battery inside the -Y face of the tray, which faces the next tray.
 CONTROLLER_BATTERY_END_MARGIN = 0.1;
 
-// Clearance of the battery to each of the two walls of the bay along X.
+// Clearance round the pack in the holes of the two side walls and at the slanted wall.
 CONTROLLER_BAY_CLEARANCE = 0.35;
-
-// Row-frame Z of the top of the vertical walls of the bay; above it they close at 45 degrees.
-CONTROLLER_BAY_SIDE_Z = 35.1;
 
 // Width along X of the flat top of the bay (a printed bridge).
 CONTROLLER_BAY_ROOF_WIDTH = 8.0;
 
-// Thickness along X of the wall between the battery bay and the card bin.
-CONTROLLER_BAY_FRONT_WALL_THICKNESS = 2.0;
-
-// Width along X and height of each of the two 45 degree ledges at the bottom of the walls of the bay.
-CONTROLLER_BAY_LEDGE_WIDTH = 8.89;
-
-// Width along X of the gap between the toes of the two ledges, in which the tongue lies.
+// Width along X of the channel in which the tongue lies, cut through the floor, the cradle and the +Y wall below the
+// battery bay.
 CONTROLLER_BAY_CHANNEL_WIDTH = 9.2;
 
 // Width along X of the retaining tongue.
@@ -570,15 +652,12 @@ CONTROLLER_TONGUE_THICKNESS = 2.2;
 // Row-frame Y of the fixed end of the tongue; it reaches from there toward +Y.
 CONTROLLER_TONGUE_ROOT_Y = -11.0;
 
-// Length along Y of the block that joins the root of the tongue to both ledges.
-CONTROLLER_TONGUE_ROOT_LENGTH = 4.0;
-
 // Distance from the +Y end of the battery to the lip of the tongue.
 CONTROLLER_LIP_GAP = 0.5;
 
 // Length along Y of the lip, which is also the depth of its flat top. Both its faces are upright: it has no lead-in, so
 // the tongue is held down while the pack goes in.
-CONTROLLER_LIP_LENGTH = 1.2;
+CONTROLLER_LIP_LENGTH = 1.0;
 
 // Row-frame Z of the top of the lip.
 CONTROLLER_LIP_TOP_Z = 6.01;
@@ -586,7 +665,7 @@ CONTROLLER_LIP_TOP_Z = 6.01;
 // How far below the lowest line of the pack the top of the lip is bent to free the pack.
 CONTROLLER_RELEASE_MARGIN = 0.3;
 
-// Width along X of the room cut from the ledges at the +Y face, beside the tip of the tongue, for a finger nail.
+// Width along X of the room cut from the cradle and the +Y wall beside the tip of the tongue, for a finger nail.
 CONTROLLER_SCOOP_WIDTH = 11.0;
 
 // Length along Y of that room, inward from the face.
@@ -595,14 +674,23 @@ CONTROLLER_SCOOP_LENGTH = 3.0;
 // Envelope of the battery plug mated with the PowerBoost's socket (along Y, along Z, along X).
 CONTROLLER_PLUG_SIZE = [8.0, 8.0, 6.0];
 
-// Room round the plug in the window, on each side along X and above.
-CONTROLLER_PLUG_MARGIN = 1.0;
+// Wall left on the -Y face of the tray, which closes the battery bay there.
+CONTROLLER_BAY_SKIN_THICKNESS = 0.6;
 
-// Row-frame Z of the bottom of the window through the +Y side wall for the plug and the lead.
-CONTROLLER_WINDOW_BOTTOM_Z = 30.0;
+// Half the width along X of the cradle behind the axis of the pack's lower round edge.
+CONTROLLER_CRADLE_HALF_WIDTH = 8.0;
 
-// Depth along Y, inward from the +Y face, of the opening that joins the window to the battery bay, for the lead.
-CONTROLLER_LEAD_WAY_WIDTH = 4.0;
+// Width of the lead notch in the +Y side wall, along the flat of the pack.
+CONTROLLER_LEAD_NOTCH_WIDTH = 5.7;
+
+// Depth of the lead notch, perpendicular to the flat of the pack.
+CONTROLLER_LEAD_NOTCH_DEPTH = 2.2;
+
+// Assumed length of the battery lead from the edge of the pack to its plug (not measured).
+CONTROLLER_BATTERY_LEAD_FREE_LENGTH = 100.0;
+
+// Assumed width of the two wires of the lead side by side (not measured).
+CONTROLLER_BATTERY_WIRE_PAIR_WIDTH = 3.0;
 
 // ===== CONTROLLER POWERBOOST =====
 
@@ -646,39 +734,23 @@ POWERBOOST_PARTS_AREA = [[5.6, 34.0], [3.0, 19.0]];
 POWERBOOST_PARTS_HEIGHT = 3.0;
 
 // Row-frame Y of the middle of the PowerBoost.
-CONTROLLER_POWERBOOST_ROW_Y = 13.5;
+CONTROLLER_POWERBOOST_ROW_Y = 6.5;
 
 // Row-frame Z of the edge of the PowerBoost with the micro-B connector.
-CONTROLLER_POWERBOOST_TOP_Z = 52.6;
+CONTROLLER_POWERBOOST_TOP_Z = 50.1;
 
 // Height of the two bosses of the PowerBoost in front of the compartment wall: room for solder tails, and the depth of
-// the pilot holes, which therefore end at the face of the wall and leave the compartment wall whole.
+// the insert holes, which therefore end at the face of the wall and leave the compartment wall whole.
 CONTROLLER_POWERBOOST_STANDOFF = 3.2;
-
-// Diameter of the pilot hole of a boss, in which an M2 screw cuts its own thread.
-CONTROLLER_BOSS_PILOT_DIAMETER = 1.6;
 
 // Half the size in Y and Z of a boss of the PowerBoost round its hole.
 CONTROLLER_BOSS_HALF_SIZE = 3.2;
-
-// Diameter of the holes for the screwdriver (and the screw) through the partition, the solid above the battery bay and
-// its front wall, on the axes of the two screws of the PowerBoost.
-CONTROLLER_ACCESS_HOLE_DIAMETER = 5.0;
 
 // Size (along X, along Y) of the opening in the deck over the micro-B connector, for the body of the plug.
 CONTROLLER_USB_OPENING_SIZE = [10.5, 12.6];
 
 // Largest size (along X, along Y) assumed for the plastic body of a micro-B plug.
 CONTROLLER_USB_PLUG_SIZE = [8.5, 11.0];
-
-// Row-frame X span of the vent slots in the deck.
-CONTROLLER_VENT_X_SPAN = [15.5, 21.5];
-
-// Row-frame Y of the middle of each vent slot.
-CONTROLLER_VENT_ROW_Y = [22.6, 25.4, 28.2];
-
-// Width along Y of a vent slot.
-CONTROLLER_VENT_WIDTH = 1.2;
 
 // ===== MECHANICAL FIT-CHECK MODEL =====
 
@@ -1597,17 +1669,8 @@ FASTENERS_DRIVER = [
 // Controller tray: the block at the back end, before the compartment is cut.
 CONTROLLER_BACK_BLOCK_BOX = [[0.3, 11.55], [-30.235, 30.235], [5.6, 56.0]];
 
-// Controller tray: the deck over the control chamber, before its holes.
-CONTROLLER_DECK_BOX = [[11.55, 23.15], [-30.235, 30.235], [53.0, 56.0]];
-
-// Controller tray: the block from the partition to the front wall of the battery bay, before its cuts.
-CONTROLLER_BAY_BLOCK_BOX = [[23.15, 46.75], [-30.235, 30.235], [0.0, 56.0]];
-
-// Controller tray: the floor of the card bin.
-CONTROLLER_BIN_FLOOR_BOX = [[46.75, 285.3], [-30.235, 30.235], [0.0, 2.0]];
-
-// Controller tray: the front wall of the card bin.
-CONTROLLER_FRONT_WALL_BOX = [[285.3, 288.7], [-30.235, 30.235], [0.0, 56.0]];
+// Controller tray: what the back end is clipped to for the back piece.
+CONTROLLER_BACK_CLIP_BOX = [[-4.7, 11.55], [-38.635, 38.635], [-5.0, 61.0]];
 
 // Controller tray: rails and foot blocks before the wire gap is cut.
 CONTROLLER_RAIL_SOLIDS = [
@@ -1626,118 +1689,606 @@ CONTROLLER_RAIL_GAP_CUTTER = [[9.94, 11.56], [-10.5, 10.5], [-0.01, 5.61]];
 // Controller tray: Y span of its one connector notch (-Y side).
 CONTROLLER_NOTCH_Y_SPAN = [-33.645, -31.69];
 
+// Controller tray: outline (X, Z) of the deck of the back piece, before its holes.
+CONTROLLER_DECK_PROFILE = [[11.55, 53.0], [36.917962326, 53.0], [36.917962326, 53.8], [34.717962326, 56.0], [11.55, 56.0]];
+
+// Controller tray: Y span of the deck.
+CONTROLLER_DECK_Y_SPAN = [-33.635, 33.635];
+
 // Controller tray: the holes through the deck, as vertical rods: the button hole, then the sensor's counterbore and lead hole.
 CONTROLLER_DECK_HOLES = [
-    [[17.35, -18.0, 53.0], [17.35, -18.0, 56.0], 7.2],
-    [[17.35, -6.0, 53.8], [17.35, -6.0, 56.0], 5.4],
-    [[17.35, -6.0, 53.0], [17.35, -6.0, 53.8], 4.0]
+    [[17.35, -19.0, 53.0], [17.35, -19.0, 56.0], 7.2],
+    [[17.35, -8.0, 53.8], [17.35, -8.0, 56.0], 5.4],
+    [[17.35, -8.0, 53.0], [17.35, -8.0, 53.8], 4.0]
 ];
 
-// Controller tray: the USB opening and the vent slots through the deck.
-CONTROLLER_DECK_OPENINGS = [
-    [[12.6, 23.1], [7.2, 19.8], [52.99, 56.01]],
-    [[15.5, 21.5], [22.0, 23.2], [52.99, 56.01]],
-    [[15.5, 21.5], [24.8, 26.0], [52.99, 56.01]],
-    [[15.5, 21.5], [27.6, 28.8], [52.99, 56.01]]
+// Controller tray: the USB opening, cut from the deck top down to the mouth of the connector.
+CONTROLLER_DECK_OPENINGS = [[[12.6, 23.1], [0.2, 12.8], [50.1, 56.01]]];
+
+// Controller tray: the slits of the grille, each [outline (X, Z), Y span], past both faces of the deck.
+CONTROLLER_GRILLE_SLITS = [
+    [[[13.545, 56.01], [14.745, 56.01], [16.255, 52.99], [15.055, 52.99]], [19.59, 24.4]],
+    [[[15.945, 56.01], [17.145, 56.01], [18.655, 52.99], [17.455, 52.99]], [18.93, 24.4]],
+    [[[18.345, 56.01], [19.545, 56.01], [21.055, 52.99], [19.855, 52.99]], [18.93, 26.4]],
+    [[[20.745, 56.01], [21.945, 56.01], [23.455, 52.99], [22.255, 52.99]], [14.8, 26.4]],
+    [[[23.145, 56.01], [24.345, 56.01], [25.855, 52.99], [24.655, 52.99]], [-12.119021678, -1.8]],
+    [[[23.145, 56.01], [24.345, 56.01], [25.855, 52.99], [24.655, 52.99]], [14.8, 26.4]],
+    [[[25.545, 56.01], [26.745, 56.01], [28.255, 52.99], [27.055, 52.99]], [-26.4, -22.708057744]],
+    [[[25.545, 56.01], [26.745, 56.01], [28.255, 52.99], [27.055, 52.99]], [-12.8, -0.8]],
+    [[[25.545, 56.01], [26.745, 56.01], [28.255, 52.99], [27.055, 52.99]], [0.8, 12.8]],
+    [[[25.545, 56.01], [26.745, 56.01], [28.255, 52.99], [27.055, 52.99]], [14.4, 26.4]],
+    [[[27.945, 56.01], [29.145, 56.01], [30.655, 52.99], [29.455, 52.99]], [-26.4, -14.4]],
+    [[[27.945, 56.01], [29.145, 56.01], [30.655, 52.99], [29.455, 52.99]], [-12.8, -0.8]],
+    [[[27.945, 56.01], [29.145, 56.01], [30.655, 52.99], [29.455, 52.99]], [0.8, 12.8]],
+    [[[27.945, 56.01], [29.145, 56.01], [30.655, 52.99], [29.455, 52.99]], [14.4, 26.4]],
+    [[[30.345, 56.01], [31.545, 56.01], [33.055, 52.99], [31.855, 52.99]], [-26.4, -14.4]],
+    [[[30.345, 56.01], [31.545, 56.01], [33.055, 52.99], [31.855, 52.99]], [-12.8, -0.8]],
+    [[[30.345, 56.01], [31.545, 56.01], [33.055, 52.99], [31.855, 52.99]], [0.8, 12.8]],
+    [[[30.345, 56.01], [31.545, 56.01], [33.055, 52.99], [31.855, 52.99]], [14.4, 26.4]]
 ];
 
-// Controller tray: outline (X, Z) of the battery bay, cut over the whole width.
-CONTROLLER_BAY_PROFILE = [[25.15, -0.01], [44.75, -0.01], [44.75, 35.1], [38.95, 40.9], [30.95, 40.9], [25.15, 35.1]];
-
-// Controller tray: Y span of the cutter of the battery bay.
-CONTROLLER_BAY_Y_SPAN = [-33.645, 33.645];
-
-// Controller tray: the two ledges of the battery, each [outline (X, Z), Y span].
-CONTROLLER_LEDGES = [
-    [[[25.14, 0.0], [30.35, 0.0], [30.35, 3.69], [25.14, 8.89]], [-33.635, 33.635]],
-    [[[44.76, 0.0], [39.55, 0.0], [39.55, 3.69], [44.76, 8.89]], [-33.635, 33.635]]
+// Controller tray: the two locating tenons, each [box, gusset outline (X, Z), Y span].
+CONTROLLER_TENONS = [
+    [
+        [[11.55, 14.55], [28.585, 30.085], [30.0, 40.0]],
+        [[11.55, 27.0], [14.55, 30.0], [11.55, 30.0]],
+        [28.585, 30.085]
+    ],
+    [
+        [[11.55, 14.55], [-30.085, -28.585], [30.0, 40.0]],
+        [[11.55, 27.0], [14.55, 30.0], [11.55, 30.0]],
+        [-30.085, -28.585]
+    ]
 ];
 
-// Controller tray: the room cut from the ledges for a finger nail.
-CONTROLLER_SCOOP_CUTTER = [[29.45, 40.45], [30.635, 33.645], [-0.01, 8.9]];
+// Controller tray: the bores for the joint screws, as rods along X from the back end.
+CONTROLLER_JOINT_BORES = [[[0.3, 28.4, 50.0], [9.95, 28.4, 50.0], 4.4], [[0.3, -28.4, 50.0], [9.95, -28.4, 50.0], 4.4]];
 
-// Controller tray: the retaining tongue and the block at its root.
-CONTROLLER_TONGUE_BOXES = [[[30.95, 38.95], [-11.0, 34.165], [0.0, 2.2]], [[29.85, 40.05], [-15.0, -11.0], [0.0, 2.2]]];
+// Controller tray: the holes through the panel for the joint screws.
+CONTROLLER_JOINT_HOLES = [[[9.95, 28.4, 50.0], [11.55, 28.4, 50.0], 2.6], [[9.95, -28.4, 50.0], [11.55, -28.4, 50.0], 2.6]];
+
+// Controller tray: what the side walls and rails are clipped to for the middle and front piece.
+CONTROLLER_CARD_PART_CLIP_BOX = [[11.65, 293.7], [-38.635, 38.635], [-5.0, 61.0]];
+
+// Controller tray: outline (X, Z) of the slanted wall with its head, over the full width.
+CONTROLLER_WALL_PROFILE = [
+    [52.2, 2.0],
+    [38.57556829, 56.0],
+    [34.867962326, 56.0],
+    [37.067962326, 53.8],
+    [37.067962326, 52.9],
+    [35.417962326, 52.9],
+    [38.152870777, 49.5],
+    [50.137324596, 2.0]
+];
+
+// Controller tray: Y span of the slanted wall.
+CONTROLLER_WALL_Y_SPAN = [-33.635, 33.635];
+
+// Controller tray: outline (X, Z) of the seat of the deck, cut over the whole width.
+CONTROLLER_DECK_SEAT_PROFILE = [[11.55, 52.9], [37.067962326, 52.9], [37.067962326, 53.8], [34.857962326, 56.01], [11.55, 56.01]];
+
+// Controller tray: Y span of the cutter of the deck seat.
+CONTROLLER_DECK_SEAT_Y_SPAN = [-33.645, 33.645];
+
+// Controller tray: the floor of the middle piece and the card bin.
+CONTROLLER_BIN_FLOOR_BOX = [[11.65, 285.3], [-30.235, 30.235], [0.0, 2.0]];
+
+// Controller tray: the front wall of the card bin.
+CONTROLLER_FRONT_WALL_BOX = [[285.3, 288.7], [-30.235, 30.235], [0.0, 56.0]];
+
+// Controller tray: outline (X, Z) of the battery bay.
+CONTROLLER_BAY_PROFILE = [
+    [27.888890041, 10.062548567],
+    [28.02738542, 9.568526306],
+    [28.191546123, 9.082429373],
+    [28.380922197, 8.605590127],
+    [28.594994575, 8.13931555],
+    [28.833176501, 7.684883669],
+    [29.094815134, 7.24354005],
+    [29.379193341, 6.816494385],
+    [29.68553166, 6.404917176],
+    [30.01299044, 6.009936529],
+    [30.360672139, 5.632635058],
+    [30.727623786, 5.274046919],
+    [31.112839591, 4.935154978],
+    [31.515263705, 4.616888114],
+    [31.933793112, 4.320118675],
+    [32.367280651, 4.045660084],
+    [32.814538163, 3.794264615],
+    [33.274339747, 3.566621324],
+    [33.745425118, 3.363354165],
+    [34.226503064, 3.185020281],
+    [34.716254983, 3.032108471],
+    [35.213338501, 2.905037857],
+    [35.716391145, 2.804156729],
+    [36.224034083, 2.729741597],
+    [36.734875901, 2.681996427],
+    [37.247516417, 2.661052085],
+    [37.760550519, 2.666965978],
+    [38.272572017, 2.699721897],
+    [38.782177495, 2.759230059],
+    [39.287970159, 2.845327358],
+    [39.788563668, 2.957777806],
+    [40.282585929, 3.096273184],
+    [40.768682862, 3.260433887],
+    [41.245522108, 3.449809962],
+    [41.711796685, 3.66388234],
+    [42.166228566, 3.902064266],
+    [42.607572185, 4.163702899],
+    [43.03461785, 4.448081106],
+    [43.446195059, 4.754419425],
+    [43.841175706, 5.081878205],
+    [44.218477178, 5.429559904],
+    [44.577065316, 5.796511551],
+    [44.915957257, 6.181727356],
+    [45.234224121, 6.58415147],
+    [45.53099356, 7.002680877],
+    [45.805452151, 7.436168416],
+    [46.05684762, 7.883425928],
+    [46.284490912, 8.343227512],
+    [46.48775807, 8.814312883],
+    [46.666091954, 9.295390829],
+    [46.819003764, 9.785142748],
+    [46.946074379, 10.282226266],
+    [47.046955506, 10.78527891],
+    [47.121370638, 11.292921847],
+    [47.169115808, 11.803763666],
+    [47.19006015, 12.316404182],
+    [47.184146257, 12.829438284],
+    [47.151390338, 13.341459782],
+    [47.091882176, 13.85106526],
+    [47.005784877, 14.356857924],
+    [46.893334429, 14.857451433],
+    [42.416460835, 32.601396959],
+    [42.287822058, 33.06330453],
+    [42.136744214, 33.518367189],
+    [41.96358896, 33.965495579],
+    [41.768770807, 34.403619337],
+    [41.552756123, 34.831689653],
+    [41.316062018, 35.248681787],
+    [41.059255104, 35.653597516],
+    [40.782950142, 36.045467529],
+    [40.487808567, 36.423353743],
+    [40.174536909, 36.786351549],
+    [39.843885097, 37.133591981],
+    [36.914238641, 40.063238437],
+    [28.914238641, 40.063238437],
+    [25.984592185, 37.133591981],
+    [25.636225695, 36.766759523],
+    [25.307253493, 36.382438623],
+    [24.998552216, 35.981653412],
+    [24.710944485, 35.565471893],
+    [24.44519671, 35.135003097],
+    [24.202017051, 34.691394128],
+    [23.982053526, 34.235827106],
+    [23.785892291, 33.769516015],
+    [23.614056071, 33.293703471],
+    [23.467002771, 32.809657408],
+    [23.345124256, 32.318667702],
+    [23.248745305, 31.822042731],
+    [23.178122746, 31.321105891],
+    [23.133444773, 30.817192066],
+    [23.114830443, 30.311644076],
+    [23.122329359, 29.805809092],
+    [23.155921538, 29.301035054],
+    [23.215517464, 28.798667072],
+    [23.300958327, 28.300043845],
+    [23.412016447, 27.806494093]
+];
+
+// Controller tray: Y span of the cutter of the battery bay, from the skin past the +Y face.
+CONTROLLER_BAY_Y_SPAN = [-33.035, 33.645];
+
+// Controller tray: outline (X, Z) of the cradle of the pack.
+CONTROLLER_CRADLE_PROFILE = [[29.391112235, 2.0], [50.137324596, 2.0], [48.926362065, 6.799611321], [29.391112235, 6.799611321]];
+
+// Controller tray: Y span of the cradle, into both side walls.
+CONTROLLER_CRADLE_Y_SPAN = [-30.245, 30.245];
+
+// Controller tray: the channel of the retaining tongue.
+CONTROLLER_TONGUE_CHANNEL = [[32.791112235, 41.991112235], [-11.0, 33.645], [-0.01, 12.46]];
+
+// Controller tray: the room for a finger nail beside the tip of the tongue.
+CONTROLLER_SCOOP_CUTTER = [[31.891112235, 42.891112235], [30.635, 33.645], [-0.01, 6.799611321]];
+
+// Controller tray: the retaining tongue, its root reaching into the floor.
+CONTROLLER_TONGUE_BOXES = [[[33.391112235, 41.391112235], [-11.01, 34.565], [0.0, 2.2]]];
 
 // Controller tray: the lip of the tongue, [outline (Y, Z), X span].
-CONTROLLER_TONGUE_LIP = [[[32.965, 2.2], [34.165, 2.2], [34.165, 6.01], [32.965, 6.01]], [30.95, 38.95]];
+CONTROLLER_TONGUE_LIP = [[[33.565, 2.2], [34.565, 2.2], [34.565, 6.01], [33.565, 6.01]], [33.391112235, 41.391112235]];
 
-// Controller tray: the window of the battery plug through the +Y side wall.
-CONTROLLER_PLUG_WINDOW = [[15.35, 23.35], [24.93, 33.645], [30.0, 46.93]];
-
-// Controller tray: the way of the lead from the bay to the window, [outline (Y, Z), X span].
-CONTROLLER_LEAD_WAY = [[[29.635, 30.0], [33.645, 30.0], [33.645, 39.1], [29.635, 35.1]], [23.35, 29.15]];
-
-// Controller tray: the two cells of the battery, each [start of its axis, diameter, length along Y] (display model).
-CONTROLLER_BATTERY_CELLS = [[[34.95, -33.535, 12.46], 18.9, 66.0], [[34.95, -33.535, 30.76], 18.9, 66.0]];
-
-// Controller tray: the web of the battery and its lead (display model).
-CONTROLLER_BATTERY_BOXES = [
-    [[30.95, 38.95], [-33.535, 32.465], [12.46, 30.76]],
-    [[31.5, 37.5], [32.465, 33.965], [31.01, 35.01]]
+// Controller tray: the lead notch through the +Y side wall, [outline (X, Z), Y span].
+CONTROLLER_LEAD_NOTCH = [
+    [
+        [26.357367408, 16.173566357],
+        [24.214519342, 15.632916595],
+        [23.141420828, 19.886108285],
+        [24.96293137, 21.700369061]
+    ],
+    [30.225, 33.645]
 ];
 
-// Controller tray: the plug of the battery lead in the PowerBoost's socket (display model).
-CONTROLLER_PLUG_BOX = [[16.35, 22.35], [24.93, 32.93], [37.93, 45.93]];
+// Controller tray: the air inlet slots through the +Y side wall, each [outline (X, Z), Y span].
+CONTROLLER_INLET_SLOTS = [
+    [[[13.6, 8.0], [15.2, 8.0], [15.2, 26.0], [14.4, 26.8], [13.6, 26.0]], [30.225, 33.645]],
+    [[[16.6, 8.0], [18.2, 8.0], [18.2, 26.0], [17.4, 26.8], [16.6, 26.0]], [30.225, 33.645]],
+    [[[19.6, 8.0], [21.2, 8.0], [21.2, 26.0], [20.4, 26.8], [19.6, 26.0]], [30.225, 33.645]]
+];
+
+// Controller tray: the insert bosses of the joint, each [outline (Y, Z), X span].
+CONTROLLER_JOINT_BOSSES = [
+    [[[30.245, 41.965], [30.245, 52.9], [25.4, 52.9], [25.4, 46.8]], [11.65, 15.65]],
+    [[[-30.245, 41.965], [-30.245, 52.9], [-25.4, 52.9], [-25.4, 46.8]], [11.65, 15.65]]
+];
+
+// Controller tray: the insert holes of the joint, as rods along X from the back faces of the bosses.
+CONTROLLER_JOINT_INSERT_HOLES = [[[11.65, 28.4, 50.0], [14.85, 28.4, 50.0], 3.2], [[11.65, -28.4, 50.0], [14.85, -28.4, 50.0], 3.2]];
 
 // Controller tray: the push button as [body rod, bush rod] (display model).
 CONTROLLER_BUTTON = [
-    [[17.35, -18.0, 33.0], [17.35, -18.0, 53.0], 10.0],
-    [[17.35, -18.0, 53.0], [17.35, -18.0, 56.0], 7.2]
+    [[17.35, -19.0, 33.0], [17.35, -19.0, 53.0], 10.0],
+    [[17.35, -19.0, 53.0], [17.35, -19.0, 56.0], 7.2]
 ];
 
 // Controller tray: the light sensor in its counterbore (display model).
-CONTROLLER_SENSOR = [[17.35, -6.0, 53.8], [17.35, -6.0, 56.0], 5.0];
+CONTROLLER_SENSOR = [[17.35, -8.0, 53.8], [17.35, -8.0, 56.0], 5.0];
+
+// Controller tray: outline (X, Z) of the battery pack (display model).
+CONTROLLER_BATTERY_SECTION = [
+    [28.228255119, 10.148171832],
+    [28.361804234, 9.671793224],
+    [28.520102055, 9.203056896],
+    [28.702714698, 8.743247622],
+    [28.909141635, 8.293625709],
+    [29.138817063, 7.855423538],
+    [29.391111459, 7.429842191],
+    [29.665333301, 7.018048157],
+    [29.960730966, 6.621170134],
+    [30.27649479, 6.240295939],
+    [30.611759285, 5.87646952],
+    [30.965605516, 5.5306881],
+    [31.337063614, 5.203899443],
+    [31.725115439, 4.896999253],
+    [32.128697367, 4.610828722],
+    [32.546703208, 4.346172224],
+    [32.977987237, 4.103755164],
+    [33.421367336, 3.884241991],
+    [33.875628229, 3.688234374],
+    [34.33952482, 3.516269556],
+    [34.8117856, 3.368818883],
+    [35.291116134, 3.246286505],
+    [35.776202612, 3.149008275],
+    [36.265715445, 3.077250826],
+    [36.758312913, 3.03121084],
+    [37.252644839, 3.011014511],
+    [37.747356295, 3.016717193],
+    [38.241091311, 3.048303258],
+    [38.732496593, 3.105686129],
+    [39.220225233, 3.188708524],
+    [39.702940403, 3.297142884],
+    [40.179319012, 3.430691999],
+    [40.64805534, 3.58898982],
+    [41.107864613, 3.771602463],
+    [41.557486526, 3.9780294],
+    [41.995688697, 4.207704828],
+    [42.421270044, 4.459999224],
+    [42.833064078, 4.734221066],
+    [43.229942101, 5.029618731],
+    [43.610816296, 5.345382555],
+    [43.974642715, 5.68064705],
+    [44.320424135, 6.034493281],
+    [44.647212792, 6.405951379],
+    [44.954112982, 6.794003204],
+    [45.240283513, 7.197585131],
+    [45.504940011, 7.615590973],
+    [45.747357071, 8.046875002],
+    [45.966870245, 8.490255101],
+    [46.162877862, 8.944515994],
+    [46.334842679, 9.408412585],
+    [46.482293352, 9.880673364],
+    [46.604825731, 10.360003899],
+    [46.702103961, 10.845090377],
+    [46.773861409, 11.33460321],
+    [46.819901395, 11.827200677],
+    [46.840097725, 12.321532604],
+    [46.834395042, 12.81624406],
+    [46.802808978, 13.309979075],
+    [46.745426107, 13.801384357],
+    [46.662403712, 14.289112998],
+    [46.553969351, 14.771828168],
+    [42.077095757, 32.515773693],
+    [41.943546642, 32.992152302],
+    [41.785248821, 33.46088863],
+    [41.602636178, 33.920697903],
+    [41.396209241, 34.370319817],
+    [41.166533813, 34.808521988],
+    [40.914239417, 35.234103335],
+    [40.640017575, 35.645897369],
+    [40.34461991, 36.042775391],
+    [40.028856086, 36.423649587],
+    [39.693591591, 36.787476006],
+    [39.33974536, 37.133257426],
+    [38.968287262, 37.460046083],
+    [38.580235437, 37.766946273],
+    [38.17665351, 38.053116804],
+    [37.758647668, 38.317773302],
+    [37.327363639, 38.560190361],
+    [36.88398354, 38.779703535],
+    [36.429722647, 38.975711152],
+    [35.965826056, 39.147675969],
+    [35.493565277, 39.295126643],
+    [35.014234742, 39.417659021],
+    [34.529148264, 39.514937251],
+    [34.039635431, 39.5866947],
+    [33.547037963, 39.632734685],
+    [33.052706037, 39.652931015],
+    [32.557994581, 39.647228333],
+    [32.064259566, 39.615642268],
+    [31.572854283, 39.558259397],
+    [31.085125643, 39.475237002],
+    [30.602410473, 39.366802642],
+    [30.126031864, 39.233253526],
+    [29.657295537, 39.074955706],
+    [29.197486263, 38.892343063],
+    [28.74786435, 38.685916126],
+    [28.309662179, 38.456240698],
+    [27.884080832, 38.203946302],
+    [27.472286798, 37.92972446],
+    [27.075408775, 37.634326795],
+    [26.69453458, 37.318562971],
+    [26.330708161, 36.983298475],
+    [25.984926741, 36.629452245],
+    [25.658138084, 36.257994147],
+    [25.351237894, 35.869942322],
+    [25.065067363, 35.466360394],
+    [24.800410865, 35.048354553],
+    [24.557993805, 34.617070524],
+    [24.338480632, 34.173690425],
+    [24.142473015, 33.719429532],
+    [23.970508197, 33.255532941],
+    [23.823057524, 32.783272161],
+    [23.700525145, 32.303941627],
+    [23.603246916, 31.818855149],
+    [23.531489467, 31.329342316],
+    [23.485449481, 30.836744848],
+    [23.465253151, 30.342412922],
+    [23.470955834, 29.847701466],
+    [23.502541899, 29.35396645],
+    [23.559924769, 28.862561168],
+    [23.642947165, 28.374832527],
+    [23.751381525, 27.892117358]
+];
+
+// Controller tray: Y span of the battery pack (display model).
+CONTROLLER_BATTERY_Y_SPAN = [-32.935, 33.065];
+
+// Controller tray: outline (X, Z) of an insulating insert in an end of the pack (display model).
+CONTROLLER_BATTERY_INSERT_SECTION = [
+    [28.616100923, 10.246026993],
+    [28.743997166, 9.789812558],
+    [28.89559455, 9.340916921],
+    [29.070477557, 8.900570474],
+    [29.268166845, 8.469980176],
+    [29.488120563, 8.050326245],
+    [29.729735831, 7.642758924],
+    [29.992350399, 7.248395325],
+    [30.275244459, 6.868316372],
+    [30.577642618, 6.503563836],
+    [30.898716024, 6.155137477],
+    [31.237584637, 5.823992308],
+    [31.59331964, 5.511035974],
+    [31.964945991, 5.217126269],
+    [32.351445086, 4.943068776],
+    [32.751757558, 4.68961467],
+    [33.164786179, 4.457458649],
+    [33.589398866, 4.247237039],
+    [34.024431785, 4.05952604],
+    [34.468692541, 3.894840157],
+    [34.920963447, 3.753630782],
+    [35.380004858, 3.636284959],
+    [35.844558575, 3.543124327],
+    [36.313351288, 3.47440423],
+    [36.785098069, 3.430313027],
+    [37.258505893, 3.410971568],
+    [37.732277181, 3.416432868],
+    [38.20511336, 3.446681956],
+    [38.675718419, 3.501635922],
+    [39.142802461, 3.581144142],
+    [39.605085242, 3.684988688],
+    [40.061299677, 3.812884931],
+    [40.510195314, 3.964482314],
+    [40.950541761, 4.139365322],
+    [41.381132059, 4.33705461],
+    [41.80078599, 4.557008327],
+    [42.208353312, 4.798623595],
+    [42.60271691, 5.061238164],
+    [42.982795863, 5.344132224],
+    [43.3475484, 5.646530383],
+    [43.695974758, 5.967603789],
+    [44.027119928, 6.306472401],
+    [44.340076261, 6.662207405],
+    [44.633985967, 7.033833756],
+    [44.908043459, 7.420332851],
+    [45.161497565, 7.820645323],
+    [45.393653586, 8.233673944],
+    [45.603875197, 8.658286631],
+    [45.791586195, 9.09331955],
+    [45.956272078, 9.537580306],
+    [46.097481453, 9.989851211],
+    [46.214827276, 10.448892623],
+    [46.307987909, 10.91344634],
+    [46.376708005, 11.382239053],
+    [46.420799208, 11.853985834],
+    [46.440140667, 12.327393658],
+    [46.434679368, 12.801164946],
+    [46.40443028, 13.274001125],
+    [46.349476313, 13.744606184],
+    [46.269968093, 14.211690226],
+    [46.166123547, 14.673973007],
+    [41.689249953, 32.417918533],
+    [41.56135371, 32.874132968],
+    [41.409756327, 33.323028605],
+    [41.234873319, 33.763375051],
+    [41.037184031, 34.193965349],
+    [40.817230314, 34.61361928],
+    [40.575615045, 35.021186602],
+    [40.313000477, 35.415550201],
+    [40.030106417, 35.795629154],
+    [39.727708258, 36.16038169],
+    [39.406634852, 36.508808049],
+    [39.06776624, 36.839953218],
+    [38.712031236, 37.152909551],
+    [38.340404885, 37.446819257],
+    [37.95390579, 37.72087675],
+    [37.553593318, 37.974330856],
+    [37.140564697, 38.206486876],
+    [36.71595201, 38.416708487],
+    [36.280919091, 38.604419485],
+    [35.836658335, 38.769105369],
+    [35.38438743, 38.910314744],
+    [34.925346018, 39.027660566],
+    [34.460792301, 39.120821199],
+    [33.991999588, 39.189541296],
+    [33.520252807, 39.233632499],
+    [33.046844983, 39.252973957],
+    [32.573073695, 39.247512658],
+    [32.100237516, 39.21726357],
+    [31.629632457, 39.162309604],
+    [31.162548415, 39.082801384],
+    [30.700265634, 38.978956838],
+    [30.244051199, 38.851060595],
+    [29.795155562, 38.699463211],
+    [29.354809115, 38.524580204],
+    [28.924218817, 38.326890916],
+    [28.504564886, 38.106937198],
+    [28.096997565, 37.86532193],
+    [27.702633966, 37.602707362],
+    [27.322555013, 37.319813302],
+    [26.957802477, 37.017415143],
+    [26.609376118, 36.696341737],
+    [26.278230949, 36.357473124],
+    [25.965274615, 36.00173812],
+    [25.671364909, 35.63011177],
+    [25.397307417, 35.243612675],
+    [25.143853311, 34.843300203],
+    [24.91169729, 34.430271582],
+    [24.70147568, 34.005658895],
+    [24.513764681, 33.570625976],
+    [24.349078798, 33.12636522],
+    [24.207869423, 32.674094314],
+    [24.0905236, 32.215052903],
+    [23.997362967, 31.750499186],
+    [23.928642871, 31.281706473],
+    [23.884551668, 30.809959692],
+    [23.865210209, 30.336551868],
+    [23.870671508, 29.86278058],
+    [23.900920597, 29.389944401],
+    [23.955874563, 28.919339342],
+    [24.035382783, 28.4522553],
+    [24.139227329, 27.989972519]
+];
+
+// Controller tray: Y spans of the hollows in the two ends of the pack (display model).
+CONTROLLER_BATTERY_RECESS_SPANS = [[-32.935, -32.435], [32.565, 33.065]];
+
+// Controller tray: the runs of the lead on the pack, each [outline (X, Z), Y span] (display model).
+CONTROLLER_BATTERY_LEAD_BOXES = [
+    [
+        [
+            [44.682489406, 22.189379166],
+            [26.356775174, 17.565722831],
+            [25.62286147, 20.47456636],
+            [43.948575702, 25.098222695]
+        ],
+        [33.065, 34.565]
+    ],
+    [
+        [
+            [26.356775174, 17.565722831],
+            [24.90235341, 17.198765979],
+            [24.168439706, 20.107609508],
+            [25.62286147, 20.47456636]
+        ],
+        [22.0, 34.565]
+    ]
+];
+
+// Controller tray: points (X, Y, Z) of the free run of the lead (display model).
+CONTROLLER_BATTERY_LEAD_PATH = [
+    [24.535396558, 22.0, 18.653187743],
+    [21.5, 22.0, 12.0],
+    [21.5, 28.5, 12.0],
+    [21.5, 28.5, 39.43],
+    [19.35, 27.43, 39.43]
+];
+
+// Controller tray: size of the blocks of the free run of the lead (display model).
+CONTROLLER_BATTERY_LEAD_NODE = [1.5, 3.0, 1.5];
+
+// Controller tray: the plug of the battery lead in the PowerBoost's socket (display model).
+CONTROLLER_PLUG_BOX = [[16.35, 22.35], [17.93, 25.93], [35.43, 43.43]];
 
 // Controller tray: the bosses of the PowerBoost, each [box, gusset outline (X, Z), Y span].
 CONTROLLER_BOSSES = [
     [
-        [[11.55, 14.75], [1.41, 7.81], [46.86, 53.0]],
-        [[11.55, 43.66], [14.75, 46.86], [11.55, 46.86]],
-        [1.41, 7.81]
+        [[11.55, 14.75], [-5.59, 0.81], [44.36, 53.0]],
+        [[11.55, 41.16], [14.75, 44.36], [11.55, 44.36]],
+        [-5.59, 0.81]
     ],
     [
-        [[11.55, 14.75], [19.19, 25.59], [46.86, 53.0]],
-        [[11.55, 43.66], [14.75, 46.86], [11.55, 46.86]],
-        [19.19, 25.59]
+        [[11.55, 14.75], [12.19, 18.59], [44.36, 53.0]],
+        [[11.55, 41.16], [14.75, 44.36], [11.55, 44.36]],
+        [12.19, 18.59]
     ]
 ];
 
-// Controller tray: the pilot holes through the bosses, as rods along X.
-CONTROLLER_BOSS_HOLES = [
-    [[11.55, 4.61, 50.06], [14.75, 4.61, 50.06], 1.6],
-    [[11.55, 22.39, 50.06], [14.75, 22.39, 50.06], 1.6]
+// Controller tray: the insert holes in the bosses, as rods along X.
+CONTROLLER_BOSS_INSERT_HOLES = [
+    [[11.55, -2.39, 47.56], [14.75, -2.39, 47.56], 3.2],
+    [[11.55, 15.39, 47.56], [14.75, 15.39, 47.56], 3.2]
 ];
 
-// Controller tray: the screwdriver holes, as rods along X.
-CONTROLLER_ACCESS_HOLES = [
-    [[23.15, 4.61, 50.06], [46.75, 4.61, 50.06], 5.0],
-    [[23.15, 22.39, 50.06], [46.75, 22.39, 50.06], 5.0]
+// PowerBoost: the inserts in its bosses, as rods along X (display model).
+CONTROLLER_BOSS_INSERTS = [
+    [[11.75, -2.39, 47.56], [14.75, -2.39, 47.56], 3.2],
+    [[11.75, 15.39, 47.56], [14.75, 15.39, 47.56], 3.2]
+];
+
+// Controller tray: the inserts of the joint, as rods along X (display model).
+CONTROLLER_JOINT_INSERTS = [[[11.65, 28.4, 50.0], [14.65, 28.4, 50.0], 3.2], [[11.65, -28.4, 50.0], [14.65, -28.4, 50.0], 3.2]];
+
+// Controller tray: the shafts and heads of the two joint screws, as rods along X.
+CONTROLLER_JOINT_SCREWS = [
+    [[9.95, 28.4, 50.0], [13.95, 28.4, 50.0], 2.0],
+    [[9.95, -28.4, 50.0], [13.95, -28.4, 50.0], 2.0],
+    [[8.35, 28.4, 50.0], [9.95, 28.4, 50.0], 4.0],
+    [[8.35, -28.4, 50.0], [9.95, -28.4, 50.0], 4.0]
 ];
 
 // PowerBoost: its board (display model).
-POWERBOOST_PLATE_BOX = [[14.75, 16.35], [2.07, 24.93], [16.53, 52.6]];
+POWERBOOST_PLATE_BOX = [[14.75, 16.35], [-4.93, 17.93], [14.03, 50.1]];
 
 // PowerBoost: the holes of its board, as rods along X.
 POWERBOOST_PLATE_HOLES = [
-    [[14.75, 4.61, 50.06], [16.35, 4.61, 50.06], 2.5],
-    [[14.75, 22.39, 50.06], [16.35, 22.39, 50.06], 2.5]
+    [[14.75, -2.39, 47.56], [16.35, -2.39, 47.56], 2.5],
+    [[14.75, 15.39, 47.56], [16.35, 15.39, 47.56], 2.5]
 ];
 
 // PowerBoost: its parts (display model).
 POWERBOOST_COMPONENT_BOXES = [
-    [[16.35, 19.35], [9.75, 17.25], [47.0, 52.6]],
-    [[16.35, 22.35], [17.57, 24.93], [37.93, 45.93]],
-    [[16.35, 20.85], [15.47, 20.47], [25.7, 30.7]],
-    [[16.35, 19.35], [5.07, 21.07], [18.6, 47.0]]
+    [[16.35, 19.35], [2.75, 10.25], [44.5, 50.1]],
+    [[16.35, 22.35], [10.57, 17.93], [35.43, 43.43]],
+    [[16.35, 20.85], [8.47, 13.47], [23.2, 28.2]],
+    [[16.35, 19.35], [-1.93, 14.07], [16.1, 44.5]]
 ];
 
 // PowerBoost: the shafts and heads of its two screws, as rods along X.
 POWERBOOST_SCREW_RODS = [
-    [[12.35, 4.61, 50.06], [16.35, 4.61, 50.06], 2.0],
-    [[12.35, 22.39, 50.06], [16.35, 22.39, 50.06], 2.0],
-    [[16.35, 4.61, 50.06], [17.95, 4.61, 50.06], 4.0],
-    [[16.35, 22.39, 50.06], [17.95, 22.39, 50.06], 4.0]
+    [[12.35, -2.39, 47.56], [16.35, -2.39, 47.56], 2.0],
+    [[12.35, 15.39, 47.56], [16.35, 15.39, 47.56], 2.0],
+    [[16.35, -2.39, 47.56], [17.95, -2.39, 47.56], 4.0],
+    [[16.35, 15.39, 47.56], [17.95, 15.39, 47.56], 4.0]
 ];
 
 // Controller board parts from pcb/controller_board/placement.json: [reference, centre x, centre y, size x, size y, height] (driver board frame).

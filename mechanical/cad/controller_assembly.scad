@@ -2,15 +2,16 @@
 // (X along the row, Y across it, zero on the tray's centreline, Z up from the box floor).
 //
 // The controller board has the outline, the mounting holes and the place of the driver board. It has the pin header of the
-// chain at its -Y edge and no socket. The push button and the light sensor sit in the deck; the PowerBoost stands in the
-// control chamber and the battery in its bay.
+// chain at its -Y edge and no socket. The push button and the light sensor sit in the deck; the PowerBoost stands in front
+// of the compartment wall under the deck and the battery leans in its bay behind the slanted wall.
 //
 // Parameters (override with -D name=value):
 //   part   "all", or the name of one part to export:
-//          controller_tray_back_body, controller_tray_front_body, controller_board, controller_components,
-//          controller_header, controller_joints, controller_inserts, controller_screws, controller_button,
-//          controller_sensor, controller_battery, controller_battery_plug, controller_powerboost,
-//          controller_powerboost_parts, controller_powerboost_screws
+//          controller_tray_back_body, controller_tray_middle_body, controller_tray_front_body, controller_board,
+//          controller_components, controller_header, controller_joints, controller_inserts, controller_screws,
+//          controller_button, controller_sensor, controller_battery, controller_battery_lead, controller_battery_plug,
+//          controller_powerboost, controller_powerboost_parts, controller_powerboost_screws,
+//          controller_powerboost_inserts, controller_joint_inserts, controller_joint_screws
 
 include <dimensions.scad>
 include <lib/colors.scad>
@@ -22,6 +23,7 @@ use <lib/small_parts.scad>
 part = "all";
 
 selected("controller_tray_back_body") color(BODY_COLOR) controller_tray_back_body();
+selected("controller_tray_middle_body") color(BODY_COLOR) controller_tray_middle_body();
 selected("controller_tray_front_body") color(BODY_COLOR) controller_tray_front_body();
 selected("controller_board") color(BOARD_COLOR) driver_board_plate();
 selected("controller_components") color(DRIVER_COMPONENT_COLOR) driver_board_components(CONTROLLER_BOARD_COMPONENTS);
@@ -32,20 +34,38 @@ selected("controller_screws") color(SCREW_COLOR) screws(FASTENERS_DRIVER);
 selected("controller_button") color(CHAIN_COLOR) { rod(CONTROLLER_BUTTON[0]); rod(CONTROLLER_BUTTON[1]); }
 selected("controller_sensor") color(LED_COLOR) rod(CONTROLLER_SENSOR);
 selected("controller_battery") color(BOARD_COLOR) controller_battery();
+selected("controller_battery_lead") color(CHAIN_COLOR) controller_battery_lead();
 selected("controller_battery_plug") color(CHAIN_COLOR) box_of(CONTROLLER_PLUG_BOX);
 selected("controller_powerboost") color(BOARD_COLOR) powerboost_plate();
 selected("controller_powerboost_parts") color(DRIVER_COMPONENT_COLOR)
     for (part_box = POWERBOOST_COMPONENT_BOXES) box_of(part_box);
 selected("controller_powerboost_screws") color(SCREW_COLOR) for (screw_part = POWERBOOST_SCREW_RODS) rod(screw_part);
+selected("controller_powerboost_inserts") color(INSERT_COLOR)
+    for (insert = CONTROLLER_BOSS_INSERTS) tube(insert, SCREW_DIAMETER);
+selected("controller_joint_inserts") color(INSERT_COLOR)
+    for (insert = CONTROLLER_JOINT_INSERTS) tube(insert, SCREW_DIAMETER);
+selected("controller_joint_screws") color(SCREW_COLOR) for (screw_part = CONTROLLER_JOINT_SCREWS) rod(screw_part);
 
-// The battery: its two cells (axes along Y), the flat web between them and the lead at its +Y end.
+// The battery pack: one obround sleeve, hollow at both ends down to its insulating inserts.
 module controller_battery() {
-    for (cell = CONTROLLER_BATTERY_CELLS)
-        translate(cell[0])
-            rotate([-90, 0, 0])
-                cylinder(d = cell[1], h = cell[2], $fn = ROUND_FACETS);
-    for (part_box = CONTROLLER_BATTERY_BOXES)
-        box_of(part_box);
+    difference() {
+        profile_prism(CONTROLLER_BATTERY_SECTION, CONTROLLER_BATTERY_Y_SPAN[0], CONTROLLER_BATTERY_Y_SPAN[1]);
+        profile_prism(CONTROLLER_BATTERY_INSERT_SECTION, CONTROLLER_BATTERY_RECESS_SPANS[0][0] - CUTTER_EPSILON,
+                      CONTROLLER_BATTERY_RECESS_SPANS[0][1]);
+        profile_prism(CONTROLLER_BATTERY_INSERT_SECTION, CONTROLLER_BATTERY_RECESS_SPANS[1][0],
+                      CONTROLLER_BATTERY_RECESS_SPANS[1][1] + CUTTER_EPSILON);
+    }
+}
+
+// The battery lead: the two runs on the pack and the free run to the plug.
+module controller_battery_lead() {
+    for (run = CONTROLLER_BATTERY_LEAD_BOXES)
+        profile_prism(run[0], run[1][0], run[1][1]);
+    for (index = [0 : len(CONTROLLER_BATTERY_LEAD_PATH) - 2])
+        hull() {
+            translate(CONTROLLER_BATTERY_LEAD_PATH[index]) cube(CONTROLLER_BATTERY_LEAD_NODE, center = true);
+            translate(CONTROLLER_BATTERY_LEAD_PATH[index + 1]) cube(CONTROLLER_BATTERY_LEAD_NODE, center = true);
+        }
 }
 
 // The board of the PowerBoost with its two mounting holes.

@@ -57,6 +57,7 @@ pcb/test_jig/test_jig_gerbers.zip
 print/jig/test_jig_spacer.stl
 print/stl/controller_tray_back_body.stl
 print/stl/controller_tray_front_body.stl
+print/stl/controller_tray_middle_body.stl
 print/stl/tray_back_body.stl
 print/stl/tray_back_light_pipes.stl
 print/stl/tray_front_body.stl

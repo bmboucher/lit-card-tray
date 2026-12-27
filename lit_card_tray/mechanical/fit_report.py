@@ -16,7 +16,7 @@ _PRINT_TOLERANCE: float = _SIDE_SLACK - battery_bay.face_protrusion()
 lowered in as one block, so all the spare width that the tongue tip and the battery lead do not take is available."""
 
 _NOTES: tuple[str, ...] = (
-    "Every line is measured on the exported meshes (the four STL files as written, and the assembly parts exported by",
+    "Every line is measured on the exported meshes (the STL files as written, and the assembly parts exported by",
     "OpenSCAD as 3MF with six decimals) or read from the built KiCad files, and compared with a named limit or with the",
     "value the layout gives. Distances are searched up to a finite limit; a result that reaches it is an error, not a pass.",
     f"An overlap below {constants.INTERFERENCE_TOLERANCE_MM3} mm^3 counts as zero.",
@@ -60,17 +60,20 @@ _NOTES: tuple[str, ...] = (
     "without the socket J1, so no connector stands out of either outer face of the block.",
     "The insert press path assumes a tool 5.0 mm wide and 10 mm long; the screwdriver path is 4.0 mm wide.",
     "The side clearance of the tray in the box is the design value: seven trays in the box leave 0.15 mm at each side",
-    f"of a tray. The seven trays plugged together must fit the box; the tip of the tongue stands {battery_bay.face_protrusion():.2f} mm out of the outer face of",
-    f"the controller tray, so the side slack of {_SIDE_SLACK:.2f} mm leaves {_PRINT_TOLERANCE:.3f} mm for the",
+    f"of a tray. The seven trays plugged together must fit the box; the tip of the tongue and the battery wires stand "
+    f"{battery_bay.face_protrusion():.2f} mm out of",
+    f"the outer face of the controller tray, so the side slack of {_SIDE_SLACK:.2f} mm leaves {_PRINT_TOLERANCE:.3f} mm for the",
     "over-width of all seven trays (the squish of the first layer and the printer's error) plus any shortfall of the inner",
     f"width of the box: {_PRINT_TOLERANCE / constants.ROW_COUNT:.3f} mm per tray, {_PRINT_TOLERANCE / constants.ROW_COUNT / 2:.3f} mm per side. Measure the width of the first printed",
     "tray before printing the others.",
-    "The controller tray is the seventh tray. Its two pieces are printed from the body material alone, standing on their rails,",
-    "bin floor, partition, walls, ledges and tongue. Only the top of the wire window of the back piece is printed on support;",
-    "the roof of the control chamber, the flat top of the battery bay and the roof of the plug window are bridges, and the other",
-    "roofs behind the compartment are at 45 degrees. The push button, the light sensor, the battery, its plug and the PowerBoost",
-    "are display models of the sizes in the constants: the PowerBoost's part heights, the shape of the pack, the place of its",
-    "lead, the plugs and the stiffness of the printed tongue are assumptions, and nothing has been tried on a print.",
+    "The controller tray is the seventh tray. Its three pieces are printed from the body material alone, standing as in the",
+    "box. The back piece is printed with support under its deck and under the top of the wire window; the middle and front",
+    "piece need none. The flat tops of the battery bay are bridges, and the other roofs are at 45 degrees or steeper. The",
+    "middle and front piece are glued; the back and middle piece are screwed together. The push button, the light sensor,",
+    "the battery, its lead and plug and the PowerBoost are display models of the sizes in the constants: the PowerBoost's",
+    "part heights, the shape of the pack, the place and length of its lead, the plugs and the stiffness of the printed",
+    "tongue are assumptions, and nothing has been tried on a print. The insert iron is taken as 10 mm thick at the",
+    "PowerBoost bosses and 5 mm elsewhere, the screwdriver as 4 mm.",
 )
 
 

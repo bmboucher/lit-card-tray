@@ -6,7 +6,7 @@ import typing
 import manifold3d
 
 from lit_card_tray import constants, models
-from lit_card_tray.layout import compartment, floor, joints, rim
+from lit_card_tray.layout import compartment, controller_tray, floor, grille, joints, powerboost, rim
 from lit_card_tray.mechanical import solids
 
 AREA_TOLERANCE: float = 0.5
@@ -80,6 +80,44 @@ def standing_area(piece: models.PieceId) -> float:
     union = manifold3d.CrossSection.batch_boolean(shapes, manifold3d.OpType.Add)
     gaps = manifold3d.CrossSection.batch_boolean([box_plan(gap) for gap in rim.rail_gaps()], manifold3d.OpType.Add)
     return float(((union - gaps) ^ piece_region(piece, constants.BOX_FLOOR_Z)).area())
+
+
+def deck_lip_box() -> models.Box:
+    """The strip of the underside of the controller tray's deck that the panel, the USB opening and the two bosses of the
+    PowerBoost enclose: a patch of its own, apart from the rest of the underside."""
+    lower, upper = powerboost.bosses()
+    height = controller_tray.deck_z_span().start
+    return models.Box(
+        x_span=models.Span(start=controller_tray.panel_x(), end=powerboost.usb_opening().x_span.start),
+        y_span=models.Span(start=lower.block.y_span.end, end=upper.block.y_span.start),
+        z_span=models.Span(start=height, end=height),
+    )
+
+
+def deck_underside_region() -> manifold3d.CrossSection:
+    """Plan region of the underside of the deck that is printed on support: from the panel to its front edge over the
+    full width, less the openings of the slits, the button hole, the sensor's lead hole, the USB opening, the footprints of
+    the PowerBoost bosses and the strip of ``deck_lip_box``."""
+    half = floor.half_width()
+    under = controller_tray.deck_z_span().start
+    region = rectangle((controller_tray.panel_x(), controller_tray.deck_front_x()), (-half, half))
+    cut = [box_plan(powerboost.usb_opening()), box_plan(deck_lip_box())]
+    cut += [box_plan(boss.block) for boss in powerboost.bosses()]
+    for slit in grille.slits():
+        across = [point.x for point in slit.profile if point.z == under]
+        cut.append(rectangle((min(across), max(across)), _span(slit.y_span)))
+    cut += [
+        manifold3d.CrossSection.circle(hole.radius, CIRCLE_SEGMENTS).translate((hole.x_span.start, hole.y_span.start))
+        for hole in (controller_tray.button_hole(), controller_tray.sensor_lead_hole())
+    ]
+    return region - manifold3d.CrossSection.batch_boolean(cut, manifold3d.OpType.Add)
+
+
+def deck_column_region() -> manifold3d.CrossSection:
+    """The part of ``deck_underside_region`` under which support reaches the bed: all but what lies over the two locating
+    tenons, on which the support above them stands."""
+    tenons = [box_plan(tenon.block) for tenon in controller_tray.tenons()]
+    return deck_underside_region() - manifold3d.CrossSection.batch_boolean(tenons, manifold3d.OpType.Add)
 
 
 def box_plan_of_rect(rect: models.Rect) -> manifold3d.CrossSection:

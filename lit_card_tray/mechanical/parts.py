@@ -141,7 +141,7 @@ def piece_of_slot(slot_index: int) -> models.PieceId:
     """The printed piece that holds the given row slot."""
     for piece in joints.printed_pieces():
         if piece.kind == models.PieceKind.LIGHT_PIPES and slot_index in piece.slot_indices:
-            return piece.piece
+            return models.PieceId(piece.piece)
     raise ValueError(f"slot {slot_index} belongs to no piece")
 
 

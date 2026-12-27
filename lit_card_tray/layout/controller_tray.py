@@ -1,46 +1,82 @@
 """
-The controller tray, the seventh tray, in its own row frame (Y = 0 on its centreline).
+The controller tray, the seventh tray, in its own row frame (Y = 0 on its centreline). It is printed in three pieces.
 
-Its back end is the back end of the regular tray without the connector notch on the +Y side: the compartment for the
-controller board, the compartment wall, the lugs, the wire window, the solder reliefs and the rails beside the
-compartment. Behind the compartment wall lie the control chamber, open downward and closed by a deck, the partition, the
-battery bay with its front wall, and one open card bin with a floor on the box floor. The tray is cut into two printed
-pieces with the cut and keys of the regular tray. The battery bay with its clip and lead channel is in ``battery_bay``,
-the PowerBoost in the control chamber in ``powerboost``.
+The back piece is the back end of the regular tray without the connector notch on the +Y side (the compartment for the
+controller board, the compartment wall, the lugs, the wire window, the solder reliefs and the rails) up to the front
+face of the compartment wall, the panel. From the panel the deck reaches forward over the chamber, with the grille
+(``grille``), the button, the light sensor and the USB opening, and the panel carries the bosses of the PowerBoost
+(``powerboost``) and two locating tenons.
+
+The middle piece is screwed to the back piece (``controller_joint``). It has the side walls and the floor from the
+panel, the slanted wall on which the cards lean with its head under the front edge of the deck, the battery bay behind
+that wall (``battery_bay``), the inlet slots and the start of the card bin. The front piece is the far end of the card
+bin, joined to the middle piece by the cut and keys of the regular tray.
 
 The layout names the features it shares with the regular tray by the functions of ``compartment``, ``rim`` and ``joints``.
 """
 
+import math
+
 from lit_card_tray import constants, models
-from lit_card_tray.layout import compartment, floor, joints, rim
+from lit_card_tray.layout import cards, compartment, floor, joints, rim
 
 _SENSOR_BODY_DIAMETER: float = 5.0
 """Diameter of the modelled light sensor."""
 
-
-def chamber_x_span() -> models.Span:
-    """X extent of the control chamber, from the compartment wall to the partition (11.55 to 23.15)."""
-    start = compartment.compartment_wall_span().end
-    return models.Span(start=start, end=start + constants.CONTROLLER_CHAMBER_LENGTH)
+_CLIP_REACH: float = 5.0
+"""How far the clip boxes of the pieces reach past the tray."""
 
 
-def partition_x_span() -> models.Span:
-    """X extent of the partition between the control chamber and the battery bay (23.15 to 25.15)."""
-    start = chamber_x_span().end
-    return models.Span(start=start, end=start + constants.CONTROLLER_PARTITION_THICKNESS)
+#### The slant ####
 
 
-def bay_x_span() -> models.Span:
-    """X extent of the battery bay, the battery with its clearance on both sides (25.15 to 44.75)."""
-    start = partition_x_span().end
-    length = constants.CONTROLLER_BATTERY_THICKNESS + 2 * constants.CONTROLLER_BAY_CLEARANCE
-    return models.Span(start=start, end=start + length)
+def lean_angle() -> float:
+    """Lean from vertical (radians) of the cards in the controller tray and of the wall they lean on: the angle at which
+    the gap from a card standing on the bin floor to the lid equals the gap over ten cards of a regular tray. Where no
+    lean reaches that gap, the result is the lean at which the card stands highest; ``check_controller`` reports it."""
+    rise = constants.BOX_INNER_HEIGHT - cards.stack_lid_clearance(constants.PILE_CARD_COUNT) - floor_top_z()
+    height, thickness = constants.CARD_HEIGHT, constants.CARD_THICKNESS
+    return math.acos(min(rise / math.hypot(height, thickness), 1.0)) + math.atan2(thickness, height)
 
 
-def bay_front_wall_x_span() -> models.Span:
-    """X extent of the wall between the battery bay and the card bin (44.75 to 46.75)."""
-    start = bay_x_span().end
-    return models.Span(start=start, end=start + constants.CONTROLLER_BAY_FRONT_WALL_THICKNESS)
+def slant_unit() -> tuple[float, float]:
+    """Unit vector (X, Z) up the slant."""
+    angle = lean_angle()
+    return -math.sin(angle), math.cos(angle)
+
+
+def back_unit() -> tuple[float, float]:
+    """Unit vector (X, Z) from the slanted wall toward the back end, perpendicular to the wall."""
+    angle = lean_angle()
+    return -math.cos(angle), -math.sin(angle)
+
+
+def slant_front_x(height: float) -> float:
+    """X of the front face of the slanted wall (the face the cards lean on) at Z = ``height``."""
+    return constants.CONTROLLER_SLANT_FOOT_X - (height - floor_top_z()) * math.tan(lean_angle())
+
+
+def slant_back_x(height: float) -> float:
+    """X of the back face of the slanted wall at Z = ``height``."""
+    return slant_front_x(height) - constants.CONTROLLER_SLANT_WALL_THICKNESS / math.cos(lean_angle())
+
+
+#### Levels and spans ####
+
+
+def floor_top_z() -> float:
+    """Z of the top of the floor of the middle piece and the card bin (2)."""
+    return constants.BOX_FLOOR_Z + constants.CONTROLLER_FLOOR_THICKNESS
+
+
+def panel_x() -> float:
+    """X of the front face of the compartment wall, the panel (11.55)."""
+    return compartment.compartment_wall_span().end
+
+
+def card_part_start_x() -> float:
+    """X of the back faces of the side walls and floor of the middle piece (11.65)."""
+    return panel_x() + constants.CONTROLLER_SEAM_GAP
 
 
 def front_wall_x_span() -> models.Span:
@@ -49,58 +85,236 @@ def front_wall_x_span() -> models.Span:
 
 
 def bin_x_span() -> models.Span:
-    """X extent of the inside of the card bin, between the battery bay's front wall and the front wall."""
-    return models.Span(start=bay_front_wall_x_span().end, end=front_wall_x_span().start)
+    """X extent of the flat floor of the card bin, from the foot of the slanted wall to the front wall."""
+    return models.Span(start=constants.CONTROLLER_SLANT_FOOT_X, end=front_wall_x_span().start)
+
+
+#### Deck and head of the slanted wall ####
 
 
 def deck_z_span() -> models.Span:
-    """Z extent of the deck over the control chamber (53 to 56)."""
+    """Z extent of the deck (53 to 56)."""
     return models.Span(start=constants.WALL_TOP_Z - constants.CONTROLLER_DECK_THICKNESS, end=constants.WALL_TOP_Z)
+
+
+def deck_y_span() -> models.Span:
+    """Y extent of the deck: the full width of the tray."""
+    return floor.symmetric_span(floor.half_width())
+
+
+def deck_front_x() -> float:
+    """X of the front edge of the deck at its underside (36.918)."""
+    land_top = deck_z_span().start + constants.CONTROLLER_LAP_LAND
+    return slant_back_x(land_top) - constants.CONTROLLER_LAP_GAP
+
+
+def deck_top_front_x() -> float:
+    """X of the front edge of the deck at its top (34.718): the edge is a 45 degree bevel above a vertical land."""
+    return deck_front_x() - (constants.CONTROLLER_DECK_THICKNESS - constants.CONTROLLER_LAP_LAND)
+
+
+def deck_profile() -> list[models.ProfilePoint]:
+    """Section (X, Z) of the deck of the back piece."""
+    under, top = deck_z_span().start, deck_z_span().end
+    return [
+        _point(panel_x(), under),
+        _point(deck_front_x(), under),
+        _point(deck_front_x(), under + constants.CONTROLLER_LAP_LAND),
+        _point(deck_top_front_x(), top),
+        _point(panel_x(), top),
+    ]
+
+
+def deck_seat_z() -> float:
+    """Z of the tops of the side walls and of the ledge of the middle piece under the deck (52.9)."""
+    return deck_z_span().start - constants.CONTROLLER_SEAM_GAP
+
+
+def deck_seat_profile() -> list[models.ProfilePoint]:
+    """Section (X, Z) of what is cut from the middle piece to seat the deck: everything above the seat, behind the lip."""
+    lap = constants.CONTROLLER_LAP_GAP
+    land_top = deck_z_span().start + constants.CONTROLLER_LAP_LAND
+    return [
+        _point(panel_x(), deck_seat_z()),
+        _point(deck_front_x() + lap, deck_seat_z()),
+        _point(deck_front_x() + lap, land_top),
+        _point(deck_top_front_x() + lap, deck_z_span().end),
+        _point(panel_x(), deck_z_span().end),
+    ]
+
+
+def ledge_x_span() -> models.Span:
+    """X extent of the ledge of the slanted wall under the front edge of the deck."""
+    return models.Span(
+        start=deck_front_x() - constants.CONTROLLER_LEDGE_WIDTH, end=deck_front_x() + constants.CONTROLLER_LAP_GAP
+    )
+
+
+def lip_width() -> float:
+    """Width along X of the lip of the slanted wall at the top, over the bevel of the deck."""
+    return slant_front_x(constants.WALL_TOP_Z) - deck_top_front_x() - constants.CONTROLLER_LAP_GAP
+
+
+def ledge_gusset_angle() -> float:
+    """Angle from vertical (radians) of the gusset under the ledge."""
+    run = slant_back_x(constants.CONTROLLER_LEDGE_GUSSET_Z) - ledge_x_span().start
+    return math.atan2(run, deck_seat_z() - constants.CONTROLLER_LEDGE_GUSSET_Z)
+
+
+def wall_profile() -> list[models.ProfilePoint]:
+    """Section (X, Z) of the slanted wall with its head: the lip over the bevel of the deck and the ledge under it."""
+    lap = constants.CONTROLLER_LAP_GAP
+    bottom, top = floor_top_z(), constants.WALL_TOP_Z
+    land_top = deck_z_span().start + constants.CONTROLLER_LAP_LAND
+    gusset_z = constants.CONTROLLER_LEDGE_GUSSET_Z
+    return [
+        _point(slant_front_x(bottom), bottom),
+        _point(slant_front_x(top), top),
+        _point(deck_top_front_x() + lap, top),
+        _point(deck_front_x() + lap, land_top),
+        _point(deck_front_x() + lap, deck_seat_z()),
+        _point(ledge_x_span().start, deck_seat_z()),
+        _point(slant_back_x(gusset_z), gusset_z),
+        _point(slant_back_x(bottom), bottom),
+    ]
+
+
+def wall_prism() -> models.Prism:
+    """The slanted wall over the full width of the tray."""
+    return models.Prism(profile=wall_profile(), y_span=floor.symmetric_span(floor.half_width()))
+
+
+#### Tenons and inlets ####
+
+
+def tenons() -> list[models.Lug]:
+    """The two locating tenons on the panel, inside the side walls of the middle piece, with 45 degree undersides."""
+    outer = floor.inner_half_width() - constants.CONTROLLER_LAP_GAP
+    low, high = constants.CONTROLLER_TENON_Z_SPAN
+    length = constants.CONTROLLER_TENON_LENGTH
+    block = models.Box(
+        x_span=models.Span(start=panel_x(), end=panel_x() + length),
+        y_span=models.Span(start=outer - constants.CONTROLLER_TENON_WIDTH, end=outer),
+        z_span=models.Span(start=low, end=high),
+    )
+    gusset = [_point(panel_x(), low - length), _point(panel_x() + length, low), _point(panel_x(), low)]
+    tenon = models.Lug(block=block, gusset=gusset)
+    return [tenon, models.Lug(block=block.mirrored_y(), gusset=gusset)]
+
+
+def inlet_slots() -> list[models.Prism]:
+    """The air inlet slots through the +Y side wall, each closed by a 45 degree point."""
+    width = constants.CONTROLLER_INLET_WIDTH
+    low, high = constants.CONTROLLER_INLET_Z_SPAN
+    y_span = models.Span(start=floor.inner_half_width(), end=floor.half_width())
+    return [
+        models.Prism(
+            profile=[
+                _point(start, low),
+                _point(start + width, low),
+                _point(start + width, high),
+                _point(start + width / 2, high + width / 2),
+                _point(start, high),
+            ],
+            y_span=y_span,
+        )
+        for start in constants.CONTROLLER_INLET_X
+    ]
+
+
+#### Cards ####
+
+
+def card_top_point() -> models.ProfilePoint:
+    """(X, Z) of the top back edge of the rearmost card, which stands on the floor and leans on the slanted wall."""
+    angle = lean_angle()
+    return _point(
+        constants.CONTROLLER_SLANT_FOOT_X - constants.CARD_HEIGHT * math.sin(angle),
+        floor_top_z() + constants.CARD_HEIGHT * math.cos(angle),
+    )
+
+
+def card_lid_gap() -> float:
+    """Gap between the lid and the highest corner of a card leaning in the controller tray."""
+    top = card_top_point().z + constants.CARD_THICKNESS * math.sin(lean_angle())
+    return constants.BOX_INNER_HEIGHT - top
+
+
+def card_edge_clearance(position_x: float) -> float:
+    """Distance in plan from a point of the deck at ``position_x`` to the top back edge of the leaning rearmost card."""
+    return card_top_point().x - position_x
+
+
+#### Card bin, rails and walls ####
 
 
 def back_block_box() -> models.Box:
     """The block at the back end from which the compartment is cut: the compartment and its wall, over the inner width."""
     return _inner_box(
-        models.Span(start=constants.TRAY_START_X, end=compartment.compartment_wall_span().end),
+        models.Span(start=constants.TRAY_START_X, end=panel_x()),
         models.Span(start=constants.BODY_BOTTOM_Z, end=constants.WALL_TOP_Z),
     )
 
 
-def chamber_box() -> models.Box:
-    """The empty space of the control chamber, from the box floor to the underside of the deck."""
-    return _inner_box(chamber_x_span(), models.Span(start=constants.BOX_FLOOR_Z, end=deck_z_span().start))
-
-
-def deck_box() -> models.Box:
-    """The deck over the control chamber, before its holes."""
-    return _inner_box(chamber_x_span(), deck_z_span())
-
-
-def bay_block_box() -> models.Box:
-    """The block from the partition to the front wall of the battery bay, from the box floor to the wall top, before the
-    bay, the clip, the lead channel and the screwdriver holes are cut from it."""
-    return _inner_box(models.Span(start=partition_x_span().start, end=bay_front_wall_x_span().end), _full_height())
-
-
 def bin_floor_box() -> models.Box:
-    """The floor of the card bin, which lies on the box floor."""
-    top = constants.BOX_FLOOR_Z + constants.CONTROLLER_FLOOR_THICKNESS
-    return _inner_box(bin_x_span(), models.Span(start=constants.BOX_FLOOR_Z, end=top))
+    """The floor of the middle piece and the card bin, which lies on the box floor."""
+    x_span = models.Span(start=card_part_start_x(), end=front_wall_x_span().start)
+    return _inner_box(x_span, models.Span(start=constants.BOX_FLOOR_Z, end=floor_top_z()))
 
 
 def front_wall_box() -> models.Box:
     """The front wall of the card bin, from the box floor to the wall top."""
-    return _inner_box(front_wall_x_span(), _full_height())
+    return _inner_box(front_wall_x_span(), models.Span(start=constants.BOX_FLOOR_Z, end=constants.WALL_TOP_Z))
 
 
-def bin_space() -> models.Box:
-    """The room in the card bin: from its floor to the wall top, between its end walls and the side walls."""
-    return _inner_box(bin_x_span(), models.Span(start=bin_floor_box().z_span.end, end=constants.WALL_TOP_Z))
+def bin_space() -> models.Prism:
+    """The room in the card bin: from its floor to the wall top, between the slanted wall, the front wall and the side
+    walls."""
+    end = front_wall_x_span().start
+    profile = [
+        _point(slant_front_x(floor_top_z()), floor_top_z()),
+        _point(end, floor_top_z()),
+        _point(end, constants.WALL_TOP_Z),
+        _point(slant_front_x(constants.WALL_TOP_Z), constants.WALL_TOP_Z),
+    ]
+    return models.Prism(profile=profile, y_span=floor.symmetric_span(floor.inner_half_width()))
+
+
+def foot_blocks() -> list[models.Box]:
+    """The foot blocks of the regular tray, ended at the panel."""
+    return [
+        models.Box(x_span=models.Span(start=block.x_span.start, end=panel_x()), y_span=block.y_span, z_span=block.z_span)
+        for block in rim.foot_blocks()
+    ]
+
+
+def ungapped_solids() -> list[models.Box]:
+    """The rails and foot blocks that the wire gap does not cut: the side rails, the rails beside the compartment and the
+    foot blocks."""
+    return [*rim.side_rails(), *rim.compartment_side_rails(), *foot_blocks()]
+
+
+def rim_solids() -> list[models.Box]:
+    """The rails and foot blocks before the wire gap is cut: ``ungapped_solids`` and the rail under the compartment wall."""
+    return [*ungapped_solids(), rim.wall_rail()]
+
+
+def rail_gap() -> models.Box:
+    """The wire gap of the rail under the compartment wall."""
+    return next(gap for gap in rim.rail_gaps() if gap.x_span == rim.wall_rail().x_span)
+
+
+def connector_notch() -> models.Box:
+    """The one connector notch, through the -Y side wall, for the pins of the header of the controller board."""
+    return next(notch for notch in compartment.connector_notches() if notch.y_span.end < 0)
+
+
+#### Deck fittings ####
 
 
 def deck_hole_x() -> float:
-    """X of the axes of the holes in the deck: the middle of the control chamber (17.35)."""
-    return chamber_x_span().center
+    """X of the axes of the button and the sensor in the deck (17.35)."""
+    return panel_x() + constants.CONTROLLER_DECK_HOLE_OFFSET
 
 
 def button_hole() -> models.Cylinder:
@@ -137,64 +351,62 @@ def sensor_body() -> models.Cylinder:
     return _deck_rod(_SENSOR_BODY_DIAMETER, constants.CONTROLLER_SENSOR_ROW_Y, sensor_seat().z_span)
 
 
-def foot_blocks() -> list[models.Box]:
-    """The foot blocks of the regular tray, ended at the front face of the compartment wall, so that the control chamber
-    is open from below."""
-    end = compartment.compartment_wall_span().end
-    return [
-        models.Box(x_span=models.Span(start=block.x_span.start, end=end), y_span=block.y_span, z_span=block.z_span)
-        for block in rim.foot_blocks()
-    ]
+#### Printed pieces ####
 
 
-def ungapped_solids() -> list[models.Box]:
-    """The rails and foot blocks that the wire gap does not cut: the side rails, the rails beside the compartment and the
-    foot blocks."""
-    return [*rim.side_rails(), *rim.compartment_side_rails(), *foot_blocks()]
+def back_clip_box() -> models.Box:
+    """What the back end of the tray is clipped to for the back piece: everything behind the panel."""
+    return _clip_box(constants.TRAY_START_X - _CLIP_REACH, panel_x())
 
 
-def rim_solids() -> list[models.Box]:
-    """The rails and foot blocks before the wire gap is cut: ``ungapped_solids`` and the rail under the compartment wall."""
-    return [*ungapped_solids(), rim.wall_rail()]
-
-
-def rail_gap() -> models.Box:
-    """The wire gap of the rail under the compartment wall."""
-    return next(gap for gap in rim.rail_gaps() if gap.x_span == rim.wall_rail().x_span)
-
-
-def connector_notch() -> models.Box:
-    """The one connector notch, through the -Y side wall, for the pins of the header of the controller board."""
-    return next(notch for notch in compartment.connector_notches() if notch.y_span.end < 0)
+def card_part_clip_box() -> models.Box:
+    """What the side walls and rails are clipped to for the middle and front piece: everything from the middle piece's
+    back faces on."""
+    return _clip_box(card_part_start_x(), constants.TRAY_END_X + _CLIP_REACH)
 
 
 def printed_pieces() -> list[models.PrintedPiece]:
-    """The back and the front piece of the controller tray, cut at the cut of the regular tray. It has no light pipes."""
-    regular = [piece for piece in joints.printed_pieces() if piece.kind == models.PieceKind.BODY]
+    """The back, middle and front piece of the controller tray. It has no light pipes."""
+    regular = {
+        piece.piece: piece.x_span for piece in joints.printed_pieces() if piece.kind == models.PieceKind.BODY
+    }
+    spans = {
+        models.ControllerPieceId.BACK: models.Span(start=constants.TRAY_START_X, end=deck_front_x()),
+        models.ControllerPieceId.MIDDLE: models.Span(start=card_part_start_x(), end=regular[models.PieceId.BACK].end),
+        models.ControllerPieceId.FRONT: regular[models.PieceId.FRONT],
+    }
     z_span = models.Span(start=constants.BOX_FLOOR_Z, end=constants.WALL_TOP_Z)
     return [
         models.PrintedPiece(
-            name=f"controller_tray_{piece.piece.value}_body",
+            name=f"controller_tray_{piece.value}_body",
             kind=models.PieceKind.BODY,
-            piece=piece.piece,
-            x_span=piece.x_span,
+            piece=piece,
+            x_span=x_span,
             z_span=z_span,
             print_z_offset=constants.BOX_FLOOR_Z,
             slot_indices=[],
         )
-        for piece in regular
+        for piece, x_span in spans.items()
     ]
 
 
 ###### PRIVATE ######
 
 
+def _point(x: float, z: float) -> models.ProfilePoint:
+    return models.ProfilePoint(x=x, z=z)
+
+
 def _inner_box(x_span: models.Span, z_span: models.Span) -> models.Box:
     return models.Box(x_span=x_span, y_span=floor.symmetric_span(floor.inner_half_width()), z_span=z_span)
 
 
-def _full_height() -> models.Span:
-    return models.Span(start=constants.BOX_FLOOR_Z, end=constants.WALL_TOP_Z)
+def _clip_box(x_start: float, x_end: float) -> models.Box:
+    return models.Box(
+        x_span=models.Span(start=x_start, end=x_end),
+        y_span=floor.symmetric_span(floor.half_width() + _CLIP_REACH),
+        z_span=models.Span(start=constants.BOX_FLOOR_Z - _CLIP_REACH, end=constants.WALL_TOP_Z + _CLIP_REACH),
+    )
 
 
 def _deck_rod(diameter: float, row_y: float, z_span: models.Span) -> models.Cylinder:

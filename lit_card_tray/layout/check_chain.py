@@ -69,8 +69,8 @@ def _check_mating() -> list[str]:
         max_socket_protrusion(),
     )
     found += check_support.at_most(
-        "width of the seven trays touching, which are lowered into the box as one block, with the tongue tip that "
-        "stands out of the +Y face of the controller tray (ROW_COUNT, TRAY_WIDTH, BOX_INNER_WIDTH)",
+        "width of the seven trays touching, which are lowered into the box as one block, with the tongue tip and the battery wires "
+        "that stand out of the +Y face of the controller tray (ROW_COUNT, TRAY_WIDTH, BOX_INNER_WIDTH)",
         constants.ROW_COUNT * constants.TRAY_WIDTH + battery_bay.face_protrusion(),
         constants.BOX_INNER_WIDTH,
     )
