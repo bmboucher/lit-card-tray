@@ -108,7 +108,7 @@ What was checked, and by what:
 - **Spacer checks**, run by `python -m lit_card_tray.jig.build`: see [Checks](#checks).
 - **A test suite** in `tests/` for the layout rules, the mechanical model, the board generators, the release
   packaging, the test jig software and its PC tools.
-  Run it with `python -m pytest`. On the last run 1427 tests passed and 86 were skipped: 84 that need
+  Run it with `python -m pytest`. On the last run 1441 tests passed and 86 were skipped: 84 that need
   MicroPython, which was not available in that run, the full routing of the driver board (it runs only when the
   environment variable `LIT_CARD_TRAY_ROUTER_FULL` is set to 1) and a test that applies only to an unrouted board.
   `python -m pyright` reports 0 errors.
@@ -224,7 +224,8 @@ does not hold. **Item 4 needs a confirmation from the owner.**
 15. **The heat-set insert holes are 3.2 mm in diameter** (`INSERT_HOLE_DIAMETER` in
     `lit_card_tray/constants.py`): twelve in the LED-board ribs and four in the driver-board lugs.
     The right diameter depends on the brand of insert. Check it against the data sheet of the
-    inserts before printing.
+    inserts before printing. To choose the diameter for a given brand of insert, print the fit coupon
+    (`mechanical/coupon/`), press inserts into it and take the diameter that seats best.
 16. **The trays have 0.15 mm of clearance at each side in the box.** Seven trays 67.27 mm wide
     stand side by side across the 473 mm of the box (`BOX_INNER_WIDTH`; the row itself runs along
     the 289 mm). The pitch is 67.571 mm, so each tray has 0.151 mm of clearance at each side, which
@@ -295,6 +296,7 @@ to print.
 | `pcb/controller_board/` | The same set of files for the controller board, plus `netlist.txt`, `test_points.csv` and `jig_pinout.md` (what each pin of the test jig touches). The BOM and the placement file do not list J2, J3, J4, J5 or the 12 test pads. |
 | `pcb/test_jig/` | The test jig PCB: KiCad project, Gerbers (`test_jig_gerbers.zip`), `bom_digikey.csv` (the Digi-Key order), `fabrication_notes.md`, `jig_pinout.md` (the Pico pins and the multiplexer channels, for the test software), `netlist.txt`, `placement.json`, STEP and STL of the assembled board (the pogo pins are in the STL only: their model is VRML, which KiCad cannot put in a STEP file), ERC and DRC reports in `reports/`, pictures in `renders/`. |
 | `mechanical/jig/` | The printed spacer of the test jig: `test_jig_spacer.stl`, its generated OpenSCAD source `test_jig_spacer.scad` and two pictures in `renders/`. |
+| `mechanical/coupon/` | The fit coupon for the heat-set inserts: `insert_fit_coupon.stl`, its generated OpenSCAD source `insert_fit_coupon.scad` and two pictures in `renders/`. |
 | `pcb/lib/` | The KiCad symbol and footprint libraries the four boards use, and `lit_card_tray.3dshapes/`, the 3D model of the pogo pin that the test jig build writes from its dimensions. |
 | `firmware/` | Firmware for the driver board and its tools, with its own [README](firmware/README.md). |
 | `firmware/controller/` | Firmware for the controller board, with its own [README](firmware/controller/README.md). |
@@ -1963,6 +1965,7 @@ Then:
 .venv\Scripts\python -m lit_card_tray.mechanical.build
 .venv\Scripts\python -m lit_card_tray.pcb.build test_jig
 .venv\Scripts\python -m lit_card_tray.jig.build
+.venv\Scripts\python -m lit_card_tray.coupon.build
 .venv\Scripts\python firmware\controller\tools\build.py
 .venv\Scripts\python -m pytest
 ```
@@ -1984,6 +1987,10 @@ Then:
   `mechanical/jig/test_jig_spacer.scad`, exports `mechanical/jig/test_jig_spacer.stl` with OpenSCAD, checks the mesh and
   draws the two pictures in `mechanical/jig/renders/`. It stops with an error if a check failed. The export takes about
   a minute and a half. Run it again after a driver board build that moves a contact, a hole or a connector.
+- `coupon.build` writes `mechanical/coupon/insert_fit_coupon.scad`, exports
+  `mechanical/coupon/insert_fit_coupon.stl` with OpenSCAD, checks the plan and the mesh and draws the two pictures in
+  `mechanical/coupon/renders/`. The coupon is a small test print with insert holes of 2.6 to 3.1 mm in the four
+  orientations in which the printed parts have them. It stops with an error if a check failed.
 - `python -m pytest` runs the tests. Most tests of the mechanical model need the STL files of the LED, driver and
   controller boards: in a fresh clone they are skipped until those three boards have been built.
 

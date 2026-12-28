@@ -156,6 +156,12 @@ INSERT_HOLE_DIAMETER = 3.2;
 // Length of an M2 heat-set insert.
 INSERT_LENGTH = 3.0;
 
+// Outer diameter of the M2 heat-set insert in hand, measured over the knurls.
+INSERT_OUTER_DIAMETER = 3.0;
+
+// Diameter of the smooth lead-in end of the same insert, measured.
+INSERT_PILOT_DIAMETER = 2.7;
+
 // Depth of the insert holes in the underside of the tray ribs: the length of the insert and 0.2 beyond it. The ribs
 // are only LED_CAVITY_HEIGHT high, so a hole this deep ends 0.2 below the light tiles.
 LED_INSERT_HOLE_DEPTH = 3.2;

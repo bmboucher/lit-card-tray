@@ -173,6 +173,23 @@ def save(
     return mech_models.RenderRecord(name=path.stem, legend_kinds=kinds, visible_kinds=kinds)
 
 
+def save_titled(shot: mesh_models.Shot, path: pathlib.Path, title: str) -> None:
+    """Write one picture under its title, without a legend: for a picture of a single part, which the shared legend
+    would name a tray body."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    image = screenshot(shot)
+    width = image.shape[1] / _FIGURE_DPI
+    height = image.shape[0] / _FIGURE_DPI
+    total = height + _TITLE_HEIGHT_INCHES
+    figure = pyplot.figure(figsize=(width, total), dpi=_FIGURE_DPI)
+    axes = figure.add_axes((0.0, 0.0, 1.0, height / total))
+    axes.imshow(image)
+    axes.axis("off")
+    axes.set_title(title, fontsize=_TITLE_SIZE)
+    figure.savefig(path, dpi=_FIGURE_DPI, facecolor="white")
+    pyplot.close(figure)
+
+
 def compose(
     shots: list[mesh_models.Shot],
     titles: list[str],

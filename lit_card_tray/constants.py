@@ -191,6 +191,12 @@ INSERT_HOLE_DIAMETER: float = 3.2
 INSERT_LENGTH: float = 3.0
 """Length of an M2 heat-set insert."""
 
+INSERT_OUTER_DIAMETER: float = 3.0
+"""Outer diameter of the M2 heat-set insert in hand, measured over the knurls."""
+
+INSERT_PILOT_DIAMETER: float = 2.7
+"""Diameter of the smooth lead-in end of the same insert, measured."""
+
 LED_INSERT_HOLE_DEPTH: float = 3.2
 """Depth of the insert holes in the underside of the tray ribs: the length of the insert and 0.2 beyond it. The ribs
 are only LED_CAVITY_HEIGHT high, so a hole this deep ends 0.2 below the light tiles."""
@@ -215,6 +221,67 @@ LED_SCREW_CELLS: tuple[int, ...] = (1, 6, 11)
 
 LED_SCREW_Y: float = 20.0
 """Distance from the centreline of the LED board screws (there are two at each position)."""
+
+###### INSERT FIT COUPON ######
+# A small test print for choosing the insert hole diameter. Frame: x along the row of diameters, y across, z up with
+# z = 0 on the print bed. Every hole is LED_INSERT_HOLE_DEPTH deep.
+
+INSERT_COUPON_NAME: str = "insert_fit_coupon"
+"""File stem of the coupon's OpenSCAD source, STL and pictures."""
+
+INSERT_COUPON_OUTPUT_DIR: str = "coupon"
+"""Folder under mechanical/ that holds the coupon's generated files (and under build/, its export cache)."""
+
+INSERT_COUPON_DIAMETERS: tuple[float, ...] = (2.6, 2.7, 2.8, 2.9, 3.0, 3.1)
+"""Candidate hole diameters, one column each, in order along x."""
+
+INSERT_COUPON_PITCH: float = 8.0
+"""Distance along x between two columns of holes."""
+
+INSERT_COUPON_END_MARGIN: float = 4.0
+"""Distance from each end face of the coupon to the centre of the nearest column."""
+
+INSERT_COUPON_BLOCK_WIDTH: float = 12.0
+"""Extent in y of the solid block that stands on the bed."""
+
+INSERT_COUPON_SHELF_WIDTH: float = 8.0
+"""Extent in y of the raised shelf, which is printed on support like the floor of the tray."""
+
+INSERT_COUPON_RAIL_WIDTH: float = 2.0
+"""Extent in y of the rail that carries the far edge of the shelf."""
+
+INSERT_COUPON_SKIN: float = 1.2
+"""Plastic left above the blind end of the holes in the shelf; with the hole depth it gives the shelf's thickness."""
+
+INSERT_COUPON_HORIZONTAL_Z: float = 5.0
+"""Height of the axes of the horizontal holes, which open in the face y = 0."""
+
+INSERT_COUPON_VERTICAL_Y: float = 8.0
+"""y of the vertical holes of the block (one row opens upward, one downward on the bed)."""
+
+INSERT_COUPON_SHELF_HOLE_Y: float = 16.0
+"""y of the holes that open downward in the underside of the shelf."""
+
+INSERT_COUPON_LABEL_Y: float = 3.0
+"""y of the centres of the engraved diameters on the top face."""
+
+INSERT_COUPON_TEXT_SIZE: float = 3.0
+"""Letter height of the engraved diameters."""
+
+INSERT_COUPON_TEXT_DEPTH: float = 0.4
+"""Depth of the engraved diameters."""
+
+INSERT_COUPON_TEXT_WIDTH_PER_SIZE: float = 0.8
+"""Estimated width of one engraved character as a share of the text size (generous for digits and the point)."""
+
+INSERT_COUPON_PROBE_SIZE: float = 0.2
+"""Edge of the small cube with which the mesh check looks for material."""
+
+INSERT_COUPON_MESH_TOLERANCE: float = 0.05
+"""Largest accepted difference between the exported coupon's bounds and the designed size."""
+
+INSERT_COUPON_SCAD_EPSILON: float = 0.01
+"""Distance by which cuts in the coupon's OpenSCAD source run past the faces they open, so that no skin is left."""
 
 ###### SPLIT OF THE TRAY INTO PRINTED PIECES ######
 

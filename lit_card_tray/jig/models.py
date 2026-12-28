@@ -114,14 +114,3 @@ class Wall(pydantic.BaseModel):
     """Name of the other cavity or face."""
     thickness: float
     """Distance between the two, in millimetres."""
-
-
-class SpacerView(pydantic.BaseModel):
-    """One picture of the spacer."""
-
-    suffix: str
-    """Ending of the file name, after the spacer's name."""
-    direction: tuple[float, float, float]
-    """Direction from the centre of the spacer towards the camera."""
-    title: str
-    """Title written above the picture."""

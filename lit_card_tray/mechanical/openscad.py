@@ -12,7 +12,10 @@ import pathlib
 import shutil
 import subprocess
 
+import trimesh
+
 from lit_card_tray import constants
+from lit_card_tray.mechanical import mesh_io
 from lit_card_tray.mechanical import models as mech_models
 
 _OPENSCAD_WARNING_MARKER: str = "WARNING"
@@ -66,6 +69,17 @@ def sources_hash(cad_dir: pathlib.Path) -> str:
         digest.update(path.relative_to(cad_dir).as_posix().encode("utf-8"))
         digest.update(path.read_bytes().replace(b"\r\n", b"\n"))
     return digest.hexdigest()
+
+
+def export_part(scad_path: pathlib.Path, stl_path: pathlib.Path, cache_dir: pathlib.Path) -> trimesh.Trimesh:
+    """Export a self-contained source of one part to a 3MF in the cache folder, write the mesh as a binary STL and
+    return it."""
+    job = mech_models.ExportJob(scad_file=scad_path, output=cache_dir / f"{scad_path.stem}.3mf")
+    run_jobs([job], scad_path.parent)
+    mesh = mesh_io.read_3mf(job.output)
+    mesh.merge_vertices()
+    mesh_io.write_binary_stl(mesh, stl_path)
+    return mesh
 
 
 def run_jobs(jobs: list[mech_models.ExportJob], cad_dir: pathlib.Path) -> list[pathlib.Path]:

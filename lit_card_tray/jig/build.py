@@ -13,8 +13,7 @@ import trimesh
 
 from lit_card_tray import constants
 from lit_card_tray.jig import checks, models, render, scad, spacer
-from lit_card_tray.mechanical import mesh_io, openscad, paths
-from lit_card_tray.mechanical import models as mech_models
+from lit_card_tray.mechanical import openscad, paths
 
 OUTPUT_DIR: pathlib.Path = paths.MECHANICAL_DIR / constants.TEST_JIG_OUTPUT_DIR
 """Folder of the generated spacer files."""
@@ -67,12 +66,7 @@ def write_scad(plan: models.SpacerPlan, output_dir: pathlib.Path) -> pathlib.Pat
 
 def export_stl(scad_path: pathlib.Path, stl_path: pathlib.Path, cache_dir: pathlib.Path) -> trimesh.Trimesh:
     """Export the source with OpenSCAD to a 3MF, write the mesh as a binary STL and return it."""
-    job = mech_models.ExportJob(scad_file=scad_path, output=cache_dir / MESH_NAME)
-    openscad.run_jobs([job], scad_path.parent)
-    mesh = mesh_io.read_3mf(job.output)
-    mesh.merge_vertices()
-    mesh_io.write_binary_stl(mesh, stl_path)
-    return mesh
+    return openscad.export_part(scad_path, stl_path, cache_dir)
 
 
 def print_summary(plan: models.SpacerPlan, mesh: trimesh.Trimesh, mesh_problems: list[str]) -> None:

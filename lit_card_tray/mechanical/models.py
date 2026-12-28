@@ -100,6 +100,19 @@ class View(pydantic.BaseModel):
     parallel_scale: float | None = None
 
 
+class PartPicture(pydantic.BaseModel):
+    """One titled picture of a single printed part."""
+
+    suffix: str
+    """Ending of the file name, after the part's name."""
+    direction: tuple[float, float, float]
+    """Direction from the centre of the part towards the camera."""
+    up: tuple[float, float, float]
+    """Direction that points up in the picture."""
+    title: str
+    """Title written above the picture."""
+
+
 class DriverComponent(pydantic.BaseModel):
     """A component box on the driver board's component face (driver board frame)."""
 
