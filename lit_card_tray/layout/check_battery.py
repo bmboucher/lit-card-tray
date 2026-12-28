@@ -202,7 +202,7 @@ def _check_powerboost() -> list[str]:
     )
     found += check_support.at_least(
         "wall of a boss round its insert hole (CONTROLLER_BOSS_HALF_SIZE)",
-        constants.CONTROLLER_BOSS_HALF_SIZE - constants.INSERT_HOLE_DIAMETER / 2,
+        constants.CONTROLLER_BOSS_HALF_SIZE - powerboost.insert_holes()[0].radius,
         _MIN_BOSS_WALL,
     )
     found += check_support.at_least("thread of a screw in its insert (SCREW_LENGTH)", powerboost.insert_engagement(), _MIN_ENGAGEMENT)

@@ -40,6 +40,7 @@ def all_problems() -> list[str]:
         + _check_cards()
         + _check_cuts()
         + _check_pieces()
+        + _check_insert_holes()
         + _check_led_board_copper()
         + _check_charlieplex()
         + check_boards.problems()
@@ -188,6 +189,21 @@ def _check_pieces() -> list[str]:
         _MIN_KEY_SHOULDER_WIDTH,
     )
     found += check_support.at_least("depth of a joint key (JOINT_KEY_DEPTH)", constants.JOINT_KEY_DEPTH, _MIN_KEY_DEPTH)
+    return found
+
+
+#### Insert holes ####
+
+
+def _check_insert_holes() -> list[str]:
+    found: list[str] = []
+    for name, diameter in (
+        ("INSERT_HOLE_DIAMETER_HORIZONTAL", constants.INSERT_HOLE_DIAMETER_HORIZONTAL),
+        ("INSERT_HOLE_DIAMETER_VERTICAL", constants.INSERT_HOLE_DIAMETER_VERTICAL),
+    ):
+        found += check_support.at_least(f"insert hole for the pilot end of the insert ({name})", diameter, constants.INSERT_PILOT_DIAMETER)
+        if diameter > constants.INSERT_OUTER_DIAMETER - check_support.TOLERANCE:
+            found.append(f"insert hole ({name}) is {diameter:.4f}, which is not below the {constants.INSERT_OUTER_DIAMETER} over the knurls")
     return found
 
 

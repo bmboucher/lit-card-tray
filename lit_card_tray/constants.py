@@ -185,9 +185,6 @@ rail, which give the print more contact with the bed) and the bottom edge of the
 
 ###### HEAT-SET INSERTS AND SCREWS (M2) ######
 
-INSERT_HOLE_DIAMETER: float = 3.2
-"""Diameter of the holes in the tray for the M2 heat-set inserts (and of an installed insert)."""
-
 INSERT_LENGTH: float = 3.0
 """Length of an M2 heat-set insert."""
 
@@ -196,6 +193,18 @@ INSERT_OUTER_DIAMETER: float = 3.0
 
 INSERT_PILOT_DIAMETER: float = 2.7
 """Diameter of the smooth lead-in end of the same insert, measured."""
+
+INSERT_HOLE_DIAMETER_HORIZONTAL: float = 2.9
+"""Diameter of the insert holes whose axis is horizontal when the piece is printed: the lugs of the driver board and of
+the controller board, the PowerBoost bosses and the upper joint bosses of the controller tray. Chosen from the insert fit
+coupon printed on 2026-12-28 with the inserts measured in ``INSERT_OUTER_DIAMETER`` and ``INSERT_PILOT_DIAMETER``. An
+installed insert is modelled as a cylinder that fills its hole: the knurls of the real insert melt into the wall."""
+
+INSERT_HOLE_DIAMETER_VERTICAL: float = 2.8
+"""Diameter of the insert holes whose axis is vertical when the piece is printed: the LED board holes in the tray ribs,
+the lower lugs of the back piece of the controller tray and the test jig spacer. Chosen from the insert fit coupon
+printed on 2026-12-28 with the inserts measured in ``INSERT_OUTER_DIAMETER`` and ``INSERT_PILOT_DIAMETER``. An installed
+insert is modelled as a cylinder that fills its hole: the knurls of the real insert melt into the wall."""
 
 LED_INSERT_HOLE_DEPTH: float = 3.2
 """Depth of the insert holes in the underside of the tray ribs: the length of the insert and 0.2 beyond it. The ribs

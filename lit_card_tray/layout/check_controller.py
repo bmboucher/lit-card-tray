@@ -233,7 +233,7 @@ def _check_joint() -> list[str]:
     board_top = constants.DRIVER_BOARD_BOTTOM_Z + constants.DRIVER_BOARD_HEIGHT
     lug_top = max(point.z for lug in controller_tray.lugs() for point in lug.gusset)
     bore_radius = constants.CONTROLLER_JOINT_COUNTERBORE_DIAMETER / 2
-    hole_radius = constants.INSERT_HOLE_DIAMETER / 2
+    hole_radius = controller_joint.insert_holes()[0].radius
     found = check_support.at_least("thread of a joint screw in its insert (SCREW_LENGTH)", controller_joint.insert_engagement(), _MIN_ENGAGEMENT)
     found += check_support.at_least("panel under the head of a joint screw", controller_joint.head_cover(), _MIN_UNDER_HEAD)
     found += check_support.at_least(
@@ -266,11 +266,11 @@ def _check_joint() -> list[str]:
 
 
 def _check_lower_joint() -> list[str]:
-    insert_radius = constants.INSERT_HOLE_DIAMETER / 2
     recess_radius = constants.CONTROLLER_JOINT_COUNTERBORE_DIAMETER / 2
     half, length = constants.CONTROLLER_LOWER_JOINT_LUG_HALF_WIDTH, constants.CONTROLLER_LOWER_JOINT_LUG_LENGTH
     offset = constants.CONTROLLER_LOWER_JOINT_SCREW_OFFSET
     hole = controller_joint.lower_insert_holes()[0]
+    insert_radius = hole.radius
     tip_top = controller_joint.lower_lug_underside_z() + constants.CONTROLLER_LOWER_JOINT_LUG_TIP_HEIGHT
     over_edge = tip_top + length - offset - insert_radius
     found: list[str] = []
@@ -298,7 +298,7 @@ def _check_lower_lug_neighbours() -> list[str]:
     screw_y, half = constants.CONTROLLER_LOWER_JOINT_SCREW_Y, constants.CONTROLLER_LOWER_JOINT_LUG_HALF_WIDTH
     parts_end = max(box.y_span.end for box in powerboost.component_boxes())
     parts_end = max(parts_end, powerboost.plate_box().y_span.end)
-    board_holes = max(hole.y_span.start for hole in compartment.driver_screw_holes() if hole.z_span.start < controller_tray.ceiling_z() / 2)
+    board_hole_edge = max(hole.y_span.start - hole.radius for hole in compartment.driver_screw_holes() if hole.z_span.start < controller_tray.ceiling_z() / 2)
     found = check_support.at_least(
         "lower lug beside the PowerBoost parts (CONTROLLER_LOWER_JOINT_SCREW_Y)",
         screw_y - half - parts_end,
@@ -306,7 +306,7 @@ def _check_lower_lug_neighbours() -> list[str]:
     )
     found += check_support.at_least(
         "lower lug short of the insert hole of a lower lug of the board (CONTROLLER_LOWER_JOINT_SCREW_Y)",
-        board_holes - constants.INSERT_HOLE_DIAMETER / 2 - (screw_y + half),
+        board_hole_edge - (screw_y + half),
         _MIN_LOWER_LUG_TO_BOARD_HOLE,
     )
     return found

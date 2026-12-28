@@ -15,7 +15,7 @@ the head itself is 4.0 across)."""
 
 INSERT_TOOL_DIAMETER: float = 5.0
 """Assumption: diameter of the clear path for the tip of a soldering iron with a heat-set insert on it (wider than the
-3.2 mm hole: the insert is 3.0 long and about 3.5 across with its knurling, and the tip holder is wider again)."""
+insert hole: the insert is 3.0 long and 3.0 across over its knurls, and the tip holder is wider again)."""
 
 INSERT_TOOL_REACH: float = 10.0
 """Assumption: length of the hole axis that must be free outside a hole for the tip of the soldering iron that presses

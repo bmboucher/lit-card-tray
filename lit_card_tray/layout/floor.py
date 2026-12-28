@@ -94,7 +94,7 @@ def led_insert_holes_of(board: models.LedBoardId) -> list[models.Cylinder]:
     """The six vertical insert holes of one LED board in the ribs, from the body underside up ``LED_INSERT_HOLE_DEPTH``."""
     z_span = models.Span(start=constants.BODY_BOTTOM_Z, end=constants.BODY_BOTTOM_Z + constants.LED_INSERT_HOLE_DEPTH)
     return [
-        vertical_cylinder(constants.INSERT_HOLE_DIAMETER, screw_x, sign * constants.LED_SCREW_Y, z_span)
+        vertical_cylinder(constants.INSERT_HOLE_DIAMETER_VERTICAL, screw_x, sign * constants.LED_SCREW_Y, z_span)
         for screw_x in led_screw_x_positions(board)
         for sign in (-1.0, 1.0)
     ]

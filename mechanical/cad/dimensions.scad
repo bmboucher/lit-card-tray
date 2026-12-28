@@ -150,9 +150,6 @@ FOOT_BLOCK_BOARD_CLEARANCE = 0.5;
 
 // ===== HEAT-SET INSERTS AND SCREWS (M2) =====
 
-// Diameter of the holes in the tray for the M2 heat-set inserts (and of an installed insert).
-INSERT_HOLE_DIAMETER = 3.2;
-
 // Length of an M2 heat-set insert.
 INSERT_LENGTH = 3.0;
 
@@ -161,6 +158,18 @@ INSERT_OUTER_DIAMETER = 3.0;
 
 // Diameter of the smooth lead-in end of the same insert, measured.
 INSERT_PILOT_DIAMETER = 2.7;
+
+// Diameter of the insert holes whose axis is horizontal when the piece is printed: the lugs of the driver board and of
+// the controller board, the PowerBoost bosses and the upper joint bosses of the controller tray. Chosen from the insert fit
+// coupon printed on 2026-12-28 with the inserts measured in ``INSERT_OUTER_DIAMETER`` and ``INSERT_PILOT_DIAMETER``. An
+// installed insert is modelled as a cylinder that fills its hole: the knurls of the real insert melt into the wall.
+INSERT_HOLE_DIAMETER_HORIZONTAL = 2.9;
+
+// Diameter of the insert holes whose axis is vertical when the piece is printed: the LED board holes in the tray ribs,
+// the lower lugs of the back piece of the controller tray and the test jig spacer. Chosen from the insert fit coupon
+// printed on 2026-12-28 with the inserts measured in ``INSERT_OUTER_DIAMETER`` and ``INSERT_PILOT_DIAMETER``. An installed
+// insert is modelled as a cylinder that fills its hole: the knurls of the real insert melt into the wall.
+INSERT_HOLE_DIAMETER_VERTICAL = 2.8;
 
 // Depth of the insert holes in the underside of the tray ribs: the length of the insert and 0.2 beyond it. The ribs
 // are only LED_CAVITY_HEIGHT high, so a hole this deep ends 0.2 below the light tiles.
@@ -1236,18 +1245,18 @@ HOLLOW_CUTTER_PROFILE = [[11.55, 5.59], [43.5, 5.59], [43.5, 11.669872981], [19.
 
 // The 12 insert holes of the LED boards in the ribs, as rods; they start at the body underside.
 LED_INSERT_HOLES = [
-    [[56.0, -20.0, 5.6], [56.0, -20.0, 8.8], 3.2],
-    [[56.0, 20.0, 5.6], [56.0, 20.0, 8.8], 3.2],
-    [[106.0, -20.0, 5.6], [106.0, -20.0, 8.8], 3.2],
-    [[106.0, 20.0, 5.6], [106.0, 20.0, 8.8], 3.2],
-    [[156.0, -20.0, 5.6], [156.0, -20.0, 8.8], 3.2],
-    [[156.0, 20.0, 5.6], [156.0, 20.0, 8.8], 3.2],
-    [[176.0, -20.0, 5.6], [176.0, -20.0, 8.8], 3.2],
-    [[176.0, 20.0, 5.6], [176.0, 20.0, 8.8], 3.2],
-    [[226.0, -20.0, 5.6], [226.0, -20.0, 8.8], 3.2],
-    [[226.0, 20.0, 5.6], [226.0, 20.0, 8.8], 3.2],
-    [[276.0, -20.0, 5.6], [276.0, -20.0, 8.8], 3.2],
-    [[276.0, 20.0, 5.6], [276.0, 20.0, 8.8], 3.2]
+    [[56.0, -20.0, 5.6], [56.0, -20.0, 8.8], 2.8],
+    [[56.0, 20.0, 5.6], [56.0, 20.0, 8.8], 2.8],
+    [[106.0, -20.0, 5.6], [106.0, -20.0, 8.8], 2.8],
+    [[106.0, 20.0, 5.6], [106.0, 20.0, 8.8], 2.8],
+    [[156.0, -20.0, 5.6], [156.0, -20.0, 8.8], 2.8],
+    [[156.0, 20.0, 5.6], [156.0, 20.0, 8.8], 2.8],
+    [[176.0, -20.0, 5.6], [176.0, -20.0, 8.8], 2.8],
+    [[176.0, 20.0, 5.6], [176.0, 20.0, 8.8], 2.8],
+    [[226.0, -20.0, 5.6], [226.0, -20.0, 8.8], 2.8],
+    [[226.0, 20.0, 5.6], [226.0, 20.0, 8.8], 2.8],
+    [[276.0, -20.0, 5.6], [276.0, -20.0, 8.8], 2.8],
+    [[276.0, 20.0, 5.6], [276.0, 20.0, 8.8], 2.8]
 ];
 
 // Outline (X, Z) of the driver compartment; it reaches past the back face and below the underside, which it opens.
@@ -1272,10 +1281,10 @@ LUGS = [
 
 // The four insert holes of the driver board through the lugs and the compartment wall, as rods.
 DRIVER_SCREW_HOLES = [
-    [[8.45, 27.7, 8.6], [11.55, 27.7, 8.6], 3.2],
-    [[8.45, -27.7, 8.6], [11.55, -27.7, 8.6], 3.2],
-    [[8.45, 27.7, 41.6], [11.55, 27.7, 41.6], 3.2],
-    [[8.45, -27.7, 41.6], [11.55, -27.7, 41.6], 3.2]
+    [[8.45, 27.7, 8.6], [11.55, 27.7, 8.6], 2.9],
+    [[8.45, -27.7, 8.6], [11.55, -27.7, 8.6], 2.9],
+    [[8.45, 27.7, 41.6], [11.55, 27.7, 41.6], 2.9],
+    [[8.45, -27.7, 41.6], [11.55, -27.7, 41.6], 2.9]
 ];
 
 // Box of the wire window through the compartment wall.
@@ -1633,32 +1642,32 @@ CHAIN_HEADER_JOINT_RODS = [
 // The 6 fasteners of LED board A, each [insert rod, screw shaft rod, screw head rod].
 FASTENERS_BOARD_A = [
     [
-        [[56.0, -20.0, 5.6], [56.0, -20.0, 8.6], 3.2],
+        [[56.0, -20.0, 5.6], [56.0, -20.0, 8.6], 2.8],
         [[56.0, -20.0, 4.0], [56.0, -20.0, 8.0], 2.0],
         [[56.0, -20.0, 2.4], [56.0, -20.0, 4.0], 4.0]
     ],
     [
-        [[56.0, 20.0, 5.6], [56.0, 20.0, 8.6], 3.2],
+        [[56.0, 20.0, 5.6], [56.0, 20.0, 8.6], 2.8],
         [[56.0, 20.0, 4.0], [56.0, 20.0, 8.0], 2.0],
         [[56.0, 20.0, 2.4], [56.0, 20.0, 4.0], 4.0]
     ],
     [
-        [[106.0, -20.0, 5.6], [106.0, -20.0, 8.6], 3.2],
+        [[106.0, -20.0, 5.6], [106.0, -20.0, 8.6], 2.8],
         [[106.0, -20.0, 4.0], [106.0, -20.0, 8.0], 2.0],
         [[106.0, -20.0, 2.4], [106.0, -20.0, 4.0], 4.0]
     ],
     [
-        [[106.0, 20.0, 5.6], [106.0, 20.0, 8.6], 3.2],
+        [[106.0, 20.0, 5.6], [106.0, 20.0, 8.6], 2.8],
         [[106.0, 20.0, 4.0], [106.0, 20.0, 8.0], 2.0],
         [[106.0, 20.0, 2.4], [106.0, 20.0, 4.0], 4.0]
     ],
     [
-        [[156.0, -20.0, 5.6], [156.0, -20.0, 8.6], 3.2],
+        [[156.0, -20.0, 5.6], [156.0, -20.0, 8.6], 2.8],
         [[156.0, -20.0, 4.0], [156.0, -20.0, 8.0], 2.0],
         [[156.0, -20.0, 2.4], [156.0, -20.0, 4.0], 4.0]
     ],
     [
-        [[156.0, 20.0, 5.6], [156.0, 20.0, 8.6], 3.2],
+        [[156.0, 20.0, 5.6], [156.0, 20.0, 8.6], 2.8],
         [[156.0, 20.0, 4.0], [156.0, 20.0, 8.0], 2.0],
         [[156.0, 20.0, 2.4], [156.0, 20.0, 4.0], 4.0]
     ]
@@ -1667,32 +1676,32 @@ FASTENERS_BOARD_A = [
 // The 6 fasteners of LED board B, each [insert rod, screw shaft rod, screw head rod].
 FASTENERS_BOARD_B = [
     [
-        [[176.0, -20.0, 5.6], [176.0, -20.0, 8.6], 3.2],
+        [[176.0, -20.0, 5.6], [176.0, -20.0, 8.6], 2.8],
         [[176.0, -20.0, 4.0], [176.0, -20.0, 8.0], 2.0],
         [[176.0, -20.0, 2.4], [176.0, -20.0, 4.0], 4.0]
     ],
     [
-        [[176.0, 20.0, 5.6], [176.0, 20.0, 8.6], 3.2],
+        [[176.0, 20.0, 5.6], [176.0, 20.0, 8.6], 2.8],
         [[176.0, 20.0, 4.0], [176.0, 20.0, 8.0], 2.0],
         [[176.0, 20.0, 2.4], [176.0, 20.0, 4.0], 4.0]
     ],
     [
-        [[226.0, -20.0, 5.6], [226.0, -20.0, 8.6], 3.2],
+        [[226.0, -20.0, 5.6], [226.0, -20.0, 8.6], 2.8],
         [[226.0, -20.0, 4.0], [226.0, -20.0, 8.0], 2.0],
         [[226.0, -20.0, 2.4], [226.0, -20.0, 4.0], 4.0]
     ],
     [
-        [[226.0, 20.0, 5.6], [226.0, 20.0, 8.6], 3.2],
+        [[226.0, 20.0, 5.6], [226.0, 20.0, 8.6], 2.8],
         [[226.0, 20.0, 4.0], [226.0, 20.0, 8.0], 2.0],
         [[226.0, 20.0, 2.4], [226.0, 20.0, 4.0], 4.0]
     ],
     [
-        [[276.0, -20.0, 5.6], [276.0, -20.0, 8.6], 3.2],
+        [[276.0, -20.0, 5.6], [276.0, -20.0, 8.6], 2.8],
         [[276.0, -20.0, 4.0], [276.0, -20.0, 8.0], 2.0],
         [[276.0, -20.0, 2.4], [276.0, -20.0, 4.0], 4.0]
     ],
     [
-        [[276.0, 20.0, 5.6], [276.0, 20.0, 8.6], 3.2],
+        [[276.0, 20.0, 5.6], [276.0, 20.0, 8.6], 2.8],
         [[276.0, 20.0, 4.0], [276.0, 20.0, 8.0], 2.0],
         [[276.0, 20.0, 2.4], [276.0, 20.0, 4.0], 4.0]
     ]
@@ -1701,22 +1710,22 @@ FASTENERS_BOARD_B = [
 // The 4 fasteners of the driver board, each [insert rod, screw shaft rod, screw head rod].
 FASTENERS_DRIVER = [
     [
-        [[8.45, 27.7, 8.6], [11.45, 27.7, 8.6], 3.2],
+        [[8.45, 27.7, 8.6], [11.45, 27.7, 8.6], 2.9],
         [[6.85, 27.7, 8.6], [10.85, 27.7, 8.6], 2.0],
         [[5.25, 27.7, 8.6], [6.85, 27.7, 8.6], 4.0]
     ],
     [
-        [[8.45, -27.7, 8.6], [11.45, -27.7, 8.6], 3.2],
+        [[8.45, -27.7, 8.6], [11.45, -27.7, 8.6], 2.9],
         [[6.85, -27.7, 8.6], [10.85, -27.7, 8.6], 2.0],
         [[5.25, -27.7, 8.6], [6.85, -27.7, 8.6], 4.0]
     ],
     [
-        [[8.45, 27.7, 41.6], [11.45, 27.7, 41.6], 3.2],
+        [[8.45, 27.7, 41.6], [11.45, 27.7, 41.6], 2.9],
         [[6.85, 27.7, 41.6], [10.85, 27.7, 41.6], 2.0],
         [[5.25, 27.7, 41.6], [6.85, 27.7, 41.6], 4.0]
     ],
     [
-        [[8.45, -27.7, 41.6], [11.45, -27.7, 41.6], 3.2],
+        [[8.45, -27.7, 41.6], [11.45, -27.7, 41.6], 2.9],
         [[6.85, -27.7, 41.6], [10.85, -27.7, 41.6], 2.0],
         [[5.25, -27.7, 41.6], [6.85, -27.7, 41.6], 4.0]
     ]
@@ -1996,8 +2005,8 @@ CONTROLLER_USB_OPENING = [[[17.85, 4.35, 53.0], [17.85, 4.35, 56.0], 6.8], [[17.
 
 // Controller tray: the slits of the grille, each [outline (X, Z), Y span], past both faces of the deck.
 CONTROLLER_GRILLE_SLITS = [
-    [[[13.545, 56.01], [14.745, 56.01], [16.255, 52.99], [15.055, 52.99]], [19.59, 24.4]],
-    [[[15.945, 56.01], [17.145, 56.01], [18.655, 52.99], [17.455, 52.99]], [18.93, 24.4]],
+    [[[13.545, 56.01], [14.745, 56.01], [16.255, 52.99], [15.055, 52.99]], [19.59, 24.55]],
+    [[[15.945, 56.01], [17.145, 56.01], [18.655, 52.99], [17.455, 52.99]], [18.93, 24.55]],
     [[[18.345, 56.01], [19.545, 56.01], [21.055, 52.99], [19.855, 52.99]], [18.93, 26.4]],
     [[[20.745, 56.01], [21.945, 56.01], [23.455, 52.99], [22.255, 52.99]], [14.4, 26.4]],
     [[[23.145, 56.01], [24.345, 56.01], [25.855, 52.99], [24.655, 52.99]], [-12.119021678, -1.05]],
@@ -2029,7 +2038,7 @@ CONTROLLER_LOWER_JOINT_LUGS = [
 ];
 
 // Controller tray: the insert holes of the lower joint, as vertical rods.
-CONTROLLER_LOWER_JOINT_INSERT_HOLES = [[[15.2, 22.0, 3.3], [15.2, 22.0, 6.5], 3.2], [[15.2, -22.0, 3.3], [15.2, -22.0, 6.5], 3.2]];
+CONTROLLER_LOWER_JOINT_INSERT_HOLES = [[[15.2, 22.0, 3.3], [15.2, 22.0, 6.5], 2.8], [[15.2, -22.0, 3.3], [15.2, -22.0, 6.5], 2.8]];
 
 // Controller tray: the holes through the panel for the joint screws.
 CONTROLLER_JOINT_HOLES = [[[9.95, 28.4, 50.0], [11.55, 28.4, 50.0], 2.6], [[9.95, -28.4, 50.0], [11.55, -28.4, 50.0], 2.6]];
@@ -2229,12 +2238,12 @@ CONTROLLER_INLET_SLOTS = [
 
 // Controller tray: the insert bosses of the joint, each [outline (Y, Z), X span].
 CONTROLLER_JOINT_BOSSES = [
-    [[[30.245, 41.965], [30.245, 52.9], [25.4, 52.9], [25.4, 46.8]], [11.65, 15.65]],
-    [[[-30.245, 41.965], [-30.245, 52.9], [-25.4, 52.9], [-25.4, 46.8]], [11.65, 15.65]]
+    [[[30.245, 42.265], [30.245, 52.9], [25.55, 52.9], [25.55, 46.95]], [11.65, 15.65]],
+    [[[-30.245, 42.265], [-30.245, 52.9], [-25.55, 52.9], [-25.55, 46.95]], [11.65, 15.65]]
 ];
 
 // Controller tray: the insert holes of the joint, as rods along X from the back faces of the bosses.
-CONTROLLER_JOINT_INSERT_HOLES = [[[11.65, 28.4, 50.0], [14.85, 28.4, 50.0], 3.2], [[11.65, -28.4, 50.0], [14.85, -28.4, 50.0], 3.2]];
+CONTROLLER_JOINT_INSERT_HOLES = [[[11.65, 28.4, 50.0], [14.85, 28.4, 50.0], 2.9], [[11.65, -28.4, 50.0], [14.85, -28.4, 50.0], 2.9]];
 
 // Controller tray: the pads under the lugs of the lower joint screws.
 CONTROLLER_LOWER_JOINT_PADS = [[[11.65, 18.2], [18.8, 25.2], [0.0, 3.2]], [[11.65, 18.2], [-25.2, -18.8], [0.0, 3.2]]];
@@ -2554,18 +2563,18 @@ CONTROLLER_BOSSES = [[[11.55, 14.75], [-5.59, 0.81], [44.36, 53.0]], [[11.55, 14
 
 // Controller tray: the insert holes in the bosses, as rods along X.
 CONTROLLER_BOSS_INSERT_HOLES = [
-    [[11.55, -2.39, 47.56], [14.75, -2.39, 47.56], 3.2],
-    [[11.55, 15.39, 47.56], [14.75, 15.39, 47.56], 3.2]
+    [[11.55, -2.39, 47.56], [14.75, -2.39, 47.56], 2.9],
+    [[11.55, 15.39, 47.56], [14.75, 15.39, 47.56], 2.9]
 ];
 
 // PowerBoost: the inserts in its bosses, as rods along X (display model).
 CONTROLLER_BOSS_INSERTS = [
-    [[11.75, -2.39, 47.56], [14.75, -2.39, 47.56], 3.2],
-    [[11.75, 15.39, 47.56], [14.75, 15.39, 47.56], 3.2]
+    [[11.75, -2.39, 47.56], [14.75, -2.39, 47.56], 2.9],
+    [[11.75, 15.39, 47.56], [14.75, 15.39, 47.56], 2.9]
 ];
 
 // Controller tray: the inserts of the joint, as rods along X (display model).
-CONTROLLER_JOINT_INSERTS = [[[11.65, 28.4, 50.0], [14.65, 28.4, 50.0], 3.2], [[11.65, -28.4, 50.0], [14.65, -28.4, 50.0], 3.2]];
+CONTROLLER_JOINT_INSERTS = [[[11.65, 28.4, 50.0], [14.65, 28.4, 50.0], 2.9], [[11.65, -28.4, 50.0], [14.65, -28.4, 50.0], 2.9]];
 
 // Controller tray: the shafts and heads of the two joint screws, as rods along X.
 CONTROLLER_JOINT_SCREWS = [
@@ -2576,7 +2585,7 @@ CONTROLLER_JOINT_SCREWS = [
 ];
 
 // Controller tray: the inserts of the lower joint, as vertical rods (display model).
-CONTROLLER_LOWER_JOINT_INSERTS = [[[15.2, 22.0, 3.3], [15.2, 22.0, 6.3], 3.2], [[15.2, -22.0, 3.3], [15.2, -22.0, 6.3], 3.2]];
+CONTROLLER_LOWER_JOINT_INSERTS = [[[15.2, 22.0, 3.3], [15.2, 22.0, 6.3], 2.8], [[15.2, -22.0, 3.3], [15.2, -22.0, 6.3], 2.8]];
 
 // Controller tray: the shafts and heads of the two lower joint screws, as vertical rods.
 CONTROLLER_LOWER_JOINT_SCREWS = [

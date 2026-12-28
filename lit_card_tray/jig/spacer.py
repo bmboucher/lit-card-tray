@@ -18,7 +18,7 @@ GUIDE_HOLE_RADIUS: float = constants.TEST_JIG_GUIDE_HOLE_DIAMETER / 2
 COUNTERBORE_RADIUS: float = constants.TEST_JIG_COUNTERBORE_DIAMETER / 2
 """Radius of a counterbore."""
 
-INSERT_HOLE_RADIUS: float = constants.INSERT_HOLE_DIAMETER / 2
+INSERT_HOLE_RADIUS: float = constants.INSERT_HOLE_DIAMETER_VERTICAL / 2
 """Radius of an insert hole."""
 
 JOIN_DISTANCE: float = constants.TEST_JIG_COUNTERBORE_DIAMETER + constants.TEST_JIG_MIN_WALL

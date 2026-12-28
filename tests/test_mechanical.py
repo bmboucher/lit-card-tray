@@ -114,7 +114,7 @@ _FLOATING_SLAB_X: float = compartment.compartment_wall_span().end + 1.5
 _FLOATING_SLABS: tuple[tuple[float, float], ...] = (
     (constants.COMPARTMENT_WALL_THICKNESS, compartment.solder_reliefs()[0].z_span.end),
     (floor.cavities()[0].x_span.length, profile.rib_top_z()),
-    (constants.INSERT_HOLE_DIAMETER / 10, floor.led_insert_holes()[0].z_span.end + constants.INSERT_HOLE_DIAMETER / 2),
+    (constants.INSERT_HOLE_DIAMETER_VERTICAL / 10, floor.led_insert_holes()[0].z_span.end + constants.INSERT_HOLE_DIAMETER_VERTICAL / 2),
 )
 _WEDGE_ANGLE: float = 30.0
 _WEDGE_BLOCK: tuple[tuple[float, float], tuple[float, float], tuple[float, float]] = ((-2.0, 2.0), (-5.0, 5.0), (-0.5, 0.5))
@@ -606,7 +606,7 @@ def test_the_spans_of_the_real_bridges_are_the_layouts(exported: Exported) -> No
     assert span_at(compartment.hollow_roof_z()) == pytest.approx(compartment.hollow_roof_length(), abs=_SPAN_TOLERANCE)
     assert span_at(profile.rib_top_z()) == pytest.approx(floor.cavities()[0].x_span.length, abs=_SPAN_TOLERANCE)
     hole = floor.led_insert_holes()[0]
-    assert span_at(hole.z_span.end) == pytest.approx(constants.INSERT_HOLE_DIAMETER, abs=_SPAN_TOLERANCE)
+    assert span_at(hole.z_span.end) == pytest.approx(constants.INSERT_HOLE_DIAMETER_VERTICAL, abs=_SPAN_TOLERANCE)
 
 
 def test_the_window_top_is_printed_on_support_and_named_in_the_findings(exported: Exported) -> None:
@@ -1329,7 +1329,7 @@ def test_a_block_in_the_way_of_a_screwdriver_fails(exported: Exported) -> None:
 
 
 def test_the_plastic_around_the_driver_insert_holes_is_measured(exported: Exported) -> None:
-    """The first lug has 3.2 mm between its inner edge and the hole axis: 1.6 mm of plastic around the 3.2 mm hole."""
+    """The first lug has 3.2 mm between its inner edge and the hole axis: 1.75 mm of plastic around the 2.9 mm hole."""
     hole = fasteners.driver_board_fasteners()[0].hole
     lug = compartment.lugs()[0].block
     expected = min(lug.y_span.end - hole.y_span.start, hole.y_span.start - lug.y_span.start, lug.z_span.end - hole.z_span.start, hole.z_span.start - lug.z_span.start) - hole.radius

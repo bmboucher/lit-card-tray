@@ -199,7 +199,7 @@ def _lug_face_area(lug: models.Lug) -> float:
     board = frames.driver_board_box()
     shared_y = min(block.y_span.end, board.y_span.end) - max(block.y_span.start, board.y_span.start)
     shared_z = min(block.z_span.end, board.z_span.end) - max(block.z_span.start, board.z_span.start)
-    hole = constants.INSERT_HOLE_DIAMETER / 2
+    hole = constants.INSERT_HOLE_DIAMETER_HORIZONTAL / 2
     return shared_y * shared_z - math.pi * hole * hole
 
 

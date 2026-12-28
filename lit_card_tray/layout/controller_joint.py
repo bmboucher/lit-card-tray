@@ -37,14 +37,14 @@ def boss_x_span() -> models.Span:
 
 
 def boss_inner_y() -> float:
-    """Distance from the centreline of the faces of the bosses that look toward it (25.4)."""
-    return constants.CONTROLLER_JOINT_SCREW_Y - constants.INSERT_HOLE_DIAMETER / 2 - constants.CONTROLLER_JOINT_BOSS_WALL
+    """Distance from the centreline of the faces of the bosses that look toward it (25.55)."""
+    return constants.CONTROLLER_JOINT_SCREW_Y - constants.INSERT_HOLE_DIAMETER_HORIZONTAL / 2 - constants.CONTROLLER_JOINT_BOSS_WALL
 
 
 def boss_bottom_z() -> float:
-    """Z of the underside of a boss at its face toward the centreline (46.8); from there it falls at 45 degrees to the
+    """Z of the underside of a boss at its face toward the centreline (46.95); from there it falls at 45 degrees to the
     side wall."""
-    return constants.CONTROLLER_JOINT_SCREW_Z - constants.INSERT_HOLE_DIAMETER / 2 - constants.CONTROLLER_JOINT_BOSS_FLOOR
+    return constants.CONTROLLER_JOINT_SCREW_Z - constants.INSERT_HOLE_DIAMETER_HORIZONTAL / 2 - constants.CONTROLLER_JOINT_BOSS_FLOOR
 
 
 def bosses() -> list[models.CrossPrism]:
@@ -70,13 +70,13 @@ def bosses() -> list[models.CrossPrism]:
 def insert_holes() -> list[models.Cylinder]:
     """The holes for the inserts, from the back faces of the bosses."""
     start = controller_tray.card_part_start_x()
-    return _rods(constants.INSERT_HOLE_DIAMETER, models.Span(start=start, end=start + constants.LED_INSERT_HOLE_DEPTH))
+    return _rods(constants.INSERT_HOLE_DIAMETER_HORIZONTAL, models.Span(start=start, end=start + constants.LED_INSERT_HOLE_DEPTH))
 
 
 def inserts() -> list[models.Cylinder]:
     """The two installed inserts, flush with the back faces of the bosses."""
     start = controller_tray.card_part_start_x()
-    return _rods(constants.INSERT_HOLE_DIAMETER, models.Span(start=start, end=start + constants.INSERT_LENGTH))
+    return _rods(constants.INSERT_HOLE_DIAMETER_HORIZONTAL, models.Span(start=start, end=start + constants.INSERT_LENGTH))
 
 
 def screw_shafts() -> list[models.Cylinder]:
@@ -142,13 +142,13 @@ def lower_insert_holes() -> list[models.Cylinder]:
     """The holes for the inserts, up into the lugs from their underside."""
     bottom = lower_lug_underside_z()
     span = models.Span(start=bottom, end=bottom + constants.LED_INSERT_HOLE_DEPTH)
-    return _lower_rods(constants.INSERT_HOLE_DIAMETER, span)
+    return _lower_rods(constants.INSERT_HOLE_DIAMETER_VERTICAL, span)
 
 
 def lower_inserts() -> list[models.Cylinder]:
     """The two installed lower inserts, flush with the underside of the lugs."""
     bottom = lower_lug_underside_z()
-    return _lower_rods(constants.INSERT_HOLE_DIAMETER, models.Span(start=bottom, end=bottom + constants.INSERT_LENGTH))
+    return _lower_rods(constants.INSERT_HOLE_DIAMETER_VERTICAL, models.Span(start=bottom, end=bottom + constants.INSERT_LENGTH))
 
 
 def lower_head_recesses() -> list[models.Cylinder]:

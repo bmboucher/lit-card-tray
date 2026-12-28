@@ -24,7 +24,7 @@ _TEST_POINT_COUNT = 29
 _PIN_PITCH_TOLERANCE = 0.01
 _MINIMUM_PIN_PITCH = 2.54
 _POSITION_TOLERANCE = 1e-6
-_EXPECTED_VOLUME = 17144.3
+_EXPECTED_VOLUME = 17210.1
 """Volume in mm3 of the part as designed; an STL without its cuts measures about 21660."""
 _VOLUME_BAND = 5.0
 _PROBE_SIZE = 0.2

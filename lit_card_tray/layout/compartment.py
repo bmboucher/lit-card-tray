@@ -119,7 +119,7 @@ def driver_screw_holes() -> list[models.Cylinder]:
     """The four horizontal insert holes through the lugs and the compartment wall (X 8.45 to 11.55), in lug order."""
     x_span = models.Span(start=constants.DRIVER_BOARD_BACK_X, end=compartment_wall_span().end)
     return [
-        floor.row_cylinder(constants.INSERT_HOLE_DIAMETER, x_span, hole.row_y, hole.row_z)
+        floor.row_cylinder(constants.INSERT_HOLE_DIAMETER_HORIZONTAL, x_span, hole.row_y, hole.row_z)
         for hole in driver.mount_hole_row_positions()
     ]
 

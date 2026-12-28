@@ -150,7 +150,7 @@ def _parameters(plan: models.SpacerPlan) -> str:
         f"guide_diameter = {number(constants.TEST_JIG_GUIDE_HOLE_DIAMETER)};",
         f"counterbore_diameter = {number(constants.TEST_JIG_COUNTERBORE_DIAMETER)};",
         f"counterbore_depth = {number(constants.TEST_JIG_COUNTERBORE_DEPTH)};",
-        f"insert_diameter = {number(constants.INSERT_HOLE_DIAMETER)};",
+        f"insert_diameter = {number(constants.INSERT_HOLE_DIAMETER_VERTICAL)};",
         f"insert_depth = {number(constants.TEST_JIG_INSERT_HOLE_DEPTH)};",
         f"circle_segments = {constants.TEST_JIG_CIRCLE_SEGMENTS};",
         f"epsilon = {number(constants.TEST_JIG_SCAD_EPSILON)};  // cuts run this far past the faces they open",

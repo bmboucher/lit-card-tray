@@ -35,7 +35,7 @@ def driver_board_fasteners() -> list[models.Fastener]:
                 board=None,
                 hole=hole,
                 insert=floor.row_cylinder(
-                    constants.INSERT_HOLE_DIAMETER,
+                    hole.diameter,
                     models.Span(start=back_x, end=back_x + constants.INSERT_LENGTH),
                     row_y,
                     row_z,
@@ -98,7 +98,7 @@ def _led_fastener(board: models.LedBoardId, hole: models.Cylinder) -> models.Fas
         board=board,
         hole=hole,
         insert=floor.vertical_cylinder(
-            constants.INSERT_HOLE_DIAMETER,
+            hole.diameter,
             position_x,
             position_y,
             models.Span(start=underside, end=underside + constants.INSERT_LENGTH),

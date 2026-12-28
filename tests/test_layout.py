@@ -3,6 +3,7 @@
 import ast
 import math
 import pathlib
+import re
 import typing
 
 import numpy
@@ -75,7 +76,7 @@ _EXPECTED_FLOOR_ZONE: tuple[float, float] = (43.5, 288.7)
 _EXPECTED_BOARD_COMPARTMENT: tuple[float, float] = (45.1, 286.9)
 _EXPECTED_SCREW_X: tuple[float, ...] = (56.0, 106.0, 156.0, 176.0, 226.0, 276.0)
 _EXPECTED_SCREW_Y: float = 20.0
-_EXPECTED_INSERT_HOLE: tuple[float, float, float] = (3.2, 5.6, 8.8)
+_EXPECTED_INSERT_HOLE: tuple[float, float, float] = (2.8, 5.6, 8.8)
 _EXPECTED_BOARD_SPANS: tuple[tuple[float, float], tuple[float, float]] = ((46.1, 165.9), (166.1, 285.9))
 _EXPECTED_BOARD_HALF_WIDTH: float = 29.75
 _EXPECTED_BOARD_Z: tuple[float, float] = (4.0, 5.6)
@@ -201,7 +202,8 @@ _EXPECTED_DRIVER_SCREW_X: tuple[tuple[float, float], tuple[float, float], tuple[
     (5.25, 6.85),
 )
 _EXPECTED_FASTENER_COUNTS: tuple[int, int] = (12, 4)
-_EXPECTED_SEAT_DIAMETERS: tuple[float, float, float] = (3.2, 2.0, 4.0)
+_EXPECTED_SEAT_DIAMETERS: tuple[float, float, float] = (2.8, 2.0, 4.0)
+_EXPECTED_HORIZONTAL_HOLE_DIAMETER: float = 2.9
 _ADDRESS_LINE_COUNT: int = 4
 _MAPPED_POINT: tuple[float, float] = (12.5, -3.0)
 _EXPECTED_MAPPED: tuple[tuple[float, float], tuple[float, float]] = ((58.6, -3.0), (178.6, -3.0))
@@ -366,7 +368,7 @@ def test_floor_zone_ribs_and_cavities() -> None:
 
 
 def test_led_insert_holes() -> None:
-    """Twelve vertical holes of 3.2, 4.0 deep, in the ribs at the cell boundaries, Y = +-20."""
+    """Twelve vertical holes of 2.8, 3.2 deep, in the ribs at the cell boundaries, Y = +-20."""
     holes = floor.led_insert_holes()
     assert len(holes) == 2 * len(_EXPECTED_SCREW_X)
     assert sorted({round(hole.x_span.start, _X_DECIMALS) for hole in holes}) == sorted(_EXPECTED_SCREW_X)
@@ -392,7 +394,7 @@ def test_lugs_screw_holes_window_and_notches() -> None:
     for hole, (hole_y, hole_z) in zip(compartment.driver_screw_holes(), _EXPECTED_DRIVER_HOLES_ROW, strict=True):
         assert hole.axis == models.Axis.ALONG_ROW
         assert _span(hole.x_span) == pytest.approx(_EXPECTED_SCREW_HOLE_X, abs=_TOLERANCE)
-        assert (hole.y_span.start, hole.z_span.start, hole.diameter) == pytest.approx((hole_y, hole_z, _EXPECTED_INSERT_HOLE[0]), abs=_TOLERANCE)
+        assert (hole.y_span.start, hole.z_span.start, hole.diameter) == pytest.approx((hole_y, hole_z, _EXPECTED_HORIZONTAL_HOLE_DIAMETER), abs=_TOLERANCE)
     window = compartment.wire_window()
     assert _span(window.x_span) == pytest.approx(_EXPECTED_WINDOW[0], abs=_TOLERANCE)
     assert _close(window.y_span.end, _EXPECTED_WINDOW[1]) and _close(window.y_span.start, -_EXPECTED_WINDOW[1])
@@ -726,6 +728,20 @@ def test_fasteners() -> None:
         assert item.hole.axis == models.Axis.ALONG_ROW and item.shaft.axis_span.length == pytest.approx(constants.SCREW_LENGTH)
 
 
+def test_each_insert_hole_has_the_diameter_of_its_print_orientation() -> None:
+    """In both trays, a hole along Z is printed vertical and a hole along X horizontal (no piece is printed turned out of
+    those axes), and the installed insert has the diameter of its hole."""
+    diameters = {
+        models.Axis.VERTICAL: constants.INSERT_HOLE_DIAMETER_VERTICAL,
+        models.Axis.ALONG_ROW: constants.INSERT_HOLE_DIAMETER_HORIZONTAL,
+    }
+    all_fasteners = [*fasteners.fasteners(), *fasteners.powerboost_fasteners(), *fasteners.controller_joint_fasteners()]
+    assert {item.hole.axis for item in all_fasteners} == set(diameters)
+    for item in all_fasteners:
+        assert item.hole.diameter == diameters[item.hole.axis], item.purpose
+        assert (item.insert.axis, item.insert.diameter) == (item.hole.axis, item.hole.diameter), item.purpose
+
+
 # ---------------------------------------------------------------- cards
 
 
@@ -818,7 +834,11 @@ _BAD_CONSTANTS: tuple[tuple[str, object, str], ...] = (
     ("LED_CAVITY_LENGTH", 5.5, "tile ledge"),
     ("LED_CAVITY_HEIGHT", 2.5, "top below the light tile"),
     ("SLOT_PITCH", 8.0, "divider thickness"),
-    ("INSERT_HOLE_DIAMETER", 4.5, "wall between the insert hole"),
+    ("INSERT_HOLE_DIAMETER_VERTICAL", 4.5, "wall between the insert hole"),
+    ("INSERT_HOLE_DIAMETER_VERTICAL", 3.0, "(INSERT_HOLE_DIAMETER_VERTICAL) is 3.0000, which is not below"),
+    ("INSERT_HOLE_DIAMETER_HORIZONTAL", 3.0, "(INSERT_HOLE_DIAMETER_HORIZONTAL) is 3.0000, which is not below"),
+    ("INSERT_HOLE_DIAMETER_VERTICAL", 2.6, "pilot end of the insert (INSERT_HOLE_DIAMETER_VERTICAL) is 2.6000"),
+    ("INSERT_HOLE_DIAMETER_HORIZONTAL", 2.6, "pilot end of the insert (INSERT_HOLE_DIAMETER_HORIZONTAL) is 2.6000"),
     ("LED_INSERT_HOLE_DEPTH", 3.5, "skin above the insert hole"),
     ("SCREW_HEAD_HEIGHT", 4.0, "clearance between a screw head"),
     ("DRIVER_COMPONENT_MARGIN", 0.3, "tallest driver board part and the tray's back end"),
@@ -880,7 +900,7 @@ def test_each_check_fails_when_its_constant_is_pushed_out_of_range(
     """Editing one constant out of range in ``constants.py`` makes ``all_problems`` name the violated invariant."""
     problems = _problems_after_edit(monkeypatch, name, value)
     assert any(expected in problem for problem in problems), (name, problems)
-    with pytest.raises(ValueError, match=expected):
+    with pytest.raises(ValueError, match=re.escape(expected)):
         checks.validate()
 
 

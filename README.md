@@ -110,7 +110,7 @@ What was checked, and by what:
 - **Spacer checks**, run by `python -m lit_card_tray.jig.build`: see [Checks](#checks).
 - **A test suite** in `tests/` for the layout rules, the mechanical model, the board generators, the release
   packaging, the test jig software and its PC tools.
-  Run it with `python -m pytest`. On the last run 1465 tests passed and 86 were skipped: 84 that need
+  Run it with `python -m pytest`. On the last run 1470 tests passed and 86 were skipped: 84 that need
   MicroPython, which was not available in that run, the full routing of the driver board (it runs only when the
   environment variable `LIT_CARD_TRAY_ROUTER_FULL` is set to 1) and a test that applies only to an unrouted board.
   `python -m pyright` reports 0 errors.
@@ -224,11 +224,14 @@ does not hold. **Item 4 needs a confirmation from the owner.**
     infill; the masses in this file are for solid plastic.
 14. **Cards lean 30 degrees; slots are 6 mm thick** (a pile of ten cards is 3 mm); **the slot
     pitch is 10 mm; side walls and dividers are 56 mm high** above the box floor.
-15. **The heat-set insert holes are 3.2 mm in diameter** (`INSERT_HOLE_DIAMETER` in
-    `lit_card_tray/constants.py`): twelve in the LED-board ribs and four in the driver-board lugs.
-    The right diameter depends on the brand of insert. Check it against the data sheet of the
-    inserts before printing. To choose the diameter for a given brand of insert, print the fit coupon
-    (`mechanical/stl/insert_fit_coupon.stl`), press inserts into it and take the diameter that seats best.
+15. **The heat-set insert holes are 2.8 mm in diameter where their axis is vertical in the print and
+    2.9 mm where it is horizontal** (`INSERT_HOLE_DIAMETER_VERTICAL` and
+    `INSERT_HOLE_DIAMETER_HORIZONTAL` in `lit_card_tray/constants.py`). In a card tray these are
+    twelve vertical holes in the LED-board ribs and four horizontal holes in the driver-board lugs.
+    Both values were chosen with the fit coupon for inserts that measure 3.0 mm over the knurls and
+    have a 2.7 mm smooth pilot end. The right diameter depends on the brand of insert. For another
+    brand, print the fit coupon (`mechanical/stl/insert_fit_coupon.stl`), press inserts into it and
+    take the diameters that seat best.
 16. **The trays have 0.15 mm of clearance at each side in the box.** Seven trays 67.27 mm wide
     stand side by side across the 473 mm of the box (`BOX_INNER_WIDTH`; the row itself runs along
     the 289 mm). The pitch is 67.571 mm, so each tray has 0.151 mm of clearance at each side, which
@@ -510,9 +513,9 @@ Seen from below (with the tray upside down), the body has:
   (3.4 high). Each holds the three LEDs and three resistors of its slot. The **ribs** between the
   cavities are 6.0 long; the dividers above them are 2.66 thick and the walls of the cavities are
   opaque.
-- **Twelve insert holes** for the LED-board screws, vertical, 3.2 in diameter and 3.2 deep (Z 5.6 to
+- **Twelve insert holes** for the LED-board screws, vertical, 2.8 in diameter and 3.2 deep (Z 5.6 to
   8.8), in the ribs at X = 56, 106, 156 (board A) and 176, 226, 276 (board B), at Y = +20 and -20.
-  Each leaves 1.4 mm of plastic to the nearest cavity.
+  Each leaves 1.6 mm of plastic to the nearest cavity.
 - **The rails**, which are part of the body. There are five. They are 5.6 high (Z 0 to 5.6) and
   stand on the box floor. They are:
   - two **side rails** under the side walls over the whole length (X 0.3 to 288.7); beside the
@@ -573,9 +576,9 @@ with its light pipes: four STL files, one joint.
 
 | Piece | X extent | Z extent (row frame) | Solid volume |
 | --- | --- | --- | --- |
-| `tray_back_body` | 0.3 to 164.964 | 0 to 56.0 | 194.176 cm3 |
+| `tray_back_body` | 0.3 to 164.964 | 0 to 56.0 | 194.230 cm3 |
 | `tray_back_light_pipes` (12 solids) | 47.536 to 164.364 | 9.0 to 13.0 | 12.544 cm3 |
-| `tray_front_body` | 137.906 to 288.7 | 0 to 56.0 | 221.563 cm3 |
+| `tray_front_body` | 137.906 to 288.7 | 0 to 56.0 | 221.599 cm3 |
 | `tray_front_light_pipes` (12 solids) | 167.536 to 284.464 | 9.0 to 13.0 | 12.568 cm3 |
 
 ![The two printed halves from above](mechanical/renders/tray_pieces_top.png)
@@ -1292,7 +1295,7 @@ The middle and the front piece glued together are called the card part below.
   The USB opening is an obround 6.8 x 11.1 mm, 0.5 mm round a plug sheath measured at 5.8 x 10.1 mm on one cable. A
   plug with a larger body does not reach the connector.
 - **Grille:** 18 slits across the tray (along Y), 1.2 mm wide, in eight rows 2.4 mm apart with 1.6 mm cross ribs. Each is
-  cut at a slant of 26.6 degrees through the deck. They have 226 mm2 open at the top, 202 mm2 measured across the
+  cut at a slant of 26.6 degrees through the deck. They have 227 mm2 open at the top, 203 mm2 measured across the
   slits, which is about 14.5 % of the top of the deck. The deck stays solid within 9 mm of the button axis, within 5.5 mm of
   the sensor axis, round the USB opening, over the PowerBoost and over the joint. No straight line from above passes a
   slit. A line of sight passes only when it goes toward the front at 5.7 to 42 degrees from vertical on its way down,
@@ -1578,7 +1581,7 @@ number less one. When new cards are added, change the number and reflash the con
 | Driver board, revision B | 1 | |
 | Chain connector, pin header | 1 | 1x6 right-angle pin header, 2.54 mm, through-hole. Not fitted by the factory. |
 | Chain connector, socket | 1 | 1x6 right-angle socket (female header), 2.54 mm, through-hole, 8.5 mm body. Not fitted by the factory. |
-| M2 heat-set inserts, 3.0 mm long | 16 | For a 3.2 mm hole: 12 in the ribs, 4 in the lugs. |
+| M2 heat-set inserts, 3.0 mm long | 16 | Measured 3.0 mm over the knurls with a 2.7 mm pilot end. 12 in the ribs (2.8 mm holes), 4 in the lugs (2.9 mm holes). |
 | M2 x 4 mm screws | 16 | Pan or button head at most 1.6 mm high and 4.0 mm across: 6 per LED board, 4 for the driver board. Not longer than 4 mm for the LED boards. |
 | Wires | 8 | About 47 mm long, at most 0.8 mm outside diameter (the fit model uses 0.8). The run is 41 mm. |
 | Solder | | For the four seam links (a solder bridge or a 3 mm piece of wire each), the wire joints and the twelve joints of the chain connectors. |
@@ -1597,7 +1600,7 @@ One per box:
 | Controller board, revision A | 1 | |
 | Right-angle 1x6 pin header, 2.54 mm | 1 | J2, to the driver board of the card tray next to it (address 0x25). Fitted by hand. |
 | Right-angle 1x3 pin header, 2.54 mm | 1 | J3, the programming header. Fitted by hand. The fit model gives it the body and pin dimensions of the 1x6 header. |
-| M2 heat-set inserts, 3.0 mm long | 10 | 4 in the lugs of the compartment, 2 in the PowerBoost bosses, 2 in the joint bosses, 2 in the lower lugs of the back piece. |
+| M2 heat-set inserts, 3.0 mm long | 10 | 4 in the lugs of the compartment, 2 in the PowerBoost bosses, 2 in the joint bosses, 2 in the lower lugs of the back piece. The same inserts as in the card trays: 2.9 mm holes, except 2.8 mm in the two lower lugs. |
 | M2 x 4 mm screws | 10 | 4 for the controller board, 2 for the PowerBoost, 4 for the joint. Pan or button head at most 1.6 mm high and 4.0 mm across. |
 | Momentary push button | 1 | 7 mm bush, body at most 10 mm diameter. No part has been chosen. |
 | Light dependent resistor | 1 | 5 mm, GL5528 class. No part has been bought or measured. |
@@ -1650,8 +1653,8 @@ The rest of this section describes the card tray.
   box, so the print Z is the row Z. The floor of the tray, between the rails, is 5.6 mm above the
   bed.
 - **Support.** Two surfaces are printed on support:
-  - **the underside of the floor between the rails**, at print Z 5.6, on both halves: 4394.2 mm2 on
-    the back half and 4552.4 mm2 on the front half;
+  - **the underside of the floor between the rails**, at print Z 5.6, on both halves: 4405.5 mm2 on
+    the back half and 4563.7 mm2 on the front half;
   - **the top of the wire window** on the back half, at print Z 10.0: a bridge 21.0 mm long and
     1.6 mm wide (33.6 mm2). It is longer than the 12 mm that the checks accept for an unsupported
     bridge. Below it the wire passage is open down to the bed, and the support comes out from below or
@@ -1671,9 +1674,9 @@ The rest of this section describes the card tray.
 - The widest horizontal bridge without support is the roof of the hollow (7.510 mm span, over 60.47
   mm width, at print Z 54.0, in the back half); the check allows up to 12 mm. The other bridges are
   the cavity roofs (4.0 wide, at print Z 9.0, in both halves), the ends of the vertical insert
-  holes (3.2, at print Z 8.8) and the tops of the two solder reliefs (3.0, at print Z 35.95). The
+  holes (2.8, at print Z 8.8) and the tops of the two solder reliefs (3.0, at print Z 35.95). The
   tops of the four horizontal insert holes in the lugs are sloped overhangs between 45 degrees and
-  horizontal, at most 2.26 mm wide.
+  horizontal, at most 2.05 mm wide.
 - **Standing area.** The area standing on the bed, the rails, the foot blocks and the feet of the
   lower lugs, is 2885.8 mm2 for the back half and 951.7 mm2 for the front half. Both halves are 56.0
   mm tall. The foot blocks were added after the owner's test piece lifted from the bed in places
@@ -1700,9 +1703,9 @@ The rest of this section describes the card tray.
 
   | Piece | Volume | Mass |
   | --- | --- | --- |
-  | Back half: body + light pipes | 194.176 + 12.544 cm3 | 246.6 + 15.9 g |
-  | Front half: body + light pipes | 221.563 + 12.568 cm3 | 281.4 + 16.0 g |
-  | All four | 440.852 cm3 | 559.9 g |
+  | Back half: body + light pipes | 194.230 + 12.544 cm3 | 246.7 + 15.9 g |
+  | Front half: body + light pipes | 221.599 + 12.568 cm3 | 281.4 + 16.0 g |
+  | All four | 440.942 cm3 | 560.0 g |
 
   The masses do not include the support.
 
@@ -1714,7 +1717,7 @@ margin over the limit of their check or leave no margin to spare for printer err
 
 | Fit | Design value | Result in the fit report | Constant or place |
 | --- | --- | --- | --- |
-| Insert hole diameter | 3.2 | wall around an LED hole at least 1.401 (limit 1.2); around a driver hole 1.601 (limit 1.2) | `INSERT_HOLE_DIAMETER` |
+| Insert hole diameter | 2.8 vertical, 2.9 horizontal | wall around an LED hole at least 1.601 (limit 1.2); around a driver hole 1.751 (limit 1.2) | `INSERT_HOLE_DIAMETER_VERTICAL`, `INSERT_HOLE_DIAMETER_HORIZONTAL` |
 | Glue gap, joint of the halves | 0.1 along X | 0.100, also in the two side rails; smallest distance 0.065 at the key flanks | `JOINT_GAP`, `JOINT_KEY_DEPTH` |
 | Key flank clearance | 0.1 | engaged: a sideways move of 0.15 overlaps | `JOINT_GAP` |
 | Tray to box wall, each end | 0.3 | 0.300 | `ROW_END_CLEARANCE` |
@@ -1757,7 +1760,7 @@ margin over the limit of their check or leave no margin to spare for printer err
 | Controller tray: deck front edge to the slanted wall, and tenons to the side walls | 0.15 | | `CONTROLLER_LAP_GAP` |
 | Controller tray: battery pack in its hole | 0.35 | 0.350 | `CONTROLLER_BAY_CLEARANCE` |
 | Controller tray: skin over the battery bay at the -Y end (**tight**). It needs thin-wall (Arachne) printing in the slicer: check that it is in the sliced preview | 0.6 | 0.600 (limit 0.6) | `CONTROLLER_BAY_SKIN_THICKNESS` |
-| Controller tray: wall round the insert holes of the joint (**tight**) | 1.3 | smallest 1.300 (limit 1.2) | `CONTROLLER_JOINT_SCREW_Z` |
+| Controller tray: wall round the insert holes of the joint (**tight**) | 1.4 | smallest 1.400 (limit 1.2) | `CONTROLLER_JOINT_BOSS_WALL` |
 | Controller tray: programming connector in its opening (**tight**: the housing size is assumed; measure the connector before printing) | 0.5 per side | 0.500 (limit 0.5); 2.14 above the deck (limit 1.5) | `CONTROLLER_PROGRAM_SOCKET_SIZE`, `CONTROLLER_PROGRAM_SOCKET_CLEARANCE` |
 | Controller tray: panel behind the pocket of the programming header (**tight**) | 0.6 | 0.600 (limit 0.6) | `CONTROLLER_PROGRAM_RELIEF_DEPTH` |
 | Controller tray: sheath of the USB charging plug in the deck opening (**tight**: measured on one cable) | 0.5 per side | 0.499 (limit 0.45) | `CONTROLLER_USB_PLUG_SHEATH_SIZE`, `CONTROLLER_USB_PLUG_MARGIN` |

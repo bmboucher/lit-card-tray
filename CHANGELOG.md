@@ -40,7 +40,14 @@ unchanged. The test jig has been ordered; it has not been assembled or used.
   over the network. MicroPython 1.29 or later is recommended; 1.26.0 is the minimum.
 - **Insert fit coupon.** A new test print (`mechanical/stl/insert_fit_coupon.stl`, made by
   `python -m lit_card_tray.coupon.build`) with insert holes of 2.6 to 3.1 mm in four print orientations, for choosing the
-  hole diameter. It has not been printed. The insert holes of the trays and of the jig spacer are unchanged.
+  hole diameter.
+- **Insert holes.** The holes for the M2 heat-set inserts changed from 3.2 mm to 2.8 mm where their axis is vertical in
+  the print and 2.9 mm where it is horizontal, for inserts that measure 3.0 mm over the knurls with a 2.7 mm pilot end.
+  The diameters were chosen from the printed fit coupon. Vertical: the twelve LED board holes of each card tray, the two
+  lower lugs of the back piece of the controller tray and the ten holes of the jig spacer. Horizontal: the driver board
+  lugs, the controller board lugs, the PowerBoost bosses and the upper joint bosses, whose inner faces and undersides
+  move with the hole (each wall keeps its thickness). `INSERT_HOLE_DIAMETER` is replaced by
+  `INSERT_HOLE_DIAMETER_HORIZONTAL` and `INSERT_HOLE_DIAMETER_VERTICAL`.
 - **Driver firmware I2C commands:** a mask command (one bit per slot, full or off), a fill command (one brightness for
   all 24 slots) and the address 0x30, which every driver board answers. The test jig checks all three.
 - **Image markers:** both firmwares carry a text that names their board; the jig and its tools check it.

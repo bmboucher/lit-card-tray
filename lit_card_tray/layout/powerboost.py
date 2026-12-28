@@ -95,13 +95,13 @@ def bosses() -> list[models.Lug]:
 def insert_holes() -> list[models.Cylinder]:
     """The holes for the heat-set inserts in the bosses, from the boss faces to the panel."""
     span = models.Span(start=back_x() - constants.LED_INSERT_HOLE_DEPTH, end=back_x())
-    return [_screw_axis(constants.INSERT_HOLE_DIAMETER, span, hole) for hole in constants.POWERBOOST_HOLES]
+    return [_screw_axis(constants.INSERT_HOLE_DIAMETER_HORIZONTAL, span, hole) for hole in constants.POWERBOOST_HOLES]
 
 
 def inserts() -> list[models.Cylinder]:
     """The two installed heat-set inserts, flush with the boss faces."""
     span = models.Span(start=back_x() - constants.INSERT_LENGTH, end=back_x())
-    return [_screw_axis(constants.INSERT_HOLE_DIAMETER, span, hole) for hole in constants.POWERBOOST_HOLES]
+    return [_screw_axis(constants.INSERT_HOLE_DIAMETER_HORIZONTAL, span, hole) for hole in constants.POWERBOOST_HOLES]
 
 
 def insert_engagement() -> float:
