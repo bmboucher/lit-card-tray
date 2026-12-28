@@ -4,18 +4,23 @@ Entry point: ``python -m lit_card_tray.mechanical.export`` writes every file tha
 In order: validates the layout, writes ``mechanical/cad/dimensions.scad``, exports the four printed pieces of the
 regular tray and the three of the controller tray to ``mechanical/stl/`` (each in its print frame) and every part of the
 two assemblies to ``build/mechanical/`` (cached; an export is skipped when the sources and the dimensions did not
-change). Files in ``mechanical/stl/`` and in the cache that no longer correspond to a part are removed.
+change). Files in ``mechanical/stl/`` and in the cache that no longer correspond to a part are removed; the STL of the
+insert fit coupon, which its own build writes there, is kept.
 """
 
 import pathlib
 
 import trimesh
 
+from lit_card_tray import constants
 from lit_card_tray.layout import checks
 from lit_card_tray.mechanical import controller_parts, mesh_io, mesh_models, parts, paths, scad_dimensions
 
 STL_SUFFIX: str = ".stl"
 """File extension of the printable pieces."""
+
+KEPT_STL_NAMES: frozenset[str] = frozenset({f"{constants.INSERT_COUPON_NAME}{STL_SUFFIX}"})
+"""STL files in ``mechanical/stl/`` that another build writes (the insert fit coupon) and that are left alone."""
 
 KEPT_CACHE_PREFIXES: tuple[str, ...] = ("detailed_",)
 """Cached meshes with these name prefixes belong to other steps of the build and are left alone."""
@@ -53,6 +58,7 @@ def write_named_stls(printed: dict[str, trimesh.Trimesh], stl_dir: pathlib.Path)
 def remove_stale_files(stl_dir: pathlib.Path, cache_dir: pathlib.Path) -> list[pathlib.Path]:
     """Delete the STL files and cached meshes that no longer belong to a printed piece or an assembly part."""
     keep_stl = {f"{name}{STL_SUFFIX}" for name in (*parts.printed_piece_names(), *controller_parts.printed_piece_names())}
+    keep_stl |= KEPT_STL_NAMES
     jobs = [*parts.export_jobs(paths.CAD_DIR, cache_dir), *controller_parts.export_jobs(paths.CAD_DIR, cache_dir)]
     keep_cache = {job.output.name for job in jobs}
     keep_cache |= {name + _HASH_SUFFIX for name in keep_cache}

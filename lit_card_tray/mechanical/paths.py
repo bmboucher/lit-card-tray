@@ -14,7 +14,7 @@ CAD_DIR: pathlib.Path = MECHANICAL_DIR / "cad"
 """OpenSCAD sources, generated dimensions and the fit report."""
 
 STL_DIR: pathlib.Path = MECHANICAL_DIR / "stl"
-"""Printable tray piece STLs."""
+"""STL files of the printed pieces and of the insert fit coupon."""
 
 RENDER_DIR: pathlib.Path = MECHANICAL_DIR / "renders"
 """PNG renders and section drawings."""

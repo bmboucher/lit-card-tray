@@ -10,7 +10,7 @@ import trimesh
 
 from lit_card_tray import constants
 from lit_card_tray.coupon import build, checks, models, plan, scad
-from lit_card_tray.mechanical import openscad
+from lit_card_tray.mechanical import export, openscad, paths
 
 _DIAMETERS = (2.6, 2.7, 2.8, 2.9, 3.0, 3.1)
 _COLUMN_X = (4.0, 12.0, 20.0, 28.0, 36.0, 44.0)
@@ -118,3 +118,21 @@ def test_export_passes_the_mesh_check(coupon: models.CouponPlan, tmp_path: pathl
     mesh = openscad.export_part(scad_path, tmp_path / build.STL_NAME, tmp_path / "cache")
     assert checks.check_mesh(mesh, coupon) == []
     assert (tmp_path / build.STL_NAME).is_file()
+
+
+def test_tray_export_keeps_the_coupon_stl(tmp_path: pathlib.Path) -> None:
+    stl_dir = tmp_path / "stl"
+    cache_dir = tmp_path / "cache"
+    stl_dir.mkdir()
+    cache_dir.mkdir()
+    coupon_stl = stl_dir / build.STL_NAME
+    former_piece = stl_dir / "former_piece.stl"
+    coupon_stl.write_bytes(b"")
+    former_piece.write_bytes(b"")
+    assert export.remove_stale_files(stl_dir, cache_dir) == [former_piece]
+    assert coupon_stl.is_file()
+
+
+def test_outputs_lie_beside_the_other_parts() -> None:
+    dirs = build.OutputDirs()
+    assert (dirs.cad, dirs.stl, dirs.renders) == (paths.CAD_DIR, paths.STL_DIR, paths.RENDER_DIR)

@@ -8,9 +8,6 @@ from lit_card_tray import constants
 from lit_card_tray.mechanical import mesh_models, render_core
 from lit_card_tray.mechanical import models as mech_models
 
-RENDER_DIR_NAME: str = "renders"
-"""Folder of the pictures under the coupon's output folder."""
-
 VIEWS: tuple[mech_models.PartPicture, ...] = (
     mech_models.PartPicture(
         suffix="top",

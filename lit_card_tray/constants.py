@@ -229,8 +229,9 @@ LED_SCREW_Y: float = 20.0
 INSERT_COUPON_NAME: str = "insert_fit_coupon"
 """File stem of the coupon's OpenSCAD source, STL and pictures."""
 
-INSERT_COUPON_OUTPUT_DIR: str = "coupon"
-"""Folder under mechanical/ that holds the coupon's generated files (and under build/, its export cache)."""
+INSERT_COUPON_CACHE_DIR: str = "coupon"
+"""Folder under build/ that holds the coupon's export cache. Its source, STL and pictures lie in mechanical/cad,
+mechanical/stl and mechanical/renders, beside those of the other printed parts."""
 
 INSERT_COUPON_DIAMETERS: tuple[float, ...] = (2.6, 2.7, 2.8, 2.9, 3.0, 3.1)
 """Candidate hole diameters, one column each, in order along x."""
