@@ -259,9 +259,12 @@ class ExpectedBridge(pydantic.BaseModel):
     y_start: float
     y_end: float
     supported: bool = False
-    """Whether the face is printed on support (the floor underside and the top of the wire window)."""
+    """Whether the face is printed on support (the floor underside and the top of the wire window of the regular tray, the
+    foot block faces of the controller tray's back piece)."""
     area: float | None = None
     """Area of a face printed on support, from the layout."""
+    support_base: float = 0.0
+    """Print Z of the face the support stands on (0: the bed)."""
 
 
 class FastenerParts(pydantic.BaseModel):
@@ -356,6 +359,8 @@ class PrintDesign(pydantic.BaseModel):
     """Plan area on which the piece stands."""
     hole_tops: list[models.Cylinder]
     """The round horizontal holes, whose tops are sloped overhangs."""
+    standing_on: str = "the rails, the foot blocks and the feet of the lower lugs"
+    """What of the piece stands on the bed, as the report names it."""
 
 
 class Findings(pydantic.BaseModel):

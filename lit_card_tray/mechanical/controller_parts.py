@@ -71,10 +71,16 @@ PART_POWERBOOST_INSERTS: str = "controller_powerboost_inserts"
 """Name of the two heat-set inserts in the bosses of the PowerBoost."""
 
 PART_JOINT_INSERTS: str = "controller_joint_inserts"
-"""Name of the two heat-set inserts of the joint of the back and middle piece."""
+"""Name of the two upper heat-set inserts of the joint of the back and middle piece."""
 
 PART_JOINT_SCREWS: str = "controller_joint_screws"
 """Name of the two screws of that joint."""
+
+PART_LOWER_JOINT_INSERTS: str = "controller_lower_joint_inserts"
+"""Name of the two heat-set inserts in the lower lugs of the back piece."""
+
+PART_LOWER_JOINT_SCREWS: str = "controller_lower_joint_screws"
+"""Name of the two screws from below into those inserts."""
 
 PART_BATTERY_LEAD: str = "controller_battery_lead"
 """Name of the lead of the battery."""
@@ -114,6 +120,8 @@ _KINDS: dict[str, mech_models.PartKind] = {
     PART_POWERBOOST_INSERTS: mech_models.PartKind.INSERT,
     PART_JOINT_INSERTS: mech_models.PartKind.INSERT,
     PART_JOINT_SCREWS: mech_models.PartKind.SCREW,
+    PART_LOWER_JOINT_INSERTS: mech_models.PartKind.INSERT,
+    PART_LOWER_JOINT_SCREWS: mech_models.PartKind.SCREW,
     PART_BATTERY_LEAD: mech_models.PartKind.BATTERY,
     PART_PROGRAM_SOCKET: mech_models.PartKind.PROGRAM_SOCKET,
 }
@@ -135,7 +143,8 @@ def printed_piece_names() -> list[str]:
 
 
 def export_jobs(cad_dir: pathlib.Path, cache_dir: pathlib.Path) -> list[mech_models.ExportJob]:
-    """Every OpenSCAD job of the controller tray: the printed pieces (print frame), then the assembly parts (row frame)."""
+    """Every OpenSCAD job of the controller tray: the printed pieces (print frame; the back piece deck down), then the
+    assembly parts (row frame)."""
     printed = [
         mech_models.ExportJob(
             scad_file=cad_dir / PIECE_SCAD,

@@ -114,7 +114,7 @@ def _middle(model: fit_assembly.Assembly) -> solids.Solid:
 
 def _pieces_meet(model: fit_assembly.Assembly) -> list[mech_models.CheckResult]:
     """The back and the middle piece do not overlap, stand the seam gap apart, and meet the back piece at the panel, on the
-    wall tops and on the ledge when moved that far."""
+    wall tops, on the ledge and under both lower lugs when moved that far."""
     back, middle = _back(model), _middle(model)
     gap = solids.min_gap(back, middle)
     low, high = _SEAM_GAP_RANGE
@@ -132,6 +132,14 @@ def _pieces_meet(model: fit_assembly.Assembly) -> list[mech_models.CheckResult]:
         ("-Y wall top", (0.0, 0.0, reach), solids.clip(back, x_range=(20.0, 30.0), y_range=(-half, -inner))),
         ("ledge", (0.0, 0.0, reach), solids.clip(back, x_range=(ledge.start, ledge.end), y_range=(-inner, inner))),
     ]
+    for label, lug in zip(("+Y lower lug", "-Y lower lug"), controller_joint.lower_lugs(), strict=True):
+        region = solids.clip(
+            back,
+            x_range=(controller_tray.card_part_start_x(), max(point.x for point in lug.profile)),
+            y_range=(lug.y_span.start, lug.y_span.end),
+            z_range=(0.0, max(point.z for point in lug.profile)),
+        )
+        regions.append((label, (0.0, 0.0, reach), region))
     contacts = [
         (label, solids.overlap_volume(solids.translated(middle, offset), region)) for label, offset, region in regions
     ]
@@ -145,7 +153,7 @@ def _pieces_meet(model: fit_assembly.Assembly) -> list[mech_models.CheckResult]:
             f"{gap:.3f} (between {low:.3f} and {high:.3f})",
         ),
         fit_results.check(
-            f"middle piece, moved {reach:g} mm, meets the back piece at the panel, on both wall tops and on the ledge",
+            f"middle piece, moved {reach:g} mm, meets the back piece at the panel, on both wall tops, on the ledge and under both lower lugs",
             all(volume > constants.INTERFERENCE_TOLERANCE_MM3 for _, volume in contacts),
             ", ".join(f"{label} {volume:.3f} mm^3" for label, volume in contacts),
         ),
@@ -195,6 +203,7 @@ def _slide(model: fit_assembly.Assembly) -> mech_models.Findings:
     ])
     staying = model.union([
         controller_parts.PART_BACK_BODY,
+        controller_parts.PART_LOWER_JOINT_INSERTS,
         *controller_parts.BOARD_PART_NAMES,
         controller_parts.PART_INSERTS,
         controller_parts.PART_SCREWS,
@@ -345,7 +354,7 @@ def _screw_heads(model: fit_assembly.Assembly) -> list[solids.Solid]:
 
 
 def _joint_screws(model: fit_assembly.Assembly) -> list[mech_models.CheckResult]:
-    """The screws pass their bores and holes, their heads sit on the back face of the panel and they reach into the
+    """The screws pass their holes, their heads sit on the back face of the panel and they reach into the
     inserts."""
     screws = model.solid(controller_parts.PART_JOINT_SCREWS)
     back = _back(model)

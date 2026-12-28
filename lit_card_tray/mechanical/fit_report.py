@@ -69,15 +69,16 @@ _NOTES: tuple[str, ...] = (
     "The controller is reflashed with the box assembled: a 3-pin female 2.54 mm connector is pushed down through the",
     "opening behind the deck onto the right-angle pin header J3 of the controller board. The connector's housing is taken",
     f"as {constants.CONTROLLER_PROGRAM_SOCKET_SIZE[0]} x {constants.CONTROLLER_PROGRAM_SOCKET_SIZE[1]} x "
-    f"{constants.CONTROLLER_PROGRAM_SOCKET_SIZE[2]} mm; J3 has the body and pin dimensions of the chain's pin header. The ceiling behind",
-    "the opening starts as a bridge across it, which the 45 degree face hides from the overhang analysis; it has its own check.",
-    "The controller tray is the seventh tray. Its three pieces are printed from the body material alone, standing as in the",
-    "box. The back piece is printed with support under its deck and under the top of the wire window; the middle and front",
-    "piece need none. The flat tops of the battery bay are bridges, and the other roofs are at 45 degrees or steeper. The",
+    f"{constants.CONTROLLER_PROGRAM_SOCKET_SIZE[2]} mm; J3 has the body and pin dimensions of the chain's pin header.",
+    "The controller tray is the seventh tray. Its three pieces are printed from the body material alone. The back piece is",
+    "printed deck down, turned half a turn about X: the only support is under the faces of its two foot blocks and stands on",
+    "the ceiling of the compartment. The middle and front piece stand as in the box and need no support. The flat tops of the",
+    "battery bay and of the two screw head recesses are bridges, and the other roofs are at 45 degrees or steeper. The",
     "middle and front piece are glued; the back and middle piece are screwed together. The push button, the light sensor,",
     "the battery, its lead and plug and the PowerBoost are display models of the sizes in the constants: the PowerBoost's",
     "part heights, the shape of the pack, the place and length of its lead, the plugs and the stiffness of the printed",
-    "tongue are assumptions, and nothing has been tried on a print. The insert iron is taken as 10 mm thick at the",
+    "tongue are assumptions. The back and middle piece of an earlier version were test-printed to check their fit; the",
+    "present version has not been printed. The insert iron is taken as 10 mm thick at the",
     "PowerBoost bosses and 5 mm elsewhere, the screwdriver as 4 mm.",
 )
 

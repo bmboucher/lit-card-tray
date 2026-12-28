@@ -82,42 +82,38 @@ def standing_area(piece: models.PieceId) -> float:
     return float(((union - gaps) ^ piece_region(piece, constants.BOX_FLOOR_Z)).area())
 
 
-def deck_lip_box() -> models.Box:
-    """The strip of the underside of the controller tray's deck that the panel, the USB opening and the two bosses of the
-    PowerBoost enclose: a patch of its own, apart from the rest of the underside."""
-    lower, upper = powerboost.bosses()
-    height = controller_tray.deck_z_span().start
-    return models.Box(
-        x_span=models.Span(start=controller_tray.panel_x(), end=powerboost.usb_opening().x_span.start),
-        y_span=models.Span(start=lower.block.y_span.end, end=upper.block.y_span.start),
-        z_span=models.Span(start=height, end=height),
+def lug_footprints() -> manifold3d.CrossSection:
+    """Plan region under or over the four lugs of the controller board."""
+    return manifold3d.CrossSection.batch_boolean(
+        [box_plan(lug.block) for lug in controller_tray.lugs()], manifold3d.OpType.Add
     )
 
 
-def deck_underside_region() -> manifold3d.CrossSection:
-    """Plan region of the underside of the deck that is printed on support: from the panel to its front edge over the
-    full width, less the openings of the slits, the button hole, the sensor's lead hole, the USB opening, the footprints of
-    the PowerBoost bosses and the strip of ``deck_lip_box``."""
+def foot_block_faces() -> list[manifold3d.CrossSection]:
+    """Plan region of the face of each foot block that looks into the compartment (printed on support in the back piece,
+    which lies deck down): the block up to the compartment wall, within the compartment, less the lugs."""
+    half = constants.DRIVER_COMPARTMENT_HALF_WIDTH
+    wall = compartment.compartment_wall_span().start
+    inside = rectangle((constants.TRAY_START_X, wall), (-half, half))
+    return [(box_plan(block) ^ inside) - lug_footprints() for block in controller_tray.foot_blocks()]
+
+
+def deck_top_region() -> manifold3d.CrossSection:
+    """Plan region of the top of the deck and of the back end, on which the back piece stands on the bed: all of it up to
+    the front edge of the deck's top, less the button hole, the sensor seat, the USB opening, the programming opening and
+    the slits."""
     half = floor.half_width()
-    under = controller_tray.deck_z_span().start
-    region = rectangle((controller_tray.panel_x(), controller_tray.deck_front_x()), (-half, half))
-    cut = [box_plan(powerboost.usb_opening()), box_plan(deck_lip_box())]
-    cut += [box_plan(boss.block) for boss in powerboost.bosses()]
+    region = rectangle((constants.TRAY_START_X, controller_tray.deck_top_front_x()), (-half, half))
+    top = controller_tray.deck_z_span().end
+    cut = [box_plan(controller_tray.program_opening_box())]
     for slit in grille.slits():
-        across = [point.x for point in slit.profile if point.z == under]
+        across = [point.x for point in slit.profile if point.z == top]
         cut.append(rectangle((min(across), max(across)), _span(slit.y_span)))
-    cut += [
-        manifold3d.CrossSection.circle(hole.radius, CIRCLE_SEGMENTS).translate((hole.x_span.start, hole.y_span.start))
-        for hole in (controller_tray.button_hole(), controller_tray.sensor_lead_hole())
-    ]
+    cut += [_circle(hole) for hole in (controller_tray.button_hole(), controller_tray.sensor_seat())]
+    low, high = powerboost.usb_opening_caps()
+    cut += [_circle(low), _circle(high)]
+    cut.append(rectangle(_span(powerboost.usb_opening().x_span), (low.y_span.start, high.y_span.start)))
     return region - manifold3d.CrossSection.batch_boolean(cut, manifold3d.OpType.Add)
-
-
-def deck_column_region() -> manifold3d.CrossSection:
-    """The part of ``deck_underside_region`` under which support reaches the bed: all but what lies over the two locating
-    tenons, on which the support above them stands."""
-    tenons = [box_plan(tenon.block) for tenon in controller_tray.tenons()]
-    return deck_underside_region() - manifold3d.CrossSection.batch_boolean(tenons, manifold3d.OpType.Add)
 
 
 def box_plan_of_rect(rect: models.Rect) -> manifold3d.CrossSection:
@@ -126,6 +122,11 @@ def box_plan_of_rect(rect: models.Rect) -> manifold3d.CrossSection:
 
 
 ###### PRIVATE ######
+
+
+def _circle(rod: models.Cylinder) -> manifold3d.CrossSection:
+    """The plan outline of a vertical rod."""
+    return manifold3d.CrossSection.circle(rod.radius, CIRCLE_SEGMENTS).translate((rod.x_span.start, rod.y_span.start))
 
 
 def _span(span: models.Span) -> solids.Range:

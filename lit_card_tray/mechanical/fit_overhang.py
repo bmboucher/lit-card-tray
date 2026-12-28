@@ -1,9 +1,10 @@
 """Printability: which downward faces of a printed piece need support and which are bridges the design contains.
 
-The faces come from ``fit_patches``. Two surfaces are printed on support by design: the underside of the tray floor and the
-top of the wire window (a bridge longer than ``MAX_BRIDGE_SPAN``). Every other horizontal patch must be one of the
-faces the layout contains, found by its plan rectangle and height, and the number of patches of each kind must be the layout's. Sloped patches must be the tops of the round
-horizontal driver screw holes.
+The faces come from ``fit_patches``. Some surfaces are printed on support by design: on the regular tray the underside of
+the floor and the top of the wire window (a bridge longer than ``MAX_BRIDGE_SPAN``), on the back piece of the controller
+tray, which lies deck down, the faces of the two foot blocks. Every other horizontal patch must be one of the faces the
+layout contains, found by its plan rectangle and height, and the number of patches of each kind must be the layout's.
+Sloped patches must be the tops of the round horizontal holes.
 """
 
 import collections
@@ -24,8 +25,8 @@ KIND_RELIEF: str = "solder relief top"
 KIND_CAVITY: str = "cavity ceiling"
 KIND_INSERT: str = "insert hole end"
 KIND_ROOF: str = "hollow roof"
-KIND_DECK_UNDERSIDE: str = "deck underside"
-"""The underside of the deck of the controller tray's back piece, printed on support."""
+KIND_FOOT_BLOCK: str = "foot block face"
+"""The face of a foot block of the controller tray's back piece that looks into the compartment, printed on support."""
 
 _MATCH_HEIGHT: float = 0.02
 """Largest difference between the height of a patch and of the face of the layout it is matched with."""
@@ -98,9 +99,8 @@ def analyse(
 ) -> mech_models.Findings:
     """The checks and findings on the support a printed object needs (print frame, bed at Z = 0).
 
-    For a body piece (``piece`` given) the floor underside and, on the back piece, the top of the wire window are printed
-    on support: each must be found once at its place with the layout's area, and the area standing on the bed is compared
-    with the layout's. Every other horizontal patch must be an expected face (by plan rectangle and height), the number of
+    For a body piece (``piece`` given) each face that the design prints on support must be found once at its place with
+    the layout's area, and the area standing on the bed is compared with the layout's. Every other horizontal patch must be an expected face (by plan rectangle and height), the number of
     faces of each kind must be the layout's, and none may float. ``design`` gives the faces of a piece that is not one of
     the regular tray; without it they are those of the regular piece ``piece``.
     """
@@ -247,9 +247,10 @@ def _supported_checks(
                 f"{name}: area of the {item.kind} printed on support (mm^2)", area, item.area, fit_plan.AREA_TOLERANCE
             )
         )
+        base = "the bed" if item.support_base == 0.0 else f"the face the support stands on, at print Z {item.support_base:g}"
         checks.append(
             fit_results.zero_volume(
-                f"{name}: the space under the {item.kind} is open down to the bed (volume of the piece in the column under it, mm^3)",
+                f"{name}: the space under the {item.kind} is open down to {base} (volume of the piece in the column under it, mm^3)",
                 solids.overlap_volume(solids.from_mesh(mesh), _column(piece, item)),
                 constants.TOUCHING_OVERLAP_TOLERANCE_MM3,
                 " (limit for faces that touch the column's walls)",
@@ -257,7 +258,7 @@ def _supported_checks(
         )
     checks.append(
         fit_results.equals(
-            f"{name}: area standing on the bed, the rails, the foot blocks and the feet of the lower lugs (mm^2)",
+            f"{name}: area standing on the bed, {design.standing_on} (mm^2)",
             fit_patches.bed_area(mesh),
             design.standing_area,
             fit_plan.AREA_TOLERANCE,
@@ -267,10 +268,13 @@ def _supported_checks(
 
 
 def _column(piece: models.PieceId | models.ControllerPieceId, item: mech_models.ExpectedBridge) -> solids.Solid:
-    """The space straight below a face printed on support, from the bed to ``CONTACT_PROBE`` under the face."""
+    """The space straight below a face printed on support, from what the support stands on to ``CONTACT_PROBE`` under the
+    face."""
     height = item.height - solids.CONTACT_PROBE
-    if item.kind == KIND_DECK_UNDERSIDE:
-        return fit_plan.deck_column_region().extrude(height)
+    if item.kind == KIND_FOOT_BLOCK:
+        region = fit_plan.rectangle((item.x_start, item.x_end), (item.y_start, item.y_end)) - fit_plan.lug_footprints()
+        base = item.support_base + solids.CONTACT_PROBE
+        return region.extrude(height - base).translate((0.0, 0.0, base))
     if item.kind == KIND_FLOOR and isinstance(piece, models.PieceId):
         return fit_plan.floor_region(piece).extrude(height)
     return solids.block((item.x_start, item.x_end), (item.y_start, item.y_end), (0.0, height))

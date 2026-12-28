@@ -42,7 +42,7 @@ _MIN_ABOVE_WIRE_WINDOW: float = 3.0
 _MIN_BOSS_WALL: float = 1.5
 _MIN_ENGAGEMENT: float = 2.0
 _MIN_DECK_LIGAMENT: float = 1.2
-_MIN_PLUG_IN_OPENING: float = 0.4
+_MIN_PLUG_MARGIN: float = 0.3
 
 
 def problems() -> list[str]:
@@ -211,13 +211,14 @@ def _check_powerboost() -> list[str]:
 
 def _check_deck_openings() -> list[str]:
     opening = powerboost.usb_opening()
-    plug = powerboost.usb_plug_box()
     seat = controller_tray.sensor_seat()
-    plug_x, plug_y = constants.CONTROLLER_USB_PLUG_SIZE
-    found = check_support.at_least("USB opening over the plug along X (CONTROLLER_USB_OPENING_SIZE)", opening.x_span.length - plug_x, _MIN_PLUG_IN_OPENING)
-    found += check_support.at_least("USB opening over the plug along Y (CONTROLLER_USB_OPENING_SIZE)", opening.y_span.length - plug_y, _MIN_PLUG_IN_OPENING)
+    size_x, size_y = constants.CONTROLLER_USB_PLUG_SHEATH_SIZE
+    found = check_support.at_least(
+        "margin round the sheath of the USB plug (CONTROLLER_USB_PLUG_MARGIN)", constants.CONTROLLER_USB_PLUG_MARGIN, _MIN_PLUG_MARGIN
+    )
+    found += check_support.at_least("sheath of the USB plug is longer than wide (CONTROLLER_USB_PLUG_SHEATH_SIZE)", size_y - size_x, 0.0)
     found += check_support.at_least(
-        "USB opening inside the deck (CONTROLLER_USB_OPENING_SIZE)",
+        "USB opening inside the deck (CONTROLLER_USB_PLUG_SHEATH_SIZE)",
         min(opening.x_span.start - controller_tray.panel_x(), controller_tray.deck_top_front_x() - opening.x_span.end),
         0.0,
     )
@@ -228,21 +229,17 @@ def _check_deck_openings() -> list[str]:
     )
     for boss in powerboost.bosses():
         found += check_support.at_least(
-            "body of a USB plug to a boss of the PowerBoost (CONTROLLER_USB_OPENING_SIZE)",
-            _plug_to_boss(plug, boss.block),
+            "sheath of a USB plug to a boss of the PowerBoost (CONTROLLER_USB_PLUG_SHEATH_SIZE)",
+            _sheath_to_boss(boss.block),
             _MIN_USB_PLUG_TO_BOSS,
         )
     return found
 
 
-def _plug_to_boss(plug: models.Box, boss: models.Box) -> float:
-    """Distance from the body of a mated USB plug to what is left of a boss beside the room cut for the plug."""
-    relief = powerboost.usb_relief()
-    if relief.z_span.start > plug.z_span.start:
-        return check_support.box_gap(plug, boss)
-    return min(
-        plug.x_span.start - relief.x_span.start,
-        relief.x_span.end - plug.x_span.end,
-        plug.y_span.start - relief.y_span.start,
-        relief.y_span.end - plug.y_span.end,
-    )
+def _sheath_to_boss(boss: models.Box) -> float:
+    """Distance in plan from the sheath of a mated USB plug to a boss: from the segment between the centres of its round
+    ends to the boss block, less their radius."""
+    low, high = powerboost.usb_plug_caps()
+    gap_x = max(boss.x_span.start - low.x_span.start, low.x_span.start - boss.x_span.end, 0.0)
+    gap_y = max(boss.y_span.start - high.y_span.start, low.y_span.start - boss.y_span.end, 0.0)
+    return math.hypot(gap_x, gap_y) - low.radius

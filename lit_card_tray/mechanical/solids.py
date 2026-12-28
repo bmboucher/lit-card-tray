@@ -249,6 +249,18 @@ def cylinder(axis: int, span: Range, center: tuple[float, float], diameter: floa
     return rod.translate((center[0], center[1], span[0]))
 
 
+def profile_prism(points: list[tuple[float, float]], y_range: Range, grow: float = 0.0) -> Solid:
+    """The prism of an (X, Z) outline (either winding) over ``y_range``, the outline grown by ``grow`` with sharp corners
+    (shrunk when negative)."""
+    section = manifold3d.CrossSection([points])
+    if section.area() <= 0.0:
+        section = manifold3d.CrossSection([points[::-1]])
+    if grow != 0.0:
+        section = section.offset(grow, manifold3d.JoinType.Miter)
+    extruded = section.extrude(y_range[1] - y_range[0])
+    return extruded.rotate((QUARTER_TURN, 0.0, 0.0)).translate((0.0, y_range[1], 0.0))
+
+
 def ray_distances(solid: Solid, start: Vector, direction: Vector) -> list[float]:
     """Sorted distances from ``start`` along the unit ``direction`` to each surface the ray meets, with the repeated
     hits of a ray through a shared edge merged."""

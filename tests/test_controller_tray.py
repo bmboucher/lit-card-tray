@@ -37,6 +37,7 @@ from lit_card_tray.mechanical import (
     fit_controller,
     fit_controller_board,
     fit_deck,
+    fit_lower_joint,
     fit_overhang,
     fit_print,
     fit_program_header,
@@ -54,6 +55,8 @@ _MIN_PICTURE_COLORS: int = 20
 _CUT_MARGIN: float = 0.1
 _JOINT_DROP: float = 3.0
 _BELOW_PACK: float = 0.3
+_SCREW_DROP: float = 0.5
+_NARROWING: float = 0.3
 _POST_Y_START: float = 9.0
 """Y from which a post fills the wire window up to its edge, across the wire of the outermost hole."""
 
@@ -97,10 +100,17 @@ def test_the_layout_of_the_controller_tray_has_no_problems() -> None:
         ("CONTROLLER_PROGRAM_SOCKET_SIZE", (2.54, 7.62, 11.0)),
         ("CONTROLLER_PROGRAM_SOCKET_SIZE", (3.3, 7.62, 14.0)),
         ("CONTROLLER_PROGRAM_RELIEF_DEPTH", 1.2),
+        ("CONTROLLER_LOWER_JOINT_SCREW_Y", 21.0),
+        ("CONTROLLER_LOWER_JOINT_SCREW_Y", 24.0),
+        ("CONTROLLER_LOWER_JOINT_HEAD_RECESS_DEPTH", 1.4),
+        ("CONTROLLER_LOWER_JOINT_PAD_TOP_Z", 2.6),
+        ("CONTROLLER_USB_PLUG_MARGIN", 0.1),
+        ("CONTROLLER_USB_PLUG_SHEATH_SIZE", (5.8, 16.0)),
+        ("CONTROLLER_SENSOR_SEAT_DEPTH", 2.6),
     ],
 )
 def test_a_wrong_constant_is_reported(
-    monkeypatch: pytest.MonkeyPatch, name: str, value: float | tuple[float, float, float]
+    monkeypatch: pytest.MonkeyPatch, name: str, value: float | tuple[float, ...]
 ) -> None:
     """A wall too thin or too far back, a part in the way, a tongue too stiff, a slit too open or a rib too thin is
     found, in a message that names the constant."""
@@ -139,8 +149,8 @@ def test_the_grille_has_its_slits_and_open_area() -> None:
     """Eighteen slits, none in a solid zone, closed to a view from above."""
     slits = grille.slits()
     assert len(slits) == 18
-    assert grille.open_area() == pytest.approx(224.4, abs=0.5)
-    assert grille.flow_area() == pytest.approx(200.7, abs=0.5)
+    assert grille.open_area() == pytest.approx(226.2, abs=0.5)
+    assert grille.flow_area() == pytest.approx(202.3, abs=0.5)
     low, high = grille.sight_band()
     assert math.degrees(low) == pytest.approx(5.7, abs=0.1)
     assert math.degrees(high) == pytest.approx(42.0, abs=0.1)
@@ -168,10 +178,12 @@ def test_the_controller_tray_is_three_pieces() -> None:
 
 
 def test_the_joint_and_the_powerboost_have_their_fasteners() -> None:
-    """Two screws with inserts each, engaged far enough."""
-    assert len(fasteners.controller_joint_fasteners()) == 2
+    """Screws with inserts each, engaged far enough: four for the joint, two for the PowerBoost."""
+    assert len(fasteners.controller_joint_fasteners()) == 4
     assert len(fasteners.powerboost_fasteners()) == 2
     assert controller_joint.insert_engagement() == pytest.approx(2.3)
+    assert controller_joint.lower_insert_engagement() == pytest.approx(2.5)
+    assert controller_joint.lower_head_above_floor() == pytest.approx(0.2)
     assert powerboost.insert_engagement() == pytest.approx(2.4)
     assert powerboost.iron_room() == pytest.approx(5.44)
 
@@ -179,6 +191,47 @@ def test_the_joint_and_the_powerboost_have_their_fasteners() -> None:
 def test_the_controller_tray_has_no_opening_toward_the_box_wall() -> None:
     """The only notch for a connector is in the -Y side wall."""
     assert controller_tray.connector_notch().y_span.end < 0
+
+
+def test_the_back_piece_is_printed_deck_down() -> None:
+    """Only the back piece is turned; it stands as high as the tray's walls."""
+    back, middle, front = controller_tray.printed_pieces()
+    assert back.deck_down and not middle.deck_down and not front.deck_down
+    assert back.print_height == pytest.approx(56.0)
+
+
+def test_the_compartment_has_a_flat_ceiling_of_its_own() -> None:
+    """The ceiling is flat under the deck while that of the regular tray still rises toward the back."""
+    assert controller_tray.ceiling_z() == pytest.approx(53.0)
+    assert [point.z for point in controller_tray.compartment_profile()[2:]] == pytest.approx([53.0, 53.0])
+    assert compartment.driver_compartment_profile()[-1].z > compartment.driver_compartment_profile()[-2].z
+    assert compartment.driver_compartment_profile()[-1].z == pytest.approx(54.6)
+    assert controller_tray.board_ceiling_clearance() == pytest.approx(7.9)
+
+
+def test_the_45_degree_faces_of_the_back_piece_are_toward_the_print_bed() -> None:
+    """The lugs carry their gussets on top, the tenons are cut back at the top and the notch has a sloped bottom."""
+    for lug in controller_tray.lugs():
+        assert min(point.z for point in lug.gusset) == pytest.approx(lug.block.z_span.end)
+    low, high = constants.CONTROLLER_TENON_Z_SPAN
+    panel = controller_tray.panel_x()
+    for tenon in controller_tray.tenons():
+        corners = [value for point in tenon.profile for value in (point.x, point.z)]
+        assert corners == pytest.approx([panel, low, panel + 3.0, low, panel + 3.0, high - 3.0, panel, high])
+    notch = [(point.x, point.z) for point in controller_tray.connector_notch_profile()]
+    assert notch[1][1] - notch[0][1] == pytest.approx(notch[1][0] - notch[0][0])
+    assert notch[2][1] == pytest.approx(notch[3][1])
+
+
+def test_the_sensor_rests_on_a_cone_and_the_usb_opening_is_an_obround() -> None:
+    """Lead hole, cone and seat at their levels, and the opening round the sheath with its margin."""
+    lead, seat = controller_tray.sensor_lead_hole(), controller_tray.sensor_seat()
+    assert (lead.z_span.start, lead.z_span.end) == pytest.approx((53.0, 53.3))
+    assert seat.z_span.start == pytest.approx(54.0)
+    assert controller_tray.sensor_body().z_span.start == pytest.approx(53.8)
+    opening = powerboost.usb_opening()
+    assert (opening.x_span.length, opening.y_span.length) == pytest.approx((6.8, 11.1))
+    assert [cap.radius for cap in powerboost.usb_opening_caps()] == pytest.approx([3.4, 3.4])
 
 
 @pytest.fixture(scope="module")
@@ -234,9 +287,9 @@ def test_the_wires_of_the_wire_holes_reach_the_control_chamber(exported: Exporte
         assert [check.passed for check in findings.checks if check.name.startswith(_WIRE_LINE)] == [expected]
 
 
-def test_the_bridges_of_the_controller_tray_are_the_roofs_the_deck_and_the_wire_window(exported: Exported) -> None:
-    """The back piece is bridged at the wire window, the solder reliefs and the deck, the middle piece at the two bay
-    roofs, and the front piece nowhere."""
+def test_the_bridges_of_the_controller_tray_are_the_ones_the_design_contains(exported: Exported) -> None:
+    """The back piece is bridged at the two foot blocks (on support), the solder reliefs and the header pocket, the middle
+    piece at the two bay roofs and the two screw head recesses, and the front piece nowhere."""
     bridges = {
         check.name.split(":")[0]: check
         for check in exported.report.checks
@@ -245,9 +298,11 @@ def test_the_bridges_of_the_controller_tray_are_the_roofs_the_deck_and_the_wire_
     assert set(bridges) == {f"controller tray {piece} body" for piece in ("back", "middle", "front")}
     assert all(check.passed for check in bridges.values())
     back = bridges["controller tray back body"].detail
-    assert f"{fit_overhang.KIND_DECK_UNDERSIDE} 1 of 1" in back
-    assert f"{fit_overhang.KIND_WINDOW} 1 of 1" in back
+    assert f"{fit_overhang.KIND_FOOT_BLOCK} 2 of 2" in back
+    assert f"{fit_overhang.KIND_RELIEF} 2 of 2" in back
+    assert f"{fit_controller.KIND_PROGRAM_POCKET} 1 of 1" in back
     assert f"{fit_controller.KIND_BAY_ROOF} 2 of 2" in bridges["controller tray middle body"].detail
+    assert f"{fit_controller.KIND_HEAD_RECESS} 2 of 2" in bridges["controller tray middle body"].detail
     assert "none expected" in bridges["controller tray front body"].detail
 
 
@@ -397,7 +452,17 @@ def _no_opening() -> tuple[solids.Solid, solids.Solid]:
     return solids.block(
         (opening.x_span.start - _CUT_MARGIN, opening.x_span.end + _CUT_MARGIN),
         (opening.y_span.start - _CUT_MARGIN, opening.y_span.end + _CUT_MARGIN),
-        (compartment.ceiling_z(opening.x_span.end), constants.WALL_TOP_Z),
+        (opening.z_span.start, constants.WALL_TOP_Z),
+    ), _nothing()
+
+
+def _low_ceiling() -> tuple[solids.Solid, solids.Solid]:
+    """The compartment ceiling over the programming header is 3 mm lower."""
+    socket = controller_tray.program_socket_box()
+    return solids.block(
+        (constants.TRAY_START_X, compartment.compartment_wall_span().start),
+        (socket.y_span.start, socket.y_span.end),
+        (controller_tray.ceiling_z() - 3.0, controller_tray.ceiling_z()),
     ), _nothing()
 
 
@@ -415,7 +480,7 @@ def _no_pocket() -> tuple[solids.Solid, solids.Solid]:
     "mistake, failing",
     [
         (_no_opening, "programming connector: clearance to the tray all round, seated on the header"),
-        (_no_opening, "programming header: distance to the tray while the board slides in"),
+        (_low_ceiling, "programming header: distance to the tray while the board slides in"),
         (_no_pocket, "programming pocket: depth of its floor"),
     ],
 )
@@ -455,6 +520,138 @@ def test_joint_screws_set_too_low_are_refused(exported: Exported) -> None:
     screwdriver = [check for check in failed if check.name.startswith("screwdriver reaches joint screw")]
     assert len(screwdriver) == 2
     assert all("the controller board and its parts" in check.detail for check in screwdriver)
+
+
+def _failed_printed(exported: Exported, back: solids.Solid) -> list[str]:
+    """The failed checks of the printed pieces with the back STL replaced by ``back``."""
+    name = controller_parts.PART_BACK_BODY
+    printed = {**exported.printed.printed, name: solids.to_mesh(back)}
+    meshes = mesh_models.ControllerMeshes(printed=printed, assembly=exported.printed.assembly)
+    return [check.name for check in fit_controller.measure_printed(meshes).checks if not check.passed]
+
+
+def _back_stl(exported: Exported) -> solids.Solid:
+    return solids.from_mesh(exported.printed.printed[controller_parts.PART_BACK_BODY])
+
+
+@pytest.mark.parametrize("mistake", ["upright", "mirrored"])
+def test_a_back_piece_exported_upright_or_mirrored_is_refused(exported: Exported, mistake: str) -> None:
+    """The STL has to be the piece of the assembly turned deck down."""
+    part = next(item for item in exported.printed.assembly if item.name == controller_parts.PART_BACK_BODY)
+    back = solids.from_mesh(part.mesh) if mistake == "upright" else _back_stl(exported).mirror((0.0, 1.0, 0.0))
+    failed = _failed_printed(exported, back)
+    assert any("turned back into the row frame" in name for name in failed), failed
+
+
+def test_a_lug_without_its_45_degree_face_is_refused(exported: Exported) -> None:
+    """Without it the lug is an overhang in the deck down print."""
+    lug = controller_tray.lugs()[2]
+    top, bed = lug.block.z_span.end, constants.WALL_TOP_Z
+    gusset_top = max(point.z for point in lug.gusset)
+    removed = solids.block(
+        (lug.block.x_span.start, lug.block.x_span.end),
+        (-lug.block.y_span.end, -lug.block.y_span.start + _CUT_MARGIN),
+        (bed - gusset_top - _CUT_MARGIN, bed - top),
+    )
+    failed = _failed_printed(exported, solids.difference(_back_stl(exported), removed))
+    assert any("every horizontal bridge is one the design contains" in name for name in failed), failed
+
+
+def test_a_post_under_a_foot_block_is_refused(exported: Exported) -> None:
+    """The support under a foot block stands on a ceiling with nothing on it."""
+    base = constants.WALL_TOP_Z - controller_tray.ceiling_z()
+    post = solids.block((2.0, 4.0), (18.0, 20.0), (base - _CUT_MARGIN, base + 10.0))
+    failed = _failed_printed(exported, solids.union([_back_stl(exported), post]))
+    assert any(f"the space under the {fit_overhang.KIND_FOOT_BLOCK} is open" in name for name in failed), failed
+
+
+def test_a_filled_head_recess_of_the_lower_joint_is_refused(exported: Exported) -> None:
+    """A screw head has no room in the pad."""
+    recess = controller_joint.lower_head_recesses()[0]
+    plug = solids.cylinder(
+        2, (recess.z_span.start, recess.z_span.end), (recess.x_span.start, recess.y_span.start), recess.diameter
+    )
+    model = _changed(exported, controller_parts.PART_MIDDLE_BODY, plug, _nothing())
+    failed = [check.name for check in fit_lower_joint.measure(model).checks if not check.passed]
+    assert "lower joint screws do not overlap the middle piece" in failed
+
+
+def test_a_missing_pad_of_the_lower_joint_is_refused(exported: Exported) -> None:
+    """Without its pad the middle piece does not meet the lug."""
+    pad = controller_joint.lower_pads()[0]
+    removed = solids.block(
+        (pad.x_span.start - _CUT_MARGIN, pad.x_span.end + _CUT_MARGIN),
+        (pad.y_span.start - _CUT_MARGIN, pad.y_span.end + _CUT_MARGIN),
+        (controller_tray.floor_top_z(), pad.z_span.end + _CUT_MARGIN),
+    )
+    model = _changed(exported, controller_parts.PART_MIDDLE_BODY, _nothing(), removed)
+    failed = [check.name for check in fit_deck.measure(model).checks if not check.passed]
+    assert any("under both lower lugs" in name for name in failed), failed
+
+
+def test_lower_joint_screws_set_too_low_are_refused(exported: Exported) -> None:
+    """A screw head below the floor of the box."""
+    items = exported.controller.assembly
+    screws = next(item for item in items if item.name == controller_parts.PART_LOWER_JOINT_SCREWS)
+    lowered = solids.translated(solids.from_mesh(screws.mesh), (0.0, 0.0, -_SCREW_DROP))
+    changed = mesh_models.PartMesh(spec=screws.spec, mesh=solids.to_mesh(lowered))
+    model = fit_assembly.Assembly([changed if item.name == screws.name else item for item in items])
+    failed = [check.name for check in fit_lower_joint.measure(model).checks if not check.passed]
+    assert "lower joint screws: head above the box floor" in failed
+
+
+def test_a_lower_lug_in_the_way_of_the_powerboost_is_refused(exported: Exported) -> None:
+    """A lug that reaches to Y 15 is in the column the PowerBoost goes up."""
+    lug = controller_joint.lower_lugs()[0]
+    block = solids.block(
+        (controller_tray.panel_x(), max(point.x for point in lug.profile)),
+        (15.0, lug.y_span.end),
+        (controller_joint.lower_lug_underside_z(), 8.0),
+    )
+    model = _changed(exported, controller_parts.PART_BACK_BODY, block, _nothing())
+    failed = [check.name for check in fit_battery.measure(model).checks if not check.passed]
+    assert "PowerBoost goes straight up into the chamber from below" in failed
+
+
+def test_a_block_in_the_way_of_the_button_is_refused(exported: Exported) -> None:
+    """The button comes in under the deck from the front."""
+    button = controller_tray.button_body()
+    middle_z = button.z_span.center - 12.0
+    block = solids.block(
+        (30.0, 32.0), (button.y_span.start - 2.0, button.y_span.start + 2.0), (middle_z - 1.0, middle_z + 1.0)
+    )
+    model = _changed(exported, controller_parts.PART_BACK_BODY, block, _nothing())
+    findings = fit_controller_board.measure(model, fit_assembly.Assembly(exported.row), paths.PCB_DIR)
+    failed = [check.name for check in findings.checks if not check.passed]
+    assert any(name.startswith("push button comes in under the deck") for name in failed), failed
+
+
+def test_a_rectangular_usb_opening_is_refused(exported: Exported) -> None:
+    """The corners of the obround are part of the closed deck."""
+    opening = powerboost.usb_opening()
+    removed = solids.block(
+        (opening.x_span.start, opening.x_span.end),
+        (opening.y_span.start, opening.y_span.end),
+        (opening.z_span.start - _CUT_MARGIN, opening.z_span.end + _CUT_MARGIN),
+    )
+    model = _changed(exported, controller_parts.PART_BACK_BODY, _nothing(), removed)
+    findings = fit_controller.measure_tray(model, fit_assembly.Assembly(exported.row))
+    failed = [check.name for check in findings.checks if not check.passed]
+    assert any("the deck is closed from above" in name for name in failed), failed
+
+
+def test_a_usb_opening_too_narrow_for_the_sheath_is_refused(exported: Exported) -> None:
+    """0.3 mm less on one side leaves too little room round the sheath."""
+    opening = powerboost.usb_opening()
+    middle_y = opening.y_span.center
+    strip = solids.block(
+        (opening.x_span.end - _NARROWING, opening.x_span.end + _CUT_MARGIN),
+        (middle_y - 1.0, middle_y + 1.0),
+        (opening.z_span.start, opening.z_span.end),
+    )
+    model = _changed(exported, controller_parts.PART_BACK_BODY, strip, _nothing())
+    failed = [check.name for check in fit_battery.measure(model).checks if not check.passed]
+    assert "micro-B plug sheath: room on each side above the mouth" in failed
 
 
 def test_the_pictures_of_the_controller_tray_are_drawn(exported: Exported, tmp_path: pathlib.Path) -> None:

@@ -115,6 +115,12 @@ def build_volume_check(name: str, solid: solids.Solid) -> mech_models.CheckResul
     )
 
 
+def in_row_frame(piece: models.PrintedPiece, solid: solids.Solid) -> solids.Solid:
+    """A printed piece turned and moved from its print frame back into the row frame."""
+    turned = solid.rotate((180.0, 0.0, 0.0)) if piece.deck_down else solid
+    return solids.translated(turned, (0.0, 0.0, piece.print_z_offset))
+
+
 def piece_stats(name: str, mesh: trimesh.Trimesh) -> mech_models.MeshStats:
     """Volume and mass of one printed piece."""
     volume_cm3 = float(mesh.volume) * _CM3_PER_MM3
@@ -131,6 +137,11 @@ def piece_stats(name: str, mesh: trimesh.Trimesh) -> mech_models.MeshStats:
 
 def _expected_bounds(piece: models.PrintedPiece, protrusion: float) -> mech_models.Bounds:
     half = floor.inner_half_width() if piece.kind == models.PieceKind.LIGHT_PIPES else floor.half_width()
+    if piece.deck_down:
+        return mech_models.Bounds(
+            low=(piece.x_span.start, -(half + protrusion), piece.print_z_offset - piece.z_span.end),
+            high=(piece.x_span.end, half, piece.print_z_offset - piece.z_span.start),
+        )
     return mech_models.Bounds(
         low=(piece.x_span.start, -half, piece.z_span.start - piece.print_z_offset),
         high=(piece.x_span.end, half + protrusion, piece.z_span.end - piece.print_z_offset),

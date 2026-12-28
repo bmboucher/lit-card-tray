@@ -21,7 +21,6 @@ from lit_card_tray.mechanical import (
     fit_assembly,
     fit_controller,
     fit_driver,
-    fit_overhang,
     fit_results,
     pcb_data,
     solids,
@@ -34,8 +33,8 @@ _FAB_TOLERANCE: float = 0.1
 _MIN_POCKET_TO_NEIGHBOUR: float = 0.5
 """Least distance from the pocket to the bosses, their insert holes, the tenons and the wire window."""
 
-_WALL_PROBE_Z: tuple[float, ...] = (52.0, 55.5)
-"""Heights above the compartment ceiling at which the walls of the opening are probed."""
+_WALL_PROBE_Z: tuple[float, ...] = (53.5, 55.5)
+"""Heights in the slab over the compartment at which the walls of the opening are probed."""
 
 _PROBE_LEAD: float = 0.5
 """How far in front of the compartment face of the panel the rays into the pocket start."""
@@ -142,12 +141,12 @@ def _neighbours() -> dict[str, list[models.Box]]:
         )
         for slit in grille.slits()
     ]
-    joint = [*controller_joint.counterbores(), *controller_joint.clearance_holes()]
+    joint = controller_joint.clearance_holes()
     deck = (controller_tray.button_hole(), controller_tray.sensor_seat(), controller_tray.sensor_lead_hole())
     return {
-        "joint screw counterbores and holes": [check_support.cylinder_box(rod) for rod in joint],
+        "joint screw holes": [check_support.cylinder_box(rod) for rod in joint],
         "button hole and sensor seat": [check_support.cylinder_box(hole) for hole in deck],
-        "USB opening": powerboost.deck_openings(),
+        "USB opening": [powerboost.usb_opening()],
         "slits of the grille": slits,
     }
 
@@ -192,11 +191,6 @@ def _opening_checks(body: solids.Solid, opening: models.Box) -> list[mech_models
             "programming opening: plastic left to the back end, the panel and every other opening",
             _lands(opening),
             check_program_header.MIN_LAND,
-        ),
-        fit_results.at_most(
-            "programming opening: the compartment ceiling behind it starts as a bridge of the opening's width (print)",
-            opening.y_span.length,
-            fit_overhang.MAX_BRIDGE_SPAN,
         ),
     ]
 
@@ -319,22 +313,22 @@ def _measured_pocket(body: solids.Solid) -> tuple[models.Box, list[mech_models.L
     return box, remaining
 
 
+def _prism_box(prism: models.Prism) -> models.Box:
+    """The bounding block of a prism."""
+    return models.Box(
+        x_span=models.Span(start=min(point.x for point in prism.profile), end=max(point.x for point in prism.profile)),
+        y_span=prism.y_span,
+        z_span=models.Span(start=min(point.z for point in prism.profile), end=max(point.z for point in prism.profile)),
+    )
+
+
 def _pocket_neighbours() -> list[mech_models.Labelled]:
     pocket = controller_tray.program_header_relief()
-    bosses: list[models.Box] = []
-    for boss in powerboost.bosses():
-        bosses.append(boss.block)
-        bosses.append(
-            models.Box(
-                x_span=models.Span(start=min(point.x for point in boss.gusset), end=max(point.x for point in boss.gusset)),
-                y_span=boss.block.y_span,
-                z_span=models.Span(start=min(point.z for point in boss.gusset), end=max(point.z for point in boss.gusset)),
-            )
-        )
+    bosses = [boss.block for boss in powerboost.bosses()]
     groups = {
         "PowerBoost bosses": bosses,
         "their insert holes": [check_support.cylinder_box(hole) for hole in powerboost.insert_holes()],
-        "tenons": [tenon.block for tenon in controller_tray.tenons()],
+        "tenons": [_prism_box(tenon) for tenon in controller_tray.tenons()],
         "wire window": [compartment.wire_window()],
     }
     return [

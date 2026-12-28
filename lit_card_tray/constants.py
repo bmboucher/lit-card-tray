@@ -630,13 +630,13 @@ CONTROLLER_SENSOR_ROW_Y: float = -8.0
 """Row-frame Y of the light sensor in the deck."""
 
 CONTROLLER_SENSOR_SEAT_DIAMETER: float = 5.4
-"""Diameter of the counterbore in the top of the deck that holds the 5 mm light sensor."""
+"""Diameter of the seat in the top of the deck that holds the 5 mm light sensor, above the cone at its bottom."""
 
 CONTROLLER_SENSOR_SEAT_DEPTH: float = 2.2
-"""Depth of the counterbore of the light sensor below the top of the deck."""
+"""Depth below the top of the deck at which the 5 mm body meets the 45 degree cone of its seat."""
 
 CONTROLLER_SENSOR_LEAD_HOLE_DIAMETER: float = 4.0
-"""Diameter of the hole for the sensor leads, from the bottom of the counterbore through the deck."""
+"""Diameter of the hole for the sensor leads, from the bottom of the cone of the sensor's seat through the deck."""
 
 CONTROLLER_PROGRAM_RELIEF_DEPTH: float = 1.0
 """Depth of the blind pocket in the compartment face of the panel behind the holes of the controller board's programming
@@ -680,7 +680,7 @@ CONTROLLER_TENON_Z_SPAN: tuple[float, float] = (30.0, 40.0)
 """Z extent of the two locating tenons on the front face of the compartment wall."""
 
 CONTROLLER_TENON_LENGTH: float = 3.0
-"""How far a tenon stands out of the compartment wall (X); its underside is a 45 degree gusset of the same length."""
+"""How far a tenon stands out of the compartment wall (X); its upper end is cut back at 45 degrees over the same length."""
 
 CONTROLLER_TENON_WIDTH: float = 1.5
 """Width along Y of a tenon."""
@@ -692,7 +692,8 @@ CONTROLLER_JOINT_SCREW_Z: float = 50.0
 """Row-frame Z of the two joint screws."""
 
 CONTROLLER_JOINT_COUNTERBORE_DIAMETER: float = 4.4
-"""Diameter of the bore for the head of a joint screw and the screwdriver."""
+"""Diameter of the room kept free for the head of a joint screw and the screwdriver; also the diameter of the head
+recess of a lower joint screw."""
 
 CONTROLLER_JOINT_BOSS_LENGTH: float = 4.0
 """Length along X of an insert boss of the joint."""
@@ -702,6 +703,27 @@ CONTROLLER_JOINT_BOSS_WALL: float = 1.4
 
 CONTROLLER_JOINT_BOSS_FLOOR: float = 1.6
 """Wall of a joint boss below its insert hole."""
+
+CONTROLLER_LOWER_JOINT_SCREW_Y: float = 22.0
+"""Distance from the centreline of the two screws from below that join the back and the middle piece."""
+
+CONTROLLER_LOWER_JOINT_SCREW_OFFSET: float = 3.65
+"""How far in front of the panel the axes of the lower joint screws are."""
+
+CONTROLLER_LOWER_JOINT_LUG_HALF_WIDTH: float = 3.2
+"""Half the width along Y of a lug of the back piece that takes the insert of a lower joint screw."""
+
+CONTROLLER_LOWER_JOINT_LUG_LENGTH: float = 6.65
+"""Length along X of such a lug in front of the panel."""
+
+CONTROLLER_LOWER_JOINT_LUG_TIP_HEIGHT: float = 4.7
+"""Height of such a lug at its free end; from there its top rises at 45 degrees to the panel."""
+
+CONTROLLER_LOWER_JOINT_PAD_TOP_Z: float = 3.2
+"""Row-frame Z of the top of the pad of the middle piece under such a lug."""
+
+CONTROLLER_LOWER_JOINT_HEAD_RECESS_DEPTH: float = 1.8
+"""Depth of the recess in the underside of the middle piece for the head of a lower joint screw."""
 
 CONTROLLER_INLET_X: tuple[float, ...] = (13.6, 16.6, 19.6)
 """X of the back edge of each air inlet slot in the +Y side wall."""
@@ -888,11 +910,12 @@ the insert holes, which therefore end at the face of the wall and leave the comp
 CONTROLLER_BOSS_HALF_SIZE: float = 3.2
 """Half the size in Y and Z of a boss of the PowerBoost round its hole."""
 
-CONTROLLER_USB_OPENING_SIZE: tuple[float, float] = (10.5, 12.6)
-"""Size (along X, along Y) of the opening in the deck over the micro-B connector, for the body of the plug."""
+CONTROLLER_USB_PLUG_SHEATH_SIZE: tuple[float, float] = (5.8, 10.1)
+"""Size (along X, along Y) of the plastic sheath of the micro-B plug, measured on the reference cable: a rectangle with
+two semicircular ends."""
 
-CONTROLLER_USB_PLUG_SIZE: tuple[float, float] = (8.5, 11.0)
-"""Largest size (along X, along Y) assumed for the plastic body of a micro-B plug."""
+CONTROLLER_USB_PLUG_MARGIN: float = 0.5
+"""Room round the sheath of the USB plug on each side in the opening of the deck."""
 
 ###### 3D PRINTING ######
 

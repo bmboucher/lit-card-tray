@@ -48,6 +48,9 @@ _EXPLODE_BACK_DX: float = -90.0
 _EXPLODE_FRONT_DX: float = 30.0
 _EXPLODE_SCREW_DX: float = -40.0
 """Further move of the joint screws behind the back piece."""
+
+_EXPLODE_LOWER_SCREW_DZ: float = -25.0
+"""How far the lower joint screws are drawn below the middle piece."""
 _EXPLODE_DIRECTION: tuple[float, float, float] = (-0.5, 0.65, 0.55)
 _EXPLODE_WINDOW: tuple[int, int] = (2600, 1500)
 _BOX_DIRECTION: tuple[float, float, float] = (-0.55, 0.0, 0.85)
@@ -63,7 +66,11 @@ _BOARD_NAMES: tuple[str, ...] = (
 )
 """The two boards with what is on them and their screws."""
 _FITTING_NAMES: tuple[str, ...] = (controller_parts.PART_BUTTON, controller_parts.PART_SENSOR)
-_INSERT_NAMES: tuple[str, ...] = (controller_parts.PART_INSERTS, controller_parts.PART_POWERBOOST_INSERTS)
+_INSERT_NAMES: tuple[str, ...] = (
+    controller_parts.PART_INSERTS,
+    controller_parts.PART_POWERBOOST_INSERTS,
+    controller_parts.PART_LOWER_JOINT_INSERTS,
+)
 
 
 def render_all(
@@ -91,7 +98,7 @@ def render_controller_tray(items: list[mesh_models.PartMesh], path: pathlib.Path
     views = ((back, _FRONT_ABOVE), (back, _BEHIND), (back, _PLUS_Y_SIDE), (_cut_along_button(items), _CUT))
     titles = [
         "From the front and above: deck with the grille, slanted wall, start of the card bin",
-        "From behind: controller board on its lugs, the two bores of the joint screws above it",
+        "From behind: controller board on its lugs, the two holes of the joint screws above it",
         "The +Y side: inlet slots, end of the battery pack, wires, tongue; seam under the deck",
         "Cut along the axis of the button, seen from -Y: boards, button body, pack, slanted wall",
     ]
@@ -120,12 +127,18 @@ def render_exploded(items: list[mesh_models.PartMesh], path: pathlib.Path) -> me
         },
     }
     left_out = (controller_parts.PART_BATTERY_LEAD, controller_parts.PART_PLUG)
-    scene = [render_core.shifted(item, moves.get(item.name, 0.0), 0.0) for item in items if item.name not in left_out]
+    drops = {controller_parts.PART_LOWER_JOINT_SCREWS: _EXPLODE_LOWER_SCREW_DZ}
+    scene = [
+        render_core.shifted(item, moves.get(item.name, 0.0), drops.get(item.name, 0.0))
+        for item in items
+        if item.name not in left_out
+    ]
     view = render_core.fitted_view(scene, _EXPLODE_DIRECTION, _EXPLODE_WINDOW)
     title = (
         f"The three pieces apart along X, seen from behind and the +Y side: back piece {-_EXPLODE_BACK_DX:.0f} mm back with both boards (the PowerBoost is behind the panel), "
-        f"joint screws {-_EXPLODE_SCREW_DX:.0f} mm further back,\nmiddle piece in place with the battery pack, front piece "
-        f"{_EXPLODE_FRONT_DX:.0f} mm forward (battery wires and plug not drawn)"
+        f"upper joint screws {-_EXPLODE_SCREW_DX:.0f} mm further back,\nmiddle piece in place with the battery pack, its lower "
+        f"screws {-_EXPLODE_LOWER_SCREW_DZ:.0f} mm below it, front piece {_EXPLODE_FRONT_DX:.0f} mm forward (battery wires and "
+        "plug not drawn)"
     )
     return render_core.save(mesh_models.Shot(items=scene, view=view, window=_EXPLODE_WINDOW), path, title=title)
 
@@ -138,8 +151,8 @@ def render_panel(items: list[mesh_models.PartMesh], path: pathlib.Path) -> mech_
     titles = [
         "Front of the panel, from below the deck: PowerBoost on its bosses; button, sensor",
         "Back of the panel: controller board on its lugs, the programming header at its top edge",
-        "Front of the panel without boards: two bosses with inserts, two tenons at the sides",
-        "Back of the panel without boards: lugs, screw bores, header pocket and opening",
+        "Front without boards: two bosses, two tenons, two lugs of the lower joint screws",
+        "Back of the panel without boards: lugs, screw holes, header pocket and opening",
     ]
     shots = _panel_shots(views)
     return render_core.compose(

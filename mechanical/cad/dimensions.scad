@@ -526,13 +526,13 @@ CONTROLLER_BUTTON_BODY_DEPTH = 20.0;
 // Row-frame Y of the light sensor in the deck.
 CONTROLLER_SENSOR_ROW_Y = -8.0;
 
-// Diameter of the counterbore in the top of the deck that holds the 5 mm light sensor.
+// Diameter of the seat in the top of the deck that holds the 5 mm light sensor, above the cone at its bottom.
 CONTROLLER_SENSOR_SEAT_DIAMETER = 5.4;
 
-// Depth of the counterbore of the light sensor below the top of the deck.
+// Depth below the top of the deck at which the 5 mm body meets the 45 degree cone of its seat.
 CONTROLLER_SENSOR_SEAT_DEPTH = 2.2;
 
-// Diameter of the hole for the sensor leads, from the bottom of the counterbore through the deck.
+// Diameter of the hole for the sensor leads, from the bottom of the cone of the sensor's seat through the deck.
 CONTROLLER_SENSOR_LEAD_HOLE_DIAMETER = 4.0;
 
 // Depth of the blind pocket in the compartment face of the panel behind the holes of the controller board's programming
@@ -576,7 +576,7 @@ CONTROLLER_LEDGE_GUSSET_Z = 49.5;
 // Z extent of the two locating tenons on the front face of the compartment wall.
 CONTROLLER_TENON_Z_SPAN = [30.0, 40.0];
 
-// How far a tenon stands out of the compartment wall (X); its underside is a 45 degree gusset of the same length.
+// How far a tenon stands out of the compartment wall (X); its upper end is cut back at 45 degrees over the same length.
 CONTROLLER_TENON_LENGTH = 3.0;
 
 // Width along Y of a tenon.
@@ -588,7 +588,8 @@ CONTROLLER_JOINT_SCREW_Y = 28.4;
 // Row-frame Z of the two joint screws.
 CONTROLLER_JOINT_SCREW_Z = 50.0;
 
-// Diameter of the bore for the head of a joint screw and the screwdriver.
+// Diameter of the room kept free for the head of a joint screw and the screwdriver; also the diameter of the head
+// recess of a lower joint screw.
 CONTROLLER_JOINT_COUNTERBORE_DIAMETER = 4.4;
 
 // Length along X of an insert boss of the joint.
@@ -599,6 +600,27 @@ CONTROLLER_JOINT_BOSS_WALL = 1.4;
 
 // Wall of a joint boss below its insert hole.
 CONTROLLER_JOINT_BOSS_FLOOR = 1.6;
+
+// Distance from the centreline of the two screws from below that join the back and the middle piece.
+CONTROLLER_LOWER_JOINT_SCREW_Y = 22.0;
+
+// How far in front of the panel the axes of the lower joint screws are.
+CONTROLLER_LOWER_JOINT_SCREW_OFFSET = 3.65;
+
+// Half the width along Y of a lug of the back piece that takes the insert of a lower joint screw.
+CONTROLLER_LOWER_JOINT_LUG_HALF_WIDTH = 3.2;
+
+// Length along X of such a lug in front of the panel.
+CONTROLLER_LOWER_JOINT_LUG_LENGTH = 6.65;
+
+// Height of such a lug at its free end; from there its top rises at 45 degrees to the panel.
+CONTROLLER_LOWER_JOINT_LUG_TIP_HEIGHT = 4.7;
+
+// Row-frame Z of the top of the pad of the middle piece under such a lug.
+CONTROLLER_LOWER_JOINT_PAD_TOP_Z = 3.2;
+
+// Depth of the recess in the underside of the middle piece for the head of a lower joint screw.
+CONTROLLER_LOWER_JOINT_HEAD_RECESS_DEPTH = 1.8;
 
 // X of the back edge of each air inlet slot in the +Y side wall.
 CONTROLLER_INLET_X = [13.6, 16.6, 19.6];
@@ -779,11 +801,12 @@ CONTROLLER_POWERBOOST_STANDOFF = 3.2;
 // Half the size in Y and Z of a boss of the PowerBoost round its hole.
 CONTROLLER_BOSS_HALF_SIZE = 3.2;
 
-// Size (along X, along Y) of the opening in the deck over the micro-B connector, for the body of the plug.
-CONTROLLER_USB_OPENING_SIZE = [10.5, 12.6];
+// Size (along X, along Y) of the plastic sheath of the micro-B plug, measured on the reference cable: a rectangle with
+// two semicircular ends.
+CONTROLLER_USB_PLUG_SHEATH_SIZE = [5.8, 10.1];
 
-// Largest size (along X, along Y) assumed for the plastic body of a micro-B plug.
-CONTROLLER_USB_PLUG_SIZE = [8.5, 11.0];
+// Room round the sheath of the USB plug on each side in the opening of the deck.
+CONTROLLER_USB_PLUG_MARGIN = 0.5;
 
 // ===== MECHANICAL FIT-CHECK MODEL =====
 
@@ -1719,8 +1742,38 @@ CONTROLLER_RAIL_SOLIDS = [
 // Controller tray: the wire gap of the rail under the compartment wall, past the rail along X and Z.
 CONTROLLER_RAIL_GAP_CUTTER = [[9.94, 11.56], [-10.5, 10.5], [-0.01, 5.61]];
 
+// Controller tray: outline (X, Z) of the cutter of the compartment, under its flat ceiling.
+CONTROLLER_COMPARTMENT_CUTTER_PROFILE = [[0.29, 5.59], [9.95, 5.59], [9.95, 53.0], [0.29, 53.0]];
+
+// Controller tray: the lugs of the controller board, each [box, outline (X, Z) of the 45 degree face on top, Y span].
+CONTROLLER_LUGS = [
+    [
+        [[8.45, 9.95], [24.5, 31.7], [0.0, 11.8]],
+        [[8.45, 11.8], [9.95, 11.8], [9.95, 13.3]],
+        [24.5, 31.7]
+    ],
+    [
+        [[8.45, 9.95], [-31.7, -24.5], [0.0, 11.8]],
+        [[8.45, 11.8], [9.95, 11.8], [9.95, 13.3]],
+        [-31.7, -24.5]
+    ],
+    [
+        [[8.45, 9.95], [24.5, 31.7], [38.4, 44.8]],
+        [[8.45, 44.8], [9.95, 44.8], [9.95, 46.3]],
+        [24.5, 31.7]
+    ],
+    [
+        [[8.45, 9.95], [-31.7, -24.5], [38.4, 44.8]],
+        [[8.45, 44.8], [9.95, 44.8], [9.95, 46.3]],
+        [-31.7, -24.5]
+    ]
+];
+
 // Controller tray: Y span of its one connector notch (-Y side).
 CONTROLLER_NOTCH_Y_SPAN = [-33.645, -31.69];
+
+// Controller tray: outline (X, Z) of the cutter of that notch, its sloped bottom continued past the back end.
+CONTROLLER_NOTCH_CUTTER_PROFILE = [[0.29, 12.94], [7.15, 19.8], [7.15, 36.4], [0.29, 36.4]];
 
 // Controller tray: outline (X, Z) of the deck of the back piece, before its holes.
 CONTROLLER_DECK_PROFILE = [[11.55, 53.0], [36.917962326, 53.0], [36.917962326, 53.8], [34.717962326, 56.0], [11.55, 56.0]];
@@ -1728,24 +1781,227 @@ CONTROLLER_DECK_PROFILE = [[11.55, 53.0], [36.917962326, 53.0], [36.917962326, 5
 // Controller tray: Y span of the deck.
 CONTROLLER_DECK_Y_SPAN = [-33.635, 33.635];
 
-// Controller tray: the holes through the deck, as vertical rods: the button hole, then the sensor's counterbore and lead hole.
-CONTROLLER_DECK_HOLES = [
-    [[17.35, -19.0, 53.0], [17.35, -19.0, 56.0], 7.2],
-    [[17.35, -8.0, 53.8], [17.35, -8.0, 56.0], 5.4],
-    [[17.35, -8.0, 53.0], [17.35, -8.0, 53.8], 4.0]
+// Controller tray: the button hole through the deck, as vertical rods.
+CONTROLLER_DECK_HOLES = [[[17.35, -19.0, 53.0], [17.35, -19.0, 56.0], 7.2]];
+
+// Controller tray: the seat and lead hole of the light sensor with the 45 degree cone between them, as [rings, levels] of a loft.
+CONTROLLER_SENSOR_HOLE = [
+    [
+        [
+            [19.35, -8.0],
+            [19.332889723, -7.738947616],
+            [19.281851653, -7.48236191],
+            [19.197759065, -7.234633135],
+            [19.082050808, -7.0],
+            [18.936706681, -6.782477142],
+            [18.764213562, -6.585786438],
+            [18.567522858, -6.413293319],
+            [18.35, -6.267949192],
+            [18.115366865, -6.152240935],
+            [17.86763809, -6.068148347],
+            [17.611052384, -6.017110277],
+            [17.35, -6.0],
+            [17.088947616, -6.017110277],
+            [16.83236191, -6.068148347],
+            [16.584633135, -6.152240935],
+            [16.35, -6.267949192],
+            [16.132477142, -6.413293319],
+            [15.935786438, -6.585786438],
+            [15.763293319, -6.782477142],
+            [15.617949192, -7.0],
+            [15.502240935, -7.234633135],
+            [15.418148347, -7.48236191],
+            [15.367110277, -7.738947616],
+            [15.35, -8.0],
+            [15.367110277, -8.261052384],
+            [15.418148347, -8.51763809],
+            [15.502240935, -8.765366865],
+            [15.617949192, -9.0],
+            [15.763293319, -9.217522858],
+            [15.935786438, -9.414213562],
+            [16.132477142, -9.586706681],
+            [16.35, -9.732050808],
+            [16.584633135, -9.847759065],
+            [16.83236191, -9.931851653],
+            [17.088947616, -9.982889723],
+            [17.35, -10.0],
+            [17.611052384, -9.982889723],
+            [17.86763809, -9.931851653],
+            [18.115366865, -9.847759065],
+            [18.35, -9.732050808],
+            [18.567522858, -9.586706681],
+            [18.764213562, -9.414213562],
+            [18.936706681, -9.217522858],
+            [19.082050808, -9.0],
+            [19.197759065, -8.765366865],
+            [19.281851653, -8.51763809],
+            [19.332889723, -8.261052384]
+        ],
+        [
+            [19.35, -8.0],
+            [19.332889723, -7.738947616],
+            [19.281851653, -7.48236191],
+            [19.197759065, -7.234633135],
+            [19.082050808, -7.0],
+            [18.936706681, -6.782477142],
+            [18.764213562, -6.585786438],
+            [18.567522858, -6.413293319],
+            [18.35, -6.267949192],
+            [18.115366865, -6.152240935],
+            [17.86763809, -6.068148347],
+            [17.611052384, -6.017110277],
+            [17.35, -6.0],
+            [17.088947616, -6.017110277],
+            [16.83236191, -6.068148347],
+            [16.584633135, -6.152240935],
+            [16.35, -6.267949192],
+            [16.132477142, -6.413293319],
+            [15.935786438, -6.585786438],
+            [15.763293319, -6.782477142],
+            [15.617949192, -7.0],
+            [15.502240935, -7.234633135],
+            [15.418148347, -7.48236191],
+            [15.367110277, -7.738947616],
+            [15.35, -8.0],
+            [15.367110277, -8.261052384],
+            [15.418148347, -8.51763809],
+            [15.502240935, -8.765366865],
+            [15.617949192, -9.0],
+            [15.763293319, -9.217522858],
+            [15.935786438, -9.414213562],
+            [16.132477142, -9.586706681],
+            [16.35, -9.732050808],
+            [16.584633135, -9.847759065],
+            [16.83236191, -9.931851653],
+            [17.088947616, -9.982889723],
+            [17.35, -10.0],
+            [17.611052384, -9.982889723],
+            [17.86763809, -9.931851653],
+            [18.115366865, -9.847759065],
+            [18.35, -9.732050808],
+            [18.567522858, -9.586706681],
+            [18.764213562, -9.414213562],
+            [18.936706681, -9.217522858],
+            [19.082050808, -9.0],
+            [19.197759065, -8.765366865],
+            [19.281851653, -8.51763809],
+            [19.332889723, -8.261052384]
+        ],
+        [
+            [20.05, -8.0],
+            [20.026901126, -7.647579281],
+            [19.957999731, -7.301188578],
+            [19.844474738, -6.966754733],
+            [19.68826859, -6.65],
+            [19.492054019, -6.356344142],
+            [19.259188309, -6.090811691],
+            [18.993655858, -5.857945981],
+            [18.7, -5.66173141],
+            [18.383245267, -5.505525262],
+            [18.048811422, -5.392000269],
+            [17.702420719, -5.323098874],
+            [17.35, -5.3],
+            [16.997579281, -5.323098874],
+            [16.651188578, -5.392000269],
+            [16.316754733, -5.505525262],
+            [16.0, -5.66173141],
+            [15.706344142, -5.857945981],
+            [15.440811691, -6.090811691],
+            [15.207945981, -6.356344142],
+            [15.01173141, -6.65],
+            [14.855525262, -6.966754733],
+            [14.742000269, -7.301188578],
+            [14.673098874, -7.647579281],
+            [14.65, -8.0],
+            [14.673098874, -8.352420719],
+            [14.742000269, -8.698811422],
+            [14.855525262, -9.033245267],
+            [15.01173141, -9.35],
+            [15.207945981, -9.643655858],
+            [15.440811691, -9.909188309],
+            [15.706344142, -10.142054019],
+            [16.0, -10.33826859],
+            [16.316754733, -10.494474738],
+            [16.651188578, -10.607999731],
+            [16.997579281, -10.676901126],
+            [17.35, -10.7],
+            [17.702420719, -10.676901126],
+            [18.048811422, -10.607999731],
+            [18.383245267, -10.494474738],
+            [18.7, -10.33826859],
+            [18.993655858, -10.142054019],
+            [19.259188309, -9.909188309],
+            [19.492054019, -9.643655858],
+            [19.68826859, -9.35],
+            [19.844474738, -9.033245267],
+            [19.957999731, -8.698811422],
+            [20.026901126, -8.352420719]
+        ],
+        [
+            [20.05, -8.0],
+            [20.026901126, -7.647579281],
+            [19.957999731, -7.301188578],
+            [19.844474738, -6.966754733],
+            [19.68826859, -6.65],
+            [19.492054019, -6.356344142],
+            [19.259188309, -6.090811691],
+            [18.993655858, -5.857945981],
+            [18.7, -5.66173141],
+            [18.383245267, -5.505525262],
+            [18.048811422, -5.392000269],
+            [17.702420719, -5.323098874],
+            [17.35, -5.3],
+            [16.997579281, -5.323098874],
+            [16.651188578, -5.392000269],
+            [16.316754733, -5.505525262],
+            [16.0, -5.66173141],
+            [15.706344142, -5.857945981],
+            [15.440811691, -6.090811691],
+            [15.207945981, -6.356344142],
+            [15.01173141, -6.65],
+            [14.855525262, -6.966754733],
+            [14.742000269, -7.301188578],
+            [14.673098874, -7.647579281],
+            [14.65, -8.0],
+            [14.673098874, -8.352420719],
+            [14.742000269, -8.698811422],
+            [14.855525262, -9.033245267],
+            [15.01173141, -9.35],
+            [15.207945981, -9.643655858],
+            [15.440811691, -9.909188309],
+            [15.706344142, -10.142054019],
+            [16.0, -10.33826859],
+            [16.316754733, -10.494474738],
+            [16.651188578, -10.607999731],
+            [16.997579281, -10.676901126],
+            [17.35, -10.7],
+            [17.702420719, -10.676901126],
+            [18.048811422, -10.607999731],
+            [18.383245267, -10.494474738],
+            [18.7, -10.33826859],
+            [18.993655858, -10.142054019],
+            [19.259188309, -9.909188309],
+            [19.492054019, -9.643655858],
+            [19.68826859, -9.35],
+            [19.844474738, -9.033245267],
+            [19.957999731, -8.698811422],
+            [20.026901126, -8.352420719]
+        ]
+    ],
+    [52.99, 53.3, 54.0, 56.01]
 ];
 
-// Controller tray: the USB opening, cut from the deck top down to the mouth of the connector.
-CONTROLLER_DECK_OPENINGS = [[[12.6, 23.1], [0.2, 12.8], [50.1, 56.01]]];
+// Controller tray: the two round ends of the USB opening, as vertical rods; the opening is their hull.
+CONTROLLER_USB_OPENING = [[[17.85, 4.35, 53.0], [17.85, 4.35, 56.0], 6.8], [[17.85, 8.65, 53.0], [17.85, 8.65, 56.0], 6.8]];
 
 // Controller tray: the slits of the grille, each [outline (X, Z), Y span], past both faces of the deck.
 CONTROLLER_GRILLE_SLITS = [
     [[[13.545, 56.01], [14.745, 56.01], [16.255, 52.99], [15.055, 52.99]], [19.59, 24.4]],
     [[[15.945, 56.01], [17.145, 56.01], [18.655, 52.99], [17.455, 52.99]], [18.93, 24.4]],
     [[[18.345, 56.01], [19.545, 56.01], [21.055, 52.99], [19.855, 52.99]], [18.93, 26.4]],
-    [[[20.745, 56.01], [21.945, 56.01], [23.455, 52.99], [22.255, 52.99]], [14.8, 26.4]],
-    [[[23.145, 56.01], [24.345, 56.01], [25.855, 52.99], [24.655, 52.99]], [-12.119021678, -1.8]],
-    [[[23.145, 56.01], [24.345, 56.01], [25.855, 52.99], [24.655, 52.99]], [14.8, 26.4]],
+    [[[20.745, 56.01], [21.945, 56.01], [23.455, 52.99], [22.255, 52.99]], [14.4, 26.4]],
+    [[[23.145, 56.01], [24.345, 56.01], [25.855, 52.99], [24.655, 52.99]], [-12.119021678, -1.05]],
+    [[[23.145, 56.01], [24.345, 56.01], [25.855, 52.99], [24.655, 52.99]], [14.4, 26.4]],
     [[[25.545, 56.01], [26.745, 56.01], [28.255, 52.99], [27.055, 52.99]], [-26.4, -22.708057744]],
     [[[25.545, 56.01], [26.745, 56.01], [28.255, 52.99], [27.055, 52.99]], [-12.8, -0.8]],
     [[[25.545, 56.01], [26.745, 56.01], [28.255, 52.99], [27.055, 52.99]], [0.8, 12.8]],
@@ -1760,28 +2016,26 @@ CONTROLLER_GRILLE_SLITS = [
     [[[30.345, 56.01], [31.545, 56.01], [33.055, 52.99], [31.855, 52.99]], [14.4, 26.4]]
 ];
 
-// Controller tray: the two locating tenons, each [box, gusset outline (X, Z), Y span].
+// Controller tray: the two locating tenons, each [outline (X, Z), Y span].
 CONTROLLER_TENONS = [
-    [
-        [[11.55, 14.55], [28.585, 30.085], [30.0, 40.0]],
-        [[11.55, 27.0], [14.55, 30.0], [11.55, 30.0]],
-        [28.585, 30.085]
-    ],
-    [
-        [[11.55, 14.55], [-30.085, -28.585], [30.0, 40.0]],
-        [[11.55, 27.0], [14.55, 30.0], [11.55, 30.0]],
-        [-30.085, -28.585]
-    ]
+    [[[11.55, 30.0], [14.55, 30.0], [14.55, 37.0], [11.55, 40.0]], [28.585, 30.085]],
+    [[[11.55, 30.0], [14.55, 30.0], [14.55, 37.0], [11.55, 40.0]], [-30.085, -28.585]]
 ];
 
-// Controller tray: the bores for the joint screws, as rods along X from the back end.
-CONTROLLER_JOINT_BORES = [[[0.3, 28.4, 50.0], [9.95, 28.4, 50.0], 4.4], [[0.3, -28.4, 50.0], [9.95, -28.4, 50.0], 4.4]];
+// Controller tray: the lugs of the lower joint screws, each [outline (X, Z), Y span].
+CONTROLLER_LOWER_JOINT_LUGS = [
+    [[[11.55, 3.3], [18.2, 3.3], [18.2, 8.0], [11.55, 14.65]], [18.8, 25.2]],
+    [[[11.55, 3.3], [18.2, 3.3], [18.2, 8.0], [11.55, 14.65]], [-25.2, -18.8]]
+];
+
+// Controller tray: the insert holes of the lower joint, as vertical rods.
+CONTROLLER_LOWER_JOINT_INSERT_HOLES = [[[15.2, 22.0, 3.3], [15.2, 22.0, 6.5], 3.2], [[15.2, -22.0, 3.3], [15.2, -22.0, 6.5], 3.2]];
 
 // Controller tray: the holes through the panel for the joint screws.
 CONTROLLER_JOINT_HOLES = [[[9.95, 28.4, 50.0], [11.55, 28.4, 50.0], 2.6], [[9.95, -28.4, 50.0], [11.55, -28.4, 50.0], 2.6]];
 
-// Controller tray: the opening above the programming header, from the compartment ceiling through the top.
-CONTROLLER_PROGRAM_OPENING_CUTTER = [[3.81, 7.35], [-10.65, -2.03], [47.54, 56.01]];
+// Controller tray: the opening above the programming header, through the slab over the compartment.
+CONTROLLER_PROGRAM_OPENING_CUTTER = [[3.81, 7.35], [-10.65, -2.03], [52.99, 56.01]];
 
 // Controller tray: the blind pocket in the panel behind the solder joints of the programming header.
 CONTROLLER_PROGRAM_RELIEF_CUTTER = [[9.94, 10.95], [-10.38, -2.3], [38.6, 41.6]];
@@ -1981,6 +2235,15 @@ CONTROLLER_JOINT_BOSSES = [
 
 // Controller tray: the insert holes of the joint, as rods along X from the back faces of the bosses.
 CONTROLLER_JOINT_INSERT_HOLES = [[[11.65, 28.4, 50.0], [14.85, 28.4, 50.0], 3.2], [[11.65, -28.4, 50.0], [14.85, -28.4, 50.0], 3.2]];
+
+// Controller tray: the pads under the lugs of the lower joint screws.
+CONTROLLER_LOWER_JOINT_PADS = [[[11.65, 18.2], [18.8, 25.2], [0.0, 3.2]], [[11.65, 18.2], [-25.2, -18.8], [0.0, 3.2]]];
+
+// Controller tray: the recesses for the heads of the lower joint screws, as vertical rods.
+CONTROLLER_LOWER_JOINT_RECESSES = [[[15.2, 22.0, 0.0], [15.2, 22.0, 1.8], 4.4], [[15.2, -22.0, 0.0], [15.2, -22.0, 1.8], 4.4]];
+
+// Controller tray: the holes through the pads for the lower joint screws, as vertical rods.
+CONTROLLER_LOWER_JOINT_HOLES = [[[15.2, 22.0, 0.0], [15.2, 22.0, 3.2], 2.6], [[15.2, -22.0, 0.0], [15.2, -22.0, 3.2], 2.6]];
 
 // Controller tray: the push button as [body rod, bush rod] (display model).
 CONTROLLER_BUTTON = [
@@ -2286,19 +2549,8 @@ CONTROLLER_BATTERY_LEAD_NODE = [1.5, 3.0, 1.5];
 // Controller tray: the plug of the battery lead in the PowerBoost's socket (display model).
 CONTROLLER_PLUG_BOX = [[16.35, 22.35], [17.93, 25.93], [35.43, 43.43]];
 
-// Controller tray: the bosses of the PowerBoost, each [box, gusset outline (X, Z), Y span].
-CONTROLLER_BOSSES = [
-    [
-        [[11.55, 14.75], [-5.59, 0.81], [44.36, 53.0]],
-        [[11.55, 41.16], [14.75, 44.36], [11.55, 44.36]],
-        [-5.59, 0.81]
-    ],
-    [
-        [[11.55, 14.75], [12.19, 18.59], [44.36, 53.0]],
-        [[11.55, 41.16], [14.75, 44.36], [11.55, 44.36]],
-        [12.19, 18.59]
-    ]
-];
+// Controller tray: the bosses of the PowerBoost, up to the deck.
+CONTROLLER_BOSSES = [[[11.55, 14.75], [-5.59, 0.81], [44.36, 53.0]], [[11.55, 14.75], [12.19, 18.59], [44.36, 53.0]]];
 
 // Controller tray: the insert holes in the bosses, as rods along X.
 CONTROLLER_BOSS_INSERT_HOLES = [
@@ -2321,6 +2573,17 @@ CONTROLLER_JOINT_SCREWS = [
     [[9.95, -28.4, 50.0], [13.95, -28.4, 50.0], 2.0],
     [[8.35, 28.4, 50.0], [9.95, 28.4, 50.0], 4.0],
     [[8.35, -28.4, 50.0], [9.95, -28.4, 50.0], 4.0]
+];
+
+// Controller tray: the inserts of the lower joint, as vertical rods (display model).
+CONTROLLER_LOWER_JOINT_INSERTS = [[[15.2, 22.0, 3.3], [15.2, 22.0, 6.3], 3.2], [[15.2, -22.0, 3.3], [15.2, -22.0, 6.3], 3.2]];
+
+// Controller tray: the shafts and heads of the two lower joint screws, as vertical rods.
+CONTROLLER_LOWER_JOINT_SCREWS = [
+    [[15.2, 22.0, 1.8], [15.2, 22.0, 5.8], 2.0],
+    [[15.2, -22.0, 1.8], [15.2, -22.0, 5.8], 2.0],
+    [[15.2, 22.0, 0.2], [15.2, 22.0, 1.8], 4.0],
+    [[15.2, -22.0, 0.2], [15.2, -22.0, 1.8], 4.0]
 ];
 
 // PowerBoost: its board (display model).

@@ -24,6 +24,7 @@ from lit_card_tray.mechanical import (
     fit_interference,
     fit_joint,
     fit_led_boards,
+    fit_lower_joint,
     fit_measurements,
     fit_notches,
     fit_openings,
@@ -83,12 +84,12 @@ def run(
         (HEADING_ROWS, lambda: fit_chain.measure_rows(assembly)),
         (HEADING_ACCESS, lambda: fit_access.measure(assembly)),
         (HEADING_PCB, lambda: fit_pcb.measure(assembly, boards, pcb_dir)),
-        (HEADING_CONTROLLER_PRINTED, lambda: fit_controller.measure_printed(controller.printed)),
+        (HEADING_CONTROLLER_PRINTED, lambda: fit_controller.measure_printed(controller)),
         (HEADING_CONTROLLER_TRAY, lambda: fit_controller.measure_tray(model, assembly)),
         (HEADING_CONTROLLER_BOARD, lambda: fit_controller_board.measure(model, assembly, pcb_dir)),
         (HEADING_CONTROLLER_PROGRAM, lambda: fit_program_header.measure(model, pcb_dir)),
         (HEADING_CONTROLLER_BATTERY, lambda: fit_battery.measure(model)),
-        (HEADING_CONTROLLER_JOINT, lambda: fit_deck.measure(model)),
+        (HEADING_CONTROLLER_JOINT, lambda: fit_deck.measure(model) + fit_lower_joint.measure(model)),
         (HEADING_CONTROLLER_CHAIN, lambda: fit_controller.measure_chain(model, assembly)),
     ]
     found = mech_models.Findings()

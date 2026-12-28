@@ -1,12 +1,13 @@
 """
 The controller tray, the seventh tray, in its own row frame (Y = 0 on its centreline). It is printed in three pieces.
 
-The back piece is the back end of the regular tray without the connector notch on the +Y side (the compartment for the
-controller board, the compartment wall, the lugs, the wire window, the solder reliefs and the rails) up to the front
-face of the compartment wall, the panel. Straight above the programming header (J3) of the board an opening goes from
+The back piece is the back end of the regular tray up to the front face of the compartment wall, the panel: the
+compartment for the controller board under a flat ceiling of its own, the compartment wall, the lugs with their 45 degree
+faces on top, the one connector notch (-Y side), the wire window, the solder reliefs and the rails. It is printed deck
+down. Straight above the programming header (J3) of the board an opening goes from
 the compartment to the top, and a pocket in the panel takes its solder joints. From the panel the deck reaches forward
 over the chamber, with the grille (``grille``), the button, the light sensor and the USB opening, and the panel carries
-the bosses of the PowerBoost (``powerboost``) and two locating tenons.
+the bosses of the PowerBoost (``powerboost``), two locating tenons and the two lugs of the lower joint screws.
 
 The middle piece is screwed to the back piece (``controller_joint``). It has the side walls and the floor from the
 panel, the slanted wall on which the cards lean with its head under the front edge of the deck, the battery bay behind
@@ -88,6 +89,48 @@ def front_wall_x_span() -> models.Span:
 def bin_x_span() -> models.Span:
     """X extent of the flat floor of the card bin, from the foot of the slanted wall to the front wall."""
     return models.Span(start=constants.CONTROLLER_SLANT_FOOT_X, end=front_wall_x_span().start)
+
+
+#### Back end ####
+
+
+def ceiling_z() -> float:
+    """Z of the flat ceiling of the compartment of the controller board, the underside of the deck (53)."""
+    return deck_z_span().start
+
+
+def compartment_profile() -> list[models.ProfilePoint]:
+    """Section (X, Z) of the compartment of the controller board: that of the regular tray under a flat ceiling."""
+    front = compartment.compartment_wall_span().start
+    return [
+        *compartment.driver_compartment_profile()[:2],
+        _point(front, ceiling_z()),
+        _point(constants.TRAY_START_X, ceiling_z()),
+    ]
+
+
+def board_ceiling_clearance() -> float:
+    """Gap between the top edge of the controller board and the ceiling of its compartment (7.9)."""
+    return ceiling_z() - constants.DRIVER_BOARD_BOTTOM_Z - constants.DRIVER_BOARD_HEIGHT
+
+
+def lugs() -> list[models.Lug]:
+    """The four lugs that seat the controller board: the blocks of the regular tray, each with a 45 degree face on top,
+    since the back piece is printed deck down."""
+    result: list[models.Lug] = []
+    for lug in compartment.lugs():
+        x_span, top = lug.block.x_span, lug.block.z_span.end
+        gusset = [_point(x_span.start, top), _point(x_span.end, top), _point(x_span.end, top + x_span.length)]
+        result.append(models.Lug(block=lug.block, gusset=gusset))
+    return result
+
+
+def connector_notch_profile() -> list[models.ProfilePoint]:
+    """Section (X, Z) of the one connector notch: flat roof, open at the back end, and a bottom that falls at 45 degrees
+    toward it, so that the deck down print needs no support in it."""
+    start, end = constants.TRAY_START_X, constants.CHAIN_NOTCH_END_X
+    bottom, top = constants.CHAIN_NOTCH_BOTTOM_Z, constants.CHAIN_NOTCH_TOP_Z
+    return [_point(start, bottom - (end - start)), _point(end, bottom), _point(end, top), _point(start, top)]
 
 
 #### Deck and head of the slanted wall ####
@@ -188,19 +231,17 @@ def wall_prism() -> models.Prism:
 #### Tenons and inlets ####
 
 
-def tenons() -> list[models.Lug]:
-    """The two locating tenons on the panel, inside the side walls of the middle piece, with 45 degree undersides."""
+def tenons() -> list[models.Prism]:
+    """The two locating tenons on the panel, inside the side walls of the middle piece, +Y first, their upper ends cut back
+    at 45 degrees so that the deck down print needs no support under them."""
     outer = floor.inner_half_width() - constants.CONTROLLER_LAP_GAP
     low, high = constants.CONTROLLER_TENON_Z_SPAN
     length = constants.CONTROLLER_TENON_LENGTH
-    block = models.Box(
-        x_span=models.Span(start=panel_x(), end=panel_x() + length),
-        y_span=models.Span(start=outer - constants.CONTROLLER_TENON_WIDTH, end=outer),
-        z_span=models.Span(start=low, end=high),
-    )
-    gusset = [_point(panel_x(), low - length), _point(panel_x() + length, low), _point(panel_x(), low)]
-    tenon = models.Lug(block=block, gusset=gusset)
-    return [tenon, models.Lug(block=block.mirrored_y(), gusset=gusset)]
+    panel = panel_x()
+    profile = [_point(panel, low), _point(panel + length, low), _point(panel + length, high - length), _point(panel, high)]
+    y_span = models.Span(start=outer - constants.CONTROLLER_TENON_WIDTH, end=outer)
+    mirrored = models.Span(start=-y_span.end, end=-y_span.start)
+    return [models.Prism(profile=profile, y_span=y_span), models.Prism(profile=profile, y_span=mirrored)]
 
 
 def inlet_slots() -> list[models.Prism]:
@@ -306,8 +347,15 @@ def rail_gap() -> models.Box:
 
 
 def connector_notch() -> models.Box:
-    """The one connector notch, through the -Y side wall, for the pins of the header of the controller board."""
-    return next(notch for notch in compartment.connector_notches() if notch.y_span.end < 0)
+    """The bounding block of the one connector notch, through the -Y side wall, for the pins of the header of the
+    controller board (its shape is ``connector_notch_profile``)."""
+    notch = next(notch for notch in compartment.connector_notches() if notch.y_span.end < 0)
+    profile = connector_notch_profile()
+    return models.Box(
+        x_span=models.Span(start=min(point.x for point in profile), end=max(point.x for point in profile)),
+        y_span=notch.y_span,
+        z_span=models.Span(start=min(point.z for point in profile), end=max(point.z for point in profile)),
+    )
 
 
 #### Programming header ####
@@ -366,14 +414,14 @@ def program_socket_box() -> models.Box:
 
 def program_opening_box() -> models.Box:
     """The opening with vertical walls from the compartment ceiling to the top of the back piece, straight above J3, for
-    the programming connector. Its bottom is the lowest point of the ceiling that it cuts."""
+    the programming connector."""
     socket = program_socket_box()
     clearance = constants.CONTROLLER_PROGRAM_SOCKET_CLEARANCE
     x_span = models.Span(start=socket.x_span.start - clearance, end=socket.x_span.end + clearance)
     return models.Box(
         x_span=x_span,
         y_span=models.Span(start=socket.y_span.start - clearance, end=socket.y_span.end + clearance),
-        z_span=models.Span(start=compartment.ceiling_z(x_span.end), end=constants.WALL_TOP_Z),
+        z_span=models.Span(start=ceiling_z(), end=constants.WALL_TOP_Z),
     )
 
 
@@ -418,14 +466,17 @@ def button_body() -> models.Cylinder:
 
 
 def sensor_seat() -> models.Cylinder:
-    """The counterbore in the top of the deck that holds the light sensor."""
-    span = models.Span(start=constants.WALL_TOP_Z - constants.CONTROLLER_SENSOR_SEAT_DEPTH, end=constants.WALL_TOP_Z)
+    """The seat in the top of the deck that holds the light sensor, down to the top of the 45 degree cone on whose face the
+    body rests."""
+    cone_top = constants.CONTROLLER_SENSOR_SEAT_DEPTH - (constants.CONTROLLER_SENSOR_SEAT_DIAMETER - _SENSOR_BODY_DIAMETER) / 2
+    span = models.Span(start=constants.WALL_TOP_Z - cone_top, end=constants.WALL_TOP_Z)
     return _deck_rod(constants.CONTROLLER_SENSOR_SEAT_DIAMETER, constants.CONTROLLER_SENSOR_ROW_Y, span)
 
 
 def sensor_lead_hole() -> models.Cylinder:
-    """The hole for the sensor leads from the bottom of the counterbore through the deck."""
-    span = models.Span(start=deck_z_span().start, end=sensor_seat().z_span.start)
+    """The straight hole for the sensor leads, from the underside of the deck to the bottom of the cone of the seat."""
+    cone_height = (constants.CONTROLLER_SENSOR_SEAT_DIAMETER - constants.CONTROLLER_SENSOR_LEAD_HOLE_DIAMETER) / 2
+    span = models.Span(start=deck_z_span().start, end=sensor_seat().z_span.start - cone_height)
     return _deck_rod(constants.CONTROLLER_SENSOR_LEAD_HOLE_DIAMETER, constants.CONTROLLER_SENSOR_ROW_Y, span)
 
 
@@ -435,8 +486,9 @@ def button_bush() -> models.Cylinder:
 
 
 def sensor_body() -> models.Cylinder:
-    """The 5 mm light sensor in its counterbore, its top flush with the deck (a display model)."""
-    return _deck_rod(_SENSOR_BODY_DIAMETER, constants.CONTROLLER_SENSOR_ROW_Y, sensor_seat().z_span)
+    """The 5 mm light sensor in its seat, its top flush with the deck (a display model)."""
+    span = models.Span(start=constants.WALL_TOP_Z - constants.CONTROLLER_SENSOR_SEAT_DEPTH, end=constants.WALL_TOP_Z)
+    return _deck_rod(_SENSOR_BODY_DIAMETER, constants.CONTROLLER_SENSOR_ROW_Y, span)
 
 
 #### Printed pieces ####
@@ -471,8 +523,9 @@ def printed_pieces() -> list[models.PrintedPiece]:
             piece=piece,
             x_span=x_span,
             z_span=z_span,
-            print_z_offset=constants.BOX_FLOOR_Z,
+            print_z_offset=constants.WALL_TOP_Z if piece == models.ControllerPieceId.BACK else constants.BOX_FLOOR_Z,
             slot_indices=[],
+            deck_down=piece == models.ControllerPieceId.BACK,
         )
         for piece, x_span in spans.items()
     ]

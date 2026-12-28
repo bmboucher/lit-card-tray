@@ -2,16 +2,17 @@
 
 ## 1.1.0 (not yet released)
 
-The seventh tray, with a controller. Nothing of it has been printed, assembled, powered or ordered, and no firmware has
-run on hardware. The LED board (revision A), the driver board (revision B), the card tray and the test jig hardware are
+The seventh tray, with a controller. The back and middle piece of an earlier version of the controller tray were
+test-printed to check their fit; the present version has not been printed. Nothing of it has been assembled, powered or
+ordered, and no firmware has run on hardware. The LED board (revision A), the driver board (revision B), the card tray and the test jig hardware are
 unchanged. The test jig has been ordered; it has not been assembled or used.
 
 - **Controller tray.** Three printed pieces (`controller_tray_back_body.stl`, `controller_tray_middle_body.stl`,
-  `controller_tray_front_body.stl`). The back piece has the back compartment of the card tray with one connector notch
-  and a deck with a push button, a light sensor, a slanted grille and a USB opening, over a PowerBoost 1000C on
-  heat-set inserts. The middle piece has a slanted wall on which the cards lean, at an angle derived so that they clear
+  `controller_tray_front_body.stl`). The back piece is printed deck down, with support only under its two foot blocks.
+  It has the back compartment of the card tray under a flat ceiling, with one connector notch and a deck with a push
+  button, a light sensor, a slanted grille and an obround USB opening, over a PowerBoost 1000C on heat-set inserts. The middle piece has a slanted wall on which the cards lean, at an angle derived so that they clear
   the lid like a pile of ten cards in a card tray (14.16 degrees), a slanted battery bay behind it and inlet slots. The
-  two are held by two M2 x 4 screws; the middle and front piece are glued, and the card bin has a flat floor. The battery
+  two are held by four M2 x 4 screws, two along the tray and two from below; the middle and front piece are glued, and the card bin has a flat floor. The battery
   pack slides in through the outer side wall and a flat tongue with a lip holds it. Its stiffness and strain are
   calculated only. A 3.54 x 8.62 mm opening through the top of the back piece, over the programming header of the
   controller board, takes a 3-pin female dupont connector (its size is assumed), and a 1.0 mm pocket in the panel takes

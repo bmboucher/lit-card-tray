@@ -1,6 +1,6 @@
 """
 The Adafruit PowerBoost 1000C in front of the panel of the controller tray, in the tray's row frame: the board and its
-parts, the two bosses with inserts that carry it, its screws, and the USB opening in the deck over it.
+parts, the two bosses with inserts that carry it, its screws, and the obround USB opening in the deck over it.
 
 The board stands upright with its micro-B connector up and its components toward +X, so board x runs downward and board
 y toward +Y.
@@ -76,7 +76,8 @@ def component_boxes() -> list[models.Box]:
 
 
 def bosses() -> list[models.Lug]:
-    """The two bosses on the compartment wall at the mounting holes, joined to the deck above, with a 45 degree underside."""
+    """The two bosses on the compartment wall at the mounting holes, joined to the deck above. They need no gusset: the
+    back piece is printed deck down."""
     wall = compartment.compartment_wall_span().end
     half = constants.CONTROLLER_BOSS_HALF_SIZE
     result: list[models.Lug] = []
@@ -87,12 +88,7 @@ def bosses() -> list[models.Lug]:
             y_span=models.Span(start=row_y(board_y) - half, end=row_y(board_y) + half),
             z_span=models.Span(start=low, end=controller_tray.deck_z_span().start),
         )
-        gusset = [
-            models.ProfilePoint(x=wall, z=low - constants.CONTROLLER_POWERBOOST_STANDOFF),
-            models.ProfilePoint(x=back_x(), z=low),
-            models.ProfilePoint(x=wall, z=low),
-        ]
-        result.append(models.Lug(block=block, gusset=gusset))
+        result.append(models.Lug(block=block, gusset=[]))
     return result
 
 
@@ -134,42 +130,49 @@ def screw_heads() -> list[models.Cylinder]:
 
 
 def usb_opening() -> models.Box:
-    """The opening through the deck over the micro-B connector, centred on it."""
-    length, width = constants.CONTROLLER_USB_OPENING_SIZE
-    connector = usb_box()
-    return models.Box(
-        x_span=models.Span(start=connector.x_span.center - length / 2, end=connector.x_span.center + length / 2),
-        y_span=models.Span(start=connector.y_span.center - width / 2, end=connector.y_span.center + width / 2),
-        z_span=controller_tray.deck_z_span(),
-    )
+    """The bounding block of the obround opening through the deck over the micro-B connector, centred on it: the sheath of
+    the plug with ``CONTROLLER_USB_PLUG_MARGIN`` all round."""
+    margin = constants.CONTROLLER_USB_PLUG_MARGIN
+    size_x, size_y = constants.CONTROLLER_USB_PLUG_SHEATH_SIZE
+    return _plug_block(size_x + 2 * margin, size_y + 2 * margin, controller_tray.deck_z_span())
 
 
 def usb_plug_box() -> models.Box:
-    """The room of the plastic body of a mated micro-B plug, from the mouth of the connector up through the deck."""
-    size_x, size_y = constants.CONTROLLER_USB_PLUG_SIZE
+    """The bounding block of the sheath of a mated micro-B plug, from the mouth of the connector up through the deck."""
+    size_x, size_y = constants.CONTROLLER_USB_PLUG_SHEATH_SIZE
+    return _plug_block(size_x, size_y, models.Span(start=usb_box().z_span.end, end=constants.WALL_TOP_Z))
+
+
+def usb_opening_caps() -> list[models.Cylinder]:
+    """The two round ends of the USB opening, -Y first; the opening is their hull."""
+    return _caps(usb_opening())
+
+
+def usb_plug_caps() -> list[models.Cylinder]:
+    """The two round ends of the sheath of the plug, -Y first; the sheath is their hull."""
+    return _caps(usb_plug_box())
+
+
+###### PRIVATE ######
+
+
+def _plug_block(size_x: float, size_y: float, z_span: models.Span) -> models.Box:
+    """A block of the given plan size on the axis of the connector."""
     connector = usb_box()
     return models.Box(
         x_span=models.Span(start=connector.x_span.center - size_x / 2, end=connector.x_span.center + size_x / 2),
         y_span=models.Span(start=connector.y_span.center - size_y / 2, end=connector.y_span.center + size_y / 2),
-        z_span=models.Span(start=connector.z_span.end, end=constants.WALL_TOP_Z),
+        z_span=z_span,
     )
 
 
-def usb_relief() -> models.Box:
-    """The room cut for the body of the USB plug: the outline of the USB opening from the top of the deck down to the
-    mouth of the connector, through the deck and the inner corners of the two bosses."""
-    opening = usb_opening()
-    z_span = models.Span(start=usb_box().z_span.end, end=opening.z_span.end)
-    return models.Box(x_span=opening.x_span, y_span=opening.y_span, z_span=z_span)
-
-
-def deck_openings() -> list[models.Box]:
-    """The rectangular openings through the deck: the USB opening, cut down to the connector as ``usb_relief`` (the slits
-    of the grille are in ``grille``)."""
-    return [usb_relief()]
-
-
-###### PRIVATE ######
+def _caps(outline: models.Box) -> list[models.Cylinder]:
+    """The round ends of an obround that is longer along Y and fills ``outline``."""
+    diameter = outline.x_span.length
+    return [
+        floor.vertical_cylinder(diameter, outline.x_span.center, position_y, outline.z_span)
+        for position_y in (outline.y_span.start + diameter / 2, outline.y_span.end - diameter / 2)
+    ]
 
 
 def _y_span(start: float, end: float) -> models.Span:

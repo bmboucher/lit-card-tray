@@ -81,12 +81,12 @@ def slant_angle() -> float:
 
 
 def open_area() -> float:
-    """Area of all slits at a surface of the deck (224.4 mm2)."""
+    """Area of all slits at a surface of the deck (226.2 mm2)."""
     return sum(slit.y_span.length for slit in slits()) * constants.CONTROLLER_GRILLE_SLIT_WIDTH
 
 
 def flow_area() -> float:
-    """Area of all slits across their own direction (200.7 mm2)."""
+    """Area of all slits across their own direction (202.3 mm2)."""
     return open_area() * math.cos(slant_angle())
 
 

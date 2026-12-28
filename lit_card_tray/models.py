@@ -360,12 +360,12 @@ class CrossPrism(pydantic.BaseModel):
 
 
 class Lug(pydantic.BaseModel):
-    """A seat or boss on the compartment wall: a block, with or without a 45 degree gusset under it."""
+    """A seat or boss on the compartment wall: a block, with or without a 45 degree gusset under or on top of it."""
 
     block: Box
     gusset: list[ProfilePoint]
-    """(X, Z) triangle of the 45 degree underside, extruded over the Y span of ``block``; empty where the block stands on
-    the floor."""
+    """(X, Z) triangle of the 45 degree face, extruded over the Y span of ``block``; empty where the block stands on the
+    floor or hangs from the deck."""
 
 
 class Fastener(pydantic.BaseModel):
@@ -421,8 +421,12 @@ class PrintedPiece(pydantic.BaseModel):
     """Row-frame Z that is Z = 0 on the print bed (0: every piece stands on the bed on its rails)."""
     slot_indices: list[int]
     """Slots whose divider region, tile and light pipe belong to the piece."""
+    deck_down: bool = False
+    """Printed turned half a turn about X, its top on the bed."""
 
     @property
     def print_height(self) -> float:
         """Height of the piece standing on the bed."""
+        if self.deck_down:
+            return self.print_z_offset - self.z_span.start
         return self.z_span.end - self.print_z_offset

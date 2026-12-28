@@ -11,7 +11,8 @@
 //          controller_components, controller_header, controller_joints, controller_inserts, controller_screws,
 //          controller_button, controller_sensor, controller_battery, controller_battery_lead, controller_battery_plug,
 //          controller_powerboost, controller_powerboost_parts, controller_powerboost_screws,
-//          controller_powerboost_inserts, controller_joint_inserts, controller_joint_screws, controller_program_socket
+//          controller_powerboost_inserts, controller_joint_inserts, controller_joint_screws,
+//          controller_lower_joint_inserts, controller_lower_joint_screws, controller_program_socket
 
 include <dimensions.scad>
 include <lib/colors.scad>
@@ -48,6 +49,10 @@ selected("controller_powerboost_inserts") color(INSERT_COLOR)
 selected("controller_joint_inserts") color(INSERT_COLOR)
     for (insert = CONTROLLER_JOINT_INSERTS) tube(insert, SCREW_DIAMETER);
 selected("controller_joint_screws") color(SCREW_COLOR) for (screw_part = CONTROLLER_JOINT_SCREWS) rod(screw_part);
+selected("controller_lower_joint_inserts") color(INSERT_COLOR)
+    for (insert = CONTROLLER_LOWER_JOINT_INSERTS) tube(insert, SCREW_DIAMETER);
+selected("controller_lower_joint_screws") color(SCREW_COLOR)
+    for (screw_part = CONTROLLER_LOWER_JOINT_SCREWS) rod(screw_part);
 selected("controller_program_socket") color(CHAIN_COLOR) difference() {
     box_of(CONTROLLER_PROGRAM_SOCKET[0]);
     for (bore = CONTROLLER_PROGRAM_SOCKET[1]) box_of(bore);

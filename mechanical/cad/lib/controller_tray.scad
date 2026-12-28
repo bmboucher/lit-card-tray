@@ -1,15 +1,16 @@
 // controller_tray.scad - the controller tray and its three printed pieces, in its own row frame (X, Y, Z).
 //
-// The back piece is the back end of the regular tray without the connector notch on the +Y side (the compartment, the
-// lugs, the wire window, the solder reliefs and the rails beside the compartment) up to the front face of the
-// compartment wall, with the deck and its grille in front of that wall, the bosses of the PowerBoost and two locating
-// tenons on it, the bores of the two joint screws, the opening above the board's programming header and the pocket
-// behind its solder joints.
+// The back piece is the back end of the regular tray up to the front face of the compartment wall: the compartment
+// under a flat ceiling of its own, lugs with their 45 degree faces on top, one connector notch with a sloped bottom,
+// the wire window, the solder reliefs and the rails beside the compartment. In front of that wall it has the deck and
+// its grille, the bosses of the PowerBoost, two locating tenons and the lugs of the two lower joint screws; through it
+// the holes of the two upper joint screws, the opening above the board's programming header and the pocket behind its
+// solder joints. It is printed deck down.
 //
 // The middle and the front piece are one solid, the card part, cut into two with the cut regions of the regular tray:
 // side walls and floor from the compartment wall on, the slanted wall on which the cards lean with its head under the
 // deck, the battery bay through both side walls with its cradle and retaining tongue, the lead notch, the inlet slots,
-// the insert bosses of the joint, and the card bin.
+// the insert bosses of the joint and the pads of the lower joint screws, and the card bin.
 
 include <../dimensions.scad>
 use <common.scad>
@@ -31,6 +32,7 @@ module controller_tray_back_body() {
             controller_deck();
             controller_bosses();
             controller_tenons();
+            controller_lower_joint_lugs();
         }
         controller_back_cutters();
     }
@@ -69,6 +71,8 @@ module controller_card_part() {
                 profile_prism(CONTROLLER_WALL_PROFILE, CONTROLLER_WALL_Y_SPAN[0], CONTROLLER_WALL_Y_SPAN[1]);
                 profile_prism(CONTROLLER_CRADLE_PROFILE, CONTROLLER_CRADLE_Y_SPAN[0], CONTROLLER_CRADLE_Y_SPAN[1]);
                 controller_joint_bosses();
+                for (pad = CONTROLLER_LOWER_JOINT_PADS)
+                    box_of(pad);
             }
             controller_card_part_cutters();
         }
@@ -88,9 +92,10 @@ module controller_back_end() {
                     box_of(CONTROLLER_BACK_BLOCK_BOX);
                     side_walls();
                 }
-                compartment_cutter();
+                profile_prism(CONTROLLER_COMPARTMENT_CUTTER_PROFILE,
+                              -DRIVER_COMPARTMENT_HALF_WIDTH, DRIVER_COMPARTMENT_HALF_WIDTH);
             }
-            driver_lugs();
+            controller_lugs();
         }
         controller_late_cutters();
     }
@@ -103,52 +108,64 @@ module controller_late_cutters() {
     block([WIRE_WINDOW[0][0] - CUTTER_EPSILON, WIRE_WINDOW[0][1] + CUTTER_EPSILON],
           WIRE_WINDOW[1],
           [WIRE_WINDOW[2][0] - CUTTER_EPSILON, WIRE_WINDOW[2][1]]);
-    profile_prism(CONNECTOR_NOTCH_CUTTER_PROFILE, CONTROLLER_NOTCH_Y_SPAN[0], CONTROLLER_NOTCH_Y_SPAN[1]);
+    profile_prism(CONTROLLER_NOTCH_CUTTER_PROFILE, CONTROLLER_NOTCH_Y_SPAN[0], CONTROLLER_NOTCH_Y_SPAN[1]);
     for (relief = SOLDER_RELIEF_CUTTERS)
         box_of(relief);
 }
 
-// The deck with its holes and the slits of the grille (the USB opening is cut from the whole back piece). Every cutter
-// reaches past the top of the deck; a cutter that starts at the underside of the deck also reaches past it, and the counterbore of the sensor ends at its
-// floor.
+// The four lugs that seat the controller board, each with a 45 degree face on top.
+module controller_lugs() {
+    for (lug = CONTROLLER_LUGS) {
+        box_of(lug[0]);
+        profile_prism(lug[1], lug[2][0], lug[2][1]);
+    }
+}
+
+// The deck with the button hole, the seat of the sensor, the obround USB opening and the slits of the grille. Every
+// cutter reaches past the faces of the deck that it opens.
 module controller_deck() {
     difference() {
         profile_prism(CONTROLLER_DECK_PROFILE, CONTROLLER_DECK_Y_SPAN[0], CONTROLLER_DECK_Y_SPAN[1]);
         for (hole = CONTROLLER_DECK_HOLES)
-            rod(hole, open_start = hole[0][2] == CONTROLLER_DECK_PROFILE[0][1], open_end = true);
+            rod(hole, open_start = true, open_end = true);
+        loft(CONTROLLER_SENSOR_HOLE[0], CONTROLLER_SENSOR_HOLE[1]);
+        hull() {
+            for (cap = CONTROLLER_USB_OPENING)
+                rod(cap, open_start = true, open_end = true);
+        }
         for (slit = CONTROLLER_GRILLE_SLITS)
             profile_prism(slit[0], slit[1][0], slit[1][1]);
     }
 }
 
-// The two bosses of the PowerBoost on the compartment wall, up to the deck, with a 45 degree underside.
+// The two bosses of the PowerBoost on the compartment wall, up to the deck.
 module controller_bosses() {
-    for (boss = CONTROLLER_BOSSES) {
-        box_of(boss[0]);
-        profile_prism(boss[1], boss[2][0], boss[2][1]);
-    }
+    for (boss = CONTROLLER_BOSSES)
+        box_of(boss);
 }
 
-// The two locating tenons on the compartment wall, with a 45 degree underside.
+// The two locating tenons on the compartment wall, their upper ends cut back at 45 degrees.
 module controller_tenons() {
-    for (tenon = CONTROLLER_TENONS) {
-        box_of(tenon[0]);
-        profile_prism(tenon[1], tenon[2][0], tenon[2][1]);
-    }
+    for (tenon = CONTROLLER_TENONS)
+        profile_prism(tenon[0], tenon[1][0], tenon[1][1]);
 }
 
-// What is cut from the back piece after it is assembled: the room of the USB plug through the deck and the inner corners
-// of the bosses, the insert holes of the bosses, the opening above the programming header and the pocket behind its
-// solder joints, and the bores and holes of the joint screws, open at the back end.
+// The two lugs that take the inserts of the lower joint screws.
+module controller_lower_joint_lugs() {
+    for (lug = CONTROLLER_LOWER_JOINT_LUGS)
+        profile_prism(lug[0], lug[1][0], lug[1][1]);
+}
+
+// What is cut from the back piece after it is assembled: the insert holes of the PowerBoost bosses and of the lower
+// lugs, the opening above the programming header, the pocket behind its solder joints and the holes of the upper joint
+// screws.
 module controller_back_cutters() {
-    for (opening = CONTROLLER_DECK_OPENINGS)
-        box_of(opening);
     for (hole = CONTROLLER_BOSS_INSERT_HOLES)
         rod(hole, open_end = true);
+    for (hole = CONTROLLER_LOWER_JOINT_INSERT_HOLES)
+        rod(hole, open_start = true);
     box_of(CONTROLLER_PROGRAM_OPENING_CUTTER);
     box_of(CONTROLLER_PROGRAM_RELIEF_CUTTER);
-    for (bore = CONTROLLER_JOINT_BORES)
-        rod(bore, open_start = true);
     for (hole = CONTROLLER_JOINT_HOLES)
         rod(hole, open_start = true, open_end = true);
 }
@@ -160,7 +177,8 @@ module controller_joint_bosses() {
 }
 
 // Everything cut from the card part: the seat of the deck, the battery bay, the channel of the tongue, the room for a
-// finger nail, the lead notch, the inlet slots and the insert holes of the joint, open at the back face.
+// finger nail, the lead notch, the inlet slots, the insert holes of the joint (open at the back face) and the head
+// recesses and holes of the lower joint screws.
 module controller_card_part_cutters() {
     profile_prism(CONTROLLER_DECK_SEAT_PROFILE, CONTROLLER_DECK_SEAT_Y_SPAN[0], CONTROLLER_DECK_SEAT_Y_SPAN[1]);
     profile_prism(CONTROLLER_BAY_PROFILE, CONTROLLER_BAY_Y_SPAN[0], CONTROLLER_BAY_Y_SPAN[1]);
@@ -171,6 +189,10 @@ module controller_card_part_cutters() {
         profile_prism(slot[0], slot[1][0], slot[1][1]);
     for (hole = CONTROLLER_JOINT_INSERT_HOLES)
         rod(hole, open_start = true);
+    for (recess = CONTROLLER_LOWER_JOINT_RECESSES)
+        rod(recess, open_start = true);
+    for (hole = CONTROLLER_LOWER_JOINT_HOLES)
+        rod(hole, open_start = true, open_end = true);
 }
 
 // The retaining tongue: the flat cantilever and the lip at its tip.

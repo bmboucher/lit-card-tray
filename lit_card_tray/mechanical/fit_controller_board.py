@@ -51,6 +51,13 @@ _SIDE_WALL_PROBE_X: float = 0.1
 _LUG_AREA_TOLERANCE: float = 0.05
 """Largest difference in mm^2 between the contact area of a lug here and in the regular tray."""
 
+_BUTTON_ENTRY_START_X: float = 45.0
+"""X in front of the PowerBoost from which the push button is brought in under the deck."""
+
+_BUTTON_ENTRY_DROP: float = 12.0
+"""How far below its seated place the button is brought in: the thickness of the deck and up to 9 mm of bush and cap (an
+assumption; no button is chosen)."""
+
 _WIRE_HOLES_REFERENCE: str = "J4"
 """Reference of the wire holes of the controller board, which are the driver board's J4 holes."""
 
@@ -203,7 +210,7 @@ def _clearances(model: fit_assembly.Assembly) -> list[mech_models.CheckResult]:
         fit_results.equals(
             "controller board top edge to the ceiling",
             solids.min_gap(board, ceiling),
-            compartment.driver_board_ceiling_clearance(),
+            controller_tray.board_ceiling_clearance(),
             fit_results.ROUND_TOLERANCE_MM,
         ),
         fit_results.smallest_at_least("controller parts to the ceiling (each part)", ceiling_gaps, fit_driver.MIN_CEILING_CLEARANCE),
@@ -338,9 +345,22 @@ def _wire_checks(model: fit_assembly.Assembly, pcb_dir: pathlib.Path) -> list[me
     ]
 
 
+def _button_entry(button: models.Cylinder) -> solids.Solid:
+    """The space the push button passes on its way into its hole: under the deck from the front, ``_BUTTON_ENTRY_DROP``
+    below its seated place, and then straight up."""
+    bottom = button.z_span.start - _BUTTON_ENTRY_DROP
+    axis_x, axis_y = button.x_span.start, button.y_span.start
+    along = solids.block(
+        (axis_x, _BUTTON_ENTRY_START_X),
+        (axis_y - button.radius, axis_y + button.radius),
+        (bottom, button.z_span.end - _BUTTON_ENTRY_DROP),
+    )
+    return solids.union([along, _rising_column(button, bottom, button.z_span.end)])
+
+
 def _chamber_checks(model: fit_assembly.Assembly) -> list[mech_models.CheckResult]:
-    """The button and the sensor's wires go into the deck of the back piece alone, as it is assembled, and in the joined
-    tray the sensor's wires have room down to the floor and both parts stay clear of the joint bosses and the tenons."""
+    """The button and the sensor's wires go into the deck of the back piece alone, as it is assembled (the button from the
+    front, above the lower lug), and in the joined tray the sensor's wires have room down to the floor and both parts stay clear of the joint bosses and the tenons."""
     back = model.solid(controller_parts.PART_BACK_BODY)
     board = [_board_solids(model), model.solid(controller_parts.PART_JOINTS)]
     alone = solids.union([back, *board])
@@ -350,8 +370,8 @@ def _chamber_checks(model: fit_assembly.Assembly) -> list[mech_models.CheckResul
     floor_top = controller_tray.floor_top_z()
     return [
         fit_results.zero_volume(
-            "push button goes up into the deck of the back piece from below",
-            solids.overlap_volume(_rising_column(button, _BELOW_FLOOR, button.z_span.end), alone),
+            "push button comes in under the deck of the back piece from the front and goes up into its hole",
+            solids.overlap_volume(_button_entry(button), alone),
         ),
         fit_results.zero_volume(
             "sensor leads and wires reach down from the lead hole through the back piece",
@@ -385,10 +405,7 @@ def _neighbour_gaps(model: fit_assembly.Assembly) -> list[mech_models.CheckResul
             model.solid(controller_parts.PART_BACK_BODY),
             x_range=(panel + solids.CONTACT_PROBE, panel + constants.CONTROLLER_TENON_LENGTH),
             y_range=span,
-            z_range=(
-                constants.CONTROLLER_TENON_Z_SPAN[0] - constants.CONTROLLER_TENON_LENGTH,
-                constants.CONTROLLER_TENON_Z_SPAN[1],
-            ),
+            z_range=constants.CONTROLLER_TENON_Z_SPAN,
         )
         for span in (
             (half - constants.CONTROLLER_TENON_WIDTH - constants.CONTROLLER_LAP_GAP - solids.CONTACT_PROBE, half),

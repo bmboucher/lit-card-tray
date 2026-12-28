@@ -73,16 +73,15 @@ def powerboost_fasteners() -> list[models.Fastener]:
 
 
 def controller_joint_fasteners() -> list[models.Fastener]:
-    """The two fasteners that join the back and the middle piece of the controller tray, +Y first."""
+    """The four fasteners that join the back and the middle piece of the controller tray: the upper two along X, then the
+    two from below, +Y first in each pair."""
+    holes = [*controller_joint.insert_holes(), *controller_joint.lower_insert_holes()]
+    inserts = [*controller_joint.inserts(), *controller_joint.lower_inserts()]
+    shafts = [*controller_joint.screw_shafts(), *controller_joint.lower_screw_shafts()]
+    heads = [*controller_joint.screw_heads(), *controller_joint.lower_screw_heads()]
     return [
         models.Fastener(purpose=models.FastenerPurpose.CONTROLLER_JOINT, board=None, hole=hole, insert=insert, shaft=shaft, head=head)
-        for hole, insert, shaft, head in zip(
-            controller_joint.insert_holes(),
-            controller_joint.inserts(),
-            controller_joint.screw_shafts(),
-            controller_joint.screw_heads(),
-            strict=True,
-        )
+        for hole, insert, shaft, head in zip(holes, inserts, shafts, heads, strict=True)
     ]
 
 

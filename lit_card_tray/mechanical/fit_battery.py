@@ -76,9 +76,10 @@ _PROBE_WIDTH: float = 0.2
 
 _MIN_PART_GAP: float = 0.5
 _MIN_RESTING_ABOVE_TONGUE: float = 0.3
-_WIDE_PLUG_BODY: tuple[float, float] = (9.0, 12.0)
-"""Size (along X, along Y) of the widest body of a micro-B plug that has to reach the connector."""
-_MIN_PLUG_SIDE: float = 0.4
+_MIN_PLUG_SIDE: float = 0.45
+"""Room on each side of the sheath above the mouth of the connector. The opening leaves ``CONTROLLER_USB_PLUG_MARGIN``
+(0.5); two concentric 48-sided outlines that far apart measure about 0.499 between a corner and a facet, and the limit is
+kept below that."""
 _WALL_DIRECTIONS: int = 72
 """Number of directions round an insert hole in which the wall of its boss is measured."""
 _MIN_LIP_OVER_PACK: float = 2.9
@@ -599,7 +600,7 @@ def _powerboost_checks(model: fit_assembly.Assembly) -> list[mech_models.CheckRe
     screws = solids.bounds(model.solid(controller_parts.PART_POWERBOOST_SCREWS))
     engagement = inserts.high[0] - max(screws.low[0], inserts.low[0])
     usb = powerboost.usb_plug_box()
-    plug = solids.block((usb.x_span.start, usb.x_span.end), (usb.y_span.start, usb.y_span.end), (usb.z_span.start, usb.z_span.end))
+    plug = _sheath(usb.z_span.start, usb.z_span.end)
     chamber = solids.union([_back(model), model.solid(controller_parts.PART_BUTTON), model.solid(controller_parts.PART_SENSOR)])
     return [
         fit_results.smallest_at_least("PowerBoost: distance to its neighbours", gaps, _MIN_PART_GAP),
@@ -609,30 +610,24 @@ def _powerboost_checks(model: fit_assembly.Assembly) -> list[mech_models.CheckRe
     ]
 
 
-def _plug_body(size: tuple[float, float], bottom: float) -> solids.Solid:
-    """The body of a micro-B plug of the given size on the axis of the connector, from ``bottom`` up out of the deck."""
-    connector = powerboost.usb_box()
-    length, width = size
-    return solids.block(
-        (connector.x_span.center - length / 2, connector.x_span.center + length / 2),
-        (connector.y_span.center - width / 2, connector.y_span.center + width / 2),
-        (bottom, _FAR_ABOVE),
-    )
+def _sheath(bottom: float, top: float) -> solids.Solid:
+    """The sheath of a micro-B plug on the axis of the connector, from ``bottom`` to ``top``."""
+    caps = [
+        solids.cylinder(2, (bottom, top), (cap.x_span.start, cap.y_span.start), cap.diameter)
+        for cap in powerboost.usb_plug_caps()
+    ]
+    return solids.hull(solids.union(caps))
 
 
 def _plug_room_checks(model: fit_assembly.Assembly) -> list[mech_models.CheckResult]:
-    """A wide plug body reaches down to the mouth of the connector, and the usual one has room beside it."""
+    """The sheath of the plug has room beside it down to the mouth of the connector."""
     back = _back(model)
     mouth = solids.bounds(model.solid(controller_parts.PART_POWERBOOST_PARTS)).high[2]
-    wide = _plug_body(_WIDE_PLUG_BODY, mouth)
-    usual = _plug_body(constants.CONTROLLER_USB_PLUG_SIZE, mouth)
     above = solids.clip(back, z_range=(mouth + solids.CONTACT_PROBE, solids.UNBOUNDED))
-    size = f"{_WIDE_PLUG_BODY[0]:g} x {_WIDE_PLUG_BODY[1]:g} mm"
     return [
-        fit_results.zero_volume(
-            f"a micro-B plug body of {size} reaches down to the mouth of the connector", solids.overlap_volume(wide, back)
+        fit_results.at_least(
+            "micro-B plug sheath: room on each side above the mouth", solids.min_gap(_sheath(mouth, _FAR_ABOVE), above), _MIN_PLUG_SIDE
         ),
-        fit_results.at_least("micro-B plug body: room on each side above the mouth", solids.min_gap(usual, above), _MIN_PLUG_SIDE),
     ]
 
 
@@ -689,7 +684,7 @@ def _opening_checks(model: fit_assembly.Assembly) -> list[mech_models.CheckResul
 
 def _boss_walls(model: fit_assembly.Assembly) -> list[mech_models.Labelled]:
     """The thinnest plastic round each insert hole of the PowerBoost bosses, over every direction across the hole, the
-    side toward the room of the USB plug included."""
+    side toward the USB plug included."""
     back = _back(model)
     walls: list[mech_models.Labelled] = []
     for index, hole in enumerate(powerboost.insert_holes()):
@@ -804,13 +799,7 @@ def _driver_sweep(model: fit_assembly.Assembly) -> mech_models.Findings:
             0, (head.x_span.end, _DRIVER_END_X), (head.y_span.start, head.z_span.start), constants.SCREW_HEAD_DIAMETER
         )
         result = result + fit_sweeps.sweep_check(f"screw {index + 1} of the PowerBoost and its driver come straight in", path, obstacles)
-    connector = powerboost.usb_box()
-    length, width = constants.CONTROLLER_USB_PLUG_SIZE
-    plug = solids.block(
-        (connector.x_span.center - length / 2, connector.x_span.center + length / 2),
-        (connector.y_span.center - width / 2, connector.y_span.center + width / 2),
-        (connector.z_span.end, _FAR_ABOVE),
-    )
+    plug = _sheath(powerboost.usb_box().z_span.end, _FAR_ABOVE)
     obstacles["the push button"] = model.solid(controller_parts.PART_BUTTON)
     return result + fit_sweeps.sweep_check("micro-B plug goes down through the deck to the connector", plug, obstacles)
 

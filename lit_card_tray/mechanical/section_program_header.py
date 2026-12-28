@@ -71,7 +71,7 @@ def _labels(axes: "matplotlib.axes.Axes", pieces: list[mesh_models.SectionPiece]
     face_x = compartment.compartment_wall_span().start
     with section_draw.leaders_at_text_edge():
         section_draw.label_part(axes, "programming connector,\n3-pin female, plugged in", socket, (socket_box.x_span.start + 0.3, 54.0), (_LEFT_TEXT_X, 55.0))
-        section_draw.label(axes, "opening through the top", (opening.x_span.start + 0.2, 50.8), (_LEFT_TEXT_X, 51.0))
+        section_draw.label(axes, "opening through the top", (opening.x_span.start + 0.2, 54.0), (_LEFT_TEXT_X, 51.0))
         section_draw.label_part(axes, "programming header J3", header, (body_box.x_span.start + 0.4, body_box.z_span.center), (_LEFT_TEXT_X, 44.5))
         section_draw.label(axes, "compartment (open to the back)", (2.0, 40.0), (_LEFT_TEXT_X, 39.0))
         section_draw.label_part(axes, "back piece", back, (12.5, 55.0), (_RIGHT_TEXT_X, 56.3))
@@ -114,7 +114,7 @@ def _dimensions(axes: "matplotlib.axes.Axes") -> None:
         axes, (_TIPS_ARROW_X, tip), (_TIPS_ARROW_X, top), f"pin tips {section_draw.fmt(top - tip)}\nbelow the top",
         (_LEFT_TEXT_X, 47.8),
     )
-    ceiling = compartment.ceiling_z(opening.x_span.start)
+    ceiling = controller_tray.ceiling_z()
     section_draw.dimension_remote(
         axes, (opening.x_span.start, tip), (opening.x_span.start, ceiling),
         f"{section_draw.fmt(ceiling - tip)} over the pins as the\nboard slides in", (_RIGHT_TEXT_X, 50.5),

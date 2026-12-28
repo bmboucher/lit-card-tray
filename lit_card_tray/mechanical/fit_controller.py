@@ -48,8 +48,8 @@ KIND_BAY_ROOF: str = "battery bay roof"
 KIND_PROGRAM_POCKET: str = "programming pocket top"
 """Kind of the roof of the pocket behind the solder joints of the programming header."""
 
-KIND_USB_LIP: str = "deck behind the USB opening"
-"""Kind of the short strip of the deck between the panel, the USB opening and the two bosses."""
+KIND_HEAD_RECESS: str = "screw head recess top"
+"""Kind of the ceiling of the recess for the head of a lower joint screw."""
 
 _CUT_PROBE: float = 1.0
 _STRIP_HALF_WIDTH: float = 10.0
@@ -74,9 +74,11 @@ _FLOOR_PROBE_HEIGHT: float = 0.001
 """Height above the floor at which the length of the flat floor is measured."""
 
 _BORE_MARGIN: float = 0.02
-"""How much larger than the bores of the joint screws, the programming opening and its pocket the solids are that are taken
-out of the regular back end."""
+"""How much the solids are grown that hold the allowed differences between the back end and that of the regular tray."""
 
+_PRINT_FRAME_MATCH_MM3: float = 1.0
+"""Largest volume by which a piece as written to its STL file may differ from the same piece of the assembly (the two are
+separate exports). A mirrored or an upright back piece differs by hundreds of mm^3."""
 
 def load(cad_dir: pathlib.Path, cache_dir: pathlib.Path, stl_dir: pathlib.Path) -> mesh_models.ControllerMeshes:
     """The assembly parts of the controller tray with its printed pieces reloaded from the STL files as written."""
@@ -85,47 +87,54 @@ def load(cad_dir: pathlib.Path, cache_dir: pathlib.Path, stl_dir: pathlib.Path) 
     return mesh_models.ControllerMeshes(printed=printed, assembly=meshes.assembly)
 
 
-def measure_printed(printed: dict[str, trimesh.Trimesh]) -> mech_models.Findings:
-    """Per-piece checks (watertight, one solid, extents, build volume) and the support analysis."""
+def measure_printed(meshes: mesh_models.ControllerMeshes) -> mech_models.Findings:
+    """Per-piece checks (watertight, one solid, extents, build volume, the STL against the assembly) and the support
+    analysis."""
     result = mech_models.Findings()
+    assembled = {item.spec.name: item.mesh for item in meshes.assembly}
     for piece in controller_tray.printed_pieces():
         identifier = models.ControllerPieceId(piece.piece.value)
-        mesh = printed[piece.name]
+        mesh = meshes.printed[piece.name]
         name = f"controller tray {identifier.value} body"
         solid = solids.from_mesh(mesh)
         protrusion = battery_bay.tongue_protrusion() if identifier == models.ControllerPieceId.MIDDLE else 0.0
-        checks = [*fit_print.piece_checks(piece, mesh, protrusion), fit_print.build_volume_check(name, solid)]
+        checks = [
+            *fit_print.piece_checks(piece, mesh, protrusion),
+            fit_print.build_volume_check(name, solid),
+            _print_frame_check(name, piece, solid, solids.from_mesh(assembled[piece.name])),
+        ]
         result += mech_models.Findings(checks=checks)
         result += fit_overhang.analyse(name, mesh, identifier, print_design(identifier))
-    notes = [_stats_note(name, printed[name]) for name in controller_parts.printed_piece_names()]
+    notes = [_stats_note(name, meshes.printed[name]) for name in controller_parts.printed_piece_names()]
     return result + mech_models.Findings(notes=notes)
 
 
 def print_design(piece: models.ControllerPieceId) -> mech_models.PrintDesign:
-    """What the layout says one piece of the controller tray has on its downward faces and on the bed."""
+    """What the layout says one piece of the controller tray has on its downward faces and on the bed, in its print
+    frame."""
+    if piece == models.ControllerPieceId.BACK:
+        holes = [*compartment.driver_screw_holes(), *controller_joint.clearance_holes(), *powerboost.insert_holes()]
+        return mech_models.PrintDesign(
+            bridges=_back_bridges(),
+            standing_area=standing_area(piece),
+            hole_tops=[_turned_cylinder(hole) for hole in holes],
+            standing_on="the top of the deck and of the back end",
+        )
     bridges: list[mech_models.ExpectedBridge] = []
     hole_tops: list[models.Cylinder] = []
-    if piece == models.ControllerPieceId.BACK:
-        bridges = _back_bridges()
-        hole_tops = [
-            *compartment.driver_screw_holes(),
-            *controller_joint.counterbores(),
-            *controller_joint.clearance_holes(),
-            *powerboost.insert_holes(),
-        ]
-    elif piece == models.ControllerPieceId.MIDDLE:
-        bridges = _bay_roof_bridges()
+    if piece == models.ControllerPieceId.MIDDLE:
+        bridges = [*_bay_roof_bridges(), *_head_recess_bridges()]
         hole_tops = controller_joint.insert_holes()
     return mech_models.PrintDesign(bridges=bridges, standing_area=standing_area(piece), hole_tops=hole_tops)
 
 
 def standing_area(piece: models.ControllerPieceId) -> float:
-    """Plan area on which one piece stands. The back piece stands on its rails (less the wire gap) and the feet of its
-    lower lugs. The middle and the front piece stand on the side rails, the floor of the card bin and the front wall, and
-    the middle piece also on the floor under the battery bay (less the channel of the tongue and the finger scoop) and on
-    the tongue."""
+    """Plan area on which one piece stands. The back piece lies on the top of its deck and of its back end. The middle and
+    the front piece stand on the side rails, the floor of the card bin and the front wall, and the middle piece also on the
+    floor under the battery bay (less the channel of the tongue, the finger scoop and the recesses of the lower joint
+    screws) and on the tongue."""
     if piece == models.ControllerPieceId.BACK:
-        return _back_standing_area()
+        return float(fit_plan.deck_top_region().area())
     return _card_part_standing_area(piece)
 
 
@@ -171,27 +180,71 @@ def tray_body(model: fit_assembly.Assembly) -> solids.Solid:
 #### Printing ####
 
 
-def _back_bridges() -> list[mech_models.ExpectedBridge]:
-    """The top of the wire window and the underside of the deck (both on support), the tops of the solder reliefs and of
-    the programming header's pocket, and the strip of the deck behind the USB opening."""
-    window = compartment.wire_window()
-    lip = fit_plan.deck_lip_box()
-    half = floor.half_width()
-    under = controller_tray.deck_z_span().start
-    deck = models.Box(
-        x_span=models.Span(start=controller_tray.panel_x(), end=controller_tray.deck_front_x()),
-        y_span=floor.symmetric_span(half),
-        z_span=models.Span(start=under, end=under),
+def _print_frame_check(
+    name: str, piece: models.PrintedPiece, printed: solids.Solid, assembled: solids.Solid
+) -> mech_models.CheckResult:
+    """The STL file is the piece of the assembly in its print frame: turned, not mirrored."""
+    turned = fit_print.in_row_frame(piece, printed)
+    differs = solids.volume(solids.difference(turned, assembled)) + solids.volume(solids.difference(assembled, turned))
+    return fit_results.check(
+        f"{name}: the STL, turned back into the row frame, is the piece of the assembly (volume that differs, mm^3)",
+        differs <= _PRINT_FRAME_MATCH_MM3,
+        f"{differs:.3f} (at most {_PRINT_FRAME_MATCH_MM3:g})",
     )
-    pocket = controller_tray.program_header_relief()
-    faces = [
-        _bridge(KIND_PROGRAM_POCKET, pocket.z_span.end, pocket),
-        _bridge(fit_overhang.KIND_WINDOW, window.z_span.end, window, window.x_span.length * window.y_span.length),
-        *(_bridge(fit_overhang.KIND_RELIEF, relief.z_span.end, relief) for relief in compartment.solder_reliefs()),
-        _bridge(fit_overhang.KIND_DECK_UNDERSIDE, under, deck, float(fit_plan.deck_underside_region().area())),
-        _bridge(KIND_USB_LIP, under, lip),
-    ]
+
+
+def _turned(box: models.Box) -> models.Box:
+    """A box of the row frame in the print frame of the back piece: half a turn about X, the top of the deck on the bed."""
+    top = constants.WALL_TOP_Z
+    return models.Box(
+        x_span=box.x_span,
+        y_span=models.Span(start=-box.y_span.end, end=-box.y_span.start),
+        z_span=models.Span(start=top - box.z_span.end, end=top - box.z_span.start),
+    )
+
+
+def _turned_cylinder(rod: models.Cylinder) -> models.Cylinder:
+    """A cylinder of the row frame in the print frame of the back piece."""
+    box = _turned(models.Box(x_span=rod.x_span, y_span=rod.y_span, z_span=rod.z_span))
+    return models.Cylinder(axis=rod.axis, diameter=rod.diameter, x_span=box.x_span, y_span=box.y_span, z_span=box.z_span)
+
+
+def _back_bridges() -> list[mech_models.ExpectedBridge]:
+    """The faces of the two foot blocks (on support, which stands on the ceiling of the compartment), the ends of the two
+    solder reliefs and the end of the programming header's pocket, in the print frame."""
+    base = constants.WALL_TOP_Z - controller_tray.ceiling_z()
+    half = constants.DRIVER_COMPARTMENT_HALF_WIDTH
+    wall = compartment.compartment_wall_span().start
+    faces: list[mech_models.ExpectedBridge] = []
+    for block, region in zip(controller_tray.foot_blocks(), fit_plan.foot_block_faces(), strict=True):
+        face = models.Box(
+            x_span=models.Span(start=block.x_span.start, end=wall),
+            y_span=models.Span(start=max(block.y_span.start, -half), end=min(block.y_span.end, half)),
+            z_span=block.z_span,
+        )
+        turned = _turned(face)
+        bridge = _bridge(fit_overhang.KIND_FOOT_BLOCK, turned.z_span.start, turned, float(region.area()))
+        faces.append(bridge.model_copy(update={"support_base": base}))
+    for relief in compartment.solder_reliefs():
+        turned = _turned(relief)
+        faces.append(_bridge(fit_overhang.KIND_RELIEF, turned.z_span.end, turned))
+    pocket = _turned(controller_tray.program_header_relief())
+    faces.append(_bridge(KIND_PROGRAM_POCKET, pocket.z_span.end, pocket))
     return faces
+
+
+def _head_recess_bridges() -> list[mech_models.ExpectedBridge]:
+    """The ceilings of the two recesses for the heads of the lower joint screws."""
+    result: list[mech_models.ExpectedBridge] = []
+    for recess in controller_joint.lower_head_recesses():
+        height = models.Span(start=recess.z_span.end, end=recess.z_span.end)
+        square = models.Box(
+            x_span=models.Span(start=recess.x_span.start - recess.radius, end=recess.x_span.start + recess.radius),
+            y_span=models.Span(start=recess.y_span.start - recess.radius, end=recess.y_span.start + recess.radius),
+            z_span=height,
+        )
+        result.append(_bridge(KIND_HEAD_RECESS, height.end, square))
+    return result
 
 
 def _bay_roof_bridges() -> list[mech_models.ExpectedBridge]:
@@ -219,20 +272,16 @@ def _bridge(kind: str, height: float, box: models.Box, area: float | None = None
     )
 
 
-def _back_standing_area() -> float:
-    shapes = [fit_plan.box_plan(box) for box in controller_tray.rim_solids()]
-    shapes += [fit_plan.box_plan(lug.block) for lug in compartment.lugs() if lug.block.z_span.start <= constants.BOX_FLOOR_Z]
-    union = manifold3d.CrossSection.batch_boolean(shapes, manifold3d.OpType.Add) - fit_plan.box_plan(controller_tray.rail_gap())
-    half = floor.half_width()
-    return float((union ^ fit_plan.rectangle((constants.TRAY_START_X, controller_tray.panel_x()), (-half, half))).area())
-
-
 def _card_part_standing_area(piece: models.ControllerPieceId) -> float:
     half = floor.half_width()
     card_part = fit_plan.rectangle((controller_tray.card_part_start_x(), constants.TRAY_END_X), (-half, half))
     boxes = [*controller_tray.rim_solids(), controller_tray.bin_floor_box(), controller_tray.front_wall_box()]
     union = manifold3d.CrossSection.batch_boolean([fit_plan.box_plan(box) for box in boxes], manifold3d.OpType.Add)
     openings = [fit_plan.box_plan(box) for box in (battery_bay.channel_box(), battery_bay.finger_scoop())]
+    openings += [
+        manifold3d.CrossSection.circle(recess.radius, fit_plan.CIRCLE_SEGMENTS).translate((recess.x_span.start, recess.y_span.start))
+        for recess in controller_joint.lower_head_recesses()
+    ]
     union = (union ^ card_part) - manifold3d.CrossSection.batch_boolean(openings, manifold3d.OpType.Add)
     union = manifold3d.CrossSection.batch_boolean([union, fit_plan.box_plan(battery_bay.tongue_box())], manifold3d.OpType.Add)
     regular = models.PieceId.BACK if piece == models.ControllerPieceId.MIDDLE else models.PieceId.FRONT
@@ -301,9 +350,10 @@ def _deck_checks(model: fit_assembly.Assembly) -> list[mech_models.CheckResult]:
     holes = [controller_tray.button_hole(), controller_tray.sensor_seat()]
     inside, edge = _in_holes(points, holes)
     slits = [_slit_top(slit) for slit in grille.slits()]
-    in_openings, opening_edge = _in_rectangles(points, [*powerboost.deck_openings(), *slits])
+    in_slits, slit_edge = _in_rectangles(points, slits)
+    in_usb, usb_edge = _in_obround(points, powerboost.usb_opening_caps())
     in_program, program_edge = _in_rectangles(points, [controller_tray.program_opening_box()])
-    inside, edge = inside | in_openings | in_program, edge | opening_edge | program_edge
+    inside, edge = inside | in_slits | in_usb | in_program, edge | slit_edge | usb_edge | program_edge
     seam = (controller_tray.deck_top_front_x(), controller_tray.deck_top_front_x() + constants.CONTROLLER_LAP_GAP)
     edge |= (points[:, 0] > seam[0] - _HOLE_EDGE_MARGIN) & (points[:, 0] < seam[1] + _HOLE_EDGE_MARGIN)
     wrong = int(((closed == inside) & ~edge).sum())
@@ -364,6 +414,17 @@ def _in_rectangles(
         inside |= depth > 0.0
         edge |= numpy.abs(depth) < _HOLE_EDGE_MARGIN
     return inside, edge
+
+
+def _in_obround(
+    points: npt.NDArray[numpy.float64], caps: list[models.Cylinder]
+) -> tuple[npt.NDArray[numpy.bool_], npt.NDArray[numpy.bool_]]:
+    """For each (X, Y) point, whether it lies inside the obround that is the hull of the two round ends (which differ in Y),
+    and whether it is too near its edge to say."""
+    low, high = sorted(caps, key=lambda cap: cap.y_span.start)
+    nearest_y = numpy.clip(points[:, 1], low.y_span.start, high.y_span.start)
+    distance = numpy.hypot(points[:, 0] - low.x_span.start, points[:, 1] - nearest_y)
+    return distance < low.radius, numpy.abs(distance - low.radius) < _HOLE_EDGE_MARGIN
 
 
 #### Card bin ####
@@ -563,15 +624,41 @@ def _depth_inside(outline: list[models.ProfilePoint], position_x: float, positio
 
 
 def _back_end_checks(model: fit_assembly.Assembly, regular: fit_assembly.Assembly) -> list[mech_models.CheckResult]:
-    """Up to the front face of the compartment wall the two trays differ only by the connector notch the controller tray
-    does not have on its +Y side, by the bores of the two joint screws, and by the programming opening and pocket."""
+    """Up to the front face of the compartment wall the two trays differ only where the back piece is made to be printed
+    deck down (its flat ceiling, the 45 degree faces of its lugs and of its one connector notch), by the missing +Y notch,
+    by the holes of the joint screws and by the programming opening and pocket."""
     end = compartment.compartment_wall_span().end
     span = (-solids.UNBOUNDED, end)
     mine = solids.clip(tray_body(model), x_range=span)
     theirs = solids.clip(regular.whole_body(), x_range=span)
+    missing = solids.volume(solids.difference(solids.difference(theirs, mine), _may_be_missing(end)))
+    extra = solids.difference(mine, theirs)
+    plus_window = _notch_window(compartment.connector_notches()[0])
+    filled = solids.volume(solids.intersection(extra, plus_window))
+    return [
+        fit_results.zero_volume(
+            "controller tray: back end lacks nothing that the regular tray has, the flat ceiling, the faces of its lugs, its "
+            "sloped notch bottom, the joint screw holes, the programming opening and the programming pocket apart",
+            missing,
+        ),
+        fit_results.zero_volume(
+            "controller tray: back end has no plastic beyond the regular tray outside the connector notches, the 45 degree "
+            "faces on its lugs and the lower ceiling",
+            solids.volume(solids.difference(extra, _may_be_extra())),
+        ),
+        fit_results.check(
+            "controller tray: the +Y connector notch of the regular tray is filled",
+            filled > constants.INTERFERENCE_TOLERANCE_MM3,
+            f"{filled:.3f} mm^3 of plastic where the regular tray has the notch (expected more than 0)",
+        ),
+    ]
+
+
+def _may_be_missing(end: float) -> solids.Solid:
+    """Where the regular back end may have plastic that the controller tray's has not."""
     bores = [
         solids.cylinder(0, (rod.x_span.start - _BORE_MARGIN, end), (rod.y_span.start, rod.z_span.start), rod.diameter + _BORE_MARGIN)
-        for rod in (*controller_joint.counterbores(), *controller_joint.clearance_holes())
+        for rod in controller_joint.clearance_holes()
     ]
     program = [
         solids.block(
@@ -581,27 +668,48 @@ def _back_end_checks(model: fit_assembly.Assembly, regular: fit_assembly.Assembl
         )
         for box in (controller_tray.program_opening_box(), controller_tray.program_header_relief())
     ]
-    missing = solids.volume(solids.difference(solids.difference(theirs, mine), solids.union([*bores, *program])))
-    extra = solids.difference(mine, theirs)
-    notch = compartment.connector_notches()[0]
-    window = solids.block(
+    lower_ceiling = solids.difference(
+        _void(controller_tray.compartment_profile(), _BORE_MARGIN),
+        _void(compartment.driver_compartment_profile(), -_BORE_MARGIN),
+    )
+    notch = controller_tray.connector_notch()
+    sloped_notch = solids.profile_prism(
+        _corners(controller_tray.connector_notch_profile()), (notch.y_span.start, notch.y_span.end), _BORE_MARGIN
+    )
+    return solids.union([*bores, *program, *_gussets(compartment.lugs()), lower_ceiling, sloped_notch])
+
+
+def _may_be_extra() -> solids.Solid:
+    """Where the controller tray's back end may have plastic that the regular one has not."""
+    filled_ceiling = solids.difference(
+        _void(compartment.driver_compartment_profile(), _BORE_MARGIN),
+        _void(controller_tray.compartment_profile(), -_BORE_MARGIN),
+    )
+    notches = [_notch_window(notch) for notch in compartment.connector_notches()]
+    return solids.union([*notches, *_gussets(controller_tray.lugs()), filled_ceiling])
+
+
+def _corners(profile: list[models.ProfilePoint]) -> list[tuple[float, float]]:
+    return [(point.x, point.z) for point in profile]
+
+
+def _void(profile: list[models.ProfilePoint], grow: float) -> solids.Solid:
+    """A compartment with the given section, grown (or shrunk, when negative) by ``grow`` all round."""
+    half = constants.DRIVER_COMPARTMENT_HALF_WIDTH + grow
+    return solids.profile_prism(_corners(profile), (-half, half), grow)
+
+
+def _gussets(lugs: list[models.Lug]) -> list[solids.Solid]:
+    return [
+        solids.profile_prism(_corners(lug.gusset), (lug.block.y_span.start, lug.block.y_span.end), _BORE_MARGIN)
+        for lug in lugs
+        if lug.gusset
+    ]
+
+
+def _notch_window(notch: models.Box) -> solids.Solid:
+    return solids.block(
         (notch.x_span.start, notch.x_span.end),
         (notch.y_span.start - solids.CONTACT_PROBE, notch.y_span.end + solids.CONTACT_PROBE),
         (notch.z_span.start - solids.CONTACT_PROBE, notch.z_span.end + solids.CONTACT_PROBE),
     )
-    return [
-        fit_results.zero_volume(
-            "controller tray: back end lacks nothing that the regular tray has, the bores of the joint screws, the programming "
-            "opening and the programming pocket apart",
-            missing,
-        ),
-        fit_results.zero_volume(
-            "controller tray: back end has no plastic beyond the regular tray outside the +Y connector notch",
-            solids.volume(solids.difference(extra, window)),
-        ),
-        fit_results.check(
-            "controller tray: the +Y connector notch of the regular tray is filled",
-            solids.volume(extra) > constants.INTERFERENCE_TOLERANCE_MM3,
-            f"{solids.volume(extra):.3f} mm^3 of plastic where the regular tray has the notch (expected more than 0)",
-        ),
-    ]

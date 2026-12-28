@@ -6,8 +6,6 @@ pieces, with the checks of ``check_battery``, ``check_grille`` and ``check_progr
 
 import math
 
-import shapely
-
 from lit_card_tray import constants, models
 from lit_card_tray.layout import (
     battery_bay,
@@ -36,6 +34,7 @@ _MIN_CARD_EDGE: float = 2.0
 _MIN_DECK_PAST_PARTS: float = 2.0
 _MIN_DECK_UNDER_SENSOR: float = 0.6
 _MIN_SEAT_STEP: float = 0.4
+_MIN_LEAD_HOLE_LENGTH: float = 0.2
 _MIN_BUTTON_TO_PANEL: float = 0.5
 _MIN_BUTTON_SIDE_CLEARANCE: float = 0.5
 _MIN_FEATURE_SPACING: float = 1.0
@@ -56,6 +55,11 @@ _MIN_BOSS_BEHIND_PLUG: float = 0.5
 _MIN_BOSS_TO_BUTTON: float = 0.8
 _MIN_BOSS_OVER_PLUG: float = 0.3
 _MIN_BIN_CUT_MARGIN: float = 1.0
+_MIN_LOWER_LUG_WALL: float = 1.2
+_MIN_LOWER_HEAD_ABOVE_FLOOR: float = 0.1
+_MIN_LOWER_PAD_ROUND_RECESS: float = 0.6
+_MIN_LOWER_LUG_TO_POWERBOOST: float = 0.5
+_MIN_LOWER_LUG_TO_BOARD_HOLE: float = 0.6
 
 
 def problems() -> list[str]:
@@ -66,6 +70,7 @@ def problems() -> list[str]:
         *_check_deck_fittings(),
         *_check_tenons_and_inlets(),
         *_check_joint(),
+        *_check_lower_joint(),
         *_check_pieces(),
         *check_battery.problems(),
         *check_grille.problems(),
@@ -135,19 +140,24 @@ def _check_deck_fittings() -> list[str]:
     body = controller_tray.button_body()
     plug = powerboost.usb_plug_box()
     found = check_support.at_least(
-        "deck left under the counterbore of the sensor (CONTROLLER_SENSOR_SEAT_DEPTH)",
-        controller_tray.sensor_lead_hole().z_span.length,
+        "deck left under the rim of the sensor (CONTROLLER_SENSOR_SEAT_DEPTH)",
+        controller_tray.sensor_body().z_span.start - controller_tray.deck_z_span().start,
         _MIN_DECK_UNDER_SENSOR,
     )
     found += check_support.at_least(
-        "ledge of the sensor seat round the lead hole (CONTROLLER_SENSOR_SEAT_DIAMETER)",
+        "straight part of the lead hole of the sensor (CONTROLLER_SENSOR_SEAT_DEPTH)",
+        controller_tray.sensor_lead_hole().z_span.length,
+        _MIN_LEAD_HOLE_LENGTH,
+    )
+    found += check_support.at_least(
+        "cone of the sensor seat round the lead hole (CONTROLLER_SENSOR_SEAT_DIAMETER)",
         (constants.CONTROLLER_SENSOR_SEAT_DIAMETER - constants.CONTROLLER_SENSOR_LEAD_HOLE_DIAMETER) / 2,
         _MIN_SEAT_STEP,
     )
     for name, end in (
         ("button zone (CONTROLLER_BUTTON_ZONE_RADIUS)", hole_x + constants.CONTROLLER_BUTTON_ZONE_RADIUS),
         ("sensor zone (CONTROLLER_SENSOR_ZONE_RADIUS)", hole_x + constants.CONTROLLER_SENSOR_ZONE_RADIUS),
-        ("body of a USB plug (CONTROLLER_USB_PLUG_SIZE)", plug.x_span.end),
+        ("sheath of a USB plug (CONTROLLER_USB_PLUG_SHEATH_SIZE)", plug.x_span.end),
     ):
         found += check_support.at_least(
             f"distance of the leaning card from the {name}, CONTROLLER_SLANT_FOOT_X",
@@ -173,14 +183,16 @@ def _check_deck_fittings() -> list[str]:
 
 
 def _check_tenons_and_inlets() -> list[str]:
-    tenon = controller_tray.tenons()[0].block
+    tenon = controller_tray.tenons()[0]
     low_gap, high_gap = _TENON_GAP_RANGE
     label = "gap of a tenon to its side wall (CONTROLLER_LAP_GAP)"
     gap = floor.inner_half_width() - tenon.y_span.end
     found = check_support.at_least(label, gap, low_gap) + check_support.at_most(label, gap, high_gap)
     found += check_support.at_least(
         "tenon below the joint bosses (CONTROLLER_TENON_Z_SPAN)",
-        controller_joint.boss_bottom_z() - (floor.inner_half_width() - controller_joint.boss_inner_y()) - tenon.z_span.end,
+        controller_joint.boss_bottom_z()
+        - (floor.inner_half_width() - controller_joint.boss_inner_y())
+        - max(point.z for point in tenon.profile),
         _MIN_TENON_MARGIN,
     )
     found += check_support.at_least(
@@ -192,10 +204,8 @@ def _check_tenons_and_inlets() -> list[str]:
 
 
 def _tenon_to_inlets() -> float:
-    """Distance in the (X, Z) plane from a tenon with its gusset to the nearest inlet slot."""
-    tenon = controller_tray.tenons()[0]
-    block = shapely.box(tenon.block.x_span.start, tenon.block.z_span.start, tenon.block.x_span.end, tenon.block.z_span.end)
-    outline = block.union(check_battery.outline_shape(tenon.gusset))
+    """Distance in the (X, Z) plane from a tenon to the nearest inlet slot."""
+    outline = check_battery.outline_shape(controller_tray.tenons()[0].profile)
     return min(outline.distance(check_battery.outline_shape(slot.profile)) for slot in controller_tray.inlet_slots())
 
 
@@ -221,18 +231,23 @@ def _check_inlets() -> list[str]:
 
 def _check_joint() -> list[str]:
     board_top = constants.DRIVER_BOARD_BOTTOM_Z + constants.DRIVER_BOARD_HEIGHT
-    lug_top = max(lug.block.z_span.end for lug in compartment.lugs())
+    lug_top = max(point.z for lug in controller_tray.lugs() for point in lug.gusset)
     bore_radius = constants.CONTROLLER_JOINT_COUNTERBORE_DIAMETER / 2
     hole_radius = constants.INSERT_HOLE_DIAMETER / 2
     found = check_support.at_least("thread of a joint screw in its insert (SCREW_LENGTH)", controller_joint.insert_engagement(), _MIN_ENGAGEMENT)
     found += check_support.at_least("panel under the head of a joint screw", controller_joint.head_cover(), _MIN_UNDER_HEAD)
     found += check_support.at_least(
-        "joint bore above the controller board and its upper lugs (CONTROLLER_JOINT_SCREW_Z)",
+        "head and screwdriver of a joint screw above the controller board and its upper lugs (CONTROLLER_JOINT_SCREW_Z)",
         constants.CONTROLLER_JOINT_SCREW_Z - bore_radius - max(board_top, lug_top),
         _MIN_BORE_ABOVE_BOARD,
     )
     found += check_support.at_least(
-        "joint bore inside the side face of the compartment (CONTROLLER_JOINT_SCREW_Y)",
+        "head and screwdriver of a joint screw under the ceiling (CONTROLLER_JOINT_SCREW_Z)",
+        controller_tray.ceiling_z() - constants.CONTROLLER_JOINT_SCREW_Z - bore_radius,
+        _MIN_BORE_TO_SIDE,
+    )
+    found += check_support.at_least(
+        "head and screwdriver of a joint screw inside the side face of the compartment (CONTROLLER_JOINT_SCREW_Y)",
         constants.DRIVER_COMPARTMENT_HALF_WIDTH - constants.CONTROLLER_JOINT_SCREW_Y - bore_radius,
         _MIN_BORE_TO_SIDE,
     )
@@ -248,6 +263,53 @@ def _check_joint() -> list[str]:
         _MIN_BEYOND_INSERT_HOLE,
     )
     return found + _check_boss_neighbours()
+
+
+def _check_lower_joint() -> list[str]:
+    insert_radius = constants.INSERT_HOLE_DIAMETER / 2
+    recess_radius = constants.CONTROLLER_JOINT_COUNTERBORE_DIAMETER / 2
+    half, length = constants.CONTROLLER_LOWER_JOINT_LUG_HALF_WIDTH, constants.CONTROLLER_LOWER_JOINT_LUG_LENGTH
+    offset = constants.CONTROLLER_LOWER_JOINT_SCREW_OFFSET
+    hole = controller_joint.lower_insert_holes()[0]
+    tip_top = controller_joint.lower_lug_underside_z() + constants.CONTROLLER_LOWER_JOINT_LUG_TIP_HEIGHT
+    over_edge = tip_top + length - offset - insert_radius
+    found: list[str] = []
+    for label, value, minimum in (
+        ("thread of a lower joint screw in its insert (SCREW_LENGTH)", controller_joint.lower_insert_engagement(), _MIN_ENGAGEMENT),
+        ("pad under the head of a lower joint screw (CONTROLLER_LOWER_JOINT_PAD_TOP_Z)", controller_joint.lower_head_cover(), _MIN_UNDER_HEAD),
+        ("head of a lower joint screw above the box floor (CONTROLLER_LOWER_JOINT_HEAD_RECESS_DEPTH)",
+         controller_joint.lower_head_above_floor(), _MIN_LOWER_HEAD_ABOVE_FLOOR),
+        ("shaft of a lower joint screw short of the end of its insert hole (SCREW_LENGTH)",
+         hole.z_span.end - controller_joint.lower_screw_shafts()[0].z_span.end, 0.0),
+        ("wall of a lower lug beside its insert hole (CONTROLLER_LOWER_JOINT_LUG_HALF_WIDTH)", half - insert_radius, _MIN_LOWER_LUG_WALL),
+        ("wall of a lower lug beyond its insert hole (CONTROLLER_LOWER_JOINT_LUG_LENGTH)",
+         length - offset - insert_radius, _MIN_LOWER_LUG_WALL),
+        ("lower lug over the end of its insert hole (CONTROLLER_LOWER_JOINT_LUG_TIP_HEIGHT)", over_edge - hole.z_span.end, _MIN_BEYOND_INSERT_HOLE),
+        ("pad beside the head recess of a lower joint screw (CONTROLLER_LOWER_JOINT_LUG_HALF_WIDTH)",
+         half - recess_radius, _MIN_LOWER_PAD_ROUND_RECESS),
+        ("pad beyond the head recess of a lower joint screw (CONTROLLER_LOWER_JOINT_LUG_LENGTH)",
+         length - offset - recess_radius, _MIN_LOWER_PAD_ROUND_RECESS),
+    ):
+        found += check_support.at_least(label, value, minimum)
+    return found + _check_lower_lug_neighbours()
+
+
+def _check_lower_lug_neighbours() -> list[str]:
+    screw_y, half = constants.CONTROLLER_LOWER_JOINT_SCREW_Y, constants.CONTROLLER_LOWER_JOINT_LUG_HALF_WIDTH
+    parts_end = max(box.y_span.end for box in powerboost.component_boxes())
+    parts_end = max(parts_end, powerboost.plate_box().y_span.end)
+    board_holes = max(hole.y_span.start for hole in compartment.driver_screw_holes() if hole.z_span.start < controller_tray.ceiling_z() / 2)
+    found = check_support.at_least(
+        "lower lug beside the PowerBoost parts (CONTROLLER_LOWER_JOINT_SCREW_Y)",
+        screw_y - half - parts_end,
+        _MIN_LOWER_LUG_TO_POWERBOOST,
+    )
+    found += check_support.at_least(
+        "lower lug short of the insert hole of a lower lug of the board (CONTROLLER_LOWER_JOINT_SCREW_Y)",
+        board_holes - constants.INSERT_HOLE_DIAMETER / 2 - (screw_y + half),
+        _MIN_LOWER_LUG_TO_BOARD_HOLE,
+    )
+    return found
 
 
 def _check_boss_neighbours() -> list[str]:

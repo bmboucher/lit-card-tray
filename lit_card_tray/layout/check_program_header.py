@@ -42,7 +42,7 @@ def problems() -> list[str]:
         ("pin tips of the programming header below the top of the deck (UPDI_HEADER_PIN_1)",
          constants.WALL_TOP_Z - tip, MIN_TIPS_BELOW_DECK),
         ("compartment ceiling behind the programming opening over the pin tips (UPDI_HEADER_PIN_1)",
-         compartment.ceiling_z(opening.x_span.start) - tip, MIN_INSERTION_MARGIN),
+         controller_tray.ceiling_z() - tip, MIN_INSERTION_MARGIN),
         ("land between the programming opening and the tray's back end (CONTROLLER_PROGRAM_SOCKET_CLEARANCE)",
          opening.x_span.start - constants.TRAY_START_X, MIN_LAND),
         ("land between the programming opening and the panel (CONTROLLER_PROGRAM_SOCKET_CLEARANCE)",
