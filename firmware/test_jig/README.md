@@ -236,7 +236,8 @@ end of every run, also after an error. The current is checked between the groups
 1. Power cycle and the STATUS start-up pulse.
 2. Supplies with the drivers awake, nSLEEP, VINT and VCP of the four drivers.
 3. Address jumper lines and the I2C address. If nothing answers, the register and slot checks are skipped.
-4. Register map: patterns, single write, refused pointer, read past the end.
+4. Register map: patterns, single write, refused pointer, read past the end, mask command, fill command, and a write to
+   the all-boards address 0x30.
 5. nFAULT pulled low must light STATUS.
 6. PF3 period and PF4 activity.
 7. All outputs dark: they follow the bias resistors.

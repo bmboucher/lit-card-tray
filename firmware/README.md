@@ -19,14 +19,35 @@ No fuse changes are needed: the factory defaults (20 MHz oscillator) work. The f
 
 The address is `0x20 + jumper value`, where the jumper value is ADDR0 = 1, ADDR1 = 2, ADDR2 = 4 (a closed jumper counts as 1).
 
-There are 24 registers, addresses 0 to 23. Register n is the brightness of slot n. There is one address pointer.
+There are 24 registers, addresses 0 to 23. Register n is the brightness of slot n. There is one address pointer. Two further pointer values, 0x80 and 0x81, are commands that set all 24 registers.
 
-- Master write: the first byte after the address is the pointer. A pointer byte of 24 or more is NACKed and leaves the pointer past the end. Each further byte is stored at the pointer, then the pointer increments. A data byte written while the pointer is past 23 is NACKed and not stored. There is no wrap-around.
+- Master write: the first byte after the address is the pointer. A pointer byte of 24 or more that is not a command is NACKed and leaves the pointer past the end. Each further byte is stored at the pointer, then the pointer increments. A data byte written while the pointer is past 23 is NACKed and not stored. There is no wrap-around.
 - Master read: each byte read returns the register at the pointer, then the pointer increments. Past 23 it returns 0xFF. The pointer persists between transactions, so "write pointer, repeated start, read N bytes" and "read N bytes from the current pointer" both work.
 
-The client holds SCL low after the address and after every data byte until its interrupt handler has run. That normally takes tens of microseconds, and up to about 0.15 ms when the timer handler is inside its longest wait loop (about 1090 cycles at 8 MHz, plus the I2C handler itself). The master must support clock stretching.
+### Commands
 
-Examples (7-bit address 0x20):
+A command is sent in place of the pointer byte. It leaves the pointer past the end, so a read after it returns 0xFF until another pointer is written.
+
+| Pointer byte | Command | Data bytes | Effect |
+|---|---|---|---|
+| 0x80 | Mask | 3 | One bit per slot: 1 sets the register to 255, 0 sets it to 0. |
+| 0x81 | Fill | 1 | All 24 registers get the byte. |
+
+In the mask command byte 0 holds slots 0 to 7, byte 1 slots 8 to 15 and byte 2 slots 16 to 23. Bit n of a byte, counted from the least significant bit, is slot `8 * byte + n`. The registers do not change until the third byte has arrived; then all 24 are written. A transaction that ends before that changes nothing, and the next command starts afresh. A data byte after the last one of a command (a 4th mask byte, a 2nd fill byte) is NACKed and has no effect.
+
+### All-boards address
+
+Every board also answers address 0x30, whatever its jumpers, so one write (a command or a normal register write) reaches all boards on the bus at once.
+
+- The write is acknowledged if at least one board acknowledges, so it cannot show that a board is missing.
+- A read at 0x30 is not meaningful with more than one board on the bus.
+- The boards store the values together, but each scans on its own oscillator, so they show the change up to one frame plus one slice (about 17 ms) apart.
+
+### Clock stretching and examples
+
+The client holds SCL low after the address and after every data byte until its interrupt handler has run. That normally takes tens of microseconds, and up to about 0.15 ms when the timer handler is inside its longest wait loop (about 1090 cycles at 8 MHz, plus the I2C handler itself). The last data byte of a mask or fill command writes all 24 registers in the handler, which adds an estimated 0.05 ms or less. The master must support clock stretching.
+
+Examples (7-bit address 0x20 unless the transaction names 0x30):
 
 | Goal | Transaction |
 |---|---|
@@ -34,6 +55,9 @@ Examples (7-bit address 0x20):
 | Set all 24 slots | write `00` followed by 24 bytes |
 | Read slot 5 | write `05`, repeated start, read 1 byte |
 | Read all 24 slots | write `00`, repeated start, read 24 bytes |
+| Light slots 0, 9 and 23 only | write `80 01 02 80` |
+| Set all 24 slots to 128 | write `81 80` |
+| Turn off every slot of every board | write `81 00` to address 0x30 |
 
 These match MicroPython's `i2c.writeto_mem(0x20, 0, data)` and `i2c.readfrom_mem(0x20, 0, 24)`, which send the register address as one byte and then the data (for reads, with a repeated start).
 
@@ -140,4 +164,5 @@ It reads the tables in `src/board.h`, converts the board design's microcontrolle
 - The I2C client logic has no host test for the TWI register sequence. Only the register map is tested; the TWI interrupt handler was written from the data sheet.
 - The PlatformIO upload and the `pymcuprog` command are untested. (The PlatformIO build is tested.)
 - The NACK of an out-of-range pointer or of a data byte past register 23 has not been seen on a bus. The handler reads SDATA before it writes the NACK command, which the data sheet says is correct with Smart mode off.
+- The second address (0x30, through SADDRMASK) has not been tried on hardware.
 - DRV8833 propagation delay may distort the shortest pulses and gaps.

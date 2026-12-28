@@ -142,6 +142,11 @@ def test_good_board_passes_and_is_programmed() -> None:
     assert text.isascii()
 
 
+def test_firmware_without_the_commands_fails_their_checks() -> None:
+    report = _run(jig_sim.SimulatedJig(_faults(old_protocol=True)))
+    assert report.failed_names == ["Mask command", "Fill command", "All-boards address"], report.text()
+
+
 def test_closed_jumpers_set_the_expected_address() -> None:
     report = _run(jig_sim.SimulatedJig(jumpers=5))
     assert report.result() == "PASS", report.text()

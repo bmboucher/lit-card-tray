@@ -83,6 +83,7 @@ _SCENARIOS = [
     _driver("nfault-low", None, nfault_stuck_low=True),
     _driver("nfault-low-awake", None, nfault_low_when_awake=True),
     _driver("address", None, answering_address=0x25),
+    _driver("old-protocol", old_protocol=True),
     _driver("open-p9", None, open_pins={"P9"}),
     _driver("open-p3", None, open_pins={"P3"}),
     _driver("open-p10", None, open_pins={"P10"}),

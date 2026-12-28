@@ -34,6 +34,8 @@
     X(STATUS, F, 5)
 
 #define BOARD_I2C_ADDRESS_BASE 0x20
+/* Every board also answers this address, so that one write reaches all of them. */
+#define BOARD_I2C_ADDRESS_ALL 0x30
 #define BOARD_ADDRESS_JUMPER_COUNT 3
 #define BOARD_LINES_PER_BOARD 4
 #define BOARD_LED_BOARD_COUNT 2

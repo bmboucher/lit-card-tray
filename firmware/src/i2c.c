@@ -9,6 +9,9 @@
 
 _Static_assert(BOARD_PORT_OF_SDA == BOARD_PORT_ID_C && BOARD_PORT_OF_SCL == BOARD_PORT_ID_C,
                "TWI0 alternate route 2 uses PC2 and PC3");
+_Static_assert(BOARD_I2C_ADDRESS_ALL < BOARD_I2C_ADDRESS_BASE ||
+                   BOARD_I2C_ADDRESS_ALL >= BOARD_I2C_ADDRESS_BASE + (1 << BOARD_ADDRESS_JUMPER_COUNT),
+               "the all-boards address is not one that the jumpers can select");
 
 #define ACK_AND_CONTINUE (TWI_ACKACT_ACK_gc | TWI_SCMD_RESPONSE_gc)
 #define NACK_AND_WAIT_FOR_START (TWI_ACKACT_NACK_gc | TWI_SCMD_COMPTRANS_gc)
@@ -22,6 +25,8 @@ void i2c_init(uint8_t address)
 {
     PORTMUX.TWISPIROUTEA = (uint8_t)((PORTMUX.TWISPIROUTEA & ~PORTMUX_TWI0_gm) | PORTMUX_TWI0_ALT2_gc);
     TWI0.SADDR = (uint8_t)(address << 1);
+    /* With ADDREN set, SADDRMASK is a second address to match, not a mask (data sheet DS40002173A, 25.5.15). */
+    TWI0.SADDRMASK = (uint8_t)((BOARD_I2C_ADDRESS_ALL << 1) | TWI_ADDREN_bm);
     TWI0.SCTRLA = TWI_DIEN_bm | TWI_APIEN_bm | TWI_ENABLE_bm;
 }
 

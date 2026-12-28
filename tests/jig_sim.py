@@ -77,6 +77,8 @@ class Faults:
         self.nfault_stuck_low = False
         self.nfault_low_when_awake = False
         self.answering_address: int | None = None
+        self.old_protocol = False
+        """Firmware without the mask command, the fill command and the all-boards address."""
         self.open_pins: set[str] = set()
         """Jig pins that do not touch, ``P1`` to ``P32``."""
         self.sj4_closed = False
@@ -118,12 +120,16 @@ class MuxModel:
 
 
 class RegisterMap:
-    """The I2C register rules of regmap.c."""
+    """The I2C register rules of firmware/README.md."""
 
-    def __init__(self) -> None:
+    def __init__(self, faults: Faults) -> None:
+        self.faults = faults
         self.values = bytearray(24)
         self.pointer = 0
         self._expecting_pointer = False
+        self._command_length = 0
+        """Data bytes that the last command takes; 0 without a command."""
+        self._command_data = bytearray()
 
     def begin_write(self) -> None:
         self._expecting_pointer = True
@@ -132,7 +138,12 @@ class RegisterMap:
         if self._expecting_pointer:
             self._expecting_pointer = False
             self.pointer = min(value, 24)
-            return value < 24
+            self._command_length = 0 if self.faults.old_protocol else {0x80: 3, 0x81: 1}.get(value, 0)
+            self._command_data = bytearray()
+            return value < 24 or self._command_length > 0
+        if len(self._command_data) < self._command_length:
+            self._take_command_data(value)
+            return True
         if self.pointer >= 24:
             return False
         self.values[self.pointer] = value
@@ -145,6 +156,16 @@ class RegisterMap:
         value = self.values[self.pointer]
         self.pointer += 1
         return value
+
+    def _take_command_data(self, value: int) -> None:
+        self._command_data.append(value)
+        if len(self._command_data) < self._command_length:
+            return
+        if self._command_length == 1:
+            self.values[:] = bytes((value,)) * 24
+        else:
+            bits = int.from_bytes(self._command_data, "little")
+            self.values[:] = bytes(255 if bits & (1 << slot) else 0 for slot in range(24))
 
 
 class Chip:
@@ -373,7 +394,7 @@ class I2cBus:
 
     def writeto(self, address: int, data: bytes) -> int:
         """Like the RP2350: returns the number of acknowledged bytes; a NACKed data byte raises nothing."""
-        self._address(address)
+        self._address(address, writing=True)
         registers = self.jig.registers
         registers.begin_write()
         for count, value in enumerate(data):
@@ -385,8 +406,9 @@ class I2cBus:
         self.writeto(address, bytes((register,)))
         return self.readfrom(address, count)
 
-    def _address(self, address: int) -> None:
-        if not self.jig.firmware_running() or address != self.jig.address():
+    def _address(self, address: int, *, writing: bool = False) -> None:
+        all_boards = writing and address == 0x30 and not self.jig.faults.old_protocol
+        if not self.jig.firmware_running() or (address != self.jig.address() and not all_boards):
             raise OSError(5, "EIO")
 
 
@@ -398,7 +420,7 @@ class SimulatedJig:
         self.jumpers = jumpers
         self.chip = Chip(self.faults)
         self.corner = jig_sim_rc.Corner()
-        self.registers = RegisterMap()
+        self.registers = RegisterMap(self.faults)
         self.now: int = 1000
         self.powered = False
         self.powered_at: int = 0
@@ -502,7 +524,7 @@ class SimulatedJig:
         self.powered = True
         self.powered_at = self.now
         self.chip.power_cycle()
-        self.registers = RegisterMap()
+        self.registers = RegisterMap(self.faults)
         trace: list[tuple[int, float]] = []
         for elapsed in range(100):
             if elapsed == 10:

@@ -10,6 +10,12 @@ BASE_ADDRESS = ADDRESSES[0]
 """Address with all jumpers open."""
 REGISTER_COUNT = 24
 """One brightness register per slot."""
+ALL_BOARDS_ADDRESS = 0x30
+"""Address that every driver board also answers, whatever its jumpers; meant for writes."""
+MASK_COMMAND = 0x80
+"""Pointer value followed by one bit per slot: 1 sets full brightness, 0 off."""
+FILL_COMMAND = 0x81
+"""Pointer value followed by one brightness for every slot."""
 
 
 def probe(bus: "interfaces.I2cBus") -> list[int]:
@@ -31,6 +37,10 @@ class DriverClient:
         self.address = address
         """I2C address of the board."""
         self._bus = bus
+
+    def all_boards(self) -> "DriverClient":
+        """A client that writes to every board on the same bus at once."""
+        return DriverClient(self._bus, ALL_BOARDS_ADDRESS)
 
     def read(self, register: int, count: int) -> bytes:
         """Read ``count`` registers starting at ``register``."""
@@ -65,3 +75,11 @@ class DriverClient:
     def fill(self, brightness: int) -> None:
         """Set every slot to the same brightness."""
         self.write(0, bytes((brightness,)) * REGISTER_COUNT)
+
+    def send_mask(self, mask: bytes) -> None:
+        """Mask command with 3 bytes: bit n (LSB first) of byte b is slot 8 * b + n."""
+        self.write(MASK_COMMAND, mask)
+
+    def send_fill_command(self, brightness: int) -> None:
+        """Fill command: the board sets every slot to the brightness itself."""
+        self.write(FILL_COMMAND, bytes((brightness,)))
