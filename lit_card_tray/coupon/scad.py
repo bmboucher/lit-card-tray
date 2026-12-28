@@ -69,8 +69,10 @@ def _header(command: str) -> str:
 // Test print for choosing the diameter of the heat-set insert holes. It is sized for M2 inserts of
 // {number(constants.INSERT_OUTER_DIAMETER)} mm over the knurls, a {number(constants.INSERT_PILOT_DIAMETER)} mm smooth pilot end and {number(constants.INSERT_LENGTH)} mm length.
 // Each column has one diameter, engraved on top, in four holes:
-//   - horizontal, in the front face: as in the driver board lugs and the controller tray bosses;
-//   - opening upward, in the top face: as the pocket floor holes of the test jig spacer;
+//   - horizontal, in the front face: as in the lugs of the driver and controller boards and in the bosses of the
+//     controller tray;
+//   - opening upward, in the top face: as the pocket floor holes of the test jig spacer and the two holes in the
+//     lower lugs of the controller tray's back piece, which is printed deck down;
 //   - opening downward on the bed: as the underside holes of the test jig spacer;
 //   - opening downward in the underside of the raised shelf, over support: as the holes under the LED boards in the
 //     ribs of the tray.
