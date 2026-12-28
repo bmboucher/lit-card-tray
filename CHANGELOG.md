@@ -13,17 +13,21 @@ unchanged. The test jig has been ordered; it has not been assembled or used.
   the lid like a pile of ten cards in a card tray (14.16 degrees), a slanted battery bay behind it and inlet slots. The
   two are held by two M2 x 4 screws; the middle and front piece are glued, and the card bin has a flat floor. The battery
   pack slides in through the outer side wall and a flat tongue with a lip holds it. Its stiffness and strain are
-  calculated only.
+  calculated only. A 3.54 x 8.62 mm opening through the top of the back piece, over the programming header of the
+  controller board, takes a 3-pin female dupont connector (its size is assumed), and a 1.0 mm pocket in the panel takes
+  the header's solder joints.
 - **Controller board, revision A.** ATmega4808 that switches the 5 V supply of the driver boards, reads the button and
   the light sensor, and drives the rows over I2C. It senses the battery voltage (hole BAT) and the charger (hole USB, back
-  pad TP1) of a PowerBoost 1000C. Eight solder jumpers (FULL SLOTS) set the number of card slots in use.
-  The only pin header is J2, to the driver boards. The supply, sense, button and light sensor wires (AWG 22 at most) are
+  pad TP1) of a PowerBoost 1000C.
+  Its pin headers, both soldered by hand, are J2, to the driver boards, and J3 (UPDI, GND, 3V3) at the top edge, for
+  reflashing the board in the assembled box without taking anything apart. The supply, sense, button and light sensor wires (AWG 22 at most) are
   soldered into the eight holes J4 on the bottom edge (5V, GND, USB, BAT, LDR, GND, B1, GND). Designed for 1.5 A continuous
   (calculated, not measured). 5 V input without protection.
 - **Programming and test pads** of the controller board (J5, TP1 to TP10, TP15 and TP18) are on its back at the
-  positions of the driver board's, for the same test jig. The jig's other 17 pins press on solder mask; under them the
+  positions of the driver board's, for the same test jig, which does the first programming and the test. The jig's other 17 pins press on solder mask; under them the
   back has only the ground pour or no copper.
-- **Controller firmware** in `firmware/controller/`. Debug output on the back pad TP2: a line at start, and lines for
+- **Controller firmware** in `firmware/controller/`. The number of card slots in use is built into it (144 unless
+  changed in `src/config.h` or with `tools/build.py --slots N`). Debug output on the back pad TP2: a line at start, and lines for
   state changes, light, battery and charger readings and button presses.
 - **Battery functions of the controller firmware:** a double tap lights 1 to 24 slots of every card tray for the charge
   left; with a low battery and no charger the LEDs stay off until the charger is plugged in.

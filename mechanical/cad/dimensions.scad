@@ -461,6 +461,21 @@ CHAIN_RELIEF_HALF_WIDTH = 1.5;
 // How far each solder relief reaches above the axis of the top hole and below the axis of the bottom hole of its row.
 CHAIN_RELIEF_END_MARGIN = 1.5;
 
+// ===== UPDI HEADER (J3 OF BOTH BOARDS) =====
+
+// Board (x, y) of the hole of pin 1 (UPDI) of J3, on the driver board and on the controller board. The other holes
+// follow toward +x as seen from the front. The two boards share the places so that the tail relief of the test jig's spacer
+// under the driver board's J3 takes the tails of the controller board's header.
+UPDI_HEADER_PIN_1 = [35.0, 35.0];
+
+// Pins of J3: UPDI, ground and 3.3 V.
+UPDI_HEADER_PIN_COUNT = 3;
+
+// Pin spacing of J3. The controller board's J3 is fitted: a right-angle 2.54 mm pin header of the same make as the
+// chain's (``CHAIN_HEADER_*``, ``CHAIN_BODY_HEIGHT``, ``CHAIN_PIN_AXIS_HEIGHT``), its pins pointing up past the board's
+// top edge.
+UPDI_HEADER_PIN_PITCH = 2.54;
+
 // ===== DRIVER COMPARTMENT =====
 
 // Thickness along X of the wall between the driver compartment and the hollow under the first divider.
@@ -513,6 +528,18 @@ CONTROLLER_SENSOR_SEAT_DEPTH = 2.2;
 
 // Diameter of the hole for the sensor leads, from the bottom of the counterbore through the deck.
 CONTROLLER_SENSOR_LEAD_HOLE_DIAMETER = 4.0;
+
+// Depth of the blind pocket in the compartment face of the panel behind the holes of the controller board's programming
+// header (J3). With the 1.5 mm between the board and the panel it gives the tails and joints CHAIN_JOINT_LENGTH of room
+// and 0.5 mm beyond it, and it leaves 0.6 mm of the panel.
+CONTROLLER_PROGRAM_RELIEF_DEPTH = 1.0;
+
+// Housing of the 3-pin female connector (2.54 mm, "dupont") that is pushed down onto J3 to reflash the controller with
+// the box assembled: across the row of pins (row X), along it (row Y) and its length (row Z).
+CONTROLLER_PROGRAM_SOCKET_SIZE = [2.54, 7.62, 14.0];
+
+// Gap on every side between that housing and the opening through the top of the back piece.
+CONTROLLER_PROGRAM_SOCKET_CLEARANCE = 0.5;
 
 // X of the line in which the front face of the slanted wall meets the floor of the card bin.
 CONTROLLER_SLANT_FOOT_X = 52.2;
@@ -1747,6 +1774,30 @@ CONTROLLER_JOINT_BORES = [[[0.3, 28.4, 50.0], [9.95, 28.4, 50.0], 4.4], [[0.3, -
 // Controller tray: the holes through the panel for the joint screws.
 CONTROLLER_JOINT_HOLES = [[[9.95, 28.4, 50.0], [11.55, 28.4, 50.0], 2.6], [[9.95, -28.4, 50.0], [11.55, -28.4, 50.0], 2.6]];
 
+// Controller tray: the opening above the programming header, from the compartment ceiling through the top.
+CONTROLLER_PROGRAM_OPENING_CUTTER = [[3.81, 7.35], [-10.65, -2.03], [47.54, 56.01]];
+
+// Controller tray: the blind pocket in the panel behind the solder joints of the programming header.
+CONTROLLER_PROGRAM_RELIEF_CUTTER = [[9.94, 10.95], [-10.38, -2.3], [38.6, 41.6]];
+
+// Controller board: the body and the pins of the programming header J3.
+CONTROLLER_PROGRAM_HEADER_BOXES = [
+    [[4.31, 6.85], [-10.15, -2.53], [41.6, 44.14]],
+    [[5.26, 5.9], [-4.12, -3.48], [44.14, 50.14]],
+    [[5.26, 5.9], [-6.66, -6.02], [44.14, 50.14]],
+    [[5.26, 5.9], [-9.2, -8.56], [44.14, 50.14]]
+];
+
+// The programming connector plugged onto J3, as [housing, bores for the pins] (display model).
+CONTROLLER_PROGRAM_SOCKET = [
+    [[4.31, 6.85], [-10.15, -2.53], [44.14, 58.14]],
+    [
+        [[5.26, 5.9], [-4.12, -3.48], [44.13, 50.14]],
+        [[5.26, 5.9], [-6.66, -6.02], [44.13, 50.14]],
+        [[5.26, 5.9], [-9.2, -8.56], [44.13, 50.14]]
+    ]
+];
+
 // Controller tray: what the side walls and rails are clipped to for the middle and front piece.
 CONTROLLER_CARD_PART_CLIP_BOX = [[11.65, 293.7], [-38.635, 38.635], [-5.0, 61.0]];
 
@@ -2340,8 +2391,11 @@ CONTROLLER_JOINT_RODS = [
     [[8.45, -27.55, 31.91], [10.45, -27.55, 31.91], 2.0],
     [[8.45, -27.55, 34.45], [10.45, -27.55, 34.45], 2.0],
     [[8.45, -8.889999, 6.65], [10.45, -8.889999, 6.65], 2.0],
+    [[8.45, -8.88, 40.1], [10.45, -8.88, 40.1], 2.0],
     [[8.45, -6.349999, 6.65], [10.45, -6.349999, 6.65], 2.0],
+    [[8.45, -6.34, 40.1], [10.45, -6.34, 40.1], 2.0],
     [[8.45, -3.809999, 6.65], [10.45, -3.809999, 6.65], 2.0],
+    [[8.45, -3.8, 40.1], [10.45, -3.8, 40.1], 2.0],
     [[8.45, -1.269999, 6.65], [10.45, -1.269999, 6.65], 2.0],
     [[8.45, 1.270001, 6.65], [10.45, 1.270001, 6.65], 2.0],
     [[8.45, 3.810001, 6.65], [10.45, 3.810001, 6.65], 2.0],

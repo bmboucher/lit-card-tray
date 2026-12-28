@@ -2,14 +2,12 @@
 
 #include <avr/interrupt.h>
 #include <avr/io.h>
-#include <util/delay.h>
 
 #include "board.h"
 #include "config.h"
 #include "hal.h"
 
 #define PIN_COUNT 8u
-#define JUMPER_SETTLE_US 100
 /* Data sheet 29.3.2.2: at most 1.5 MHz for ten bits; 10 MHz / 8 = 1.25 MHz. */
 #define ADC_PRESCALER ADC_PRESC_DIV8_gc
 /*
@@ -40,12 +38,6 @@ _Static_assert(BOARD_PORT_OF_USB_SENSE == BOARD_PORT_ID_D && BOARD_BIT_OF_USB_SE
                "USB_SENSE is not on the pin of its ADC input");
 _Static_assert(BOARD_PORT_OF_BAT_SENSE == BOARD_PORT_ID_D && BOARD_BIT_OF_BAT_SENSE == BOARD_ADC_BAT_SENSE,
                "BAT_SENSE is not on the pin of its ADC input");
-
-/* hal_read_jumpers reads port A as one number. */
-#define CHECK_JUMPER_(name, port, bit, value) \
-    _Static_assert(BOARD_PORT_ID_##port == BOARD_PORT_ID_A && (value) == 1 << (bit), #name " does not fit PORTA");
-BOARD_JUMPER_TABLE(CHECK_JUMPER_)
-#undef CHECK_JUMPER_
 
 #if CONFIG_DEBUG_UART_ENABLE
 /* USART2 on its default pins (PORTMUX untouched): TXD is PF0. The receiver is not used. */
@@ -88,7 +80,7 @@ void hal_avr_init_pins(void)
     BOARD_SET_LOW(LIGHT_PWR);
     BOARD_MAKE_OUTPUT(LIGHT_PWR);
 
-    /* Jumpers (enabled only while read), the debug output pin, and the unused, unconnected and analog pins. */
+    /* The debug output pin and the unused, unconnected and analog pins; all of port A is unconnected. */
     disable_inputs(&PORTA, (uint8_t)~KEPT_INPUTS(BOARD_PORT_ID_A));
     disable_inputs(&PORTC, (uint8_t)~KEPT_INPUTS(BOARD_PORT_ID_C));
     disable_inputs(&PORTD, (uint8_t)~KEPT_INPUTS(BOARD_PORT_ID_D));
@@ -190,21 +182,6 @@ uint16_t hal_read_battery(void)
 uint16_t hal_read_charger(void)
 {
     return read_adc(BOARD_ADC_USB_SENSE);
-}
-
-uint8_t hal_read_jumpers(void)
-{
-    register8_t *control = &PORTA.PIN0CTRL;
-    uint8_t closed;
-    uint8_t bit;
-
-    for (bit = 0u; bit < PIN_COUNT; bit++) {
-        control[bit] = PORT_PULLUPEN_bm;
-    }
-    _delay_us(JUMPER_SETTLE_US);
-    closed = (uint8_t)~PORTA.IN;
-    disable_inputs(&PORTA, 0xFFu);
-    return closed;
 }
 
 /*
@@ -328,20 +305,20 @@ void hal_log_battery(uint16_t battery_reading, uint16_t charger_reading)
 #endif
 }
 
-/* "F=<version> J=<jumpers> R=<reset flags>", after a line end that separates it from anything before it. */
-void hal_log_boot(uint8_t version, uint8_t jumpers, uint8_t reset_flags)
+/* "F=<version> N=<slots in use> R=<reset flags>", after a line end that separates it from anything before it. */
+void hal_log_boot(uint8_t version, uint8_t count, uint8_t reset_flags)
 {
 #if CONFIG_DEBUG_UART_ENABLE
     log_end();
     log_pair('F', version);
     log_char(' ');
-    log_pair('J', jumpers);
+    log_pair('N', count);
     log_char(' ');
     log_pair('R', reset_flags);
     log_end();
 #else
     (void)version;
-    (void)jumpers;
+    (void)count;
     (void)reset_flags;
 #endif
 }

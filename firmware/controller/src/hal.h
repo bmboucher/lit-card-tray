@@ -37,9 +37,6 @@ uint16_t hal_read_battery(void);
 /* ADC reading of USB_SENSE (half the voltage of the charger pin). */
 uint16_t hal_read_charger(void);
 
-/* The eight count jumpers, closed = 1; the pull-ups are on only during the read. */
-uint8_t hal_read_jumpers(void);
-
 void hal_set_status_led(bool on);
 
 /* A fast counter's value at the last edge of the button pin. */
@@ -49,8 +46,8 @@ uint16_t hal_timer_count(void);
 void hal_save_random(uint32_t state);
 
 /* Debug UART output. */
-/* Once at start: the firmware version, the raw jumper value and the reset flags register. */
-void hal_log_boot(uint8_t version, uint8_t jumpers, uint8_t reset_flags);
+/* Once at start: the firmware version, the slots in use and the reset flags register. */
+void hal_log_boot(uint8_t version, uint8_t count, uint8_t reset_flags);
 /* A debounced change of the button; its number is always 1. */
 void hal_log_button(uint8_t number, bool pressed);
 void hal_log_light(uint16_t reading, bool dark);

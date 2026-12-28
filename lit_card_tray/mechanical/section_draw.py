@@ -65,6 +65,7 @@ _HATCH_BY_KIND: dict[mech_models.PartKind, str] = {
     mech_models.PartKind.PAD: "",
     mech_models.PartKind.LINK: "",
     mech_models.PartKind.CHAIN_CONNECTOR: "",
+    mech_models.PartKind.PROGRAM_SOCKET: "",
     mech_models.PartKind.BOX: "||",
     mech_models.PartKind.LID: "||",
 }

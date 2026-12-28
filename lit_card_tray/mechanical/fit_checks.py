@@ -29,6 +29,7 @@ from lit_card_tray.mechanical import (
     fit_openings,
     fit_pcb,
     fit_print,
+    fit_program_header,
     fit_report,
     fit_results,
     fit_wiring,
@@ -51,6 +52,7 @@ HEADING_PCB: str = "PCB cross-checks"
 HEADING_CONTROLLER_PRINTED: str = "Controller tray: printed pieces (the three STL files as written)"
 HEADING_CONTROLLER_TRAY: str = "Controller tray: glued joint, deck, card bin and faces"
 HEADING_CONTROLLER_BOARD: str = "Controller tray: the controller board, the button and the sensor"
+HEADING_CONTROLLER_PROGRAM: str = "Controller tray: the programming header and its connector"
 HEADING_CONTROLLER_JOINT: str = "Controller tray: the screw joint, the seam and the grille"
 HEADING_CONTROLLER_BATTERY: str = "Controller tray: the battery bay and the PowerBoost"
 HEADING_CONTROLLER_CHAIN: str = "Controller tray beside the first row"
@@ -84,6 +86,7 @@ def run(
         (HEADING_CONTROLLER_PRINTED, lambda: fit_controller.measure_printed(controller.printed)),
         (HEADING_CONTROLLER_TRAY, lambda: fit_controller.measure_tray(model, assembly)),
         (HEADING_CONTROLLER_BOARD, lambda: fit_controller_board.measure(model, assembly, pcb_dir)),
+        (HEADING_CONTROLLER_PROGRAM, lambda: fit_program_header.measure(model, pcb_dir)),
         (HEADING_CONTROLLER_BATTERY, lambda: fit_battery.measure(model)),
         (HEADING_CONTROLLER_JOINT, lambda: fit_deck.measure(model)),
         (HEADING_CONTROLLER_CHAIN, lambda: fit_controller.measure_chain(model, assembly)),

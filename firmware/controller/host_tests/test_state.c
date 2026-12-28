@@ -14,8 +14,8 @@ struct row {
 #define HOLD ACTION_RESTART_DARK_HOLD
 
 static const struct row table[] = {
-    { STATE_CLOSED, false, EVENT_PRESS, STATE_WAKE, false, ACTION_READ_COUNT | HOLD },
-    { STATE_CLOSED, false, EVENT_LIGHT, STATE_WAKE, false, ACTION_READ_COUNT },
+    { STATE_CLOSED, false, EVENT_PRESS, STATE_WAKE, false, HOLD },
+    { STATE_CLOSED, false, EVENT_LIGHT, STATE_WAKE, false, 0 },
     { STATE_CLOSED, false, EVENT_SHORT, STATE_CLOSED, false, 0 },
     { STATE_CLOSED, false, EVENT_LONG, STATE_CLOSED, false, 0 },
     { STATE_CLOSED, false, EVENT_DARK_HELD, STATE_CLOSED, false, 0 },

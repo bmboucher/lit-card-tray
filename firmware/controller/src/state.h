@@ -33,10 +33,9 @@ enum box_event {
 /* Work for the caller, as a bit mask. */
 enum box_action {
     ACTION_NONE = 0,
-    ACTION_READ_COUNT = 1,        /* read the count jumpers */
-    ACTION_DRAW = 2,              /* read the count jumpers and pick new slots */
-    ACTION_CLEAR_SELECTION = 4,
-    ACTION_RESTART_DARK_HOLD = 8
+    ACTION_DRAW = 1,              /* pick new slots */
+    ACTION_CLEAR_SELECTION = 2,
+    ACTION_RESTART_DARK_HOLD = 4
 };
 
 struct box {
@@ -47,7 +46,7 @@ struct box {
     enum box_state gauge_return; /* where STATE_BATTERY goes when its time is over: SHOW or IDLE */
 };
 
-/* Starts in WAKE with no selection; the caller reads the count jumpers itself. */
+/* Starts in WAKE with no selection. */
 void box_init(struct box *box);
 
 /* Applies one event and returns the actions (enum box_action bits). */

@@ -3,9 +3,10 @@ The controller tray, the seventh tray, in its own row frame (Y = 0 on its centre
 
 The back piece is the back end of the regular tray without the connector notch on the +Y side (the compartment for the
 controller board, the compartment wall, the lugs, the wire window, the solder reliefs and the rails) up to the front
-face of the compartment wall, the panel. From the panel the deck reaches forward over the chamber, with the grille
-(``grille``), the button, the light sensor and the USB opening, and the panel carries the bosses of the PowerBoost
-(``powerboost``) and two locating tenons.
+face of the compartment wall, the panel. Straight above the programming header (J3) of the board an opening goes from
+the compartment to the top, and a pocket in the panel takes its solder joints. From the panel the deck reaches forward
+over the chamber, with the grille (``grille``), the button, the light sensor and the USB opening, and the panel carries
+the bosses of the PowerBoost (``powerboost``) and two locating tenons.
 
 The middle piece is screwed to the back piece (``controller_joint``). It has the side walls and the floor from the
 panel, the slanted wall on which the cards lean with its head under the front edge of the deck, the battery bay behind
@@ -18,7 +19,7 @@ The layout names the features it shares with the regular tray by the functions o
 import math
 
 from lit_card_tray import constants, models
-from lit_card_tray.layout import cards, compartment, floor, joints, rim
+from lit_card_tray.layout import cards, compartment, floor, frames, joints, rim
 
 _SENSOR_BODY_DIAMETER: float = 5.0
 """Diameter of the modelled light sensor."""
@@ -309,6 +310,93 @@ def connector_notch() -> models.Box:
     return next(notch for notch in compartment.connector_notches() if notch.y_span.end < 0)
 
 
+#### Programming header ####
+
+
+def program_header_points() -> list[models.CrossPoint]:
+    """Row (Y, Z) of the holes of J3 of the controller board, pin 1 first."""
+    pin_x, pin_y = constants.UPDI_HEADER_PIN_1
+    return [
+        frames.driver_board_to_row(models.BoardPoint(x=pin_x + index * constants.UPDI_HEADER_PIN_PITCH, y=pin_y))
+        for index in range(constants.UPDI_HEADER_PIN_COUNT)
+    ]
+
+
+def program_header_axis_x() -> float:
+    """X of the axes of the pins of J3."""
+    return frames.driver_face_x(models.BoardSide.FRONT) - constants.CHAIN_PIN_AXIS_HEIGHT
+
+
+def program_header_body() -> models.Box:
+    """The body of J3, on the component face above its holes."""
+    face = frames.driver_face_x(models.BoardSide.FRONT)
+    bottom = program_header_points()[0].row_z + constants.CHAIN_HEADER_BODY_OFFSET
+    half_length = constants.UPDI_HEADER_PIN_COUNT * constants.UPDI_HEADER_PIN_PITCH / 2
+    return models.Box(
+        x_span=models.Span(start=face - constants.CHAIN_BODY_HEIGHT, end=face),
+        y_span=_around(_program_header_middle_y(), half_length),
+        z_span=models.Span(start=bottom, end=bottom + constants.CHAIN_HEADER_BODY_DEPTH),
+    )
+
+
+def program_header_pins() -> list[models.Box]:
+    """The pins of J3 above its body, pin 1 first, as square blocks."""
+    bottom = program_header_body().z_span.end
+    half = constants.CHAIN_HEADER_PIN_WIDTH / 2
+    return [
+        models.Box(
+            x_span=_around(program_header_axis_x(), half),
+            y_span=_around(point.row_y, half),
+            z_span=models.Span(start=bottom, end=bottom + constants.CHAIN_HEADER_PIN_LENGTH),
+        )
+        for point in program_header_points()
+    ]
+
+
+def program_socket_box() -> models.Box:
+    """The housing of the programming connector pushed onto the pins of J3 until it meets the header body."""
+    across, along, length = constants.CONTROLLER_PROGRAM_SOCKET_SIZE
+    bottom = program_header_body().z_span.end
+    return models.Box(
+        x_span=_around(program_header_axis_x(), across / 2),
+        y_span=_around(_program_header_middle_y(), along / 2),
+        z_span=models.Span(start=bottom, end=bottom + length),
+    )
+
+
+def program_opening_box() -> models.Box:
+    """The opening with vertical walls from the compartment ceiling to the top of the back piece, straight above J3, for
+    the programming connector. Its bottom is the lowest point of the ceiling that it cuts."""
+    socket = program_socket_box()
+    clearance = constants.CONTROLLER_PROGRAM_SOCKET_CLEARANCE
+    x_span = models.Span(start=socket.x_span.start - clearance, end=socket.x_span.end + clearance)
+    return models.Box(
+        x_span=x_span,
+        y_span=models.Span(start=socket.y_span.start - clearance, end=socket.y_span.end + clearance),
+        z_span=models.Span(start=compartment.ceiling_z(x_span.end), end=constants.WALL_TOP_Z),
+    )
+
+
+def program_header_relief() -> models.Box:
+    """The blind pocket in the compartment face of the panel behind the holes of J3 of the controller board, which takes
+    the pin tails and solder joints. It reaches ``CHAIN_RELIEF_END_MARGIN`` past the axes of the outer holes and
+    ``CHAIN_RELIEF_HALF_WIDTH`` above and below the row. It is not a window: that would cut into a PowerBoost boss on the
+    other face of the panel."""
+    pins = program_header_points()
+    face = compartment.compartment_wall_span().start
+    return models.Box(
+        x_span=models.Span(start=face, end=face + constants.CONTROLLER_PROGRAM_RELIEF_DEPTH),
+        y_span=models.Span(
+            start=min(pin.row_y for pin in pins) - constants.CHAIN_RELIEF_END_MARGIN,
+            end=max(pin.row_y for pin in pins) + constants.CHAIN_RELIEF_END_MARGIN,
+        ),
+        z_span=models.Span(
+            start=pins[0].row_z - constants.CHAIN_RELIEF_HALF_WIDTH,
+            end=pins[0].row_z + constants.CHAIN_RELIEF_HALF_WIDTH,
+        ),
+    )
+
+
 #### Deck fittings ####
 
 
@@ -391,6 +479,15 @@ def printed_pieces() -> list[models.PrintedPiece]:
 
 
 ###### PRIVATE ######
+
+
+def _around(middle: float, half: float) -> models.Span:
+    return models.Span(start=middle - half, end=middle + half)
+
+
+def _program_header_middle_y() -> float:
+    points = program_header_points()
+    return (points[0].row_y + points[-1].row_y) / 2
 
 
 def _point(x: float, z: float) -> models.ProfilePoint:

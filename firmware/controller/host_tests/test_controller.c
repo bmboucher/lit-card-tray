@@ -10,7 +10,6 @@
 #include "config.h"
 #include "controller.h"
 #include "fake_hal.h"
-#include "slots.h"
 
 #define LIGHT_ROOM 100
 #define DARK_BOX 900
@@ -133,21 +132,29 @@ static void press(uint32_t held_ms)
     run(60);
 }
 
-static void start_with(uint8_t jumpers, uint16_t battery_reading, uint16_t charger_reading)
+static void start_with(uint16_t battery_reading, uint16_t charger_reading)
 {
     fake_reset();
     fake.battery_reading = battery_reading;
     fake.charger_reading = charger_reading;
     fake.light_reading = LIGHT_ROOM;
-    fake.jumpers = jumpers;
     button_down = false;
     memset(&mcu, 0, sizeof mcu);
     controller_init(&controller, 12345u, 0, RESET_FLAGS);
 }
 
-static void start(uint8_t jumpers)
+static void start(void)
 {
-    start_with(jumpers, 0, 0);
+    start_with(0, 0);
+}
+
+/*
+ * The firmware's number of slots in use is a constant of the build; here it is replaced after the start.
+ * test_slot_setting.c tests a build with another constant.
+ */
+static void use_slots(uint8_t count)
+{
+    controller.count = count;
 }
 
 static void close_lid(void)
@@ -170,7 +177,7 @@ static void test_cycle(void)
     uint8_t first[BOARD_SLOT_COUNT];
     uint8_t again[BOARD_SLOT_COUNT];
 
-    start(0);
+    start();
     CHECK_EQ(controller.box.state, STATE_WAKE);
     run(2000);
     CHECK(fake_lit_slots() > 0);
@@ -227,7 +234,7 @@ static void test_lid(void)
 {
     unsigned reads;
 
-    start(0);
+    start();
     run(500);
     press(100);
     CHECK_EQ(controller.box.state, STATE_IDLE);
@@ -253,18 +260,16 @@ static void test_lid(void)
     CHECK(fake.light_reads - reads >= 19 && fake.light_reads - reads <= 21);
     CHECK_EQ(controller.box.state, STATE_CLOSED);
 
-    /* Light rising wakes it; jumpers are read again. */
-    fake.jumpers = 20;
+    /* Light rising wakes it. */
     fake.light_reading = LIGHT_ROOM;
     run(700);
     CHECK_EQ(controller.box.state, STATE_WAKE);
-    CHECK_EQ(controller.count, 20);
     CHECK_EQ(fake.violations, 0);
 }
 
 static void test_dark_hold(void)
 {
-    start(0);
+    start();
     run(500);
     press(100);
     fake.light_reading = DARK_BOX;
@@ -284,7 +289,7 @@ static void test_dark_hold(void)
 /* In a dark room the button wakes the box, and that press does nothing else, however long it is. */
 static void test_press_in_closed(void)
 {
-    start(0);
+    start();
     run(500);
     press(100);
     close_lid();
@@ -312,7 +317,7 @@ static void test_press_during_switch_off(void)
     unsigned index;
 
     for (index = 0; index < sizeof delays / sizeof delays[0]; index++) {
-        start(0);
+        start();
         run(500);
         press(100); /* to IDLE, which starts the switch-off */
         run(delays[index]);
@@ -327,7 +332,7 @@ static void test_press_during_switch_off(void)
 
 static void test_missing_driver_board(void)
 {
-    start(0);
+    start();
     fake.missing_boards = 1u << 0;
     run(2000);
     CHECK_EQ(controller.box.state, STATE_WAKE);
@@ -340,11 +345,11 @@ static void test_missing_driver_board(void)
     CHECK(fake.frames > 0);
 
     /* No driver board at all, and a rail that does not come up: the states still move on. */
-    start(0);
+    start();
     fake.missing_boards = POWER_ALL_BOARDS;
     run(CONFIG_WAKE_TIMEOUT_MS + 2000);
     CHECK_EQ(controller.box.state, STATE_IDLE);
-    start(0);
+    start();
     fake.rail_broken = true;
     run(CONFIG_WAKE_TIMEOUT_MS + 2000);
     CHECK_EQ(controller.box.state, STATE_IDLE);
@@ -355,7 +360,7 @@ static void test_missing_driver_board(void)
 /* A press that spans a state change, through the whole controller. */
 static void test_press_across_states(void)
 {
-    start(0);
+    start();
     run(500);
     press(100);
     press(100);
@@ -382,16 +387,17 @@ static void test_press_across_states(void)
 
 static void test_counts_in_use(void)
 {
-    static const uint8_t values[] = { 0, 1, 9, 10, 11, 143, 144, 145, 255 };
+    static const uint8_t counts[] = { 1, 9, 10, 11, 143, 144 };
     unsigned index;
 
-    for (index = 0; index < sizeof values; index++) {
-        uint8_t count = slots_in_use(values[index]);
+    for (index = 0; index < sizeof counts; index++) {
+        uint8_t count = counts[index];
         unsigned outside = 0;
         unsigned step;
         unsigned slot;
 
-        start(values[index]);
+        start();
+        use_slots(count);
         run(500);
         press(100);
         press(100);
@@ -408,14 +414,15 @@ static void test_counts_in_use(void)
 
 static void test_boot_report(void)
 {
-    start(20);
+    start();
+    CHECK_EQ(controller.count, CONFIG_SLOTS_IN_USE);
     CHECK_EQ(fake.boot_logs, 1);
     CHECK_EQ(fake.boot_version, CONFIG_FIRMWARE_VERSION);
-    CHECK_EQ(fake.boot_jumpers, 20);
+    CHECK_EQ(fake.boot_count, CONFIG_SLOTS_IN_USE);
     CHECK_EQ(fake.boot_reset_flags, RESET_FLAGS);
     CHECK_EQ(fake.state_logs, 1);
     CHECK_EQ(fake.last_state, STATE_WAKE);
-    CHECK_EQ(fake.last_count, 20);
+    CHECK_EQ(fake.last_count, CONFIG_SLOTS_IN_USE);
     run(1000);
     CHECK_EQ(fake.boot_logs, 1);
 }
@@ -428,7 +435,7 @@ static void check_button_log(unsigned index, uint8_t number, bool pressed)
 
 static void test_button_reports(void)
 {
-    start(0);
+    start();
     run(500);
     press(100);
     CHECK_EQ(fake.button_logs, 2);
@@ -454,7 +461,7 @@ static void double_tap(void)
 /* Brings a freshly started box with a good battery into the given situation and lets the rail settle. */
 static void reach(enum place place)
 {
-    start_with(0, CELL_GOOD, 0);
+    start_with(CELL_GOOD, 0);
     run(1000);
     if (place == AT_WAKE) {
         return;
@@ -608,14 +615,15 @@ static void test_gauge_value(void)
     CHECK(fake_lit_slots() == GAUGE_LIT || fake_lit_slots() == GAUGE_LIT - BOARD_DRIVER_COUNT);
 
     /* All 24 registers of each board when full, also with few slots in use. */
-    start_with(5, CELL_FULL, 0);
+    start_with(CELL_FULL, 0);
+    use_slots(5);
     run(1000);
     double_tap();
     run(1000);
     CHECK_EQ(fake_lit_slots(), BOARD_SLOT_COUNT);
 
     /* While charging, the top slot of the gauge blinks. */
-    start_with(0, CELL_GOOD, CHARGER_IN);
+    start_with(CELL_GOOD, CHARGER_IN);
     run(2000);
     double_tap();
     run(200);
@@ -645,7 +653,7 @@ static void test_no_battery(void)
     unsigned index;
 
     for (index = 0; index < sizeof open_readings / sizeof open_readings[0]; index++) {
-        start_with(0, open_readings[index], 0);
+        start_with(open_readings[index], 0);
         run(1000);
         button_down = true;
         run(100);
@@ -790,7 +798,7 @@ static void test_press_out_of_lockout(void)
     unsigned index;
 
     for (index = 0; index < sizeof holds_after / sizeof holds_after[0]; index++) {
-        start_with(0, CELL_LOW, 0);
+        start_with(CELL_LOW, 0);
         run(RUN_OF_EIGHT_MS + 3000);
         check_locked();
         fake.charger_reading = CHARGER_IN;
@@ -810,7 +818,7 @@ static void test_press_out_of_lockout(void)
 static void test_boot_low(void)
 {
     /* Locked from the first moment: the rail never comes on. */
-    start_with(0, CELL_LOW, 0);
+    start_with(CELL_LOW, 0);
     CHECK_EQ(controller.box.state, STATE_LOCKOUT);
     for (unsigned index = 0; index < 1000; index++) {
         run(10);
@@ -823,7 +831,7 @@ static void test_boot_low(void)
     CHECK_EQ(controller.box.state, STATE_WAKE);
 
     /* A low battery on the charger starts as usual, and locks soon after the charger goes. */
-    start_with(0, CELL_LOW, CHARGER_IN);
+    start_with(CELL_LOW, CHARGER_IN);
     CHECK_EQ(controller.box.state, STATE_WAKE);
     run(20000);
     CHECK_EQ(controller.box.state, STATE_IDLE);
@@ -832,12 +840,12 @@ static void test_boot_low(void)
     CHECK_EQ(controller.box.state, STATE_LOCKOUT);
 
     /* A cell between the limits starts as usual. */
-    start_with(0, CELL_BETWEEN, 0);
+    start_with(CELL_BETWEEN, 0);
     run(20000);
     CHECK_EQ(controller.box.state, STATE_IDLE);
 
     /* An open input, and an empty one, never lock. */
-    start_with(0, 2, 0);
+    start_with(2, 0);
     run(20000);
     CHECK_EQ(controller.box.state, STATE_IDLE);
 }
@@ -845,7 +853,7 @@ static void test_boot_low(void)
 static void test_battery_reports(void)
 {
     /* One line at boot, between the boot line and the first state line. */
-    start_with(0, CELL_GOOD, 7);
+    start_with(CELL_GOOD, 7);
     CHECK_EQ(fake.line_count, 3);
     CHECK(memcmp(fake.lines, "FVS", 3) == 0);
     CHECK_EQ(fake.battery_logs, 1);

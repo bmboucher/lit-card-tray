@@ -10,12 +10,11 @@ import itertools
 import typing
 
 import shapely.geometry
-import shapely.geometry.base
 
 from lit_card_tray import constants
 from lit_card_tray import models as base_models
 from lit_card_tray.jig import geometry
-from lit_card_tray.layout import compartment, frames
+from lit_card_tray.layout import compartment, controller_tray, frames
 from lit_card_tray.layout import driver as driver_layout
 from lit_card_tray.pcb import copper, marks, models, mounting
 from lit_card_tray.pcb.controller_board import board, design, rules, silkscreen, supply, testpoints
@@ -80,8 +79,7 @@ def run_all(
         check_bare_pin_places,
         check_nothing_past_left_edge,
         check_header,
-        check_jumper_labels,
-        check_iron_clearance,
+        check_program_header,
         check_through_hole_joints,
         check_courtyards,
         check_track_widths,
@@ -127,13 +125,14 @@ def check_parts_front_and_low(dump: models.BoardDump) -> list[str]:
 
 
 def check_only_pin_header(dump: models.BoardDump) -> list[str]:
-    """J2 is the only pin header or socket, and the only plated holes are those of J2, of J4 and of the mounting holes."""
-    holes_allowed = (design.HEADER_REFERENCE, design.WIRE_HOLES_REFERENCE)
+    """J2 and J3 are the only pin headers; plated holes only in J2, J3, J4 and the mounting holes."""
+    headers = (design.HEADER_REFERENCE, design.PROGRAM_HEADER_REFERENCE)
+    holes_allowed = (*headers, design.WIRE_HOLES_REFERENCE)
     problems: list[str] = []
     for footprint in dump.footprints:
         package = footprint.lib_id.split(":", 1)[-1]
-        if footprint.reference != design.HEADER_REFERENCE and any(name in package for name in _PIN_CONNECTOR_NAMES):
-            problems.append(f"{footprint.reference} ({package}) is a second pin header")
+        if footprint.reference not in headers and any(name in package for name in _PIN_CONNECTOR_NAMES):
+            problems.append(f"{footprint.reference} ({package}) is one pin header too many")
         plated = any(pad.drill is not None and pad.kind == models.PadKind.THROUGH_HOLE for pad in footprint.pads)
         if plated and footprint.reference not in holes_allowed and not mounting.is_hole(footprint):
             problems.append(f"{footprint.reference} has a plated hole")
@@ -245,73 +244,35 @@ def check_header(dump: models.BoardDump) -> list[str]:
     return problems
 
 
-def check_jumper_labels(dump: models.BoardDump) -> list[str]:
-    """Each count jumper has its value printed below it, nearer to it than to any other jumper, and the legend is
-    printed once above the row."""
+def check_program_header(dump: models.BoardDump) -> list[str]:
+    """J3 is on the front with its holes on the places of those of the driver board's J3, on the programming nets, and
+    its pins reach past the top edge."""
+    footprint = _find(dump, design.PROGRAM_HEADER_REFERENCE)
     problems: list[str] = []
-    front = [item for item in dump.texts if item.layer == models.Layer.FRONT_SILK]
-    jumpers = {reference: _find(dump, reference).position for reference, _, _ in design.COUNT_JUMPERS}
-    for reference, _, value in design.COUNT_JUMPERS:
-        position = jumpers[reference]
-        labels = [item for item in front if item.text == str(value)]
-        if len(labels) != 1:
-            problems.append(f"the value {value} of {reference} is printed {len(labels)} times")
+    if footprint.lib_id.split(":", 1)[-1] != design.PROGRAM_HEADER_FOOTPRINT:
+        problems.append(f"J3 uses {footprint.lib_id}, expected {design.PROGRAM_HEADER_FOOTPRINT}")
+    if footprint.fabrication is None or footprint.fabrication.max_y <= constants.DRIVER_BOARD_HEIGHT:
+        problems.append("the pins of J3 do not reach past the top edge")
+    pads = {pad.name: pad for pad in footprint.pads}
+    pin_x, pin_y = constants.UPDI_HEADER_PIN_1
+    for number, net in enumerate(design.POGO_PAD_NETS, start=1):
+        pad = pads.get(str(number))
+        if pad is None:
+            problems.append(f"J3 has no pad {number}")
             continue
-        center = labels[0].bounds.center
-        nearest = min(jumpers, key=lambda other: abs(jumpers[other].x - center.x))
-        if nearest != reference or center.y >= position.y:
-            problems.append(f"the value {value} is not below {reference}")
-    legend = [item for item in front if item.text == silkscreen.JUMPER_LEGEND]
-    if len(legend) != 1:
-        problems.append(f"the jumper legend is printed {len(legend)} times")
-    elif legend[0].bounds.min_y <= max(position.y for position in jumpers.values()):
-        problems.append("the jumper legend is not above the jumpers")
+        expected = base_models.BoardPoint(x=pin_x + (number - 1) * constants.UPDI_HEADER_PIN_PITCH, y=pin_y)
+        if not _same_place(pad.position, expected):
+            problems.append(f"J3 pad {number} is at {pad.position.x:.3f}, {pad.position.y:.3f}, not on the driver's J3")
+        if pad.net != net:
+            problems.append(f"J3 pad {number} is on net {pad.net!r}, expected {net!r}")
     return problems
-
-
-def check_iron_clearance(dump: models.BoardDump) -> list[str]:
-    """No part taller than ``CONTROLLER_BOARD_JUMPER_LOW_HEIGHT``, and no screw head, lies within
-    ``CONTROLLER_BOARD_JUMPER_IRON_DISTANCE`` of a count jumper's pads."""
-    references = {reference for reference, _, _ in design.COUNT_JUMPERS}
-    reach = constants.CONTROLLER_BOARD_JUMPER_IRON_DISTANCE
-    zone = shapely.union_all(
-        [copper.pad_polygon(pad) for reference in references for pad in _find(dump, reference).pads]
-    ).buffer(reach)
-    heights = {
-        footprint.reference: design.BODY_HEIGHTS.get(footprint.lib_id.split(":", 1)[-1]) for footprint in dump.footprints
-    }
-    problems = [
-        f"{reference} ({heights[reference]} mm tall) is within {reach} mm of a count jumper"
-        for reference in tall_parts_in_zone(zone, _shapes_by_reference(dump), heights)
-    ]
-    for hole in driver_layout.mount_holes():
-        head = shapely.geometry.Point(hole.center.x, hole.center.y).buffer(constants.SCREW_HEAD_DIAMETER / 2)
-        if head.intersects(zone):
-            problems.append(f"the screw head at {hole.center.x}, {hole.center.y} is within {reach} mm of a count jumper")
-    return problems
-
-
-def tall_parts_in_zone(
-    zone: shapely.geometry.base.BaseGeometry,
-    shapes: typing.Mapping[str, typing.Sequence[shapely.geometry.Polygon]],
-    heights: typing.Mapping[str, float | None],
-) -> list[str]:
-    """The references of the parts taller than ``CONTROLLER_BOARD_JUMPER_LOW_HEIGHT`` that have a shape in the zone."""
-    result: list[str] = []
-    for reference, outlines in shapes.items():
-        height = heights.get(reference)
-        if height is None or height <= constants.CONTROLLER_BOARD_JUMPER_LOW_HEIGHT:
-            continue
-        if any(shape.intersects(zone) for shape in outlines):
-            result.append(reference)
-    return result
 
 
 def check_through_hole_joints(dump: models.BoardDump) -> list[str]:
-    """Every through-hole pad lies wholly over the wire window or a solder relief of the compartment wall, so that its
-    joint on the back of the board has room."""
+    """Every through-hole pad lies wholly over the wire window, a solder relief or the programming header's pocket of the
+    compartment wall, so that its joint on the back of the board has room."""
     return [
-        f"{footprint.reference}.{pad.name} is not over the wire window or a solder relief"
+        f"{footprint.reference}.{pad.name} is not over an opening or a pocket of the compartment wall"
         for footprint in dump.footprints
         for pad in footprint.pads
         if pad.drill is not None
@@ -321,13 +282,13 @@ def check_through_hole_joints(dump: models.BoardDump) -> list[str]:
 
 
 def joint_has_room(center: base_models.BoardPoint, size_x: float, size_y: float) -> bool:
-    """Whether a pad of this size lies wholly over one opening of the compartment wall."""
+    """Whether a pad of this size lies wholly over one opening or pocket of the compartment wall."""
     corners = [
         frames.driver_board_to_row(base_models.BoardPoint(x=center.x + dx, y=center.y + dy))
         for dx in (-size_x / 2, size_x / 2)
         for dy in (-size_y / 2, size_y / 2)
     ]
-    openings = [compartment.wire_window(), *compartment.solder_reliefs()]
+    openings = [compartment.wire_window(), *compartment.solder_reliefs(), controller_tray.program_header_relief()]
     return any(all(_inside(opening, corner) for corner in corners) for opening in openings)
 
 
@@ -440,10 +401,6 @@ def supply_drop(results: list[controller_models.SupplyResult]) -> float:
 
 
 ###### PRIVATE ######
-
-
-def _shapes_by_reference(dump: models.BoardDump) -> dict[str, list[shapely.geometry.Polygon]]:
-    return {footprint.reference: _body_shapes(footprint) for footprint in dump.footprints}
 
 
 def _same_place(first: base_models.BoardPoint, second: base_models.BoardPoint) -> bool:

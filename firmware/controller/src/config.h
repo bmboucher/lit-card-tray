@@ -5,8 +5,21 @@
 #ifndef CONFIG_H
 #define CONFIG_H
 
+#include "board.h"
+
 /* Reported in the boot line of the debug UART. */
-#define CONFIG_FIRMWARE_VERSION 3u
+#define CONFIG_FIRMWARE_VERSION 4u
+
+/*
+ * ---- Card slots in use, 1 to 144. Change the number and reflash when cards are added. ----
+ * Slots in use fill in order from slot 0 without gaps. Slot 0 is at the driver end of the tray furthest from the
+ * controller, on the driver board at address 0x20. A build can set the number with -D.
+ */
+#ifndef CONFIG_SLOTS_IN_USE
+#define CONFIG_SLOTS_IN_USE 144u
+#endif
+_Static_assert(CONFIG_SLOTS_IN_USE >= 1 && CONFIG_SLOTS_IN_USE <= BOARD_SLOT_COUNT,
+               "CONFIG_SLOTS_IN_USE must be 1 to BOARD_SLOT_COUNT");
 
 /* ---- Light sensor. A reading is 0 to 1023 of the supply; more dark = higher. TUNE ON THE REAL BOX. ---- */
 /* A reading at or above this is dark (0.45 of full scale). */

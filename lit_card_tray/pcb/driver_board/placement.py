@@ -49,7 +49,7 @@ def placements() -> list[models.Placement]:
         _place("U6", 21.5, 36.0),
         _place("J1", constants.CHAIN_SOCKET_ROW_X, chain_pin_y(1)),
         _place("J2", constants.CHAIN_HEADER_ROW_X, chain_pin_y(1)),
-        _place(design.UPDI_HEADER_REFERENCE, 35.0, 35.0, 90.0),
+        _place(design.UPDI_HEADER_REFERENCE, *constants.UPDI_HEADER_PIN_1, 90.0),
         _place(design.LINK_REFERENCE, center_x, parts.link_pad_center_y(), 0.0, base_models.BoardSide.BACK),
         _place(design.POGO_REFERENCE, *POGO_ORIGIN, POGO_ROTATION, base_models.BoardSide.BACK),
         _place("D1", 31.6, 38.4, 180.0),

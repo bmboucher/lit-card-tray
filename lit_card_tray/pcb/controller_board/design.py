@@ -26,27 +26,18 @@ MCU_SUPPLY_PIN: str = "28"
 MCU_ANALOG_SUPPLY_PIN: str = "18"
 """VDD and AVDD of the ATmega4808, tied together in the schematic."""
 
-MCU_UNUSED_PINS: tuple[str, ...] = ("6", "7", "17", "21", "22", "25", "26")
-"""Pins of U1 left unconnected: PC0, PC1, PD7, PF1, PF2, PF5 and PF6."""
-
-COUNT_JUMPERS: tuple[tuple[str, str, int], ...] = (
-    ("JP1", "30", 1),
-    ("JP2", "31", 2),
-    ("JP3", "32", 4),
-    ("JP4", "1", 8),
-    ("JP5", "2", 16),
-    ("JP6", "3", 32),
-    ("JP7", "4", 64),
-    ("JP8", "5", 128),
-)
-"""Solder jumpers that set the number of card slots in binary: reference, U1 pin (PA0 to PA7) and the value a closed
-jumper adds."""
+MCU_UNUSED_PINS: tuple[str, ...] = ("30", "31", "32", "1", "2", "3", "4", "5", "6", "7", "17", "21", "22", "25", "26")
+"""Pins of U1 left unconnected: PA0 to PA7, PC0, PC1, PD7, PF1, PF2, PF5 and PF6."""
 
 HEADER_REFERENCE: str = "J2"
 """The pin header to the first driver board, the same part at the same place as J2 of a driver board."""
 
 WIRE_HOLES_REFERENCE: str = "J4"
 """Row of eight wire holes along the bottom edge (the footprint and the place of J4 of the driver board)."""
+
+PROGRAM_HEADER_REFERENCE: str = "J3"
+"""Right-angle pin header for reprogramming the board in the assembled box; its pins point past the top edge. Its holes
+are at the places of those of J3 of the driver board."""
 
 POGO_REFERENCE: str = "J5"
 """UPDI pogo pads on the back (the footprint and the place of J5 of the driver board)."""
@@ -55,13 +46,13 @@ WIRE_HOLE_NETS: tuple[str, ...] = ("+5V", "GND", "USB_RAW", "BAT_RAW", "LIGHT_RA
 """Net of holes 1 to 8 of J4, from the left as seen from the front."""
 
 POGO_PAD_NETS: tuple[str, ...] = ("UPDI", "GND", "+3V3")
-"""Net of pads 1 to 3 of J5."""
+"""Net of pads 1 to 3 of J5, and of pins 1 to 3 of J3."""
 
 HEADER_FOOTPRINT: str = driver_design.CHAIN_HEADER_FOOTPRINT
 WIRE_HOLES_FOOTPRINT: str = driver_design.LINK_HOLES_FOOTPRINT
 POGO_PADS_FOOTPRINT: str = driver_design.POGO_PADS_FOOTPRINT
+PROGRAM_HEADER_FOOTPRINT: str = "PinHeader_1x03_P2.54mm_Horizontal"
 CAN_FOOTPRINT: str = "CP_Elec_6.3x5.4"
-JUMPER_FOOTPRINT: str = "SolderJumper-2_P1.3mm_Open_RoundedPad1.0x1.5mm"
 
 _CAN_NOMINAL_HEIGHT: float = 5.4
 _CAN_HEIGHT_TOLERANCE: float = 0.3
@@ -71,13 +62,13 @@ BODY_HEIGHTS: dict[str, float | None] = {
     "SOT-23": 1.3,
     CAN_FOOTPRINT: _CAN_NOMINAL_HEIGHT + _CAN_HEIGHT_TOLERANCE,
     HEADER_FOOTPRINT: constants.CHAIN_BODY_HEIGHT,
+    PROGRAM_HEADER_FOOTPRINT: constants.CHAIN_BODY_HEIGHT,
     "C_0805_2012Metric": 1.45,
     "C_0603_1608Metric": 0.9,
     "R_0603_1608Metric": 0.55,
     "LED_0603_1608Metric": 0.8,
     WIRE_HOLES_FOOTPRINT: None,
     POGO_PADS_FOOTPRINT: None,
-    JUMPER_FOOTPRINT: None,
     "TestPoint_Pad_D1.5mm": None,
     mounting.FOOTPRINT_NAME: None,
 }
@@ -100,9 +91,9 @@ _PFET = ("Transistor_FET", "AO3401A", "Package_TO_SOT_SMD", "SOT-23")
 _NFET = ("Transistor_FET", "2N7002", "Package_TO_SOT_SMD", "SOT-23")
 _LED = ("Device", "LED", "LED_SMD", "LED_0603_1608Metric")
 _PIN_HEADER = ("Connector_Generic", "Conn_01x06", "Connector_PinHeader_2.54mm", HEADER_FOOTPRINT)
+_PROGRAM_HEADER = ("Connector_Generic", "Conn_01x03", "Connector_PinHeader_2.54mm", PROGRAM_HEADER_FOOTPRINT)
 _WIRE_HOLES = ("Connector_Generic", "Conn_01x08", "", WIRE_HOLES_FOOTPRINT)
 _POGO_PADS = ("Connector_Generic", "Conn_01x03", "", POGO_PADS_FOOTPRINT)
-_JUMPER = ("Jumper", "SolderJumper_2_Open", "Jumper", JUMPER_FOOTPRINT)
 _TEST_POINT = ("Connector", "TestPoint", "TestPoint", "TestPoint_Pad_D1.5mm")
 
 
@@ -133,9 +124,9 @@ def parts() -> list[driver_models.PartSpec]:
         *(_part(reference, "1k", _RES_0603, "C21190") for reference in ("R13", "R15")),
         *(_part(reference, "100k", _RES_0603, "C25803") for reference in ("R14", "R16", "R17", "R18")),
         _part(HEADER_REFERENCE, "Pin header 1x06", _PIN_HEADER, assembled=False),
+        _part(PROGRAM_HEADER_REFERENCE, "UPDI header 1x03", _PROGRAM_HEADER, assembled=False),
         _part(WIRE_HOLES_REFERENCE, "Wire holes", _WIRE_HOLES, assembled=False, side=base_models.BoardSide.BACK),
         _part(POGO_REFERENCE, "UPDI pogo", _POGO_PADS, assembled=False, side=base_models.BoardSide.BACK),
-        *(_part(reference, f"Slots +{value}", _JUMPER, assembled=False) for reference, _, value in COUNT_JUMPERS),
         *(
             _part(point.reference, point.net, _TEST_POINT, assembled=False, side=base_models.BoardSide.BACK)
             for point in testpoints.test_points()
@@ -156,7 +147,7 @@ def nets() -> dict[str, list[str]]:
         "VSENSE": ["R11.2", "R12.1", "U1.10"],
         # Logic supply.
         "VIN_LDO": ["R1.2", "C3.1", "U2.3"],
-        "+3V3": ["U2.2", "C4.1", "U1.28", "U1.18", "C6.1", "C7.1", *_pogo_pins("+3V3")],
+        "+3V3": ["U2.2", "C4.1", "U1.28", "U1.18", "C6.1", "C7.1", *_updi_pins("+3V3")],
         # Bus.
         "SDA": [*_header_pins("SDA"), "U1.8", "R7.2"],
         "SCL": [*_header_pins("SCL"), "U1.9", "R8.2"],
@@ -175,21 +166,18 @@ def nets() -> dict[str, list[str]]:
         # Status LED, programming and debug.
         "STATUS": ["U1.24", "R9.1"],
         "LED_A": ["R9.2", "D1.2"],
-        "UPDI": ["U1.27", *_pogo_pins("UPDI")],
+        "UPDI": ["U1.27", *_updi_pins("UPDI")],
         "DBG_TX": ["U1.20"],
         "GND": [
             *_header_pins("GND"),
             *_hole_pins("GND"),
-            *_pogo_pins("GND"),
+            *_updi_pins("GND"),
             *(f"C{number}.2" for number in (1, 2, 3, 4, 6, 7, 8, 9, 11, 12, 13, 14)),
             "U1.19", "U1.29", "U2.1", "Q2.2", "R5.2", "R6.2", "R12.2", "R16.2", "R18.2", "D1.1",
-            *(f"{reference}.2" for reference, _, _ in COUNT_JUMPERS),
         ],
     }
     for point in testpoints.test_points():
         table[point.net].append(f"{point.reference}.1")
-    for index, (reference, mcu_pin, _) in enumerate(COUNT_JUMPERS):
-        table[f"COUNT{index}"] = [f"U1.{mcu_pin}", f"{reference}.1"]
     return table
 
 
@@ -237,5 +225,11 @@ def _hole_pins(net: str) -> list[str]:
     return [f"{WIRE_HOLES_REFERENCE}.{number}" for number, pin_net in enumerate(WIRE_HOLE_NETS, start=1) if pin_net == net]
 
 
-def _pogo_pins(net: str) -> list[str]:
-    return [f"{POGO_REFERENCE}.{number}" for number, pin_net in enumerate(POGO_PAD_NETS, start=1) if pin_net == net]
+def _updi_pins(net: str) -> list[str]:
+    """The pins of J3 and the pads of J5 on the net."""
+    return [
+        f"{reference}.{number}"
+        for reference in (PROGRAM_HEADER_REFERENCE, POGO_REFERENCE)
+        for number, pin_net in enumerate(POGO_PAD_NETS, start=1)
+        if pin_net == net
+    ]

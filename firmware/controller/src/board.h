@@ -2,9 +2,9 @@
  * Pin assignments of the controller board (ATmega4808, 32-pin TQFP) and the fixed numbers of the box.
  *
  * This header is portable (no AVR headers) so that the host tests can use it.
- * tools/check_pin_map.py parses the two tables below with a regular expression
- * and compares them with the board design, so keep every row in the shape
- * shown.
+ * tools/check_pin_map.py parses the table below with a regular expression
+ * and compares it with the board design, so keep every row in the shape
+ * shown. A pin without a row is taken to be unconnected.
  */
 #ifndef BOARD_H
 #define BOARD_H
@@ -23,17 +23,6 @@
     X(DBG_TX, F, 0) \
     X(I2C_PULLUP, F, 3) \
     X(STATUS, F, 4)
-
-/* solder jumper net, port, bit, value a closed jumper adds */
-#define BOARD_JUMPER_TABLE(X) \
-    X(COUNT0, A, 0, 1) \
-    X(COUNT1, A, 1, 2) \
-    X(COUNT2, A, 2, 4) \
-    X(COUNT3, A, 3, 8) \
-    X(COUNT4, A, 4, 16) \
-    X(COUNT5, A, 5, 32) \
-    X(COUNT6, A, 6, 64) \
-    X(COUNT7, A, 7, 128)
 
 /* ADC input numbers: AINn is on PDn for n = 0 to 7. */
 #define BOARD_ADC_VSENSE 0

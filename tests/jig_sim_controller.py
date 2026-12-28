@@ -118,9 +118,11 @@ class _Button:
 class SimulatedControllerJig(jig_sim.SimulatedJig):
     """Implements the ``Jig`` interface of the firmware around a simulated controller board."""
 
-    def __init__(self, faults: ControllerFaults | None = None, jumpers: int = 0) -> None:
+    def __init__(self, faults: ControllerFaults | None = None, slots_in_use: int = 144) -> None:
         self.settings = faults or ControllerFaults()
-        super().__init__(self.settings, jumpers)
+        super().__init__(self.settings)
+        self.slots_in_use = slots_in_use
+        """The number built into the simulated firmware."""
         self.held = False
         """The jig is pulling the button low."""
         self.presses = 0
@@ -355,7 +357,7 @@ class SimulatedControllerJig(jig_sim.SimulatedJig):
             return
         since_boot = self.now - self.powered_at - _BOOT_MS
         if self.settings.restarts and since_boot == 2000:
-            self._log(f"\r\nF=3 J={self.jumpers} R=1")
+            self._log(f"\r\nF=4 N={self.slots_in_use} R=1")
         if self.settings.garbage and since_boot == 2000:
             self._log("#?!")
         self._step_button(not self.settings.button_open)
@@ -366,7 +368,7 @@ class SimulatedControllerJig(jig_sim.SimulatedJig):
 
     def _boot(self) -> None:
         self.booted = True
-        self._log(f"\r\nF=3 J={self.jumpers} R=1")
+        self._log(f"\r\nF=4 N={self.slots_in_use} R=1")
         self._take_battery_sample(True)
         # The firmware trusts its first sample instead of waiting for a second one.
         self.charging = self._charger_reading() >= _CHARGER_ON_READING
@@ -408,11 +410,8 @@ class SimulatedControllerJig(jig_sim.SimulatedJig):
         if self.capture_on and not self.settings.no_debug:
             self._debug += (line + "\r\n").encode()
 
-    def _count(self) -> int:
-        return self.jumpers if 0 < self.jumpers <= 144 else 144
-
     def _log_state(self) -> None:
-        self._log(f"S={self.state} N={self._count()}")
+        self._log(f"S={self.state} N={self.slots_in_use}")
 
     def _enter(self, state: int) -> None:
         self.state = state
@@ -424,9 +423,9 @@ class SimulatedControllerJig(jig_sim.SimulatedJig):
         self._enter(DRAW)
 
     def _picks(self) -> list[int]:
-        if self._count() < 10:
-            return list(range(self._count()))
-        return [pick % self._count() for pick in _PICKS] if self._count() == 144 else list(range(10))
+        if self.slots_in_use < 10:
+            return list(range(self.slots_in_use))
+        return [pick % self.slots_in_use for pick in _PICKS] if self.slots_in_use == 144 else list(range(10))
 
     def _step_button(self, touching: bool) -> None:
         button = self.button
@@ -544,7 +543,7 @@ class SimulatedControllerJig(jig_sim.SimulatedJig):
 
     def _render(self, elapsed: int) -> list[int]:
         frame = [0] * 144
-        count = self._count()
+        count = self.slots_in_use
         if self.state == WAKE:
             head = elapsed // 30 % count
             for index, brightness in enumerate((220, 130, 75, 42, 22, 10)[:count]):

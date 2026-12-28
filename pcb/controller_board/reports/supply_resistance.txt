@@ -4,7 +4,7 @@ DC resistance of the copper of one net between two pads, from a resistor grid la
 board (0.1 mm cells, copper 0.035 mm thick). Values and limits in milliohm.
 
 J4 to Q1 (+5V): 3.33 milliohm, limit 4.5 milliohm
-J2 pin 1 to J4 (GND): 3.22 milliohm, limit 4.5 milliohm
+J2 pin 1 to J4 (GND): 2.88 milliohm, limit 4.5 milliohm
 Q1 to J2 pin 2 (VBUS): 6.49 milliohm, limit 8.5 milliohm
 Q1 to J2 pin 5 (VBUS): 3.05 milliohm, limit 4.0 milliohm
-J2 pin 6 to J4 (GND): 3.14 milliohm, limit 4.5 milliohm
+J2 pin 6 to J4 (GND): 2.71 milliohm, limit 4.5 milliohm

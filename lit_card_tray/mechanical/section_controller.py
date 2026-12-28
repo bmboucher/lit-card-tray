@@ -9,14 +9,12 @@ import math
 import pathlib
 
 import matplotlib.axes
-import matplotlib.figure
-import matplotlib.lines
 import matplotlib.patches
 import matplotlib.pyplot as pyplot
 
 from lit_card_tray import constants
 from lit_card_tray.layout import battery_bay, controller_joint, controller_tray, powerboost
-from lit_card_tray.mechanical import mesh_models, section_draw, section_slicing, style
+from lit_card_tray.mechanical import mesh_models, section_draw, section_labels, section_slicing, style
 from lit_card_tray.mechanical import models as mech_models
 
 _PLANE = mech_models.SectionPlane.XZ
@@ -65,7 +63,9 @@ def draw(items: list[mesh_models.PartMesh], path: pathlib.Path) -> mech_models.R
     _annotate_cards(cards_axes, cuts[0])
     _annotate_wall(wall_axes, cuts[1])
     _annotate_screw(screw_axes, cuts[2])
-    kinds = _add_legend(figure, [piece for pieces in cuts for piece in pieces])
+    kinds = section_labels.add_legend(
+        figure, [piece for pieces in cuts for piece in pieces], _LEGEND_COLUMNS, (mech_models.PartKind.CARD,)
+    )
     figure.tight_layout(rect=(0.0, 0.06, 1.0, 1.0))
     section_draw.save(figure, path)
     return mech_models.RenderRecord(name=path.stem, legend_kinds=kinds, visible_kinds=kinds)
@@ -211,28 +211,3 @@ def _annotate_screw(axes: "matplotlib.axes.Axes", pieces: list[mesh_models.Secti
         axes, (start, high_row), (tip, high_row), f"in the insert {section_draw.fmt(controller_joint.insert_engagement())}",
         (21.0, high_row),
     )
-
-
-def _add_legend(figure: "matplotlib.figure.Figure", pieces: list[mesh_models.SectionPiece]) -> tuple[mech_models.PartKind, ...]:
-    names = {piece.spec.name for piece in pieces}
-    plain = {piece.spec.kind for piece in pieces if piece.spec.name not in style.PART_COLORS}
-    present = {piece.spec.kind for piece in pieces} | {mech_models.PartKind.CARD}
-    kinds = tuple(kind for kind in style.KIND_COLORS if kind in present)
-    entries = [
-        (_fill(style.KIND_COLORS[kind]), style.KIND_LABELS[kind]) for kind in kinds if kind in plain
-    ]
-    entries += [(style.KIND_COLORS[mech_models.PartKind.CARD], style.KIND_LABELS[mech_models.PartKind.CARD])]
-    entries += [(_fill(color), style.PART_LABELS[name]) for name, color in style.PART_COLORS.items() if name in names]
-    handles = [
-        matplotlib.lines.Line2D(
-            [0], [0], marker="s", linestyle="", markersize=10, markerfacecolor=color, markeredgecolor="black", label=label
-        )
-        for color, label in entries
-    ]
-    figure.legend(handles=handles, loc="lower center", ncol=_LEGEND_COLUMNS, fontsize=9)
-    return kinds
-
-
-def _fill(color: tuple[float, float, float]) -> tuple[float, float, float]:
-    """The lightened colour in which a cut face of this colour is filled."""
-    return tuple(channel + (1.0 - channel) * section_draw.FILL_LIGHTEN for channel in color)  # pyright: ignore[reportReturnType]

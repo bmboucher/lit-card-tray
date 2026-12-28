@@ -14,6 +14,7 @@ import shapely.geometry
 from lit_card_tray import constants
 from lit_card_tray import models as base_models
 from lit_card_tray.jig import geometry
+from lit_card_tray.layout import compartment, controller_tray
 from lit_card_tray.layout import driver as driver_layout
 from lit_card_tray.pcb import catalog, kicad, library, models, mounting, transforms
 from lit_card_tray.pcb.controller_board import build, checks, design, jig_map, notes, parts, placement, router_input, routes, rules
@@ -28,13 +29,12 @@ from lit_card_tray.pcb.schematic import symbols
 from lit_card_tray.pcb.test_jig import design as jig_design
 
 _EXPECTED_MCU_NETS = {
-    "30": "COUNT0", "31": "COUNT1", "32": "COUNT2", "1": "COUNT3", "2": "COUNT4", "3": "COUNT5", "4": "COUNT6",
-    "5": "COUNT7", "8": "SDA", "9": "SCL", "10": "VSENSE", "11": "SW_EN", "12": "USB_SENSE", "13": "BAT_SENSE", "14": "LIGHT",
+    "8": "SDA", "9": "SCL", "10": "VSENSE", "11": "SW_EN", "12": "USB_SENSE", "13": "BAT_SENSE", "14": "LIGHT",
     "15": "LIGHT_PWR", "16": "BTN1", "20": "DBG_TX", "23": "I2C_PULLUP", "24": "STATUS", "27": "UPDI",
     "28": "+3V3", "18": "+3V3", "19": "GND", "29": "GND",
 }
 """The pin table of the specification, written out here."""
-_MCU_UNCONNECTED = {"6", "7", "17", "21", "22", "25", "26"}
+_MCU_UNCONNECTED = {"30", "31", "32", "1", "2", "3", "4", "5", "6", "7", "17", "21", "22", "25", "26"}
 
 _EXPECTED_PIN_NETS = {
     "Q1.1": "GATE", "Q1.2": "+5V", "Q1.3": "VBUS", "Q2.1": "SW_EN", "Q2.2": "GND",
@@ -46,6 +46,7 @@ _EXPECTED_PIN_NETS = {
     "C9.1": "VBUS", "J4.3": "USB_RAW", "J4.4": "BAT_RAW", "R14.1": "USB_RAW", "R14.2": "USB_SENSE",
     "R16.1": "USB_SENSE", "R16.2": "GND", "C12.1": "USB_SENSE", "C12.2": "GND", "R17.1": "BAT_RAW",
     "R17.2": "BAT_SENSE", "R18.1": "BAT_SENSE", "R18.2": "GND", "C14.1": "BAT_SENSE", "C14.2": "GND", "J5.1": "UPDI", "J5.2": "GND", "J5.3": "+3V3",
+    "J3.1": "UPDI", "J3.2": "GND", "J3.3": "+3V3",
 }
 """Polarity and pin order of the parts where a swap would damage the board or stop it working."""
 
@@ -287,9 +288,34 @@ def test_the_bare_pin_check_reports_copper_under_a_pin(dump: models.BoardDump) -
     assert any("pad TP9" in problem for problem in checks.check_bare_pin_places(changed))
 
 
-def test_the_only_pin_header_is_j2() -> None:
+def test_the_only_pin_headers_are_j2_and_j3() -> None:
     headers = [part.reference for part in design.parts() if "PinHeader" in part.footprint or "PinSocket" in part.footprint]
-    assert headers == ["J2"]
+    assert headers == ["J2", "J3"]
+
+
+def test_the_programming_header_is_at_the_drivers_holes_and_fitted_by_hand() -> None:
+    mine = next(item for item in placement.placements() if item.reference == "J3")
+    theirs = next(item for item in driver_placement.placements() if item.reference == "J3")
+    assert (mine.x, mine.y, mine.side) == (theirs.x, theirs.y, theirs.side)
+    holes = [(name, center.x, center.y) for name, center, _ in _through_hole_pads() if name.startswith("J3.")]
+    assert holes == [
+        (f"J3.{number}", pytest.approx(x_position), pytest.approx(35.0))
+        for number, x_position in enumerate((35.0, 37.54, 40.08), start=1)
+    ]
+    part = next(part for part in design.parts() if part.reference == "J3")
+    assert not part.assembled
+    # The pins point past the top edge.
+    assert _courtyards()["J3"].bounds[3] > constants.DRIVER_BOARD_HEIGHT
+
+
+def test_the_programming_headers_pocket_takes_its_joints() -> None:
+    pocket = controller_tray.program_header_relief()
+    face = compartment.compartment_wall_span().start
+    assert (pocket.x_span.start, pocket.x_span.end) == pytest.approx((face, face + 1.0))
+    assert (pocket.y_span.start, pocket.y_span.end) == pytest.approx((-10.38, -2.3))
+    assert (pocket.z_span.start, pocket.z_span.end) == pytest.approx((38.6, 41.6))
+    assert pocket.x_span.end - constants.DRIVER_BOARD_BACK_X >= constants.CHAIN_JOINT_LENGTH
+    assert compartment.compartment_wall_span().end - pocket.x_span.end == pytest.approx(0.6)
 
 
 def test_the_supply_is_checked_above_its_design_current() -> None:
@@ -343,34 +369,19 @@ def test_no_part_is_under_a_screw_head() -> None:
 
 def test_through_hole_joints_are_over_the_openings_of_the_compartment_wall() -> None:
     pads = _through_hole_pads()
-    assert len(pads) == 6 + 8
+    assert len(pads) == 6 + 3 + 8
     assert [name for name, center, size in pads if not checks.joint_has_room(center, size, size)] == []
 
 
-def test_the_count_jumpers_run_from_128_at_the_left_to_1_at_the_right() -> None:
-    positions = {item.reference: item for item in placement.placements()}
-    ordered = sorted(design.COUNT_JUMPERS, key=lambda jumper: positions[jumper[0]].x)
-    assert [value for _, _, value in ordered] == [128, 64, 32, 16, 8, 4, 2, 1]
-    assert len({positions[reference].y for reference, _, _ in design.COUNT_JUMPERS}) == 1
-    assert [text.text for text in silkscreen.jumper_value_texts()] == ["1", "2", "4", "8", "16", "32", "64", "128"]
-
-
-def test_no_tall_part_is_near_a_count_jumper() -> None:
-    courtyards = _courtyards()
-    specs = {part.reference: part for part in design.parts()}
-    jumpers = shapely.union_all([courtyards[reference] for reference, _, _ in design.COUNT_JUMPERS])
-    # The courtyard of a jumper reaches 0.5 mm beyond its pads.
-    zone = jumpers.buffer(constants.CONTROLLER_BOARD_JUMPER_IRON_DISTANCE - 0.5)
-    heights = {reference: design.BODY_HEIGHTS[part.footprint] for reference, part in specs.items()}
-    assert checks.tall_parts_in_zone(zone, {reference: [shape] for reference, shape in courtyards.items()}, heights) == []
-
-
-def test_the_silkscreen_names_the_legend_and_the_holes_on_both_sides() -> None:
+def test_the_silkscreen_names_the_programming_header_and_the_holes() -> None:
     texts = silkscreen.texts()
     front = [text for text in texts if text.layer == models.Layer.FRONT_SILK]
     back = [text for text in texts if text.layer == models.Layer.BACK_SILK]
-    above_jumpers = [text.text for text in front if text.position.y > placement.JUMPER_ROW_Y and 20 < text.position.x < 45]
-    assert above_jumpers == ["FULL SLOTS"]
+    header = [text for text in front if 33.0 <= text.position.x + 0.1 <= 41.0 and 30.0 < text.position.y < 35.0]
+    assert [(text.text, text.position.x) for text in header] == [
+        ("UPDI", pytest.approx(35.0)), ("GND", pytest.approx(37.54)), ("3V3", pytest.approx(40.08))
+    ]
+    assert "J3 PROGRAM" in {text.text for text in front}
     for side in (front, back):
         names = [text for text in side if text.position.y == pytest.approx(3.0)]
         assert [(text.text, text.position.x) for text in names] == [
@@ -385,7 +396,7 @@ def test_the_silkscreen_names_the_legend_and_the_holes_on_both_sides() -> None:
 
 def test_no_text_or_note_names_a_removed_connector() -> None:
     printed = " ".join(text.text for text in silkscreen.texts())
-    assert not any(word in printed for word in ("J3", "J4", "DECK"))
+    assert not any(word in printed for word in ("J4", "DECK", "SLOTS"))
 
 
 #### Rules and routes ####
@@ -508,8 +519,9 @@ def test_the_checks_report_moved_parts(dump: models.BoardDump) -> None:
     assert any("TP9" in problem for problem in checks.check_jig_contacts(_moved(dump, "TP9", 0.5)))
     assert any("J4.1" in problem for problem in checks.check_through_hole_joints(_moved(dump, "J4", -10.0)))
     assert any("J4" in problem for problem in checks.check_nothing_past_left_edge(_moved(dump, "J4", -23.0)))
-    assert any("C9" in problem for problem in checks.check_iron_clearance(_moved(dump, "C9", -20.0, 22.0)))
-    assert any("value 1 is not below JP1" in problem for problem in checks.check_jumper_labels(_moved(dump, "JP1", 0.0, -5.0)))
+    assert any("J3 pad" in problem for problem in checks.check_program_header(_moved(dump, "J3", 0.5)))
+    assert any("top edge" in problem for problem in checks.check_program_header(_moved(dump, "J3", 0.0, -8.0)))
+    assert any("J3.1" in problem for problem in checks.check_through_hole_joints(_moved(dump, "J3", 0.0, -8.0)))
 
 
 @pytest.mark.parametrize("reference", ["C1", "C9", "D1", "Q1", "Q2", "U1", "U2"])
@@ -567,7 +579,8 @@ def test_the_generated_jig_files_match_the_board(controller: pathlib.Path, dump:
 def test_the_notes_state_the_supply_current(dump: models.BoardDump) -> None:
     text = notes.fabrication_notes(dump)
     assert "1.5 A continuous" in text
-    assert "FULL SLOTS" not in text and "J3" not in text
+    assert "FULL SLOTS" not in text and "jumper" not in text
+    assert "J3 (right-angle 1x3 pin header" in text
 
 
 def test_the_netlist_check_reports_a_default_off_resistor_on_the_wrong_net(dump: models.BoardDump) -> None:

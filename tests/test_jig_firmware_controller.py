@@ -38,12 +38,12 @@ class _Run:
         return set(self.report.failed_names)
 
 
-def _jig(jumpers: int = 0, /, **settings: object) -> jig_sim_controller.SimulatedControllerJig:
+def _jig(slots_in_use: int = 144, /, **settings: object) -> jig_sim_controller.SimulatedControllerJig:
     faults = jig_sim_controller.ControllerFaults()
     for name, value in settings.items():
         assert hasattr(faults, name)
         setattr(faults, name, value)
-    return jig_sim_controller.SimulatedControllerJig(faults, jumpers)
+    return jig_sim_controller.SimulatedControllerJig(faults, slots_in_use)
 
 
 _FRAMES = {f"Frame at 0x{address:02X}" for address in range(0x20, 0x26)}
@@ -71,11 +71,11 @@ def test_program_only_presses_nothing() -> None:
     assert not jig.presses and jig.events.count("power_on") == 1
 
 
-@pytest.mark.parametrize("jumpers", [0, 4, 30])
-def test_test_only_with_jumpers(jumpers: int) -> None:
-    run = _Run(_jig(jumpers, firmware="controller"), "test")
+@pytest.mark.parametrize("slots_in_use", [144, 4, 30])
+def test_test_only_with_slots_in_use(slots_in_use: int) -> None:
+    run = _Run(_jig(slots_in_use, firmware="controller"), "test")
     assert run.report.result() == "PASS", run.report.text()
-    assert f"N={jumpers or 144}" in run.report.text()
+    assert f"N={slots_in_use}" in run.report.text()
 
 
 def test_blank_board_fails_the_test_only() -> None:
@@ -121,7 +121,7 @@ _DEBUG_CHECKS = {
                                 "SHOW lights the picked slots"} | _FRAMES),
 ])
 def test_each_fault_fails_its_checks(settings: dict[str, object], failed: set[str]) -> None:
-    run = _Run(_jig(0, **settings))
+    run = _Run(_jig(**settings))
     assert run.failed() == failed, run.report.text()
     assert run.report.result() == "FAIL" and not run.lines_while_held
 
@@ -179,7 +179,7 @@ def test_bus_check_switched_off(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 @pytest.mark.parametrize(("text", "parsed"), [
-    ("F=3 J=0 R=1", ("F", 3, 0, 1)),
+    ("F=4 N=144 R=1", ("F", 4, 144, 1)),
     ("S=1 N=144", ("S", 1, 144, None)),
     ("L=336 D=0", ("L", 336, 0, None)),
     ("B=1 P=1", ("B", 1, 1, None)),
@@ -191,7 +191,7 @@ def test_bus_check_switched_off(monkeypatch: pytest.MonkeyPatch) -> None:
     ("S=1 N=144 ", None),
     ("S=1 D=144", None),
     ("S=-1 N=4", None),
-    ("F=2 J=0", None),
+    ("F=2 N=144", None),
     ("X=1 N=4", None),
     ("S=a N=4", None),
 ])
@@ -209,7 +209,7 @@ class _Feed(jig_sim_controller.SimulatedControllerJig):
 
 
 def test_monitor_joins_pieces_and_waits() -> None:
-    monitor = controller_debug.Monitor(_Feed([b"\x00\r\nF=2 J", b"=0 R=1\r\nS=1 N=144\r\nzz\r\n", b"S=2 N=144\r\n"]))
+    monitor = controller_debug.Monitor(_Feed([b"\x00\r\nF=2 N", b"=144 R=1\r\nS=1 N=144\r\nzz\r\n", b"S=2 N=144\r\n"]))
     boot = monitor.wait_for("F", 100)
     assert boot is not None and boot.third == 1
     idle = monitor.wait_for("S", 100, first=2)
@@ -262,7 +262,7 @@ def test_slow_3v3_discharge_is_waited_for() -> None:
     ({"surge_on_target": True}, "Frame at 0x20"),
 ])
 def test_over_current_inside_a_group_ends_the_run_at_once(settings: dict[str, object], missing: str) -> None:
-    run = _Run(_jig(0, **settings))
+    run = _Run(_jig(**settings))
     assert run.report.result() == "ABORTED" and "over-current" in run.report.text(), run.report.text()
     assert "Supply current" in run.failed()
     assert missing not in {entry[1] for entry in run.report.entries}

@@ -100,6 +100,27 @@ def _back_values() -> list[mech_models.DerivedValue]:
         _derived("Controller tray: the two locating tenons, each [box, gusset outline (X, Z), Y span].", "CONTROLLER_TENONS", tenons),
         _derived("Controller tray: the bores for the joint screws, as rods along X from the back end.", "CONTROLLER_JOINT_BORES", [_rod(rod) for rod in controller_joint.counterbores()]),
         _derived("Controller tray: the holes through the panel for the joint screws.", "CONTROLLER_JOINT_HOLES", [_rod(rod) for rod in controller_joint.clearance_holes()]),
+        *_program_header_values(),
+    ]
+
+
+def _program_header_values() -> list[mech_models.DerivedValue]:
+    opening = controller_tray.program_opening_box()
+    relief = controller_tray.program_header_relief()
+    socket = controller_tray.program_socket_box()
+    cut_opening = models.Box(x_span=opening.x_span, y_span=opening.y_span, z_span=_widened(opening.z_span))
+    cut_relief = models.Box(
+        x_span=models.Span(start=relief.x_span.start - constants.CUTTER_EPSILON, end=relief.x_span.end),
+        y_span=relief.y_span,
+        z_span=relief.z_span,
+    )
+    header = [controller_tray.program_header_body(), *controller_tray.program_header_pins()]
+    bores = [_box(_open_below(pin)) for pin in controller_tray.program_header_pins()]
+    return [
+        _derived("Controller tray: the opening above the programming header, from the compartment ceiling through the top.", "CONTROLLER_PROGRAM_OPENING_CUTTER", _box(cut_opening)),
+        _derived("Controller tray: the blind pocket in the panel behind the solder joints of the programming header.", "CONTROLLER_PROGRAM_RELIEF_CUTTER", _box(cut_relief)),
+        _derived("Controller board: the body and the pins of the programming header J3.", "CONTROLLER_PROGRAM_HEADER_BOXES", [_box(box) for box in header]),
+        _derived("The programming connector plugged onto J3, as [housing, bores for the pins] (display model).", "CONTROLLER_PROGRAM_SOCKET", [_box(socket), bores]),
     ]
 
 

@@ -1,6 +1,6 @@
 """
 Parser of the debug output of the controller board, and a monitor that collects its lines. The output is 115200 8N1,
-one line per event: ``F=<version> J=<jumpers> R=<reset flags>`` once at start, ``S=<state> N=<slots>``,
+one line per event: ``F=<version> N=<slots> R=<reset flags>`` once at start, ``S=<state> N=<slots>``,
 ``L=<reading> D=<0 or 1>``, ``B=1 P=<0 or 1>`` and ``V=<battery> U=<charger>`` (two raw readings, 0 to 1023).
 """
 
@@ -22,7 +22,7 @@ BATTERY = "V"
 """Kind of a line with the battery and charger readings."""
 
 # The keys of each kind of line, by the first of them.
-_KEYS = {BOOT: ("F", "J", "R"), STATE: ("S", "N"), LIGHT: ("L", "D"), BUTTON: ("B", "P"),
+_KEYS = {BOOT: ("F", "N", "R"), STATE: ("S", "N"), LIGHT: ("L", "D"), BUTTON: ("B", "P"),
          BATTERY: ("V", "U")}
 _DIGITS = "0123456789"
 

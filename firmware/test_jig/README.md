@@ -251,7 +251,7 @@ Slots are numbered 0 to 23 as the I2C registers are (the silkscreen number on an
 
 The Pico presses the button by pulling its pin low, drives the charger sense input from GP2 and reads the debug output
 of the board (see the [controller firmware README](../controller/README.md)). The steps are written for controller
-firmware version 3.
+firmware version 4.
 
 1. Power cycle and start-up (3V3 gets up to 20 s to discharge): boot line with reset cause power-on, state WAKE, and
    in the first `V=` line no battery (V at most 8) and no charger (U at most 20); SW_EN high, the 5 V rail up, 3V3, the
@@ -299,7 +299,8 @@ Controller board:
 - The rail under load, the heating of Q1 and the copper drop (see the load test in the fabrication notes).
 - The sleep current of the board: the jig's pull-ups draw about 1.4 mA.
 - The light sensor, the thresholds and the CLOSED state: the reading on the jig lies between the two thresholds.
-- The LED D1 itself, the pull-ups R7 and R8 (the jig's own hide them) and the count jumpers (only reported).
+- The LED D1 itself, the pull-ups R7 and R8 (the jig's own hide them) and the number of slots in use built into the
+  firmware (only reported).
 - Saving to EEPROM, brown-out, and STATUS going off with all driver boards present.
 
 ## Security

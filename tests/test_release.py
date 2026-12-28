@@ -236,8 +236,8 @@ def test_a_staged_release_holds_no_private_file_and_deploys(
 def test_readme_names_the_controller_connectors_of_the_board() -> None:
     readme = " ".join(instructions.render(_VERSION, manifest.FIRMWARE_HEX_NAME, manifest.CONTROLLER_HEX_NAME).split())
 
-    assert "the header J2 of the controller board" in readme
-    assert "programmed through the three J5 pads on its back" in readme
+    assert "the headers J2 and J3 of the controller board" in readme
+    assert "three J5 pads on its back" in readme
     assert "J4 holes" in readme
 
 

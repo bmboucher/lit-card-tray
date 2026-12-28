@@ -19,6 +19,7 @@ KIND_COLORS: dict[mech_models.PartKind, tuple[float, float, float]] = {
     mech_models.PartKind.LINK: (0.85, 0.1, 0.75),
     mech_models.PartKind.WIRE: (1.0, 0.4, 0.0),
     mech_models.PartKind.CHAIN_CONNECTOR: (0.0, 0.7, 0.75),
+    mech_models.PartKind.PROGRAM_SOCKET: (0.9, 0.35, 0.6),
     mech_models.PartKind.CONTROLLER_BOARD: (0.1, 0.5, 0.2),
     mech_models.PartKind.CONTROLLER_COMPONENT: (0.15, 0.15, 0.18),
     mech_models.PartKind.BUTTON: (0.8, 0.15, 0.15),
@@ -46,6 +47,7 @@ KIND_LABELS: dict[mech_models.PartKind, str] = {
     mech_models.PartKind.LINK: "seam solder link",
     mech_models.PartKind.WIRE: "driver wire",
     mech_models.PartKind.CHAIN_CONNECTOR: "chain connector",
+    mech_models.PartKind.PROGRAM_SOCKET: "programming connector",
     mech_models.PartKind.CONTROLLER_BOARD: "controller PCB",
     mech_models.PartKind.CONTROLLER_COMPONENT: "controller component",
     mech_models.PartKind.BUTTON: "push button",
@@ -62,6 +64,7 @@ PART_COLORS: dict[str, tuple[float, float, float]] = {
     controller_parts.PART_BACK_BODY: (0.80, 0.69, 0.56),
     controller_parts.PART_MIDDLE_BODY: (0.55, 0.68, 0.80),
     controller_parts.PART_BATTERY_LEAD: (1.0, 0.45, 0.0),
+    controller_parts.PART_JOINTS: (0.95, 0.6, 0.1),
 }
 """RGB colour of the parts that are told apart from the others of their kind."""
 
@@ -69,6 +72,7 @@ PART_LABELS: dict[str, str] = {
     controller_parts.PART_BACK_BODY: "back piece",
     controller_parts.PART_MIDDLE_BODY: "middle piece",
     controller_parts.PART_BATTERY_LEAD: "battery wires",
+    controller_parts.PART_JOINTS: "room for solder joints",
 }
 """Legend text of the parts that have their own colour."""
 

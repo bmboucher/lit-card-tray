@@ -1,4 +1,5 @@
-"""Compares the pin and jumper tables in ``firmware/controller/src/board.h`` with the controller board design.
+"""Compares the pin table in ``firmware/controller/src/board.h`` with the controller board design: each signal is on
+the design's pin, and the pins without a row, which the firmware treats as unused, are the design's unconnected ones.
 
 Run from the project folder: ``python firmware/controller/tools/check_pin_map.py``. Prints every mismatch and exits
 0 only when everything agrees. It is a script rather than a pytest test on purpose, as the driver board's is.
@@ -49,33 +50,23 @@ SUPPLY_NETS: frozenset[str] = frozenset({"GND", "+3V3"})
 
 SIGNAL_ROW_PATTERN = re.compile(r"^\s*X\(\s*(\w+)\s*,\s*([A-Z])\s*,\s*(\d+)\s*\)", re.MULTILINE)
 """A row of BOARD_SIGNAL_TABLE: name, port, bit."""
-JUMPER_ROW_PATTERN = re.compile(r"^\s*X\(\s*(\w+)\s*,\s*([A-Z])\s*,\s*(\d+)\s*,\s*(\d+)\s*\)", re.MULTILINE)
-"""A row of BOARD_JUMPER_TABLE: name, port, bit, value."""
 DEFINE_PATTERN = re.compile(r"^#define\s+(\w+)\s+(0x[0-9a-fA-F]+|\d+)\s*$", re.MULTILINE)
 """A numeric #define: name, value."""
 TABLE_PATTERN_TEMPLATE = r"#define\s+{name}\(X\)((?:[^\n]*\\\n)*[^\n]*)"
 """Regular expression text for a table macro; ``{name}`` is replaced by the macro name."""
 
 
-class HeaderJumper(pydantic.BaseModel):
-    """One row of BOARD_JUMPER_TABLE."""
-
-    pin: PortPin
-    value: int
-
-
 class HeaderTables(pydantic.BaseModel):
     """Everything read from board.h."""
 
     signals: dict[str, PortPin]
-    jumpers: dict[str, HeaderJumper]
     defines: dict[str, int]
 
 
 def main() -> int:
     """Parse board.h, compare it with the design, print each mismatch; returns the exit code."""
     header = _parse_header(BOARD_HEADER.read_text(encoding="utf-8"))
-    problems = [*_check_pins(header), *_check_jumper_values(header), *_check_constants(header)]
+    problems = [*_check_pins(header), *_check_unused_pins(header), *_check_constants(header)]
     for problem in problems:
         print(f"MISMATCH: {problem}")
     if problems:
@@ -83,7 +74,7 @@ def main() -> int:
         return 1
     print(
         f"{BOARD_HEADER.name} agrees with the board design: "
-        f"{len(header.signals)} signals, {len(header.jumpers)} count jumpers"
+        f"{len(header.signals)} signals, {len(TQFP32_PINOUT) - len(header.signals)} unused pins"
     )
     return 0
 
@@ -104,12 +95,8 @@ def _parse_header(text: str) -> HeaderTables:
         name: PortPin(port=port, bit=int(bit))
         for name, port, bit in SIGNAL_ROW_PATTERN.findall(_table_text(text, "BOARD_SIGNAL_TABLE"))
     }
-    jumpers = {
-        name: HeaderJumper(pin=PortPin(port=port, bit=int(bit)), value=int(value))
-        for name, port, bit, value in JUMPER_ROW_PATTERN.findall(_table_text(text, "BOARD_JUMPER_TABLE"))
-    }
     defines = {name: int(value, 0) for name, value in DEFINE_PATTERN.findall(text)}
-    return HeaderTables(signals=signals, jumpers=jumpers, defines=defines)
+    return HeaderTables(signals=signals, defines=defines)
 
 
 #### Comparisons ####
@@ -129,7 +116,7 @@ def _design_pins() -> dict[str, PortPin]:
 
 def _check_pins(header: HeaderTables) -> list[str]:
     expected = _design_pins()
-    actual = {**header.signals, **{name: jumper.pin for name, jumper in header.jumpers.items()}}
+    actual = header.signals
     problems = [f"{net}: on {pin} in the design, missing in board.h" for net, pin in expected.items() if net not in actual]
     for name, pin in actual.items():
         if name not in expected:
@@ -139,18 +126,14 @@ def _check_pins(header: HeaderTables) -> list[str]:
     return problems
 
 
-def _check_jumper_values(header: HeaderTables) -> list[str]:
-    """Each jumper's value in board.h is the design's, and is the weight of its port A bit."""
-    nets = design.net_of_pin()
-    problems: list[str] = []
-    for reference, _, value in design.COUNT_JUMPERS:
-        net = nets[f"{reference}.1"]
-        jumper = header.jumpers.get(net)
-        if jumper is None:
-            problems.append(f"{reference}: net {net} is not in BOARD_JUMPER_TABLE")
-        elif jumper.value != value or jumper.pin != PortPin(port="A", bit=value.bit_length() - 1):
-            problems.append(f"{reference}: design value {value}, board.h {jumper.value} on {jumper.pin}")
-    return problems
+def _check_unused_pins(header: HeaderTables) -> list[str]:
+    """The I/O pins without a row in board.h are the ones the design leaves unconnected."""
+    unconnected = {str(TQFP32_PINOUT[pin]) for pin in design.MCU_UNUSED_PINS if pin in TQFP32_PINOUT}
+    without_row = {str(pin) for pin in TQFP32_PINOUT.values()} - {str(pin) for pin in header.signals.values()}
+    return [
+        *(f"{pin}: unconnected in the design, has a row in board.h" for pin in sorted(unconnected - without_row)),
+        *(f"{pin}: no row in board.h, not unconnected in the design" for pin in sorted(without_row - unconnected)),
+    ]
 
 
 def _check_constants(header: HeaderTables) -> list[str]:

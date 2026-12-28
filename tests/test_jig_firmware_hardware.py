@@ -247,7 +247,7 @@ def _outputs_driven_high(board: jig_fakes.Board) -> set[int]:
 def _exercise(jig: typing.Any, board: jig_fakes.Board) -> None:
     jig.start_watchdog()
     jig.power_on(capture_debug=True)
-    board.receive_debug(b"F=3 J=0 R=1\r\n")
+    board.receive_debug(b"F=4 N=144 R=1\r\n")
     jig.read_debug()
     jig.press_button()
     jig.release_button()

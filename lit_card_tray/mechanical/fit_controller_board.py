@@ -298,8 +298,11 @@ def _joint_checks(model: fit_assembly.Assembly, pcb_dir: pathlib.Path) -> list[m
 
 
 def _swept_volume(model: fit_assembly.Assembly) -> solids.Solid:
+    """The volume the board sweeps going straight out of the back. Each group is extruded from its own front face: the
+    board reaches further in than the parts on it, whose outlines must not be carried to its back face."""
     groups = [
-        _board_solids(model),
+        model.solid(controller_parts.PART_BOARD),
+        model.solid(controller_parts.PART_COMPONENTS),
         model.solid(controller_parts.PART_HEADER),
         model.solid(controller_parts.PART_JOINTS),
     ]

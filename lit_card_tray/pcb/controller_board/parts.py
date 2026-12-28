@@ -29,15 +29,16 @@ def refresh_catalog(library_root: pathlib.Path) -> None:
 
 
 def library_parts() -> models.LibraryParts:
-    """Everything the controller board needs in the project library. The pin header keeps no silkscreen graphics, as on
-    the driver board, which shares the library footprint."""
+    """Everything the controller board needs in the project library. The pin headers keep no silkscreen graphics, as on
+    the driver board, which shares the library footprint of J2."""
     parts = design.parts()
+    headers = (design.HEADER_FOOTPRINT, design.PROGRAM_HEADER_FOOTPRINT)
     symbols = {(part.symbol_library, part.symbol) for part in parts} | {(POWER_FLAG_LIBRARY, POWER_FLAG_SYMBOL)}
     footprints = {(part.footprint_library, part.footprint) for part in parts if part.footprint_library}
     return models.LibraryParts(
         symbols=[models.PartSource(library=library_name, name=name) for library_name, name in sorted(symbols)],
         footprints=[
-            models.PartSource(library=library_name, name=name, drop_silkscreen=name == design.HEADER_FOOTPRINT)
+            models.PartSource(library=library_name, name=name, drop_silkscreen=name in headers)
             for library_name, name in sorted(footprints)
         ],
         custom_footprints=[driver_parts.link_holes(), driver_parts.pogo_pads(), mounting.footprint()],

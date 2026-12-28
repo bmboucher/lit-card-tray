@@ -1,7 +1,7 @@
 """
 Design checks of the controller tray: the lean of its cards, the slanted wall and the deck that laps onto it, the button,
 the sensor and the leaning card, the locating tenons, the inlet slots, the screw joint and the split into printed
-pieces, with the checks of ``check_battery`` and ``check_grille``.
+pieces, with the checks of ``check_battery``, ``check_grille`` and ``check_program_header``.
 """
 
 import math
@@ -14,6 +14,7 @@ from lit_card_tray.layout import (
     cards,
     check_battery,
     check_grille,
+    check_program_header,
     check_support,
     compartment,
     controller_joint,
@@ -68,6 +69,7 @@ def problems() -> list[str]:
         *_check_pieces(),
         *check_battery.problems(),
         *check_grille.problems(),
+        *check_program_header.problems(),
     ]
 
 

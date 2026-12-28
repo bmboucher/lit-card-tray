@@ -75,7 +75,7 @@ Set the options as in fabrication_notes.txt of each board. The LED board must be
 1.6 mm thick with white solder mask. The rotations in the placement files are
 not confirmed: check every polarised part in the placement preview. A reversed
 capacitor C1 of the controller board can overheat. The chain connectors J1 and
-J2 of the driver board and the header J2 of the controller board are not
+J2 of the driver board and the headers J2 and J3 of the controller board are not
 assembled; fit them by hand. The wires of the controller board (supply, button,
 light sensor) are soldered by hand into its J4 holes.
 
@@ -97,13 +97,18 @@ is not powered from its bus). COM3 is an example port:
 
 This writes the flash only. Do not write the fuses; no fuse changes are needed.
 
-The controller board has the same microcontroller and is programmed through the
+The controller board has the same microcontroller. Solder its 3-pin header J3 by
+hand before the board is mounted. Program it the first time through J3 or the
 three J5 pads on its back (UPDI, GND, 3V3; connect 3V3 only when the board has
-no 5 V input). It has no programming header: touch the pads with a pogo pin clip
-or solder temporary wires to them. With pymcuprog and a serial UPDI adapter
-switched to 3.3 V:
+no 5 V input). With pymcuprog and a serial UPDI adapter switched to 3.3 V:
 
   pymcuprog write -t uart -u COM3 -d atmega4808 -f firmware/controller_board/$controller_hex_name --erase --verify
+
+To reflash it in the assembled box, push a 3-pin female dupont connector down
+through the opening in the top of the controller tray onto J3 and connect only
+UPDI and GND. The number of card slots in use (144) is built into the firmware:
+to change it, build with firmware/controller/tools/build.py --slots N in the
+source repository.
 
 No fuse changes are needed. See firmware/controller/README.md in the source
 repository, also for how to set the light sensor thresholds.

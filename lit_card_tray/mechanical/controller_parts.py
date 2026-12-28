@@ -79,6 +79,13 @@ PART_JOINT_SCREWS: str = "controller_joint_screws"
 PART_BATTERY_LEAD: str = "controller_battery_lead"
 """Name of the lead of the battery."""
 
+PART_PROGRAM_SOCKET: str = "controller_program_socket"
+"""Name of the programming connector plugged onto the controller board's programming header."""
+
+UNDRAWN_NAMES: tuple[str, ...] = (PART_JOINTS, PART_PROGRAM_SOCKET)
+"""Parts that the 3D pictures leave out: the room for solder joints and the connector, which is plugged in only to
+reflash the controller."""
+
 POWERBOOST_NAMES: tuple[str, ...] = (PART_POWERBOOST_BOARD, PART_POWERBOOST_PARTS)
 """Names of the PowerBoost board and its parts (without its fasteners)."""
 
@@ -108,6 +115,7 @@ _KINDS: dict[str, mech_models.PartKind] = {
     PART_JOINT_INSERTS: mech_models.PartKind.INSERT,
     PART_JOINT_SCREWS: mech_models.PartKind.SCREW,
     PART_BATTERY_LEAD: mech_models.PartKind.BATTERY,
+    PART_PROGRAM_SOCKET: mech_models.PartKind.PROGRAM_SOCKET,
 }
 _BODY_PIECES: dict[str, models.ControllerPieceId] = {
     PART_BACK_BODY: models.ControllerPieceId.BACK,

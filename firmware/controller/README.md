@@ -35,9 +35,9 @@ Both inputs are read every 0.5 s in every state.
 - **Double tap:** a second press that starts within 300 ms of the release of a short press shows the gauge. The first
   press acts at once, as always; a draw that it started is dropped. After a press the rail stays on, dark, until the
   300 ms are over. A double tap whose first press began in CLOSED, DRAW, BATTERY or LOCKOUT does nothing.
-- **Gauge:** registers 0 up to the charge left, 1 to 24, on all six driver boards, whatever the jumpers say. The
-  charge comes from a table of the voltage of a resting cell and the average of the last eight readings with the rail
-  off. While charging, 100 mV are taken off and the last lit slot blinks; the gauge
+- **Gauge:** registers 0 up to the charge left, 1 to 24, on all six driver boards, whatever the number of slots in use.
+  The charge comes from a table of the voltage of a resting cell and the average of the last eight readings with the
+  rail off. While charging, 100 mV are taken off and the last lit slot blinks; the gauge
   then stops at 22 of 24 slots, even with a full battery.
 - **Lockout:** eight readings in a row (4 s) below 3.3 V, with no charger. At power-up the first reading decides, so that
   a low battery does not light the LEDs after each restart. Two readings in a row (1 s) that show a
@@ -47,10 +47,11 @@ Both inputs are read every 0.5 s in every state.
 
 ### Slots in use
 
-The eight solder jumpers give the number of slots in use in binary; a closed jumper adds its value (JP1 = PA0 = 1 ...
-JP8 = PA7 = 128). 0 or a value above 144 means 144. With 1 to 9, all of them are lit as the selection. The jumpers
-are read on every entry to WAKE and before every draw, with their pull-ups on only while reading. The animations and
-the draw use only the slots in use.
+The number of card slots in use, 1 to 144, is built into the firmware: `CONFIG_SLOTS_IN_USE` in `src/config.h`, 144
+as it stands. The box cannot read or change it. When cards are added, change the number and reflash through J3 (see
+"Flashing"), or build with `--slots N` (see "Building"). The slots in use are slot 0 up to the number less one, without
+gaps. With 1 to 9, all of them are lit as the selection. The animations and the draw use only the slots in use; the
+battery gauge does not depend on the number.
 
 Slot 0 is at the driver end of the tray furthest from the controller. Slot s is on the driver board at address
 `0x20 + s / 24`, register `s % 24`.
@@ -108,6 +109,7 @@ All are in `src/config.h`.
 |---|---|---|
 | `CONFIG_LIGHT_DARK_READING` | 460 | Dark at or above this reading (0.45 of 1023). |
 | `CONFIG_LIGHT_LIGHT_READING` | 297 | Light at or below this reading (0.29 of 1023). |
+| `CONFIG_SLOTS_IN_USE` | 144 | Card slots in use: see "Slots in use". |
 | `CONFIG_DARK_HOLD_MS` | 60000 | Dark time in IDLE before CLOSED. |
 | `CONFIG_LONG_PRESS_MS`, `CONFIG_DEBOUNCE_MS` | 800, 30 | Button timing. |
 | `CONFIG_WAKE_TIMEOUT_MS`, `CONFIG_SHOW_TIMEOUT_MS` | 8000, 600000 | State time limits. |
@@ -141,7 +143,7 @@ TP2 before mounting the board.
 
 There are five kinds of line:
 
-- `F=3 J=<jumpers> R=<flags>`: once at start, with the firmware version, the jumper byte and the reset cause
+- `F=4 N=<slots> R=<flags>`: once at start, with the firmware version, the slots in use and the reset cause
   (1 = power-on).
 - `S=2 N=144`: the state (numbers in the table above) and the slots in use, at start and at each change.
 - `L=412 D=0`: a light reading (0 to 1023, more dark = higher) and the answer (1 = dark).
@@ -168,7 +170,7 @@ above the dim room reading, the sensor or the 1 Mohm resistor needs changing.
 | `src/power.h/.c` | Rail and bus sequencer. Portable. |
 | `src/button.h/.c`, `src/light.h/.c` | Press classifier, light filter. Portable. |
 | `src/battery.h/.c` | Battery and charger decisions, gauge value. Portable. |
-| `src/slots.h`, `src/draw.h/.c`, `src/rng.h/.c`, `src/animation.h/.c` | Slot count and map, draw, generator, frames. Portable. |
+| `src/slots.h`, `src/draw.h/.c`, `src/rng.h/.c`, `src/animation.h/.c` | Slot map, draw, generator, frames. Portable. |
 | `src/twi_baud.h` | TWI baud value. Portable. |
 | `src/hal.h` | What the portable code asks of the hardware. |
 | `src/hal_avr.h/.c` | Pins, ADC, debug UART, EEPROM (AVR). |
@@ -189,6 +191,11 @@ All commands are run from the project folder (the parent of `firmware/`).
 .venv\Scripts\python.exe firmware\controller\tools\build.py
 ```
 
+`--slots N` builds for N card slots in use (1 to 144) without editing `src/config.h`, for example
+`build.py --slots 60`. The build prints the number it used. A later build without the option, including the one the
+test jig's `flash` command runs, uses the number in `src/config.h` again, so put a number that is to stay into that
+file.
+
 The tools are found as for the driver firmware (`AVR_GCC_BIN`, else the Arduino IDE's toolchain). The outputs are
 `firmware/controller/build/controller_firmware.elf`, `.hex` and `.lss`. Warnings fail the build. The link flag
 `--undefined=image_marker` keeps the marker, which no code refers to.
@@ -207,15 +214,37 @@ The pin check imports the `lit_card_tray` package, so the package must be instal
 
 ## Flashing
 
-Untested. The [test jig](../test_jig/README.md) programs and tests the board:
+Untested.
+
+### First programming and test
+
+The [test jig](../test_jig/README.md) programs and tests the board through the J5 pads on the back, before the board is
+mounted:
 
 ```
 .venv\Scripts\python.exe firmware\test_jig\tools\jig.py flash controller
 ```
 
-Without the jig, use a serial UPDI adapter switched to 3.3 V, as for the driver board, on the three J5 pads on the back
-of the board: UPDI, GND, 3V3 in the driver board's order. Reach them with a pogo clip or temporary wires.
-Connect 3V3 only when the board has no 5 V input. With `pymcuprog` (`COM3` is an example port):
+Without the jig, use a serial UPDI adapter switched to 3.3 V, as for the driver board, on the three J5 pads: UPDI, GND,
+3V3 in the driver board's order. Reach them with a pogo clip or temporary wires, or use J3 if its pin header is
+fitted. Connect 3V3 only when the board has no 5 V input.
+
+### Reflashing in the assembled box
+
+J3 is a three-pin right-angle header at the top edge of the board (not part of the factory assembly: solder it before
+the board is mounted), reached through the opening in the top of the back piece of the tray, so nothing
+has to be taken apart. Its pins are UPDI, GND and 3V3, in the order of J3 of the driver board. Seen from above, UPDI is
+the pin nearest the centreline of the tray (taken from the layout, not checked on a printed tray).
+Plug a three-pin female dupont connector from the serial UPDI adapter onto it. **The connector is not keyed:** reversed,
+it swaps UPDI and 3V3, with GND still in the middle.
+
+**With the board powered by its own supply (battery and PowerBoost in the box), connect only UPDI and GND and leave
+the adapter's 3V3 pin unconnected.** Connecting it would join two 3.3 V sources. Connect 3V3 only to power a bare board
+from the adapter.
+
+### Command
+
+For either set of pads, after a build, with `pymcuprog` (`COM3` is an example port):
 
 ```
 pymcuprog write -t uart -u COM3 -d atmega4808 -f firmware\controller\build\controller_firmware.hex --erase --verify

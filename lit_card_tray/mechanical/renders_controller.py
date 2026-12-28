@@ -6,7 +6,16 @@ import pathlib
 
 from lit_card_tray import constants
 from lit_card_tray.layout import controller_tray
-from lit_card_tray.mechanical import controller_parts, mesh_models, parts, render_core, renders_lead, section_controller, solids
+from lit_card_tray.mechanical import (
+    controller_parts,
+    mesh_models,
+    parts,
+    render_core,
+    renders_lead,
+    section_controller,
+    section_program_header,
+    solids,
+)
 from lit_card_tray.mechanical import models as mech_models
 
 RENDER_NAMES: tuple[str, ...] = (
@@ -15,6 +24,7 @@ RENDER_NAMES: tuple[str, ...] = (
     "controller_tray_exploded",
     "controller_panel",
     "section_controller",
+    "controller_program_header",
     "box_seven_trays",
 )
 """File stems (without .png) of the pictures of the controller tray, in drawing order."""
@@ -60,7 +70,8 @@ def render_all(
     controller_items: list[mesh_models.PartMesh], row_items: list[mesh_models.PartMesh], render_dir: pathlib.Path
 ) -> dict[str, mech_models.RenderRecord]:
     """Write the pictures of the controller tray and of the seven trays; return what each shows, by file stem."""
-    items = [item for item in renders_lead.on_insert(controller_items) if item.name != controller_parts.PART_JOINTS]
+    everything = renders_lead.on_insert(controller_items)
+    items = [item for item in everything if item.name not in controller_parts.UNDRAWN_NAMES]
     paths = {name: render_dir / f"{name}.png" for name in RENDER_NAMES}
     records = [
         render_controller_tray(items, paths["controller_tray"]),
@@ -68,6 +79,7 @@ def render_all(
         render_exploded(items, paths["controller_tray_exploded"]),
         render_panel(items, paths["controller_panel"]),
         section_controller.draw(items, paths["section_controller"]),
+        section_program_header.draw(everything, paths["controller_program_header"]),
         render_seven_trays(items, row_items, paths["box_seven_trays"]),
     ]
     return {name: record for name, record in zip(RENDER_NAMES, records, strict=True)}
@@ -91,7 +103,7 @@ def render_controller_tray_top(items: list[mesh_models.PartMesh], path: pathlib.
     """The whole assembled controller tray straight from above."""
     title = (
         "The controller tray straight from above (the back end is on the left): the deck with button, light sensor,\n"
-        "grille and USB opening, and one card bin"
+        "grille and USB opening, behind it the opening over the programming header, and one card bin"
     )
     view = render_core.fitted_view(items, _TOP_DIRECTION, _TOP_WINDOW, _TOP_UP)
     return render_core.save(mesh_models.Shot(items=items, view=view, window=_TOP_WINDOW), path, title=title)
@@ -125,9 +137,9 @@ def render_panel(items: list[mesh_models.PartMesh], path: pathlib.Path) -> mech_
     views = ((with_boards, _PANEL_FRONT), (with_boards, _PANEL_BACK), (bare, _PANEL_FRONT), (bare, _PANEL_BACK))
     titles = [
         "Front of the panel, from below the deck: PowerBoost on its bosses; button, sensor",
-        "Back of the panel, through the open back end: controller board on its lugs",
+        "Back of the panel: controller board on its lugs, the programming header at its top edge",
         "Front of the panel without boards: two bosses with inserts, two tenons at the sides",
-        "Back of the panel without boards: four lugs with inserts, two bores for the joint screws",
+        "Back of the panel without boards: lugs, screw bores, header pocket and opening",
     ]
     shots = _panel_shots(views)
     return render_core.compose(

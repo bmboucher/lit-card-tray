@@ -38,6 +38,7 @@ class PartKind(enum.StrEnum):
     LINK = "link"
     WIRE = "wire"
     CHAIN_CONNECTOR = "chain_connector"
+    PROGRAM_SOCKET = "program_socket"
     CONTROLLER_BOARD = "controller_board"
     CONTROLLER_COMPONENT = "controller_component"
     BUTTON = "button"

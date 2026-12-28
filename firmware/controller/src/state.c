@@ -33,7 +33,6 @@ static uint8_t handle_press(struct box *box)
     }
     if (box->state == STATE_CLOSED) {
         box->state = STATE_WAKE;
-        return ACTION_READ_COUNT | ACTION_RESTART_DARK_HOLD;
     }
     return ACTION_RESTART_DARK_HOLD;
 }
@@ -136,7 +135,6 @@ uint8_t box_handle(struct box *box, enum box_event event)
     case EVENT_LIGHT:
         if (box->state == STATE_CLOSED) {
             box->state = STATE_WAKE;
-            return ACTION_READ_COUNT;
         }
         return ACTION_NONE;
     case EVENT_DARK_HELD:

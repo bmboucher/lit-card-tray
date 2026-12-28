@@ -26,6 +26,9 @@ CONTROLLER_BOARD: str = "controller_board"
 CONTROLLER_HEADER_REFERENCE: str = "J2"
 """Reference of the controller board's pin header of the chain, which the mechanical model draws from the layout."""
 
+CONTROLLER_PROGRAM_HEADER_REFERENCE: str = "J3"
+"""Reference of the controller board's programming header, which the mechanical model draws from the layout."""
+
 PLACEMENT_FILE_NAME: str = "placement.json"
 """Name of the placement file in each board folder."""
 
@@ -97,8 +100,8 @@ def driver_components(pcb_dir: pathlib.Path) -> list[mech_models.DriverComponent
 
 
 def controller_components(pcb_dir: pathlib.Path) -> list[mech_models.DriverComponent]:
-    """Boxes for every front-side controller board part that has a body, without the pin header of the chain."""
-    return _front_components(CONTROLLER_BOARD, pcb_dir, (CONTROLLER_HEADER_REFERENCE,))
+    """Boxes for every front-side controller board part that has a body, without its two pin headers."""
+    return _front_components(CONTROLLER_BOARD, pcb_dir, (CONTROLLER_HEADER_REFERENCE, CONTROLLER_PROGRAM_HEADER_REFERENCE))
 
 
 def driver_back_parts(pcb_dir: pathlib.Path) -> list[mech_models.DriverComponent]:

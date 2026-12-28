@@ -5,10 +5,12 @@
 import collections.abc
 
 import matplotlib.axes
+import matplotlib.figure
+import matplotlib.lines
 import shapely.geometry
 
 from lit_card_tray import models
-from lit_card_tray.mechanical import mesh_models, parts, section_draw, section_slicing
+from lit_card_tray.mechanical import mesh_models, parts, section_draw, section_slicing, style
 from lit_card_tray.mechanical import models as mech_models
 
 Entry = tuple[tuple[float, float], collections.abc.Callable[[tuple[float, float]], None]]
@@ -79,6 +81,29 @@ def point_entry(axes: "matplotlib.axes.Axes", text: str, target: tuple[float, fl
     return (target, lambda text_at: section_draw.label(axes, text, target, text_at))
 
 
+def add_legend(
+    figure: "matplotlib.figure.Figure", pieces: list[mesh_models.SectionPiece], columns: int,
+    drawn_kinds: tuple[mech_models.PartKind, ...] = (),
+) -> tuple[mech_models.PartKind, ...]:
+    """The legend below a section figure: the kinds of the cut parts and ``drawn_kinds`` (drawn, not cut), then the parts
+    with a colour of their own. Returns the kinds shown."""
+    names = {piece.spec.name for piece in pieces}
+    plain = {piece.spec.kind for piece in pieces if piece.spec.name not in style.PART_COLORS}
+    present = {piece.spec.kind for piece in pieces} | set(drawn_kinds)
+    kinds = tuple(kind for kind in style.KIND_COLORS if kind in present)
+    entries = [(_fill(style.KIND_COLORS[kind]), style.KIND_LABELS[kind]) for kind in kinds if kind in plain]
+    entries += [(style.KIND_COLORS[kind], style.KIND_LABELS[kind]) for kind in drawn_kinds]
+    entries += [(_fill(color), style.PART_LABELS[name]) for name, color in style.PART_COLORS.items() if name in names]
+    handles = [
+        matplotlib.lines.Line2D(
+            [0], [0], marker="s", linestyle="", markersize=10, markerfacecolor=color, markeredgecolor="black", label=label
+        )
+        for color, label in entries
+    ]
+    figure.legend(handles=handles, loc="lower center", ncol=columns, fontsize=9)
+    return kinds
+
+
 def column_at_targets(entries: list[Entry], text_x: float, step: float, lowest_z: float, on_left: bool = False) -> None:
     """Draw the entries in one column with each text as near the height of its target as ``step`` allows.
 
@@ -98,3 +123,11 @@ def column_at_targets(entries: list[Entry], text_x: float, step: float, lowest_z
             heights[index] = max(heights[index], heights[index + 1] + step)
     for (_, draw_entry), height in zip(ordered, heights, strict=True):
         draw_entry((text_x, height))
+
+
+###### PRIVATE ######
+
+
+def _fill(color: tuple[float, float, float]) -> tuple[float, float, float]:
+    """The lightened colour in which a cut face of this colour is filled."""
+    return tuple(channel + (1.0 - channel) * section_draw.FILL_LIGHTEN for channel in color)  # pyright: ignore[reportReturnType]

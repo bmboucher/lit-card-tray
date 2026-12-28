@@ -36,6 +36,9 @@ class Scenario(pydantic.BaseModel):
     action: str = "both"
     faults: dict[str, object] = pydantic.Field(default_factory=dict[str, object])
     jumpers: int = 0
+    """Closed address jumpers of a driver board."""
+    slots_in_use: int = 144
+    """Number built into the firmware of a controller board."""
     result: str | None = None
     """Expected result, where the scenario is about one."""
     stored_image: str = "good"
@@ -48,7 +51,7 @@ class Scenario(pydantic.BaseModel):
             assert hasattr(faults, name), name
             setattr(faults, name, value)
         if isinstance(faults, jig_sim_controller.ControllerFaults):
-            return jig_sim_controller.SimulatedControllerJig(faults, self.jumpers)
+            return jig_sim_controller.SimulatedControllerJig(faults, self.slots_in_use)
         return jig_sim.SimulatedJig(faults, self.jumpers)
 
 
@@ -100,7 +103,7 @@ _SCENARIOS = [
     Scenario(name="controller-program", board="controller", action="program", result="PASS"),
     Scenario(name="controller-test", board="controller", action="test", faults={"firmware": "controller"},
              result="PASS"),
-    Scenario(name="controller-jumpers", board="controller", jumpers=4, result="PASS"),
+    Scenario(name="controller-few-slots", board="controller", slots_in_use=4, result="PASS"),
     _controller("locked", None, locked=True),
     _controller("over-current", "ABORTED", short_circuit=True),
     _controller("powered-externally", None, powered_externally=True),

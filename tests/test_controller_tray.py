@@ -19,6 +19,7 @@ from lit_card_tray.layout import (
     check_battery,
     check_controller,
     check_grille,
+    check_program_header,
     compartment,
     controller_joint,
     controller_tray,
@@ -38,6 +39,7 @@ from lit_card_tray.mechanical import (
     fit_deck,
     fit_overhang,
     fit_print,
+    fit_program_header,
     mesh_models,
     parts,
     paths,
@@ -70,6 +72,7 @@ def test_the_layout_of_the_controller_tray_has_no_problems() -> None:
     assert check_controller.problems() == []
     assert check_battery.problems() == []
     assert check_grille.problems() == []
+    assert check_program_header.problems() == []
 
 
 @pytest.mark.parametrize(
@@ -90,13 +93,34 @@ def test_the_layout_of_the_controller_tray_has_no_problems() -> None:
         ("CONTROLLER_GRILLE_SEGMENT_LENGTH", 14.0),
         ("CONTROLLER_BUTTON_ZONE_RADIUS", 4.0),
         ("CONTROLLER_LAP_LAND", 0.2),
+        ("CONTROLLER_PROGRAM_SOCKET_CLEARANCE", 2.0),
+        ("CONTROLLER_PROGRAM_SOCKET_SIZE", (2.54, 7.62, 11.0)),
+        ("CONTROLLER_PROGRAM_SOCKET_SIZE", (3.3, 7.62, 14.0)),
+        ("CONTROLLER_PROGRAM_RELIEF_DEPTH", 1.2),
     ],
 )
-def test_a_wrong_constant_is_reported(monkeypatch: pytest.MonkeyPatch, name: str, value: float) -> None:
+def test_a_wrong_constant_is_reported(
+    monkeypatch: pytest.MonkeyPatch, name: str, value: float | tuple[float, float, float]
+) -> None:
     """A wall too thin or too far back, a part in the way, a tongue too stiff, a slit too open or a rib too thin is
     found, in a message that names the constant."""
     monkeypatch.setattr(constants, name, value)
     assert any(name in problem for problem in check_controller.problems())
+
+
+def test_the_programming_connector_goes_straight_down_onto_the_header() -> None:
+    """The opening is the connector with its clearance, centred on the middle pin, and the connector stands above the deck
+    with the whole length of the pins inside while the bare pins stay below it."""
+    opening = controller_tray.program_opening_box()
+    assert (opening.x_span.start, opening.x_span.end) == pytest.approx((3.81, 7.35))
+    assert (opening.y_span.start, opening.y_span.end) == pytest.approx((-10.65, -2.03))
+    assert opening.z_span.end == constants.WALL_TOP_Z
+    socket = controller_tray.program_socket_box()
+    pins = controller_tray.program_header_pins()
+    assert socket.z_span.start == controller_tray.program_header_body().z_span.end
+    assert socket.z_span.end - constants.WALL_TOP_Z == pytest.approx(2.14)
+    assert constants.WALL_TOP_Z - pins[0].z_span.end == pytest.approx(5.86)
+    assert pins[1].y_span.center == pytest.approx(opening.y_span.center)
 
 
 def test_the_lean_angle_is_derived_from_the_lid_gap_of_ten_cards(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -181,6 +205,7 @@ def test_every_check_of_the_controller_tray_passes(exported: Exported) -> None:
         fit_checks.HEADING_CONTROLLER_PRINTED,
         fit_checks.HEADING_CONTROLLER_TRAY,
         fit_checks.HEADING_CONTROLLER_BOARD,
+        fit_checks.HEADING_CONTROLLER_PROGRAM,
         fit_checks.HEADING_CONTROLLER_BATTERY,
         fit_checks.HEADING_CONTROLLER_JOINT,
         fit_checks.HEADING_CONTROLLER_CHAIN,
@@ -364,6 +389,59 @@ def test_slits_cut_straight_down_are_refused(exported: Exported) -> None:
     straight = fit_assembly.Assembly([changed if item.name == back.name else item for item in items])
     failed = [check.name for check in fit_deck.measure(straight).checks if not check.passed]
     assert "grille: no vertical line of sight through any slit" in failed
+
+
+def _no_opening() -> tuple[solids.Solid, solids.Solid]:
+    """The opening above the programming header is filled."""
+    opening = controller_tray.program_opening_box()
+    return solids.block(
+        (opening.x_span.start - _CUT_MARGIN, opening.x_span.end + _CUT_MARGIN),
+        (opening.y_span.start - _CUT_MARGIN, opening.y_span.end + _CUT_MARGIN),
+        (compartment.ceiling_z(opening.x_span.end), constants.WALL_TOP_Z),
+    ), _nothing()
+
+
+def _no_pocket() -> tuple[solids.Solid, solids.Solid]:
+    """The pocket behind the solder joints of the programming header is filled."""
+    pocket = controller_tray.program_header_relief()
+    return solids.block(
+        (pocket.x_span.start, pocket.x_span.end + _CUT_MARGIN),
+        (pocket.y_span.start - _CUT_MARGIN, pocket.y_span.end + _CUT_MARGIN),
+        (pocket.z_span.start - _CUT_MARGIN, pocket.z_span.end + _CUT_MARGIN),
+    ), _nothing()
+
+
+@pytest.mark.parametrize(
+    "mistake, failing",
+    [
+        (_no_opening, "programming connector: clearance to the tray all round, seated on the header"),
+        (_no_opening, "programming header: distance to the tray while the board slides in"),
+        (_no_pocket, "programming pocket: depth of its floor"),
+    ],
+)
+def test_a_mistake_at_the_programming_header_is_refused(
+    exported: Exported, mistake: typing.Callable[[], tuple[solids.Solid, solids.Solid]], failing: str
+) -> None:
+    """A filled opening or pocket fails the check that is meant to catch it."""
+    model = _changed(exported, controller_parts.PART_BACK_BODY, *mistake())
+    failed = [check.name for check in fit_program_header.measure(model, paths.PCB_DIR).checks if not check.passed]
+    assert any(name.startswith(failing) for name in failed), failed
+
+
+def test_a_programming_connector_thicker_than_the_pin_height_is_refused(
+    exported: Exported, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A housing 3.3 mm thick would be inside the controller board."""
+    monkeypatch.setattr(constants, "CONTROLLER_PROGRAM_SOCKET_SIZE", (3.3, 7.62, 14.0))
+    socket = controller_tray.program_socket_box()
+    thicker = solids.block(
+        (socket.x_span.start, socket.x_span.end),
+        (socket.y_span.start, socket.y_span.end),
+        (socket.z_span.start, socket.z_span.end),
+    )
+    model = _changed(exported, controller_parts.PART_PROGRAM_SOCKET, thicker, _nothing())
+    failed = [check.name for check in fit_program_header.measure(model, paths.PCB_DIR).checks if not check.passed]
+    assert "programming connector: gap from its housing to the component face of the board" in failed
 
 
 def test_joint_screws_set_too_low_are_refused(exported: Exported) -> None:

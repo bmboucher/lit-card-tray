@@ -66,6 +66,11 @@ _NOTES: tuple[str, ...] = (
     "over-width of all seven trays (the squish of the first layer and the printer's error) plus any shortfall of the inner",
     f"width of the box: {_PRINT_TOLERANCE / constants.ROW_COUNT:.3f} mm per tray, {_PRINT_TOLERANCE / constants.ROW_COUNT / 2:.3f} mm per side. Measure the width of the first printed",
     "tray before printing the others.",
+    "The controller is reflashed with the box assembled: a 3-pin female 2.54 mm connector is pushed down through the",
+    "opening behind the deck onto the right-angle pin header J3 of the controller board. The connector's housing is taken",
+    f"as {constants.CONTROLLER_PROGRAM_SOCKET_SIZE[0]} x {constants.CONTROLLER_PROGRAM_SOCKET_SIZE[1]} x "
+    f"{constants.CONTROLLER_PROGRAM_SOCKET_SIZE[2]} mm; J3 has the body and pin dimensions of the chain's pin header. The ceiling behind",
+    "the opening starts as a bridge across it, which the 45 degree face hides from the overhang analysis; it has its own check.",
     "The controller tray is the seventh tray. Its three pieces are printed from the body material alone, standing as in the",
     "box. The back piece is printed with support under its deck and under the top of the wire window; the middle and front",
     "piece need none. The flat tops of the battery bay are bridges, and the other roofs are at 45 degrees or steeper. The",

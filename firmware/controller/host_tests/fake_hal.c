@@ -150,11 +150,6 @@ uint16_t hal_read_charger(void)
     return fake.charger_reading;
 }
 
-uint8_t hal_read_jumpers(void)
-{
-    return fake.jumpers;
-}
-
 void hal_set_status_led(bool on)
 {
     fake.status_led = on;
@@ -186,12 +181,12 @@ void hal_log_state(uint8_t state, uint8_t count)
     fake.last_count = count;
 }
 
-void hal_log_boot(uint8_t version, uint8_t jumpers, uint8_t reset_flags)
+void hal_log_boot(uint8_t version, uint8_t count, uint8_t reset_flags)
 {
     record_line('F');
     fake.boot_logs++;
     fake.boot_version = version;
-    fake.boot_jumpers = jumpers;
+    fake.boot_count = count;
     fake.boot_reset_flags = reset_flags;
 }
 

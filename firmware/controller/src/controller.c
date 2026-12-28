@@ -6,18 +6,9 @@
 #include "config.h"
 #include "draw.h"
 #include "hal.h"
-#include "slots.h"
-
-static void read_count(struct controller *controller)
-{
-    controller->count = slots_in_use(hal_read_jumpers());
-}
 
 static void run_actions(struct controller *controller, uint8_t actions, uint32_t now_ms)
 {
-    if (actions & (ACTION_READ_COUNT | ACTION_DRAW)) {
-        read_count(controller);
-    }
     if (actions & ACTION_DRAW) {
         controller->pick_count = draw_slots(&controller->rng, controller->count, controller->picks);
         controller->shuffle_seed = (uint16_t)rng_next(&controller->rng);
@@ -238,8 +229,6 @@ static enum controller_sleep sleep_wanted(const struct controller *controller)
 
 void controller_init(struct controller *controller, uint32_t random_seed, uint32_t now_ms, uint8_t reset_flags)
 {
-    uint8_t jumpers;
-
     memset(controller, 0, sizeof *controller);
     hal_set_light_power(false);
     hal_set_status_led(false);
@@ -249,9 +238,8 @@ void controller_init(struct controller *controller, uint32_t random_seed, uint32
     battery_init(&controller->battery);
     power_init(&controller->power, now_ms);
     rng_seed(&controller->rng, random_seed);
-    jumpers = hal_read_jumpers();
-    controller->count = slots_in_use(jumpers);
-    hal_log_boot(CONFIG_FIRMWARE_VERSION, jumpers, reset_flags);
+    controller->count = CONFIG_SLOTS_IN_USE;
+    hal_log_boot(CONFIG_FIRMWARE_VERSION, controller->count, reset_flags);
     /* The rail switch is off here, so this sample is one without the load of the LEDs. */
     battery_trust_first_sample(&controller->battery, take_battery_sample(controller, true, true));
     if (battery_blocks(&controller->battery)) {

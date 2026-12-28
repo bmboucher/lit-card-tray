@@ -33,7 +33,7 @@ _DECK_FIGURE: tuple[float, float] = (18.0, 9.0)
 
 def render_all(items: list[mesh_models.PartMesh], render_dir: pathlib.Path) -> dict[str, mech_models.RenderRecord]:
     """Draw both pictures from the parts of the controller tray; the result maps file stems to what each picture shows."""
-    scene = [item for item in renders_lead.on_insert(items) if item.name != controller_parts.PART_JOINTS]
+    scene = [item for item in renders_lead.on_insert(items) if item.name not in controller_parts.UNDRAWN_NAMES]
     records = [
         render_battery_bay(scene, render_dir / f"{RENDER_NAMES[0]}.png"),
         render_deck(scene, render_dir / f"{RENDER_NAMES[1]}.png"),

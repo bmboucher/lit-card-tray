@@ -11,7 +11,7 @@
 //          controller_components, controller_header, controller_joints, controller_inserts, controller_screws,
 //          controller_button, controller_sensor, controller_battery, controller_battery_lead, controller_battery_plug,
 //          controller_powerboost, controller_powerboost_parts, controller_powerboost_screws,
-//          controller_powerboost_inserts, controller_joint_inserts, controller_joint_screws
+//          controller_powerboost_inserts, controller_joint_inserts, controller_joint_screws, controller_program_socket
 
 include <dimensions.scad>
 include <lib/colors.scad>
@@ -26,7 +26,10 @@ selected("controller_tray_back_body") color(BODY_COLOR) controller_tray_back_bod
 selected("controller_tray_middle_body") color(BODY_COLOR) controller_tray_middle_body();
 selected("controller_tray_front_body") color(BODY_COLOR) controller_tray_front_body();
 selected("controller_board") color(BOARD_COLOR) driver_board_plate();
-selected("controller_components") color(DRIVER_COMPONENT_COLOR) driver_board_components(CONTROLLER_BOARD_COMPONENTS);
+selected("controller_components") color(DRIVER_COMPONENT_COLOR) {
+    driver_board_components(CONTROLLER_BOARD_COMPONENTS);
+    for (header_box = CONTROLLER_PROGRAM_HEADER_BOXES) box_of(header_box);
+}
 selected("controller_header") color(CHAIN_COLOR) chain_header_body();
 selected("controller_joints") color(JOINT_COLOR) for (joint = CONTROLLER_JOINT_RODS) rod(joint);
 selected("controller_inserts") color(INSERT_COLOR) inserts(FASTENERS_DRIVER);
@@ -45,6 +48,10 @@ selected("controller_powerboost_inserts") color(INSERT_COLOR)
 selected("controller_joint_inserts") color(INSERT_COLOR)
     for (insert = CONTROLLER_JOINT_INSERTS) tube(insert, SCREW_DIAMETER);
 selected("controller_joint_screws") color(SCREW_COLOR) for (screw_part = CONTROLLER_JOINT_SCREWS) rod(screw_part);
+selected("controller_program_socket") color(CHAIN_COLOR) difference() {
+    box_of(CONTROLLER_PROGRAM_SOCKET[0]);
+    for (bore = CONTROLLER_PROGRAM_SOCKET[1]) box_of(bore);
+}
 
 // The battery pack: one obround sleeve, hollow at both ends down to its insulating inserts.
 module controller_battery() {

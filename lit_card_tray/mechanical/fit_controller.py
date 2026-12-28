@@ -45,6 +45,9 @@ from lit_card_tray.mechanical import models as mech_models
 KIND_BAY_ROOF: str = "battery bay roof"
 """Kind of the bridge of the flat top of the battery bay."""
 
+KIND_PROGRAM_POCKET: str = "programming pocket top"
+"""Kind of the roof of the pocket behind the solder joints of the programming header."""
+
 KIND_USB_LIP: str = "deck behind the USB opening"
 """Kind of the short strip of the deck between the panel, the USB opening and the two bosses."""
 
@@ -71,7 +74,8 @@ _FLOOR_PROBE_HEIGHT: float = 0.001
 """Height above the floor at which the length of the flat floor is measured."""
 
 _BORE_MARGIN: float = 0.02
-"""How much wider than the bores of the joint screws the rods are that are taken out of the regular back end."""
+"""How much larger than the bores of the joint screws, the programming opening and its pocket the solids are that are taken
+out of the regular back end."""
 
 
 def load(cad_dir: pathlib.Path, cache_dir: pathlib.Path, stl_dir: pathlib.Path) -> mesh_models.ControllerMeshes:
@@ -168,8 +172,8 @@ def tray_body(model: fit_assembly.Assembly) -> solids.Solid:
 
 
 def _back_bridges() -> list[mech_models.ExpectedBridge]:
-    """The top of the wire window and the underside of the deck (both on support), the tops of the solder reliefs and the
-    strip of the deck behind the USB opening."""
+    """The top of the wire window and the underside of the deck (both on support), the tops of the solder reliefs and of
+    the programming header's pocket, and the strip of the deck behind the USB opening."""
     window = compartment.wire_window()
     lip = fit_plan.deck_lip_box()
     half = floor.half_width()
@@ -179,7 +183,9 @@ def _back_bridges() -> list[mech_models.ExpectedBridge]:
         y_span=floor.symmetric_span(half),
         z_span=models.Span(start=under, end=under),
     )
+    pocket = controller_tray.program_header_relief()
     faces = [
+        _bridge(KIND_PROGRAM_POCKET, pocket.z_span.end, pocket),
         _bridge(fit_overhang.KIND_WINDOW, window.z_span.end, window, window.x_span.length * window.y_span.length),
         *(_bridge(fit_overhang.KIND_RELIEF, relief.z_span.end, relief) for relief in compartment.solder_reliefs()),
         _bridge(fit_overhang.KIND_DECK_UNDERSIDE, under, deck, float(fit_plan.deck_underside_region().area())),
@@ -285,8 +291,9 @@ def _cut_gap(
 
 
 def _deck_checks(model: fit_assembly.Assembly) -> list[mech_models.CheckResult]:
-    """Vertical rays over the back end: the deck with the head of the slanted wall is closed except at the holes and the
-    slits (the seam between the two is checked in ``fit_deck``), and every ray above the board ends on it."""
+    """Vertical rays over the back end: the deck with the head of the slanted wall is closed except at the holes, the
+    slits and the programming opening (the seam between the two is checked in ``fit_deck``), and every ray above the board
+    ends on it unless it goes down that opening."""
     body = tray_body(model)
     x_range = (constants.TRAY_START_X, controller_tray.slant_front_x(constants.WALL_TOP_Z))
     points = fit_closed.grid(x_range, (-floor.half_width(), floor.half_width()), fit_closed.DECK_STEP)
@@ -295,25 +302,27 @@ def _deck_checks(model: fit_assembly.Assembly) -> list[mech_models.CheckResult]:
     inside, edge = _in_holes(points, holes)
     slits = [_slit_top(slit) for slit in grille.slits()]
     in_openings, opening_edge = _in_rectangles(points, [*powerboost.deck_openings(), *slits])
-    inside, edge = inside | in_openings, edge | opening_edge
+    in_program, program_edge = _in_rectangles(points, [controller_tray.program_opening_box()])
+    inside, edge = inside | in_openings | in_program, edge | opening_edge | program_edge
     seam = (controller_tray.deck_top_front_x(), controller_tray.deck_top_front_x() + constants.CONTROLLER_LAP_GAP)
     edge |= (points[:, 0] > seam[0] - _HOLE_EDGE_MARGIN) & (points[:, 0] < seam[1] + _HOLE_EDGE_MARGIN)
     wrong = int(((closed == inside) & ~edge).sum())
     board = model.union([controller_parts.PART_BOARD, controller_parts.PART_COMPONENTS, controller_parts.PART_HEADER])
     over_board = fit_closed.highest_surface([board], points) > constants.BOX_FLOOR_Z
-    seen = int((over_board & ~closed).sum())
+    seen = int((over_board & ~closed & ~in_program & ~program_edge).sum())
     return [
         fit_results.check(
-            f"controller tray: the deck is closed from above except at the button hole, the sensor seat, the USB opening and "
-            f"the {len(slits)} slits of the grille",
+            f"controller tray: the deck is closed from above except at the button hole, the sensor seat, the USB opening, "
+            f"the programming opening and the {len(slits)} slits of the grille",
             wrong == 0 and bool(inside.any()),
             f"{len(points)} vertical rays at {fit_closed.DECK_STEP} mm over the back end, {wrong} differ from the layout "
             f"(closed at Z {constants.WALL_TOP_Z:.1f} outside the holes, open inside them; the seam left out)",
         ),
         fit_results.check(
-            "controller tray: the controller board cannot be seen from above",
+            "controller tray: the controller board cannot be seen from above except down the programming opening",
             seen == 0 and bool(over_board.any()),
-            f"{int(over_board.sum())} vertical rays pass the board or its parts, {seen} of them do not end on the deck first",
+            f"{int(over_board.sum())} vertical rays pass the board or its parts, {seen} of them outside that opening do not "
+            "end on the deck first",
         ),
     ]
 
@@ -555,7 +564,7 @@ def _depth_inside(outline: list[models.ProfilePoint], position_x: float, positio
 
 def _back_end_checks(model: fit_assembly.Assembly, regular: fit_assembly.Assembly) -> list[mech_models.CheckResult]:
     """Up to the front face of the compartment wall the two trays differ only by the connector notch the controller tray
-    does not have on its +Y side and by the bores of the two joint screws."""
+    does not have on its +Y side, by the bores of the two joint screws, and by the programming opening and pocket."""
     end = compartment.compartment_wall_span().end
     span = (-solids.UNBOUNDED, end)
     mine = solids.clip(tray_body(model), x_range=span)
@@ -564,7 +573,15 @@ def _back_end_checks(model: fit_assembly.Assembly, regular: fit_assembly.Assembl
         solids.cylinder(0, (rod.x_span.start - _BORE_MARGIN, end), (rod.y_span.start, rod.z_span.start), rod.diameter + _BORE_MARGIN)
         for rod in (*controller_joint.counterbores(), *controller_joint.clearance_holes())
     ]
-    missing = solids.volume(solids.difference(solids.difference(theirs, mine), solids.union(bores)))
+    program = [
+        solids.block(
+            (box.x_span.start - _BORE_MARGIN, box.x_span.end + _BORE_MARGIN),
+            (box.y_span.start - _BORE_MARGIN, box.y_span.end + _BORE_MARGIN),
+            (box.z_span.start - _BORE_MARGIN, box.z_span.end + _BORE_MARGIN),
+        )
+        for box in (controller_tray.program_opening_box(), controller_tray.program_header_relief())
+    ]
+    missing = solids.volume(solids.difference(solids.difference(theirs, mine), solids.union([*bores, *program])))
     extra = solids.difference(mine, theirs)
     notch = compartment.connector_notches()[0]
     window = solids.block(
@@ -573,7 +590,11 @@ def _back_end_checks(model: fit_assembly.Assembly, regular: fit_assembly.Assembl
         (notch.z_span.start - solids.CONTACT_PROBE, notch.z_span.end + solids.CONTACT_PROBE),
     )
     return [
-        fit_results.zero_volume("controller tray: back end lacks nothing that the regular tray has, the bores of the joint screws apart", missing),
+        fit_results.zero_volume(
+            "controller tray: back end lacks nothing that the regular tray has, the bores of the joint screws, the programming "
+            "opening and the programming pocket apart",
+            missing,
+        ),
         fit_results.zero_volume(
             "controller tray: back end has no plastic beyond the regular tray outside the +Y connector notch",
             solids.volume(solids.difference(extra, window)),

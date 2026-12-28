@@ -3,7 +3,8 @@
 // The back piece is the back end of the regular tray without the connector notch on the +Y side (the compartment, the
 // lugs, the wire window, the solder reliefs and the rails beside the compartment) up to the front face of the
 // compartment wall, with the deck and its grille in front of that wall, the bosses of the PowerBoost and two locating
-// tenons on it, and the bores of the two joint screws.
+// tenons on it, the bores of the two joint screws, the opening above the board's programming header and the pocket
+// behind its solder joints.
 //
 // The middle and the front piece are one solid, the card part, cut into two with the cut regions of the regular tray:
 // side walls and floor from the compartment wall on, the slanted wall on which the cards lean with its head under the
@@ -137,13 +138,15 @@ module controller_tenons() {
 }
 
 // What is cut from the back piece after it is assembled: the room of the USB plug through the deck and the inner corners
-// of the bosses, the insert holes of the bosses and the bores and holes of the
-// joint screws, open at the back end.
+// of the bosses, the insert holes of the bosses, the opening above the programming header and the pocket behind its
+// solder joints, and the bores and holes of the joint screws, open at the back end.
 module controller_back_cutters() {
     for (opening = CONTROLLER_DECK_OPENINGS)
         box_of(opening);
     for (hole = CONTROLLER_BOSS_INSERT_HOLES)
         rod(hole, open_end = true);
+    box_of(CONTROLLER_PROGRAM_OPENING_CUTTER);
+    box_of(CONTROLLER_PROGRAM_RELIEF_CUTTER);
     for (bore = CONTROLLER_JOINT_BORES)
         rod(bore, open_start = true);
     for (hole = CONTROLLER_JOINT_HOLES)

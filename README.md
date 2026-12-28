@@ -83,17 +83,17 @@ What exists:
 | Controller tray, three STL files | `mechanical/stl/` | Generated. Fit checks on these exact files pass. Not printed. |
 | LED board, revision A | `pcb/led_board/` | Generated. KiCad ERC and DRC report no violations. Ordered by the owner, at 1.6 mm thickness. Not tested. |
 | Driver board, revision B | `pcb/driver_board/` | Generated. KiCad ERC and DRC report no violations. Not ordered. The two chain connectors are not part of the factory assembly. |
-| Controller board, revision A | `pcb/controller_board/` | Generated. KiCad ERC and DRC report no violations. Not ordered. The pin header, wire holes, solder jumpers, pogo pads and test pads are not part of the factory assembly. |
+| Controller board, revision A | `pcb/controller_board/` | Generated. KiCad ERC and DRC report no violations. Not ordered. The two pin headers, wire holes, pogo pads and test pads are not part of the factory assembly. |
 | Test jig PCB, revision B | `pcb/test_jig/` | Generated. KiCad ERC and DRC report no violations. Ordered; not assembled or used. Every part is through-hole: the board is ordered bare and soldered by hand. The Digi-Key parts list is `bom_digikey.csv`. |
 | Test jig spacer | `mechanical/jig/` | Generated: `test_jig_spacer.stl` and its OpenSCAD source. Its checks pass. Not printed. |
 | Fit model, report and pictures | `mechanical/cad/`, `mechanical/renders/` | Generated. |
 | Firmware for the driver board | `firmware/` | Written and built. Has not run on hardware. See `firmware/README.md`. |
-| Firmware for the controller board | `firmware/controller/` | Written and built (6540 bytes of flash); the portable code has host tests against a model of the board. Has not run on hardware. See `firmware/controller/README.md`. |
+| Firmware for the controller board | `firmware/controller/` | Written and built (8117 bytes of flash); the portable code has host tests against a model of the board. Has not run on hardware. See `firmware/controller/README.md`. |
 | Software of the test jig | `firmware/test_jig/` | Written for the driver board and the controller board; tested against simulated boards. Has not run on hardware. See `firmware/test_jig/README.md`. |
 
 What was checked, and by what:
 
-- **Fit checks** (`mechanical/cad/fit_report.txt`): 541 lines marked `[PASS]`, no line marked `[FAIL]` or
+- **Fit checks** (`mechanical/cad/fit_report.txt`): 564 lines marked `[PASS]`, no line marked `[FAIL]` or
   `[WARN]`. They are
   measured on the exported STL files, on the assembly parts exported from
   OpenSCAD and on the built KiCad files. [Checks](#checks) lists what they cover.
@@ -108,14 +108,14 @@ What was checked, and by what:
 - **Spacer checks**, run by `python -m lit_card_tray.jig.build`: see [Checks](#checks).
 - **A test suite** in `tests/` for the layout rules, the mechanical model, the board generators, the release
   packaging, the test jig software and its PC tools.
-  Run it with `python -m pytest`. On the last run 1417 tests passed and 85 were skipped: 83 that need
+  Run it with `python -m pytest`. On the last run 1427 tests passed and 86 were skipped: 84 that need
   MicroPython, which was not available in that run, the full routing of the driver board (it runs only when the
   environment variable `LIT_CARD_TRAY_ROUTER_FULL` is set to 1) and a test that applies only to an unrouted board.
   `python -m pyright` reports 0 errors.
 - **Pin tables of the firmware:** `firmware/tools/check_pin_map.py` compares them with the board
   design and reports "board.h agrees with the board design: 8 lines, 10 signals". For the controller,
-  `firmware/controller/tools/check_pin_map.py` reports "board.h agrees with the board design: 12 signals, 8 count
-  jumpers". Run them again after any pin change.
+  `firmware/controller/tools/check_pin_map.py` reports "board.h agrees with the board design: 12 signals, 15
+  unused pins". Run them again after any pin change.
 - **OpenSCAD:** `mechanical/cad/row_assembly.scad` evaluates, also with `-D show_neighbours=true`.
 
 What is not done:
@@ -292,7 +292,7 @@ to print.
 | `mechanical/cad/fit_report.txt` | Generated fit report: every check with its measured value and limit, printed volumes and masses. |
 | `pcb/led_board/` | KiCad project, Gerbers (`led_board_gerbers.zip`), `bom_jlcpcb.csv`, `cpl_jlcpcb.csv`, `fabrication_notes.txt`, `placement.json`, STEP and STL of the assembled board, ERC and DRC reports in `reports/`, pictures in `renders/`. |
 | `pcb/driver_board/` | The same set of files for the driver board, plus `netlist.txt` and `test_points.csv` (every contact a test jig touches or must clear). The BOM and the placement file for the factory do not list J1 to J5 or the test points. |
-| `pcb/controller_board/` | The same set of files for the controller board, plus `netlist.txt`, `test_points.csv` and `jig_pinout.md` (what each pin of the test jig touches). The BOM and the placement file do not list J2, J4, J5, JP1 to JP8 or the 12 test pads. |
+| `pcb/controller_board/` | The same set of files for the controller board, plus `netlist.txt`, `test_points.csv` and `jig_pinout.md` (what each pin of the test jig touches). The BOM and the placement file do not list J2, J3, J4, J5 or the 12 test pads. |
 | `pcb/test_jig/` | The test jig PCB: KiCad project, Gerbers (`test_jig_gerbers.zip`), `bom_digikey.csv` (the Digi-Key order), `fabrication_notes.md`, `jig_pinout.md` (the Pico pins and the multiplexer channels, for the test software), `netlist.txt`, `placement.json`, STEP and STL of the assembled board (the pogo pins are in the STL only: their model is VRML, which KiCad cannot put in a STEP file), ERC and DRC reports in `reports/`, pictures in `renders/`. |
 | `mechanical/jig/` | The printed spacer of the test jig: `test_jig_spacer.stl`, its generated OpenSCAD source `test_jig_spacer.scad` and two pictures in `renders/`. |
 | `pcb/lib/` | The KiCad symbol and footprint libraries the four boards use, and `lit_card_tray.3dshapes/`, the 3D model of the pogo pin that the test jig build writes from its dimensions. |
@@ -1244,6 +1244,8 @@ connected.
 
 ![The grille of the deck with the electronics below it](mechanical/renders/controller_deck.png)
 
+![A section through the programming header with the connector plugged in](mechanical/renders/controller_program_header.png)
+
 ### The controller tray
 
 The controller tray is the seventh tray, at the left end of the block seen from the back (the driver end). It has the
@@ -1262,6 +1264,14 @@ The middle and the front piece glued together are called the card part below.
 - **Back end:** the same compartment, lugs, insert holes, wire window and solder reliefs as the card tray. It has one
   connector notch, on the side toward the card rows. The controller board is mounted in the compartment like a driver
   board. The compartment wall is called the panel below; its front face is at X 11.55.
+- **Programming opening:** a rectangular opening, 3.54 x 8.62 mm (X 3.81 to 7.35, Y -10.65 to -2.03), goes straight
+  down through the top of the back piece, behind the panel, to the compartment. It is over the programming header J3 of
+  the board and takes a 1x3 female dupont housing, with 0.5 mm clearance all round. The housing is **assumed** to be
+  2.54 x 7.62 x 14.0 mm; no real connector has been measured. Seated on the pins it stands 2.14 mm above the top of the
+  deck, with 6.0 mm of pin inside it. The pin tips are 5.86 mm below the top, and the header clears the tray by 0.95 mm
+  while the board slides in from the back. The board can be seen from above only down this opening.
+- **Programming pocket:** a blind pocket 1.0 mm deep in the compartment face of the panel (X 9.95 to 10.95,
+  Y -10.38 to -2.30, Z 38.6 to 41.6) gives the solder joints of J3 room and leaves 0.6 mm of the panel.
 - **Open panel:** with the card part off, nothing stands in front of the panel except the deck above, the two
   PowerBoost bosses and two small tenons at the sides, so both faces of the panel can be reached.
 - **Deck:** 3.0 mm thick at Z 53 to 56, over the full width of the tray, from the panel to X 36.9. Its front edge is a
@@ -1361,8 +1371,13 @@ the pack, under the PowerBoost. The envelope of the plug, the push button and th
 ### The controller board
 
 The board (revision A) has the outline, mounting holes and pin header J2 of the driver board (62.4 x 40.0 mm). Its
-assembled parts are on the front. J2 is the only pin header. The back has the pogo pads J5 and 12 test pads: TP1 to
-TP10, TP15 and TP18.
+assembled parts are on the front. Its pin headers are J2 and J3; both are soldered by hand. The back has the pogo pads
+J5 and 12 test pads: TP1 to TP10, TP15 and TP18.
+
+- **Programming header J3:** a three-pin right-angle 2.54 mm header on the component face at the top edge, its pins
+  pointing up past the edge. From pin 1: UPDI, GND, 3V3, the order of J5 and of J3 of the driver board; its holes are at
+  the places of those of the driver board's J3. The silkscreen reads "J3 PROGRAM" with the three pin names. It is for
+  [reflashing in place](#reflashing-in-place).
 
 - **Wire holes J4:** eight plated holes (1.0 mm drill) along the bottom edge, at the places of the driver board's J4.
   From the left as seen from the front: 5V, GND, USB, BAT, LDR, GND, B1, GND. The wires are AWG 22 stranded at most. Each
@@ -1381,9 +1396,7 @@ TP10, TP15 and TP18.
 - **Inputs:** button on PD6 (hole B1) through 1 kohm and 100 nF; charger on PD2 (hole USB) and battery on PD3 (hole BAT),
   each through a divider by two (100 kohm and 100 kohm) with 100 nF. The back pad TP1 is on the PD2 side of the charger
   divider. Light sensor between the LDR hole and ground with a 1 Mohm resistor (R10) from a pin that is high only while sampling.
-- **Count jumpers** JP1 to JP8 on PA0 to PA7, in one row labelled FULL SLOTS: see
-  [The seven trays in the box](#the-seven-trays-in-the-box).
-- **Other:** status LED D1. The debug output is on the back pad TP2 (marked TX, PF0).
+- **Other:** status LED D1. PA0 to PA7 are not connected. The debug output is on the back pad TP2 (marked TX, PF0).
 
 #### Battery and charger
 
@@ -1467,8 +1480,20 @@ The test drives the charger sense input through TP1. The battery input has no pa
 it reads "no battery". The jig's other 17 pins press on solder mask. Under each of them, within 1.2 mm of the pin centre,
 the back has only the ground pour or no copper, so a pin that wears through the mask meets ground; the router keeps to
 this and the build checks it.
-`pcb/controller_board/jig_pinout.md` lists what each pin touches and the rules for the software. There is
-no programming header: without the jig, program through J5 with a pogo clip or temporary wires.
+`pcb/controller_board/jig_pinout.md` lists what each pin touches and the rules for the software. The jig does the
+first programming through J5. Its spacer already has a relief at the holes of J3 (for the driver board's J3), so the
+board seats on the jig with J3 soldered on. Without the jig, program through J5 with a pogo clip or temporary wires,
+or through J3.
+
+#### Reflashing in place
+
+The controller board is the one board that will be reprogrammed after the full box is assembled, and that should be
+possible without taking anything apart. A three-pin female dupont connector from a serial UPDI adapter is pushed down
+through the programming opening of the back piece onto J3. Seen from above, UPDI (pin 1) is the pin nearest the
+centreline of the tray and 3V3 the one toward the card rows. **The connector is not keyed:** reversed, it swaps UPDI
+and 3V3, with GND still in the middle. With the board powered by its own supply, connect only UPDI and GND and leave
+3V3 unconnected. The command is in the [controller firmware README](firmware/controller/README.md#flashing). Nothing
+of this has been tried.
 
 The board has not been ordered. Its part numbers were read from the LCSC or JLCPCB catalogue pages; stock and the
 assembly library status were not checked, and the leakage current of the 100 uF capacitor (C1 stays on the 5 V input at
@@ -1521,10 +1546,11 @@ item 9). The driver board of the far-right tray is built without the pin header 
 far-right tray, and slot s is in the tray with address 0x20 + s / 24 (whole number), in register s mod 24, counted from
 the driver end.
 
-**Count jumpers.** The number of card slots that hold cards is set on the controller board, not in the firmware. The
-number is the sum of the values printed under the closed jumpers JP1 to JP8 (128 at the left to 1 at the right). For
-100 slots, 100 = 64 + 32 + 4: close the jumpers marked 64, 32 and 4. The firmware is meant to treat 0 or more than 144 as
-144, and to light all slots if the number is 1 to 9.
+**Slots in use.** The number of card slots that hold cards, 1 to 144, is built into the controller firmware:
+`CONFIG_SLOTS_IN_USE` in `firmware/controller/src/config.h`, 144 as it stands. The slots in use are slot 0 up to the
+number less one. When new cards are added, change the number and reflash the controller
+([Reflashing in place](#reflashing-in-place)), or build with `firmware/controller/tools/build.py --slots N`. With 1 to
+9 slots in use, the selection lights all of them.
 
 ## Parts list for one row
 
@@ -1553,6 +1579,7 @@ One per box:
 | Printed pieces | 3 | `controller_tray_back_body`, `controller_tray_middle_body` and `controller_tray_front_body`. |
 | Controller board, revision A | 1 | |
 | Right-angle 1x6 pin header, 2.54 mm | 1 | J2, to the driver board of the card tray next to it (address 0x25). Fitted by hand. |
+| Right-angle 1x3 pin header, 2.54 mm | 1 | J3, the programming header. Fitted by hand. The fit model gives it the body and pin dimensions of the 1x6 header. |
 | M2 heat-set inserts, 3.0 mm long | 8 | 4 in the lugs of the compartment, 2 in the PowerBoost bosses, 2 in the joint bosses. |
 | M2 x 4 mm screws | 8 | 4 for the controller board, 2 for the PowerBoost, 2 for the joint. Pan or button head at most 1.6 mm high and 4.0 mm across. |
 | Momentary push button | 1 | 7 mm bush, body at most 10 mm diameter. No part has been chosen. |
@@ -1561,6 +1588,9 @@ One per box:
 | Lithium-ion pack 3.7 V, 4400 mAh (Adafruit 354) | 1 | 66 x 37.2 x 18.9 mm as measured. |
 | Insulated stranded wire, AWG 22 at most | | Button, sensor, 5 V, ground, USB and Bat, soldered into J4. |
 | Glue | | For the joint of the middle and the front piece. |
+
+To reflash the controller, a serial UPDI adapter and a 3-pin female dupont connector (or jumper wires with such a
+housing) are needed; they are tools and stay outside the box.
 
 ## Printing
 
@@ -1588,6 +1618,10 @@ The controller tray pieces are printed standing as in the box, as exported.
 - **Middle piece:** the tongue lies flat on the bed, so it bends along the layers. Its lip makes the piece 68.20 mm wide,
   0.93 mm more than the tray; keep the 0.6 mm slits beside the tongue free of elephant foot, or clear them with a knife.
   The two flat roofs of the battery bay are 8 mm bridges; the other roofs are at 45 degrees.
+- **Back piece, programming header:** the compartment ceiling behind the programming opening starts as a bridge 8.62 mm
+  long, the length of the opening. The pocket in the panel leaves 0.6 mm of it; check that this thin wall is in the
+  sliced preview. The top of the pocket is a small bridge at print Z 41.6 (1.0 x 8.08 mm). Neither is printed on
+  support.
 
 The rest of this section describes the card tray.
 
@@ -1706,6 +1740,8 @@ margin over the limit of their check or leave no margin to spare for printer err
 | Controller tray: battery pack in its hole | 0.35 | 0.350 | `CONTROLLER_BAY_CLEARANCE` |
 | Controller tray: skin over the battery bay at the -Y end (**tight**). It needs thin-wall (Arachne) printing in the slicer: check that it is in the sliced preview | 0.6 | 0.600 (limit 0.6) | `CONTROLLER_BAY_SKIN_THICKNESS` |
 | Controller tray: wall round the insert holes of the joint (**tight**) | 1.3 | smallest 1.300 (limit 1.2) | `CONTROLLER_JOINT_SCREW_Z` |
+| Controller tray: programming connector in its opening (**tight**: the housing size is assumed; measure the connector before printing) | 0.5 per side | 0.500 (limit 0.5); 2.14 above the deck (limit 1.5) | `CONTROLLER_PROGRAM_SOCKET_SIZE`, `CONTROLLER_PROGRAM_SOCKET_CLEARANCE` |
+| Controller tray: panel behind the pocket of the programming header (**tight**) | 0.6 | 0.600 (limit 0.6) | `CONTROLLER_PROGRAM_RELIEF_DEPTH` |
 | Controller tray: body of the USB charging plug in the deck opening | at most 9 x 12 | a 9 x 12 body reaches the connector; an 8.5 x 11 body has at least 0.8 per side | `CONTROLLER_USB_OPENING_SIZE` |
 
 Small printed holes usually come out narrower than drawn, and the first layers widen. Check on the
@@ -1729,7 +1765,7 @@ three files; read the notes.
 | Solder mask | **white** | green | green |
 | Silkscreen | black | white | white |
 | Surface finish | lead-free HASL | lead-free HASL | lead-free HASL |
-| Assembled side | front only (72 parts: 36 LEDs, 36 resistors) | front only (29 parts, 12 BOM lines) | front only (30 parts, 18 BOM lines) |
+| Assembled side | front only (72 parts: 36 LEDs, 36 resistors) | front only (29 parts, 12 BOM lines) | front only (36 parts, 18 BOM lines) |
 | Number needed | 2 per card row | 1 per card row | 1 |
 
 - The LED boards were ordered at 1.6 mm, and the tray is designed for 1.6 mm. A reorder must also
@@ -1741,8 +1777,8 @@ three files; read the notes.
   (UPDI header holes), J4 (LED link holes), J5 (UPDI pogo pads, on the back), SJ1 to SJ4 (solder jumpers), TP1
   to TP29 (test pads on the back), and R3 and R4 (do not populate). The BOM and the placement file do not list J1 to J5. On
   the LED board, the pads J1 and J2 are bare copper with no paste.
-- On the controller board, J2 (pin header), J4 (wire holes), J5 (pogo pads), JP1 to JP8 and the 12 test pads (TP1 to
-  TP10, TP15 and TP18) are not assembled. The placement rotations of C1 and C9 (CP_Elec), U2, Q1 and Q2 (SOT-23) and U1 (TQFP-32)
+- On the controller board, J2 and J3 (pin headers, fitted by hand), J4 (wire holes), J5 (pogo pads) and the 12 test pads
+  (TP1 to TP10, TP15 and TP18) are not assembled. The placement rotations of C1 and C9 (CP_Elec), U2, Q1 and Q2 (SOT-23) and U1 (TQFP-32)
   are community values and **unverified**. A reversed C1 is across the 5 V input and can overheat: check the polarity of
   C1 and C9, and of U1, U2, Q1, Q2 and D1, in the placement preview.
 - **Check the connector you buy against the dimensions** of
@@ -1842,8 +1878,10 @@ Nothing of this has been built. Do the steps in this order.
    [Assembly](#assembly). Check that the tongue moves freely in
    its channel.
 3. **Wire and mount the electronics in the back piece.** Both faces of the panel are open while this is done.
-   - Solder the pin header J2 to the controller board and set the count jumpers JP1 to JP8. Program the board through the
-     J5 pads on its back. To read the light level in the box later, solder a wire to TP2.
+   - Solder the pin headers J2 and J3 to the controller board, from the component side. J3 has its pins pointing up past
+     the top edge. Trim its tails so that each joint is at most 2.0 mm long behind the board. It must be on before the
+     board is mounted. Program the board on the [test jig](#test-jig), or through the J5 pads on its back or through J3.
+     To read the light level in the box later, solder a wire to TP2.
    - Put the push button into its hole **from below** and fit its nut **from above**. Put the light sensor into its
      counterbore from above, leads down through the lead hole. Solder a wire to each of their contacts, and solder wires
      to 5V, GND, USB and Bat of the PowerBoost. Lead all wires back through the wire window.
@@ -1881,7 +1919,7 @@ with the board design by `firmware/tools/check_pin_map.py` (see [Status](#status
   controller board.
 - **Programming (driver board):** UPDI through J3 pad 1 (board mounted) or J5 pad 1 (on the back, before the board is mounted; pad 2 is ground, pad 3 is 3.3 V on both). The
   3.3 V pad is the board's 3.3 V net. See `firmware/README.md` for how to connect it. The
-  controller board is programmed only through its J5 pads; see the controller firmware README.
+  controller board is programmed through its J5 pads or its header J3; see the controller firmware README.
 - **Address jumpers:** PF0 to PF2 read the jumpers. A closed jumper connects its pin to ground, so
   the pins need the internal pull-ups; a closed jumper then reads low and adds its value (1, 2 or
   4) to the address.
@@ -2053,7 +2091,12 @@ or the built KiCad files and compared with a named limit or with the layout's va
   and the screws, inserts and screwdriver path are clear; the slits of the grille are open along their slant, closed to
   a vertical ray and outside the solid zones; the board's clearances, lugs, screws and solder joints and its straight
   way in from the back; J4 on the holes of the driver board's J4 and its wires running straight back into the chamber;
-  room for the button body and the sensor wires; room for an iron over the PowerBoost inserts; the pack held in its bay,
+  the holes and outline of J3 in the board file against the layout; the programming opening (walls, clear to the top, at
+  least 2.0 mm of plastic to the back end, the panel and every other opening, the bridge behind it at most 12 mm); the
+  connector in it (at least 0.5 mm from the tray, overlapping nothing, not past the board's component face, at least 1.5 mm above the deck, at least 4.0 mm of
+  pin inside it); the pin tips at least 1.0 mm below the top and the header at least 0.5 mm from the tray as the board
+  slides in; the programming pocket (depth, at least 0.6 mm of panel left, reach round each hole, at least 0.5 mm from
+  the bosses, insert holes, tenons and wire window); room for the button body and the sensor wires; room for an iron over the PowerBoost inserts; the pack held in its bay,
   sliding in with the tongue bent and blocked with the tongue up; the plug going into its socket with the card part slid
   forward; and the lip and the wires within the spare width of the box.
 - **Driver board in its compartment:** gaps to walls, foot blocks and ceiling; the wire passage
@@ -2104,11 +2147,14 @@ the four drivers, both rounded up to 0.5 milliohm), and the values are written t
 [Decoupling and supply impedance](#decoupling-and-supply-impedance)) is a one-off calculation and is not run by the build.
 
 For the controller board the board checks cover: outline, edge keep-out, the netlist against the design, parts on the
-front within the height limit, J2 equal to the driver board's and the only pin header, the orientation of polarised parts,
+front within the height limit, J2 equal to the driver board's, J2 and J3 the only pin headers, J3 with its holes at the
+places of the driver board's J3, on the programming nets and with its pins past the top edge, the orientation of polarised parts,
 the J4 holes on those of the driver board, every test pad and J5 pad on the back under the jig pin of the driver board's
-contact of the same name, only ground copper on the back within 1.2 mm of each jig pin that has no pad, nothing past the left edge, the jumper labels and room for a soldering iron, through-hole joints
-over the openings of the compartment wall, courtyards, track widths, pours, the stored routes, and the copper resistance
-of the supply paths, per path and as a voltage drop at 1.8 A.
+contact of the same name, only ground copper on the back within 1.2 mm of each jig pin that has no pad, nothing past the left edge, through-hole joints
+over the openings of the compartment wall or the programming pocket, courtyards, track widths, pours, the stored routes, and the copper resistance
+of the supply paths, per path and as a voltage drop at 1.8 A. The layout checks of the programming header
+(`lit_card_tray/layout/check_program_header.py`, run with those of the controller tray) hold the same limits against the
+layout's boxes.
 
 For the test jig PCB the board checks cover: outline; the 32 pogo pads at the contact positions the spacer uses, on their
 nets, with a 1.2 mm hole and a 2.0 mm pad; the six screw holes at the insert holes in the underside of the spacer, with
@@ -2188,6 +2234,9 @@ part has been tried. In particular:
   plug (the service step needs about 110 mm of lead from the sleeve), whether the printed tongue holds the pack and
   survives bending, whether the grille prints cleanly and its support comes off, and whether the card part slides off
   and on with the wires in place;
+- reflashing in place: the size of the real dupont housing (2.54 x 7.62 x 14.0 mm is assumed; measure it before
+  printing), whether it goes down the opening onto J3 and can be gripped and pulled off, whether the thin wall behind the
+  pocket prints, and programming through J3;
 - the power figures: the resistance of the board and the contacts, the current drawn and the
   voltage drop along the chain are estimates;
 - whether the seam links and the wire joints can be soldered as the model assumes;
@@ -2209,6 +2258,8 @@ The fit checks assume the following (listed in the notes at the end of `mechanic
 - the tool that presses in an insert is **5.0 mm** wide and **10 mm** long (the path along the hole
   axis outside the hole);
 - the path for the screwdriver is **4.0 mm** wide;
+- the housing of the 3-pin female connector on J3 is **2.54 x 7.62 x 14.0 mm**, and J3 has the body and pin dimensions
+  of the chain's pin header;
 - the side clearance of the tray in the box is the design value (0.15 mm at each side); the seven trays are lowered in
   as one block, so the squish of the first layer and the printer's error may use 1.18 mm in total over the seven trays;
 - two surfaces of a card tray count as printed on support (the floor underside and the wire window top), and on the

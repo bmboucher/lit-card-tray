@@ -1,4 +1,4 @@
-/* Slot count, slot map, random generator, draw and animations. */
+/* Slot map, random generator, draw and animations. */
 #include <string.h>
 
 #include "animation.h"
@@ -10,16 +10,11 @@
 #include "slots.h"
 #include "twi_baud.h"
 
-static const uint8_t jumper_values[] = { 0, 1, 9, 10, 11, 143, 144, 145, 255 };
-static const uint8_t expected_counts[] = { 144, 1, 9, 10, 11, 143, 144, 144, 144 };
+/* Numbers of slots in use on both sides of the limits of the draw and the animations. */
+static const uint8_t counts[] = { 1, 9, 10, 11, 143, 144 };
 
-static void test_count_and_map(void)
+static void test_map(void)
 {
-    unsigned index;
-
-    for (index = 0; index < sizeof jumper_values; index++) {
-        CHECK_EQ(slots_in_use(jumper_values[index]), expected_counts[index]);
-    }
     CHECK_EQ(slots_address(0), 0x20);
     CHECK_EQ(slots_register(0), 0);
     CHECK_EQ(slots_address(23), 0x20);
@@ -30,15 +25,15 @@ static void test_count_and_map(void)
     CHECK_EQ(slots_register(143), 23);
 }
 
-/* For each jumper value: the right number of picks, no duplicates, all in range, and every slot reachable. */
+/* For each number of slots in use: the right number of picks, no duplicates, all in range, and every slot reachable. */
 static void test_draw(void)
 {
     struct rng rng;
     unsigned index;
 
     rng_seed(&rng, 1234u);
-    for (index = 0; index < sizeof jumper_values; index++) {
-        uint8_t count = slots_in_use(jumper_values[index]);
+    for (index = 0; index < sizeof counts; index++) {
+        uint8_t count = counts[index];
         unsigned hits[BOARD_SLOT_COUNT] = { 0 };
         unsigned bad = 0;
         unsigned draw;
@@ -117,8 +112,8 @@ static void test_animations(void)
     unsigned index;
 
     rng_seed(&rng, 99u);
-    for (index = 0; index < sizeof jumper_values; index++) {
-        uint8_t count = slots_in_use(jumper_values[index]);
+    for (index = 0; index < sizeof counts; index++) {
+        uint8_t count = counts[index];
         uint8_t picked = draw_slots(&rng, count, picks);
         unsigned outside = 0;
         unsigned dark_frames = 0;
@@ -182,7 +177,7 @@ static void test_baud(void)
 
 int main(void)
 {
-    test_count_and_map();
+    test_map();
     test_rng();
     test_draw();
     test_animations();

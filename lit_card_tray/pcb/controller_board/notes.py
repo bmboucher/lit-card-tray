@@ -7,7 +7,7 @@ from lit_card_tray.pcb.controller_board import design, jig_map, rules, silkscree
 from lit_card_tray.pcb.driver_board import design as driver_design
 
 _CROP_MARGIN: float = 2.0
-_JUMPER_CROP_HEIGHT: float = 12.0
+_TOP_CROP_HEIGHT: float = 12.0
 
 
 def netlist_text(dump: models.BoardDump) -> str:
@@ -45,8 +45,8 @@ def fabrication_notes(dump: models.BoardDump) -> str:
         f"M2 x {constants.SCREW_LENGTH:g} mm screws from the component side",
         "",
         f"Assembly: front side only, {assembled} parts from {len(bom)} BOM lines",
-        "Not assembled (no BOM or placement entry): J2 (right-angle pin header, fitted by hand), J4 (wire holes), J5 "
-        "(pogo pads), JP1-JP8 (solder jumpers), TP1-TP10, TP15 and TP18 (test pads)",
+        "Not assembled (no BOM or placement entry): J2 and J3 (right-angle pin headers, fitted by hand), J4 (wire holes), "
+        "J5 (pogo pads), TP1-TP10, TP15 and TP18 (test pads)",
         "",
         "LCSC parts (confirm library status and stock on the JLCPCB parts search; extended parts carry a setup fee):",
     ]
@@ -76,7 +76,11 @@ def fabrication_notes(dump: models.BoardDump) -> str:
         "not put this board on a jig "
         "with the jig software of release 1.0.1: it does not refuse the board, erases it and writes the driver firmware. "
         f"pcb/{design.BOARD_NAME}/{jig_map.PINOUT_NAME} in the source repository lists what each pin touches.",
-        "Count jumpers JP1-JP8 (front): the number of card slots in use is the sum of the values of the closed jumpers.",
+        f"J3 (right-angle 1x3 pin header, front, pins past the top edge) is the UPDI port for reprogramming the board in "
+        f"the assembled box; pins from the left as seen from the front: {', '.join(design.POGO_PAD_NETS)}.",
+        "To reflash the mounted board through J3 with the board on its own supply, connect only UPDI and GND and leave 3V3 "
+        "unconnected; connect 3V3 only to power a bare board from the adapter. The connector is not keyed: reversed, UPDI "
+        "and 3V3 change places and GND stays in the middle.",
         "",
         f"Supply current: the board is designed for {constants.CONTROLLER_BOARD_SUPPLY_DESIGN_CURRENT:g} A continuous "
         f"through J4, Q1 and J2; the build checks the copper drop at {constants.CONTROLLER_BOARD_SUPPLY_CURRENT:g} A.",
@@ -95,7 +99,7 @@ def crop_regions() -> dict[str, models.BoundingBox]:
     """Crops of the front layer plot, in millimetres of the plotted image."""
     width, height = constants.DRIVER_BOARD_WIDTH, constants.DRIVER_BOARD_HEIGHT
     return {
-        "front_jumpers": _box(0.0, height - _JUMPER_CROP_HEIGHT, width, height),
+        "front_top": _box(0.0, height - _TOP_CROP_HEIGHT, width, height),
         "front_supply": _box(0.0, 0.0, width / 2 + _CROP_MARGIN, height / 2 + _CROP_MARGIN),
         "front_inputs": _box(width / 4, 0.0, 3 * width / 4, height / 2 + _CROP_MARGIN),
     }

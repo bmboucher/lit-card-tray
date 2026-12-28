@@ -1,6 +1,6 @@
 /*
  * Model of the board for the host tests: a driver rail that ramps up and down, six driver boards that answer
- * only some time after the rail is up and lose their registers without it, the sensor, the jumpers and the
+ * only some time after the rail is up and lose their registers without it, the sensor and the
  * EEPROM. It also counts every breach of the hardware rules.
  */
 #ifndef FAKE_HAL_H
@@ -39,7 +39,6 @@ struct fake {
     uint16_t light_reading;
     uint16_t battery_reading;
     uint16_t charger_reading;
-    uint8_t jumpers;
 
     /* state */
     uint32_t now_ms;
@@ -64,7 +63,7 @@ struct fake {
     /* debug output */
     unsigned boot_logs;
     uint8_t boot_version;
-    uint8_t boot_jumpers;
+    uint8_t boot_count;
     uint8_t boot_reset_flags;
     unsigned state_logs;
     uint8_t last_state;

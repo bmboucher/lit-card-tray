@@ -59,8 +59,8 @@ _RULES: tuple[str, ...] = (
     "measured.",
     "A pin without a contact presses on solder mask over the ground pour or bare laminate. Where the mask has worn "
     "through it reads ground; nothing depends on its reading.",
-    "Do not put the wrong firmware on a board. Driver board firmware on a controller board drives port A, which is "
-    "harmless only while the count jumpers are open. Controller board firmware on a driver board drives PF0 high into "
+    "Do not put the wrong firmware on a board. Driver board firmware on a controller board drives port A, whose "
+    "pins are unconnected on this board. Controller board firmware on a driver board drives PF0 high into "
     "ADDR0, which is a short to ground if SJ1 is closed.",
     "The software in firmware/test_jig identifies the board and refuses a mismatch with its active selection.",
     "Never drive GP4 or GP5 high: use them as open-drain bus lines. The firmware holds SDA and SCL low while its rail is "

@@ -498,6 +498,21 @@ of a chain connector."""
 CHAIN_RELIEF_END_MARGIN: float = 1.5
 """How far each solder relief reaches above the axis of the top hole and below the axis of the bottom hole of its row."""
 
+###### UPDI HEADER (J3 OF BOTH BOARDS) ######
+
+UPDI_HEADER_PIN_1: tuple[float, float] = (35.0, 35.0)
+"""Board (x, y) of the hole of pin 1 (UPDI) of J3, on the driver board and on the controller board. The other holes
+follow toward +x as seen from the front. The two boards share the places so that the tail relief of the test jig's spacer
+under the driver board's J3 takes the tails of the controller board's header."""
+
+UPDI_HEADER_PIN_COUNT: int = 3
+"""Pins of J3: UPDI, ground and 3.3 V."""
+
+UPDI_HEADER_PIN_PITCH: float = 2.54
+"""Pin spacing of J3. The controller board's J3 is fitted: a right-angle 2.54 mm pin header of the same make as the
+chain's (``CHAIN_HEADER_*``, ``CHAIN_BODY_HEIGHT``, ``CHAIN_PIN_AXIS_HEIGHT``), its pins pointing up past the board's
+top edge."""
+
 ###### DRIVER COMPARTMENT ######
 
 COMPARTMENT_WALL_THICKNESS: float = 1.6
@@ -554,6 +569,18 @@ CONTROLLER_SENSOR_SEAT_DEPTH: float = 2.2
 
 CONTROLLER_SENSOR_LEAD_HOLE_DIAMETER: float = 4.0
 """Diameter of the hole for the sensor leads, from the bottom of the counterbore through the deck."""
+
+CONTROLLER_PROGRAM_RELIEF_DEPTH: float = 1.0
+"""Depth of the blind pocket in the compartment face of the panel behind the holes of the controller board's programming
+header (J3). With the 1.5 mm between the board and the panel it gives the tails and joints CHAIN_JOINT_LENGTH of room
+and 0.5 mm beyond it, and it leaves 0.6 mm of the panel."""
+
+CONTROLLER_PROGRAM_SOCKET_SIZE: tuple[float, float, float] = (2.54, 7.62, 14.0)
+"""Housing of the 3-pin female connector (2.54 mm, "dupont") that is pushed down onto J3 to reflash the controller with
+the box assembled: across the row of pins (row X), along it (row Y) and its length (row Z)."""
+
+CONTROLLER_PROGRAM_SOCKET_CLEARANCE: float = 0.5
+"""Gap on every side between that housing and the opening through the top of the back piece."""
 
 CONTROLLER_SLANT_FOOT_X: float = 52.2
 """X of the line in which the front face of the slanted wall meets the floor of the card bin."""
@@ -1493,7 +1520,7 @@ TEST_JIG_ROUTER_REPAIR_EXPANSIONS: int = 4_000_000
 """Search effort limit of one connection in the repair of failed nets of the jig board."""
 
 ###### PCB CONTROLLER BOARD ######
-# The controller board has the outline, mounting holes, pin header (J2), mask colour and pour settings of the driver board.
+# The controller board has the outline, mounting holes, chain pin header (J2), mask colour and pour settings of the driver board.
 
 CONTROLLER_BOARD_INPUT_TRACK_WIDTH: float = 1.0
 """Width of the tracks of the +5V input net, which carry the supply of every row."""
@@ -1506,13 +1533,6 @@ CONTROLLER_BOARD_BARE_PIN_RADIUS: float = 1.2
 """Around each pogo pin of the driver board's test jig that has no pad on the controller board, the distance from the pin
 centre within which the back has only the ground pour or no copper: the plunger's radius of 0.45 mm and 0.75 mm for the
 position of the pin against the board."""
-
-CONTROLLER_BOARD_JUMPER_IRON_DISTANCE: float = 3.0
-"""Distance from the pads of a count jumper within which no part is taller than CONTROLLER_BOARD_JUMPER_LOW_HEIGHT, so
-that a soldering iron reaches the jumper."""
-
-CONTROLLER_BOARD_JUMPER_LOW_HEIGHT: float = 1.5
-"""Tallest a part near a count jumper may be."""
 
 CONTROLLER_BOARD_INPUT_LIMIT_MILLIOHM: float = 4.5
 """Largest DC resistance of the copper of the +5V input, hole 1 of J4 to Q1, in milliohm. This limit and the two below

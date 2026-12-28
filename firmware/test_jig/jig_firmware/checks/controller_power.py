@@ -127,7 +127,7 @@ def _check_boot_lines(report: "report_module.Report", monitor: "controller_debug
                  "R={}".format(boot.third) if boot is not None else "no boot line")
     if boot is not None:
         report.info("Firmware version", str(boot.first))
-        report.info("Jumper value", str(boot.second))
+        report.info("Slots in use", str(boot.second))
         report.info("Reset flags", str(boot.third))
     detail = "no state line" if state is None else "S={} N={}".format(state.first, state.second)
     report.check("Starts in WAKE", state is not None and state.first == STATE_WAKE, detail)

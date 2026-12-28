@@ -491,6 +491,90 @@
    "board_only": true
   },
   {
+   "lib_id": "lit_card_tray:PinHeader_1x03_P2.54mm_Horizontal",
+   "pads": [
+    {
+     "name": "1",
+     "kind": "through_hole",
+     "shape": "rect",
+     "position": {
+      "x": 0.0,
+      "y": -0.0
+     },
+     "size": {
+      "x": 1.7,
+      "y": 1.7
+     },
+     "rotation": 0.0,
+     "layers": [
+      "F.Cu",
+      "F.Mask",
+      "B.Cu",
+      "B.Mask"
+     ],
+     "drill": 1.0
+    },
+    {
+     "name": "2",
+     "kind": "through_hole",
+     "shape": "circle",
+     "position": {
+      "x": 0.0,
+      "y": -2.54
+     },
+     "size": {
+      "x": 1.7,
+      "y": 1.7
+     },
+     "rotation": 0.0,
+     "layers": [
+      "F.Cu",
+      "F.Mask",
+      "B.Cu",
+      "B.Mask"
+     ],
+     "drill": 1.0
+    },
+    {
+     "name": "3",
+     "kind": "through_hole",
+     "shape": "circle",
+     "position": {
+      "x": 0.0,
+      "y": -5.08
+     },
+     "size": {
+      "x": 1.7,
+      "y": 1.7
+     },
+     "rotation": 0.0,
+     "layers": [
+      "F.Cu",
+      "F.Mask",
+      "B.Cu",
+      "B.Mask"
+     ],
+     "drill": 1.0
+    }
+   ],
+   "courtyard": {
+    "min_x": -1.795,
+    "min_y": -6.875,
+    "max_x": 10.565,
+    "max_y": 1.795
+   },
+   "fabrication": {
+    "min_x": -0.37,
+    "min_y": -6.4,
+    "max_x": 10.09,
+    "max_y": 1.32
+   },
+   "silkscreen": null,
+   "exclude_from_bom": false,
+   "exclude_from_pos_files": false,
+   "board_only": false
+  },
+  {
    "lib_id": "lit_card_tray:PinHeader_1x06_P2.54mm_Horizontal",
    "pads": [
     {
@@ -865,65 +949,6 @@
    },
    "exclude_from_bom": false,
    "exclude_from_pos_files": false,
-   "board_only": false
-  },
-  {
-   "lib_id": "lit_card_tray:SolderJumper-2_P1.3mm_Open_RoundedPad1.0x1.5mm",
-   "pads": [
-    {
-     "name": "1",
-     "kind": "smd",
-     "shape": "rect",
-     "position": {
-      "x": -0.65,
-      "y": -0.0
-     },
-     "size": {
-      "x": 1.0,
-      "y": 1.5
-     },
-     "rotation": 0.0,
-     "layers": [
-      "F.Cu",
-      "F.Mask"
-     ],
-     "drill": null
-    },
-    {
-     "name": "2",
-     "kind": "smd",
-     "shape": "rect",
-     "position": {
-      "x": 0.65,
-      "y": -0.0
-     },
-     "size": {
-      "x": 1.0,
-      "y": 1.5
-     },
-     "rotation": 0.0,
-     "layers": [
-      "F.Cu",
-      "F.Mask"
-     ],
-     "drill": null
-    }
-   ],
-   "courtyard": {
-    "min_x": -1.675,
-    "min_y": -1.275,
-    "max_x": 1.675,
-    "max_y": 1.275
-   },
-   "fabrication": null,
-   "silkscreen": {
-    "min_x": -1.46,
-    "min_y": -1.06,
-    "max_x": 1.46,
-    "max_y": 1.06
-   },
-   "exclude_from_bom": true,
-   "exclude_from_pos_files": true,
    "board_only": false
   },
   {

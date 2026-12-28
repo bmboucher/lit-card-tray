@@ -11,8 +11,8 @@ from lit_card_tray.pcb.driver_board import silkscreen as driver_silkscreen
 
 TITLE_TEXT: str = "CONTROLLER"
 REVISION_TEXT: str = f"rev {design.BOARD_REVISION}"
-JUMPER_LEGEND: str = "FULL SLOTS"
-"""Legend above the count jumpers."""
+PROGRAM_HEADER_LABEL: str = "J3 PROGRAM"
+"""Name of the programming header, left of its body."""
 
 HEADER_LABEL: str = "J2 PIN HEADER"
 
@@ -20,15 +20,15 @@ WIRE_HOLE_NAMES: tuple[str, ...] = ("5V", "GND", "USB", "BAT", "LDR", "GND", "B1
 """Names of holes 1 to 8 of J4: supply, charger sense, battery sense, light sensor and button, with a ground beside the supply,
 the light sensor and the button."""
 
-JUMPER_VALUE_DROP: float = 2.35
-"""Distance below the centre of a count jumper at which its value is printed."""
-
 _TITLE_POSITION: tuple[float, float] = (12.6, 38.3)
 _REVISION_POSITION: tuple[float, float] = (12.6, 36.4)
-_LEGEND_POSITION: tuple[float, float] = (31.2, 38.3)
+_PROGRAM_LABEL_POSITION: tuple[float, float] = (32.8, 37.8)
 _HEADER_LABEL_POSITION: tuple[float, float] = (57.35, 32.2)
 _HEADER_NAME_GAP: float = 1.4
 """Distance from the row of holes of J2 to the near end of its pin names."""
+
+_PROGRAM_NAME_GAP: float = 1.15
+"""Distance from the row of holes of J3 to the upper end of its pin names, which read upward below the holes."""
 
 _LAST_NAME_DROP: float = driver_silkscreen.LAST_HEADER_NAME_DROP
 _HOLE_NAME_Y: float = 3.0
@@ -61,19 +61,10 @@ def texts() -> list[models.TextSpec]:
     return [
         *_fixed_texts(),
         *_header_texts(),
-        *jumper_value_texts(),
+        *_program_header_texts(),
         *_hole_texts(),
         *_back_texts(),
         *marks.author_texts(MARKS),
-    ]
-
-
-def jumper_value_texts() -> list[models.TextSpec]:
-    """The value of each count jumper, printed below it."""
-    positions = {item.reference: item for item in placement.placements()}
-    return [
-        _text(str(value), positions[reference].x, positions[reference].y - JUMPER_VALUE_DROP)
-        for reference, _, value in design.COUNT_JUMPERS
     ]
 
 
@@ -112,7 +103,7 @@ def _fixed_texts() -> list[models.TextSpec]:
     return [
         _text(TITLE_TEXT, *_TITLE_POSITION, large=True),
         _text(REVISION_TEXT, *_REVISION_POSITION),
-        _text(JUMPER_LEGEND, *_LEGEND_POSITION),
+        _text(PROGRAM_HEADER_LABEL, *_PROGRAM_LABEL_POSITION, justify=models.Justify.RIGHT),
         _text(HEADER_LABEL, *_HEADER_LABEL_POSITION, justify=models.Justify.RIGHT),
     ]
 
@@ -128,6 +119,21 @@ def _header_texts() -> list[models.TextSpec]:
         else:
             result.append(_text(name, header.x - _HEADER_NAME_GAP, pin_y, justify=models.Justify.RIGHT))
     return result
+
+
+def _program_header_texts() -> list[models.TextSpec]:
+    """The pin names of J3, each below its hole (the body of the header is above the holes)."""
+    header = _position(design.PROGRAM_HEADER_REFERENCE)
+    return [
+        _text(
+            name,
+            header.x + index * constants.UPDI_HEADER_PIN_PITCH,
+            header.y - _PROGRAM_NAME_GAP,
+            justify=models.Justify.RIGHT,
+            rotation=_ROTATED,
+        )
+        for index, name in enumerate(driver_silkscreen.POGO_PAD_NAMES)
+    ]
 
 
 def _hole_texts() -> list[models.TextSpec]:

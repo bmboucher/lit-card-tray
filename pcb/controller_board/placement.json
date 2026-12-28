@@ -304,6 +304,21 @@
       "body_height": 2.54
     },
     {
+      "reference": "J3",
+      "footprint": "PinHeader_1x03_P2.54mm_Horizontal",
+      "x": 35.0,
+      "y": 35.0,
+      "rotation": 90.0,
+      "side": "front",
+      "fabrication": {
+        "min_x": 33.68,
+        "min_y": 34.63,
+        "max_x": 41.4,
+        "max_y": 45.09
+      },
+      "body_height": 2.54
+    },
+    {
       "reference": "J4",
       "footprint": "LinkHoles_1x08_P2.54mm",
       "x": 31.199999,
@@ -330,126 +345,6 @@
         "min_y": 36.175,
         "max_x": 53.305,
         "max_y": 38.225
-      },
-      "body_height": null
-    },
-    {
-      "reference": "JP1",
-      "footprint": "SolderJumper-2_P1.3mm_Open_RoundedPad1.0x1.5mm",
-      "x": 41.7,
-      "y": 35.400001,
-      "rotation": 90.0,
-      "side": "front",
-      "fabrication": {
-        "min_x": 40.425,
-        "min_y": 33.725001,
-        "max_x": 42.975,
-        "max_y": 37.075001
-      },
-      "body_height": null
-    },
-    {
-      "reference": "JP2",
-      "footprint": "SolderJumper-2_P1.3mm_Open_RoundedPad1.0x1.5mm",
-      "x": 38.7,
-      "y": 35.400001,
-      "rotation": 90.0,
-      "side": "front",
-      "fabrication": {
-        "min_x": 37.425,
-        "min_y": 33.725001,
-        "max_x": 39.975,
-        "max_y": 37.075001
-      },
-      "body_height": null
-    },
-    {
-      "reference": "JP3",
-      "footprint": "SolderJumper-2_P1.3mm_Open_RoundedPad1.0x1.5mm",
-      "x": 35.7,
-      "y": 35.400001,
-      "rotation": 90.0,
-      "side": "front",
-      "fabrication": {
-        "min_x": 34.425,
-        "min_y": 33.725001,
-        "max_x": 36.975,
-        "max_y": 37.075001
-      },
-      "body_height": null
-    },
-    {
-      "reference": "JP4",
-      "footprint": "SolderJumper-2_P1.3mm_Open_RoundedPad1.0x1.5mm",
-      "x": 32.699999,
-      "y": 35.400001,
-      "rotation": 90.0,
-      "side": "front",
-      "fabrication": {
-        "min_x": 31.424999,
-        "min_y": 33.725001,
-        "max_x": 33.974999,
-        "max_y": 37.075001
-      },
-      "body_height": null
-    },
-    {
-      "reference": "JP5",
-      "footprint": "SolderJumper-2_P1.3mm_Open_RoundedPad1.0x1.5mm",
-      "x": 29.699999,
-      "y": 35.400001,
-      "rotation": 90.0,
-      "side": "front",
-      "fabrication": {
-        "min_x": 28.424999,
-        "min_y": 33.725001,
-        "max_x": 30.974999,
-        "max_y": 37.075001
-      },
-      "body_height": null
-    },
-    {
-      "reference": "JP6",
-      "footprint": "SolderJumper-2_P1.3mm_Open_RoundedPad1.0x1.5mm",
-      "x": 26.7,
-      "y": 35.400001,
-      "rotation": 90.0,
-      "side": "front",
-      "fabrication": {
-        "min_x": 25.425,
-        "min_y": 33.725001,
-        "max_x": 27.975,
-        "max_y": 37.075001
-      },
-      "body_height": null
-    },
-    {
-      "reference": "JP7",
-      "footprint": "SolderJumper-2_P1.3mm_Open_RoundedPad1.0x1.5mm",
-      "x": 23.7,
-      "y": 35.400001,
-      "rotation": 90.0,
-      "side": "front",
-      "fabrication": {
-        "min_x": 22.425,
-        "min_y": 33.725001,
-        "max_x": 24.975,
-        "max_y": 37.075001
-      },
-      "body_height": null
-    },
-    {
-      "reference": "JP8",
-      "footprint": "SolderJumper-2_P1.3mm_Open_RoundedPad1.0x1.5mm",
-      "x": 20.7,
-      "y": 35.400001,
-      "rotation": 90.0,
-      "side": "front",
-      "fabrication": {
-        "min_x": 19.425,
-        "min_y": 33.725001,
-        "max_x": 21.975,
-        "max_y": 37.075001
       },
       "body_height": null
     },

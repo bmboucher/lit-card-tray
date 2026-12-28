@@ -55,7 +55,7 @@ def run():
 
     for text in ("", "Q=1", "S=1", "S=1 N=x", "S=1 X=2"):
         assert controller_debug.parse_line(text) is None
-    assert controller_debug.parse_line("F=3 J=0 R=1") == ("F", 3, 0, 1)
+    assert controller_debug.parse_line("F=4 N=144 R=1") == ("F", 4, 144, 1)
     assert controller_debug.parse_line("V=1 U=1013") == ("V", 1, 1013, None)
 
     class Bus:

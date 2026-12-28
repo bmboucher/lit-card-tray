@@ -29,7 +29,7 @@ _BLOCKS: tuple[tuple[str, float, float, tuple[str, ...], int], ...] = (
     ("BUS AND STATUS LED", 244, 20, ("R7", "R8", "R9", "D1"), 2),
     ("CHARGER AND BATTERY SENSE", 244, 62, ("R14", "R16", "C12", "R17", "R18", "C14"), 3),
     ("DECK: BUTTON AND LIGHT SENSOR", 244, 110, ("R13", "C11", "R10", "C13", "R15"), 2),
-    ("SLOT COUNT JUMPERS", 244, 178, tuple(reference for reference, _, _ in design.COUNT_JUMPERS), 4),
+    ("UPDI PROGRAMMING HEADER", 244, 178, (design.PROGRAM_HEADER_REFERENCE,), 1),
     ("WIRE HOLES AND POGO PADS", 286, 146, (design.POGO_REFERENCE, design.WIRE_HOLES_REFERENCE), 2),
     ("TEST PADS", 14, 178, tuple(point.reference for point in testpoints.test_points()), 10),
 )
