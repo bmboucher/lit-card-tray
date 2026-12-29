@@ -11,18 +11,18 @@
 //     lower joint lugs of the controller tray's back piece, which is printed deck down;
 //   - opening downward on the bed: as the underside holes of the test jig spacer;
 //   - opening downward in the underside of the raised shelf, over support: as the holes under the LED boards in the
-//     ribs of the tray.
+//     floor of the tray.
 //
 // Frame: x along the row of diameters, y across, z = 0 on the print bed.
 // Print as exported, with the same material and settings as the tray. Support goes only under the shelf (as under
 // the tray's floor), none inside the holes.
 // ---- Parameters (mm) ----
 body_length = 48;
-body_height = 10;
+body_height = 8;
 block_width = 12;
 shelf_width = 8;
 rail_width = 2;
-shelf_underside_z = 5.6;
+shelf_underside_z = 3.6;
 hole_depth = 3.2;
 horizontal_z = 5;
 vertical_y = 8;
@@ -32,7 +32,7 @@ text_size = 3;
 text_depth = 0.4;
 circle_segments = 48;
 epsilon = 0.01;
-cross_section = [[0, 0], [12, 0], [12, 5.6], [20, 5.6], [20, 0], [22, 0], [22, 10], [0, 10]];  // (y, z)
+cross_section = [[0, 0], [12, 0], [12, 3.6], [20, 3.6], [20, 0], [22, 0], [22, 8], [0, 8]];  // (y, z)
 
 // One column per candidate: [x, hole diameter, engraved text]
 columns = [

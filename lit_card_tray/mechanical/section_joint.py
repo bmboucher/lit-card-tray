@@ -20,10 +20,10 @@ _FRONT_LABEL_HINT: tuple[float, float] = (1.5, 0.2)
 _ARROW_LIFT: float = 0.15
 """Distance off the cut line of the arrows that dimension the key depth and the gap."""
 _PLANE = mech_models.SectionPlane.XY
-_BELOW_SEAT_Z: float = 7.0
+_BELOW_SEAT_Z: float = 5.0
 _ABOVE_SEAT_Z: float = 22.0
 _RAIL_Z: float = 1.4
-"""Height of the plane that cuts the rail (inside the rail, Z 0 to 5.6)."""
+"""Height of the plane that cuts the rail (inside the rail, Z 0 to 3.6)."""
 _NOTE_ROWS: float = 0.5
 """Height of the baseline of the note, in rows above the bottom of the panel."""
 _HALF_WINDOW_X: float = 4.0
@@ -58,7 +58,7 @@ def draw(items: list[mesh_models.PartMesh], path: pathlib.Path) -> mech_models.S
     heights = [position for _, position in cut_planes()]
     titles = [
         f"Cut of the tray at Z = {section_draw.fmt_decimal(_BELOW_SEAT_Z)}, below the card seat (Z {section_draw.fmt_decimal(constants.CARD_SEAT_Z)})",
-        f"Cut of the tray at Z = {section_draw.fmt_decimal(_ABOVE_SEAT_Z)}, above the seat: the cut leans back with the dividers",
+        f"Cut of the tray at Z = {section_draw.fmt_decimal(_ABOVE_SEAT_Z)}, above the seat: the cut leans back with the sheets",
         f"Cut of the tray at Z = {section_draw.fmt_decimal(_RAIL_Z)}, through the rail: same keys and gap as in the wall above",
     ]
     cuts: list[list[mesh_models.SectionPiece]] = []
@@ -120,7 +120,7 @@ def _body_panel(axes: "matplotlib.axes.Axes", pieces: list[mesh_models.SectionPi
     lowest = axes.get_ylim()[0] + _LOWEST_ROWS * _ROW_STEP
     section_labels.column_at_targets(right, section_draw.right_text_x(axes), _ROW_STEP, lowest)
     section_labels.column_at_targets(left, section_draw.left_text_x(axes), _ROW_STEP, lowest)
-    if row_z > constants.CARD_SEAT_Z:
+    if row_z > joints.regular_cut().z:
         section_draw.note(
             axes, f"smallest piece distance across a key flank: {joints.smallest_piece_distance():.3f}",
             (section_draw.right_text_x(axes), axes.get_ylim()[0] + _NOTE_ROWS * _ROW_STEP),

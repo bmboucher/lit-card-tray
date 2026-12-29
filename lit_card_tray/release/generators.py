@@ -15,6 +15,7 @@ _CONCURRENT_STEPS: tuple[tuple[str, ...], ...] = (
     ("lit_card_tray.mechanical.build",),
     (_BOARD_MODULE, "test_jig"),
     ("lit_card_tray.jig.build",),
+    ("lit_card_tray.dividers.build",),
 )
 _DEPLOY_SCRIPT = pathlib.PurePosixPath("firmware/test_jig/tools/deploy.py")
 _CONTROLLER_BUILD_SCRIPT = pathlib.PurePosixPath("firmware/controller/tools/build.py")
@@ -27,7 +28,7 @@ class GeneratorError(RuntimeError):
 def rebuild_all(project_root: pathlib.Path) -> None:
     """
     Run every generator. The three assembled boards come first, one after the other, because the mechanical build reads
-    their outputs; the remaining three are independent and run at the same time.
+    their outputs; the remaining four are independent and run at the same time.
     """
     for step in _SEQUENTIAL_STEPS:
         _run_module(step, project_root)

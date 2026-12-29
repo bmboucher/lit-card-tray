@@ -10,7 +10,7 @@ import matplotlib.pyplot as pyplot
 from lit_card_tray import constants, models
 from lit_card_tray.layout import cards
 from lit_card_tray.layout import compartment as compartment_module
-from lit_card_tray.layout import floor, frames, profile, rim, wiring
+from lit_card_tray.layout import frames, joints, profile, rim, wiring
 from lit_card_tray.mechanical import mesh_models, parts, section_draw, section_labels, section_slicing, style
 from lit_card_tray.mechanical import models as mech_models
 
@@ -48,16 +48,14 @@ _TOP_BAND_Z: tuple[float, ...] = (103.0, 109.0, 115.0)
 _CARD_WALL_LABEL: tuple[float, float] = (-13.0, 102.0)
 _BOTTOM_LABEL_Z: float = -19.0
 _BOTTOM_NOTE_Z: float = -27.0
-_PIPE_HINT_DX: float = 3.0
-"""Distance from the start of a slot floor to the hint of a light pipe label."""
+_SHEET_HINT_Z: float = 30.0
+"""Height of the hint of a sheet label."""
 _LID_HINT_DZ: float = 1.0
 """Height above the box inside of the hint of the lid label (the lid plate starts there)."""
 _LAST_SLOTS_SHOWN: int = 3
-_FRONT_PIPE_SLOT_FROM_END: int = 8
-_JOINT_HINT_FRACTION: float = 0.25
-"""Height of the hint of the body joint label above the card seat, as a fraction of the way to the wall top."""
+_FRONT_SHEET_SLOT_FROM_END: int = 8
 _JOINT_LABEL_X: float = 150.0
-_FRONT_PIPE_LABEL_X: float = 185.0
+_FRONT_SHEET_LABEL_X: float = 185.0
 _FRONT_CARDS_LABEL_X: float = 220.0
 _FRONT_LID_LABEL_X: float = 250.0
 _FRONT_WALL_LABEL_X: float = 297.0
@@ -71,7 +69,7 @@ _DRIVER_LABEL_X: float = 40.0
 _ROOF_LABEL_X: float = 20.0
 _BODY_LABEL_X: float = 100.0
 _CARD_LABEL_X: float = 72.0
-_PIPE_LABEL_X: float = 124.0
+_SHEET_LABEL_X: float = 124.0
 _LID_LABEL_X: float = 142.0
 _WALL_LABEL_X: float = -17.0
 _WALL_TARGET_Z: float = 5.0
@@ -155,13 +153,13 @@ def _back_strip(axes: "matplotlib.axes.Axes", pieces: list[mesh_models.SectionPi
     _back_row_dimensions(axes)
     top = _TOP_BAND_Z
     card_x, card_z = _card_middle(pieces, _CARD_LABEL_SLOT)
-    pipes = parts.tray_part_name(models.PieceId.BACK, mech_models.TraySelector.LIGHT_PIPES)
+    sheet = parts.sheet_part_name(_CARD_PROBE_SLOT)
     roof = compartment_module.hollow_roof_z()
     roof_span = models.Span(
-        start=compartment_module.compartment_wall_span().end, end=profile.divider_back_x(0, roof)
+        start=compartment_module.compartment_wall_span().end, end=compartment_module.back_wall_rear_x(roof)
     )
     board_x = (frames.driver_face_x(models.BoardSide.FRONT) + frames.driver_face_x(models.BoardSide.BACK)) / 2
-    divider_zone = (constants.CARD_SEAT_Z + constants.WALL_TOP_Z) / 2
+    body_zone = (constants.BODY_BOTTOM_Z + constants.CARD_SEAT_Z) / 2
     _whole_part_label(axes, pieces, parts.PART_DRIVER_BOARD, "driver PCB with parts", (_DRIVER_LABEL_X, top[2]), horizontal=board_x)
     _part_label(
         axes, pieces, _tray_body(models.PieceId.BACK), "hollow roof",
@@ -169,15 +167,15 @@ def _back_strip(axes: "matplotlib.axes.Axes", pieces: list[mesh_models.SectionPi
     )
     _whole_part_label(
         axes, pieces, _tray_body(models.PieceId.BACK), "tray body (back piece)", (_BODY_LABEL_X, top[0]),
-        horizontal=_BODY_LABEL_X, near=divider_zone,
+        horizontal=_BODY_LABEL_X, near=body_zone,
     )
     _whole_part_label(
         axes, pieces, parts.card_part_name(_CARD_LABEL_SLOT), "cards, 10-card piles", (_CARD_LABEL_X, top[1]),
         horizontal=card_x, near=card_z,
     )
     _whole_part_label(
-        axes, pieces, pipes, "light pipe", (_PIPE_LABEL_X, top[0]),
-        horizontal=profile.slot_floor_start_x(_CARD_PROBE_SLOT) + _PIPE_HINT_DX, near=constants.CARD_SEAT_Z,
+        axes, pieces, sheet, "acrylic sheet", (_SHEET_LABEL_X, top[0]),
+        vertical=_SHEET_HINT_Z, near=profile.slot_center_x(_CARD_PROBE_SLOT),
     )
     _whole_part_label(axes, pieces, parts.PART_BOX_LID, "lid", (_LID_LABEL_X, top[1]), horizontal=_LID_LABEL_X)
     _bottom_labels_back(axes, pieces)
@@ -225,7 +223,7 @@ def _row_dimension(
 def _back_row_dimensions(axes: "matplotlib.axes.Axes") -> None:
     compartment = compartment_module.compartment_x_span()
     hollow_start = compartment_module.compartment_wall_span().end
-    hollow_end = floor.floor_zone_span().start
+    hollow_end = compartment_module.hollow_front_x()
     _row_dimension(axes, 0, compartment.start, compartment.end, f"compartment {section_draw.fmt(compartment.length)}", 0.0)
     _row_dimension(axes, 0, hollow_start, hollow_end, f"hollow {section_draw.fmt_decimal(hollow_end - hollow_start)}", 0.0)
     deck = section_draw.back_deck_span()
@@ -279,8 +277,8 @@ def _front_strip(axes: "matplotlib.axes.Axes", pieces: list[mesh_models.SectionP
         f"lean {section_draw.fmt(constants.LEAN_ANGLE)} deg\nfrom vertical", _LEAN_NOTE, "left",
     )
     note = (
-        f"slot {constants.SLOT_THICKNESS:g} thick across the cards ({profile.slot_floor_length():.2f} along X); "
-        f"divider {profile.divider_thickness():.2f} thick; {section_draw.fmt(end_gap)} = LED PCB B end to box wall"
+        f"slot {profile.slot_thickness():.2f} thick across the cards ({profile.slot_floor_length():.2f} along X); "
+        f"sheet {constants.DIVIDER_SHEET_THICKNESS:.2f} thick; {section_draw.fmt(end_gap)} = LED PCB B end to box wall"
     )
     section_draw.note(axes, note, (_STRIP_FRONT[1], _BOTTOM_NOTE_Z), "right")
     section_draw.note(axes, style.EMPTY_SLOTS_TEXT, (_STRIP_FRONT[1], _BOTTOM_NOTE_Z + _ROW_NOTE_STEP), "right")
@@ -290,16 +288,18 @@ def _front_strip(axes: "matplotlib.axes.Axes", pieces: list[mesh_models.SectionP
 def _front_labels(axes: "matplotlib.axes.Axes", pieces: list[mesh_models.SectionPiece]) -> None:
     top = _TOP_BAND_Z
     front_body = _tray_body(models.PieceId.FRONT)
-    front_pipes = parts.tray_part_name(models.PieceId.FRONT, mech_models.TraySelector.LIGHT_PIPES)
-    split_z = constants.CARD_SEAT_Z + _JOINT_HINT_FRACTION * (constants.WALL_TOP_Z - constants.CARD_SEAT_Z)
-    joint_x = profile.divider_back_x(constants.SPLIT_DIVIDER_INDEX, split_z) + _INSIDE_EDGE
+    front_sheet_slot = constants.SLOTS_PER_ROW - _FRONT_SHEET_SLOT_FROM_END
+    split_z = (constants.BODY_BOTTOM_Z + constants.CARD_SEAT_Z) / 2
+    joint_x = joints.cut_x(joints.regular_cut(), split_z) + _INSIDE_EDGE
     card_x, card_z = _card_middle(pieces, _CARD_FRONT_SLOT)
     _part_label(
-        axes, pieces, front_body, f"body joint: the cut follows the rear face of divider {constants.SPLIT_DIVIDER_INDEX}",
+        axes, pieces, front_body, f"body joint: the cut runs between the grooves of sheets {constants.SPLIT_DIVIDER_INDEX - 1} and {constants.SPLIT_DIVIDER_INDEX}",
         (joint_x, split_z), (_JOINT_LABEL_X, top[0]),
     )
-    pipe_x = profile.slot_floor_start_x(constants.SLOTS_PER_ROW - _FRONT_PIPE_SLOT_FROM_END) + _PIPE_HINT_DX
-    _whole_part_label(axes, pieces, front_pipes, "light pipe", (_FRONT_PIPE_LABEL_X, top[1]), horizontal=pipe_x, near=constants.CARD_SEAT_Z)
+    _whole_part_label(
+        axes, pieces, parts.sheet_part_name(front_sheet_slot), "acrylic sheet", (_FRONT_SHEET_LABEL_X, top[1]),
+        vertical=_SHEET_HINT_Z, near=profile.slot_center_x(front_sheet_slot),
+    )
     _whole_part_label(axes, pieces, parts.card_part_name(_CARD_FRONT_SLOT), "cards", (_FRONT_CARDS_LABEL_X, top[0]), horizontal=card_x, near=card_z)
     _whole_part_label(axes, pieces, parts.PART_BOX_LID, "lid", (_FRONT_LID_LABEL_X, top[2]), horizontal=_FRONT_LID_LABEL_X)
     _whole_part_label(
@@ -311,7 +311,7 @@ def _front_labels(axes: "matplotlib.axes.Axes", pieces: list[mesh_models.Section
     front_rail = rim.front_rail()
     _whole_part_label(axes, pieces, board_b, "LED PCB B", (_FRONT_BOARD_LABEL_X, _BOTTOM_LABEL_Z), horizontal=_FRONT_BOARD_LABEL_X)
     _part_label(
-        axes, pieces, parts.tray_part_name(models.PieceId.FRONT, mech_models.TraySelector.BODY), "rail of the tray", (front_rail.x_span.center, front_rail.z_span.center),
+        axes, pieces, parts.tray_part_name(models.PieceId.FRONT), "rail of the tray", (front_rail.x_span.center, front_rail.z_span.center),
         (_STRIP_FRONT[1] - _RAIL_LABEL_INSET, _BOTTOM_LABEL_Z),
     )
     _whole_part_label(axes, pieces, parts.PART_BOX_FLOOR, "box floor", (_FRONT_FLOOR_X, _BOTTOM_LABEL_Z), horizontal=_FRONT_FLOOR_X)

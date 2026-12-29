@@ -15,7 +15,6 @@ import pytest
 from lit_card_tray import constants
 from lit_card_tray.layout import (
     battery_bay,
-    cards,
     check_battery,
     check_controller,
     check_grille,
@@ -137,16 +136,16 @@ def test_the_programming_connector_goes_straight_down_onto_the_header() -> None:
     assert pins[1].y_span.center == pytest.approx(opening.y_span.center)
 
 
-def test_the_lean_angle_is_derived_from_the_lid_gap_of_ten_cards(monkeypatch: pytest.MonkeyPatch) -> None:
-    """The cards lean at 14.16 degrees, and a thicker floor changes the angle while the two gaps to the lid stay equal."""
+def test_the_lean_angle_is_derived_from_the_controller_lid_gap(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The card leans at 14.16 degrees, and a thicker floor changes the angle while the gap to the lid stays the
+    controller tray's own value."""
     assert math.degrees(controller_tray.lean_angle()) == pytest.approx(14.1604, abs=0.001)
-    ten_cards = cards.stack_lid_clearance(constants.PILE_CARD_COUNT)
-    assert controller_tray.card_lid_gap() == pytest.approx(ten_cards)
+    assert controller_tray.card_lid_gap() == pytest.approx(constants.CONTROLLER_LID_GAP)
 
     original = controller_tray.lean_angle()
     monkeypatch.setattr(constants, "CONTROLLER_FLOOR_THICKNESS", 4.0)
     assert controller_tray.lean_angle() != pytest.approx(original)
-    assert controller_tray.card_lid_gap() == pytest.approx(ten_cards)
+    assert controller_tray.card_lid_gap() == pytest.approx(constants.CONTROLLER_LID_GAP)
 
 
 def test_the_grille_has_its_slits_and_open_area() -> None:

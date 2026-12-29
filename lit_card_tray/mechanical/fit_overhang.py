@@ -65,7 +65,7 @@ def expected_bridges(piece: models.PieceId) -> list[mech_models.ExpectedBridge]:
         entries += _back_end_faces(window)
     for cavity in floor.cavities():
         if joints.body_piece_at_underside(cavity.x_span.center) == piece:
-            entries.append(_rectangle(KIND_CAVITY, profile.rib_top_z(), cavity.x_span, cavity.y_span))
+            entries += _cavity_roofs(cavity)
     for hole in floor.led_insert_holes():
         if joints.body_piece_at_underside(hole.x_span.start) == piece:
             entries.append(
@@ -134,6 +134,15 @@ def analyse(
 
 
 ###### PRIVATE ######
+
+
+def _cavity_roofs(cavity: models.Rect) -> list[mech_models.ExpectedBridge]:
+    """The two strips of a cavity roof that the opening under its divider sheet leaves, behind it and in front of it."""
+    station = round((cavity.x_span.center - constants.FIRST_SLOT_CENTER_X) / constants.SLOT_PITCH)
+    top = profile.cavity_top_z()
+    behind = models.Span(start=cavity.x_span.start, end=profile.plane_x(station, 0.0, top))
+    in_front = models.Span(start=profile.plane_x(station, profile.ledge_edge_v(), top), end=cavity.x_span.end)
+    return [_rectangle(KIND_CAVITY, top, strip, cavity.y_span) for strip in (behind, in_front)]
 
 
 def _rectangle(kind: str, height: float, x_span: models.Span, y_span: models.Span) -> mech_models.ExpectedBridge:

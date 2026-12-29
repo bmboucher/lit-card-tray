@@ -34,13 +34,6 @@ class ControllerPieceId(enum.StrEnum):
     FRONT = "front"
 
 
-class PieceKind(enum.StrEnum):
-    """What a printed piece is: the opaque tray body (with its rails) or its translucent light pipes."""
-
-    BODY = "body"
-    LIGHT_PIPES = "light_pipes"
-
-
 class PadEdge(enum.StrEnum):
     """Short edge of the LED board that carries solder pads: BACK is toward the driver end, FRONT toward the next board."""
 
@@ -215,22 +208,23 @@ class CrossPoint(pydantic.BaseModel):
     row_z: float
 
 
+class SplitCut(pydantic.BaseModel):
+    """The cut of a tray into two printed pieces: vertical at ``x`` up to the height ``z``, leaning ``lean`` degrees from
+    vertical toward -X above it."""
+
+    x: float
+    z: float
+    lean: float
+
+
 class Slot(pydantic.BaseModel):
     """One card slot of the row (row frame)."""
 
     index: int = pydantic.Field(ge=0)
     center_x: float
-    """X of the slot centre at the slot floor."""
+    """X of the LED group of the slot."""
     floor: Span
-    """Extent along X of the flat slot floor (the light tile)."""
-
-
-class Divider(pydantic.BaseModel):
-    """One divider between slots. D_0 is the leaning face of the back block and D_24 the rear face of the front block."""
-
-    index: int = pydantic.Field(ge=0)
-    foot: Span
-    """Extent along X of the divider at the height of the card seat (its ``foot``); its end is where the slot floor begins."""
+    """Extent along X of the slot at the height of the card seat, between the faces behind and in front of its cards."""
 
 
 class LedSite(pydantic.BaseModel):
@@ -406,12 +400,11 @@ class CardPlacement(pydantic.BaseModel):
 
 
 class PrintedPiece(pydantic.BaseModel):
-    """One printed piece: of the regular tray (body with its rails, or light pipes, back or front) or of the controller
-    tray (back, middle or front)."""
+    """One printed piece: of the regular tray (the body with its rails, back or front) or of the controller tray (back,
+    middle or front)."""
 
     name: str
     """Name of the exported STL file, without extension."""
-    kind: PieceKind
     piece: PieceId | ControllerPieceId
     x_span: Span
     """Extent along X over the whole piece, including keys and the slanted cut."""
@@ -420,7 +413,7 @@ class PrintedPiece(pydantic.BaseModel):
     print_z_offset: float
     """Row-frame Z that is Z = 0 on the print bed (0: every piece stands on the bed on its rails)."""
     slot_indices: list[int]
-    """Slots whose divider region, tile and light pipe belong to the piece."""
+    """Slots whose divider sheet and seat station belong to the piece."""
     deck_down: bool = False
     """Printed turned half a turn about X, its top on the bed."""
 

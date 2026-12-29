@@ -8,7 +8,7 @@ import matplotlib.axes
 import matplotlib.pyplot as pyplot
 
 from lit_card_tray import constants, models
-from lit_card_tray.layout import cards, compartment, driver, fasteners, floor, frames, profile, rim, wiring
+from lit_card_tray.layout import cards, compartment, driver, fasteners, frames, profile, rim, wiring
 from lit_card_tray.mechanical import mesh_models, parts, section_draw, section_labels, section_slicing, style
 from lit_card_tray.mechanical import models as mech_models
 
@@ -52,8 +52,8 @@ _ROOF_ARROW_FRACTION: float = 0.25
 """Where along the roof span (from the compartment wall) the arrow that dimensions the roof thickness stands."""
 _ROOF_HINT_FRACTION: float = 0.75
 """Where along the roof span (from the compartment wall) the hint of the roof label lies."""
-_DIVIDER_HINT_Z_FRACTION: float = 0.5
-"""Height of the hint of the first divider label between the card seat and the roof, as a fraction."""
+_BACK_WALL_HINT_Z_FRACTION: float = 0.5
+"""Height of the hint of the label of the wall behind slot 0, between the card seat and the roof, as a fraction."""
 _ENVELOPE_LABEL_FRACTION: float = 0.25
 """Where above the middle of the screw axes the label of the parts envelope points, as a fraction of their distance."""
 _WIRE_HINT_DX: float = 1.5
@@ -279,10 +279,10 @@ def _wire_labels(
     """The labels of the wire panel: those of the driver side (left column) and those of the LED board side (right column)."""
     wall = compartment.compartment_wall_span()
     roof = compartment.hollow_roof_z()
-    roof_span = models.Span(start=wall.end, end=profile.divider_back_x(0, roof))
+    roof_span = models.Span(start=wall.end, end=compartment.back_wall_rear_x(roof))
     gaps = rim.rail_gaps()
-    divider_z = constants.CARD_SEAT_Z + (roof - constants.CARD_SEAT_Z) * _DIVIDER_HINT_Z_FRACTION
-    divider_x = (profile.divider_back_x(0, divider_z) + profile.divider_front_x(0, divider_z)) / 2
+    back_wall_z = constants.CARD_SEAT_Z + (roof - constants.CARD_SEAT_Z) * _BACK_WALL_HINT_Z_FRACTION
+    back_wall_x = (compartment.back_wall_rear_x(back_wall_z) + profile.back_face_x(0, back_wall_z)) / 2
     board_a = models.LedBoardId.A
     pad_name = parts.board_part_name(mech_models.PartKind.PAD, board_a)
     face_back = frames.driver_face_x(models.BoardSide.BACK)
@@ -305,7 +305,7 @@ def _wire_labels(
         section_labels.point_entry(axes, "gap in the board rail: the wires pass", (gaps[1].x_span.center, gaps[1].z_span.center)),
         label(axes, pieces, parts.PART_BOX_FLOOR, "box floor", on_part(axes, pieces, parts.PART_BOX_FLOOR, horizontal=_WIRE_WINDOW_X[1] - _FLOOR_HINT_DX)),
         label(axes, pieces, body, "hollow roof", (roof_span.start + _ROOF_HINT_FRACTION * roof_span.length, (roof + constants.WALL_TOP_Z) / 2)),
-        label(axes, pieces, body, "first divider (D_0)", (divider_x, divider_z)),
+        label(axes, pieces, body, "printed wall behind slot 0", (back_wall_x, back_wall_z)),
         label(axes, pieces, card_name, "back card of slot 0", on_part(axes, pieces, card_name, horizontal=(card.horizontal_min + card.horizontal_max) / 2, near=(card.vertical_min + card.vertical_max) / 2)),
     ]
     return left, right
@@ -317,11 +317,11 @@ def _wire_dimensions(
     """The dimensions of the wire panel: roof and wire window (left column), hollow length (right column)."""
     wall = compartment.compartment_wall_span()
     roof = compartment.hollow_roof_z()
-    hollow_end = floor.floor_zone_span().start
+    hollow_end = compartment.hollow_front_x()
     hollow_x = models.Span(start=wall.end, end=hollow_end)
     over_wire = wiring.highest_top_z(wire, hollow_x)
     hollow_level = (over_wire + compartment.hollow_knee_z()) / 2
-    roof_x = wall.end + _ROOF_ARROW_FRACTION * (profile.divider_back_x(0, roof) - wall.end)
+    roof_x = wall.end + _ROOF_ARROW_FRACTION * (compartment.back_wall_rear_x(roof) - wall.end)
     window = compartment.wire_window()
     dimension = section_labels.dimension_entry
     left = [

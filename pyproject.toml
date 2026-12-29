@@ -21,6 +21,7 @@ dependencies = [
     "trimesh",
     "manifold3d",
     "sexpdata",
+    "ezdxf",
 ]
 
 [project.optional-dependencies]

@@ -38,14 +38,11 @@ _EXPLODE_DRIVER_DX: float = -70.0
 _EXPLODE_DRIVER_SCREW_DX: float = -110.0
 _EXPLODE_DRIVER_INSERT_DX: float = -30.0
 _EXPLODE_LED_INSERT_DZ: float = 12.0
-_EXPLODE_PIPE_TRAVEL: float = 62.0
-"""How far the light pipes are lifted out of their slots, along the slot axis."""
+_EXPLODE_SHEET_TRAVEL: float = 62.0
+"""How far the divider sheets are lifted out of their grooves, along the lean."""
 _ROW_TITLE: str = f"Whole row, seen from the front and above (box walls and lid left out).\n{style.EMPTY_SLOTS_TEXT}"
-_TOP_TITLE: str = (
-    "Straight from above, without cards: decks, side walls and divider tops. "
-    "The light pipes are under the leaning dividers and not visible."
-)
-_TRAY_KINDS: set[mech_models.PartKind] = {mech_models.PartKind.BODY, mech_models.PartKind.LIGHT_PIPE}
+_TOP_TITLE: str = "Straight from above, without cards: decks, side walls and the acrylic sheets standing in their grooves."
+_TRAY_KINDS: set[mech_models.PartKind] = {mech_models.PartKind.BODY, mech_models.PartKind.SHEET}
 
 
 RENDER_NAMES: tuple[str, ...] = (
@@ -93,7 +90,7 @@ def render_row_assembly(items: list[mesh_models.PartMesh], path: pathlib.Path) -
 
 
 def render_row_top_view(items: list[mesh_models.PartMesh], path: pathlib.Path) -> mech_models.RenderRecord:
-    """The tray seen straight from above without cards: decks, side walls and divider tops (the light pipes are under the leaning dividers)."""
+    """The tray seen straight from above without cards: decks, side walls and the divider sheets."""
     visible = [item for item in items if item.kind in _TRAY_KINDS]
     view = mech_models.View(
         focal=(constants.BOX_INNER_LENGTH / 2, 0.0, 0.0), direction=_TOP_VIEW_DIRECTION, distance=_TOP_VIEW_DISTANCE,
@@ -123,7 +120,7 @@ def _exploded_title() -> str:
         "Exploded view. Moves (up is +Z, back is toward the driver end):",
         f"box {-_EXPLODE_BOX_DZ:.0f} mm down; LED screws {-_EXPLODE_LED_SCREW_DZ:.0f} mm down; LED boards in place; "
         f"LED inserts {_EXPLODE_TRAY_DZ - _EXPLODE_LED_INSERT_DZ:.0f} mm up;",
-        f"tray {_EXPLODE_TRAY_DZ:.0f} mm up; light pipes {_EXPLODE_PIPE_TRAVEL:.0f} mm out of their slots along the lean; "
+        f"tray {_EXPLODE_TRAY_DZ:.0f} mm up; acrylic sheets {_EXPLODE_SHEET_TRAVEL:.0f} mm out of their grooves along the lean; "
         f"cards {_EXPLODE_CARD_DZ:.0f} mm up; lid {_EXPLODE_LID_DZ:.0f} mm up;",
         f"driver board with its chain connectors and parts {-_EXPLODE_DRIVER_DX:.0f} mm back; driver screws {-_EXPLODE_DRIVER_SCREW_DX:.0f} mm back; "
         f"driver inserts {-_EXPLODE_DRIVER_INSERT_DX:.0f} mm back and {_EXPLODE_TRAY_DZ:.0f} mm up.",
@@ -139,8 +136,8 @@ def _exploded(item: mesh_models.PartMesh) -> mesh_models.PartMesh:
         mech_models.PartKind.LID: (0.0, _EXPLODE_LID_DZ),
         mech_models.PartKind.CARD: (0.0, _EXPLODE_CARD_DZ),
         mech_models.PartKind.BODY: (0.0, _EXPLODE_TRAY_DZ),
-        mech_models.PartKind.LIGHT_PIPE: (
-            -_EXPLODE_PIPE_TRAVEL * profile.lean_sin(), _EXPLODE_TRAY_DZ + _EXPLODE_PIPE_TRAVEL * profile.lean_cos()
+        mech_models.PartKind.SHEET: (
+            -_EXPLODE_SHEET_TRAVEL * profile.lean_sin(), _EXPLODE_TRAY_DZ + _EXPLODE_SHEET_TRAVEL * profile.lean_cos()
         ),
     }
     shift_by_name = {
@@ -179,7 +176,7 @@ def _annotate_top_view(axes: "matplotlib.axes.Axes") -> None:
         (constants.TRAY_START_X, back_deck_end, f"back deck {section_draw.fmt(back_deck_end - constants.TRAY_START_X)}"),
         (
             back_deck_end, front_deck.start,
-            f"{constants.SLOTS_PER_ROW - 1} divider tops, pitch {section_draw.fmt(constants.SLOT_PITCH)}",
+            f"{constants.SLOTS_PER_ROW} acrylic sheets in their grooves, pitch {section_draw.fmt(constants.SLOT_PITCH)}",
         ),
         (front_deck.start, constants.TRAY_END_X, f"front deck {section_draw.fmt(front_deck.length)}"),
     ]

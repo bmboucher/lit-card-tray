@@ -25,7 +25,7 @@ LED board frame (x, y)
     from its LED side with no mirroring.
 
 Driver board frame (x, y)
-    The driver board is screwed to lugs behind the first divider with its
+    The driver board is screwed to lugs behind the back block with its
     component side toward the box wall (-X). Seen from the component side,
     x runs toward -Y (row Y = DRIVER_BOARD_WIDTH / 2 - x) and y runs up from
     the board's bottom edge (row Z = DRIVER_BOARD_BOTTOM_Z + y). The board's
@@ -33,12 +33,18 @@ Driver board frame (x, y)
     edge on the -Y side.
 
 Slot geometry (see ``layout`` for the derived values)
-    Cards stand in leaning slots. A slot is bounded by two parallel faces
-    that lean LEAN_ANGLE from vertical, SLOT_THICKNESS apart (perpendicular).
-    Its seat is a ramp perpendicular to the faces that starts at Z = CARD_SEAT_Z
-    at the foot of the back face, so a stack of cards lies against the back face.
-    The slot cells, SLOT_PITCH long along X, start at ROW_CELLS_START_X.
+    Cards stand in leaning slots that lean LEAN_ANGLE from vertical. The slots
+    are separated by clear acrylic sheets, each DIVIDER_SHEET_THICKNESS thick,
+    that slide into grooves in the side walls and a slot through the floor,
+    over the LEDs of one slot. The seat of a slot is a ramp perpendicular to
+    the faces that starts at Z = CARD_SEAT_Z at the foot of the face behind it
+    (the back block for slot 0, the sheet of the slot before for the others),
+    so a stack of cards lies against that face. The slot cells, SLOT_PITCH long
+    along X, start at ROW_CELLS_START_X. The controller tray has its own lean,
+    card seat and underside (``CONTROLLER_*``).
 """
+
+import math
 
 ###### BOX AND CARDS ######
 
@@ -100,8 +106,16 @@ SLOTS_PER_ROW: int = SLOTS_PER_BOARD * LED_BOARD_COUNT
 BOX_FLOOR_Z: float = 0.0
 """Row-frame Z of the box floor, on which the rails of the tray stand."""
 
-LED_BOARD_BOTTOM_Z: float = 4.0
-"""Row-frame Z of the underside of the LED boards: the clearance above the box floor for screw heads and solder."""
+LED_BOARD_BOTTOM_Z: float = 2.0
+"""Row-frame Z of the underside of the LED boards: the clearance above the box floor for screw heads and solder.
+Measured on the soldered boards on 2026-12-28: the solder joints add at most ``LED_SOLDER_JOINT_HEIGHT`` under a board
+and the screw heads ``LED_SCREW_HEAD_MEASURED_HEIGHT``. The first tray had 4 here; 2 of it were given up."""
+
+LED_SOLDER_JOINT_HEIGHT: float = 1.7
+"""Largest height of a solder joint below an LED board, measured on 2026-12-28."""
+
+LED_SCREW_HEAD_MEASURED_HEIGHT: float = 1.2
+"""Height of the heads of the screws that hold the LED boards, measured on 2026-12-28."""
 
 LED_BOARD_THICKNESS: float = 1.6
 """Finished thickness of the LED board: the standard 1.6 mm, at which the boards were ordered."""
@@ -110,27 +124,20 @@ BODY_BOTTOM_Z: float = LED_BOARD_BOTTOM_Z + LED_BOARD_THICKNESS
 """Row-frame Z of the underside of the tray's floor and of the tops of the LED boards, and of the tops of the rails of the
 tray (its foot, Z 0 to BODY_BOTTOM_Z)."""
 
-LED_CAVITY_HEIGHT: float = 3.4
-"""Height of the cavities that hold the LEDs and resistors, from the body underside to the light tiles: what is left
-between the top of the 1.6 mm LED board and the light tiles, so that the card seat stays at 10.0."""
+LED_BODY_HEIGHT: float = 0.6
+"""LED body height above the board (KT-0603W datasheet: 0.6 with a tolerance of 0.1)."""
 
-LIGHT_TILE_THICKNESS: float = 1.0
-"""Thickness of the translucent tile that forms each slot floor."""
-
-CARD_SEAT_Z: float = BODY_BOTTOM_Z + LED_CAVITY_HEIGHT + LIGHT_TILE_THICKNESS
-"""Row-frame Z of the back, lowest, edge of each seat: the top of the light tile and the foot of the divider
-behind the slot. The seat itself is a ramp perpendicular to the dividers that rises from there."""
+LED_CAVITY_HEIGHT: float = 1.4
+"""Height of the cavities that hold the LEDs and resistors, from the body underside to their roof."""
 
 WALL_TOP_Z: float = 56.0
-"""Row-frame Z of the tops of the side walls, dividers and the deck of the front block."""
+"""Row-frame Z of the tops of the side walls and of the decks of the back and front block."""
 
 ###### LEANING SLOTS ######
 
-LEAN_ANGLE: float = 30.0
-"""Angle of the slot faces and of the leaning cards from vertical; card tops lean toward -X."""
-
-SLOT_THICKNESS: float = 6.0
-"""Clear width of a slot, perpendicular to its leaning faces."""
+LEAN_ANGLE: float = 27.0
+"""Angle from vertical of the slot faces, the divider sheets and the leaning cards of the regular tray; card tops lean
+toward -X."""
 
 SLOT_PITCH: float = 10.0
 """Centre-to-centre spacing of adjacent slots along X, and the length of a cell."""
@@ -141,9 +148,6 @@ FIRST_SLOT_CENTER_X: float = 51.0
 ROW_CELLS_START_X: float = FIRST_SLOT_CENTER_X - SLOT_PITCH / 2
 """Row-frame X where the cells begin; cell k holds slot k and is SLOT_PITCH long."""
 
-FULL_SLOT_CARD_COUNT: int = 20
-"""Unsleeved cards that fill a slot (SLOT_THICKNESS divided by CARD_THICKNESS)."""
-
 VIEW_ANGLE_FRONT: float = 30.0
 """Angle from vertical, for a viewer in front of the row, used to report how much of the front card of a stack shows."""
 
@@ -153,16 +157,16 @@ SIDE_WALL_THICKNESS: float = 3.4
 POCKET_WIDTH: float = TRAY_WIDTH - 2 * SIDE_WALL_THICKNESS
 """Clear width between the side walls (60.47)."""
 
-###### FLOOR, LIGHT TILES AND LED CAVITIES ######
+###### FLOOR AND LED CAVITIES ######
 
 LED_CAVITY_LENGTH: float = 4.0
-"""Length along X of the cavity under each slot that holds the LEDs, resistors and rails."""
+"""Length along X of the cavity under each divider sheet that holds the LEDs, resistors and rails."""
 
 LED_CAVITY_WIDTH: float = 58.4
 """Width across the row of each LED cavity."""
 
 HOLLOW_ROOF_THICKNESS: float = 2.0
-"""Thickness of the printed bridge that roofs the hollow under the first divider."""
+"""Thickness of the printed bridge that roofs the hollow under the back block."""
 
 ###### RIM AND BOARD COMPARTMENT ######
 
@@ -201,14 +205,14 @@ coupon printed on 2026-12-28 with the inserts measured in ``INSERT_OUTER_DIAMETE
 installed insert is modelled as a cylinder that fills its hole: the knurls of the real insert melt into the wall."""
 
 INSERT_HOLE_DIAMETER_VERTICAL: float = 2.8
-"""Diameter of the insert holes whose axis is vertical when the piece is printed: the LED board holes in the tray ribs,
+"""Diameter of the insert holes whose axis is vertical when the piece is printed: the LED board holes in the tray floor,
 the lower joint lugs of the back piece of the controller tray and the test jig spacer. Chosen from the insert fit coupon
 printed on 2026-12-28 with the inserts measured in ``INSERT_OUTER_DIAMETER`` and ``INSERT_PILOT_DIAMETER``. An installed
 insert is modelled as a cylinder that fills its hole: the knurls of the real insert melt into the wall."""
 
 LED_INSERT_HOLE_DEPTH: float = 3.2
-"""Depth of the insert holes in the underside of the tray ribs: the length of the insert and 0.2 beyond it. The ribs
-are only LED_CAVITY_HEIGHT high, so a hole this deep ends 0.2 below the light tiles."""
+"""Depth of the insert holes in the underside of the tray's floor: the length of the insert and 0.2 beyond it. The holes
+end below the seat ramps of the slots."""
 
 SCREW_DIAMETER: float = 2.0
 """Thread diameter of the M2 screws."""
@@ -293,10 +297,105 @@ INSERT_COUPON_MESH_TOLERANCE: float = 0.05
 INSERT_COUPON_SCAD_EPSILON: float = 0.01
 """Distance by which cuts in the coupon's OpenSCAD source run past the faces they open, so that no skin is left."""
 
+###### ACRYLIC DIVIDER SHEETS ######
+# The dividers between the slots are clear acrylic sheets, laser cut. A sheet stands in a groove over the LEDs of one
+# slot: its bottom edge takes the light in, and its top throws it onto the card fronts of the pile behind it.
+
+DIVIDER_SHEET_THICKNESS: float = 3.0
+"""Nominal thickness of the acrylic sheet."""
+
+DIVIDER_SHEET_THICKNESS_TOLERANCE: float = 0.10
+"""Fraction by which the thickness of cast acrylic may differ from nominal."""
+
+DIVIDER_SHEET_WIDTH: float = 63.0
+"""Size of a divider sheet across the row: the pocket width plus the two side wall grooves, less the clearance."""
+
+DIVIDER_SHEET_LENGTH: float = 57.2
+"""Finished size of a divider sheet up the lean, from its bottom edge to the tip of its bevelled top edge, which then
+lies at the top of the side walls."""
+
+DIVIDER_SANDING_ALLOWANCE: float = 1.0
+"""Extra length of the laser-cut blank at the top edge, removed when the bevel is sanded."""
+
+DIVIDER_BEVEL_ANGLE: float = 30.0
+"""Angle between the bevelled top edge and the faces of the sheet. The bevel slopes down from the rear face (which looks
+at the card fronts of the lit pile) to the front face (which the next pile leans on)."""
+
+DIVIDER_MATT_BAND_HEIGHTS: tuple[float, ...] = (6.0, 10.0)
+"""Engraved heights of the matt band of the trial sheets with a square top edge, one drawing each. The band starts
+``DIVIDER_MATT_BAND_INSET`` below the top edge."""
+
+DIVIDER_MATT_BAND_INSET: float = 1.0
+"""Distance kept between the outline of the engraved band and the cut edges of the sheet: Ponoko advises at least 1 mm
+between the elements of a drawing."""
+
+DIVIDER_DXF_DIR: str = "dxf"
+"""Folder under mechanical/ that holds the laser cutting drawings."""
+
+DIVIDER_GROOVE_WIDTH: float = 3.5
+"""Width, perpendicular to the lean, of each groove in the side walls and of the slot through the floor that holds a
+divider sheet. The thickness of cast acrylic may differ from nominal by 10 percent."""
+
+DIVIDER_GROOVE_DEPTH: float = 1.5
+"""Depth of the groove into each side wall."""
+
+DIVIDER_LEDGE_WIDTH: float = 1.4
+"""Part of the groove width, measured back from the front wall of the groove, that the seat plane closes at the bottom:
+the bottom edge of the sheet stands on it. The rest of the width is open down to the LED cavity."""
+
+LED_TO_DIVIDER_GAP: float = 1.3
+"""Vertical distance from the top of an LED up to the middle of the opening under its divider sheet."""
+
+CARD_SEAT_Z: float = (
+    BODY_BOTTOM_Z
+    + LED_BODY_HEIGHT
+    + LED_TO_DIVIDER_GAP
+    + (DIVIDER_SHEET_THICKNESS - (DIVIDER_GROOVE_WIDTH - DIVIDER_LEDGE_WIDTH) / 2) * math.sin(math.radians(LEAN_ANGLE))
+)
+"""Row-frame Z of the back, lowest, edge of each seat (6.385281): where the front face of a sheet of nominal thickness
+meets the seat plane of its groove. The seat of a slot is a ramp perpendicular to the sheets that rises from there."""
+
+BACK_WALL_THICKNESS: float = 2.66
+"""Perpendicular thickness of the printed wall between slot 0 and the hollow."""
+
+FULL_SLOT_CARD_COUNT: int = int((SLOT_PITCH * math.cos(math.radians(LEAN_ANGLE)) - DIVIDER_SHEET_THICKNESS) / CARD_THICKNESS)
+"""Unsleeved cards that fill the clear width of a slot between two divider sheets (19)."""
+
+DIVIDER_BEVEL_BLANK_STEM: str = "divider_bevel_blank"
+"""File name, without extension, of the drawing of the blank that gets the sanded bevel."""
+
+DIVIDER_MATT_BAND_STEM: str = "divider_matt_band"
+"""Start of the file names of the matt band drawings; the band height follows it."""
+
+DIVIDER_PICTURE_NAME: str = "divider_sheets.png"
+"""File name of the picture of the drawings, in the renders folder."""
+
+DIVIDER_DXF_VERSION: str = "AC1021"
+"""DXF version of the drawings (AutoCAD 2007), which Ponoko's help names as the most compatible."""
+
+DIVIDER_DXF_UNITS: int = 4
+"""Value of the DXF header variable $INSUNITS for millimetres."""
+
+DIVIDER_DXF_MEASUREMENT: int = 1
+"""Value of the DXF header variable $MEASUREMENT for metric drawings."""
+
+DIVIDER_DXF_CUT_LAYER: str = "CUT"
+"""Layer of the cutting outline."""
+
+DIVIDER_DXF_ENGRAVE_LAYER: str = "ENGRAVE_AREA"
+"""Layer of the outline of an area engraving."""
+
+DIVIDER_DXF_CUT_COLOR: int = 5
+"""AutoCAD colour index of cutting lines: blue."""
+
+DIVIDER_DXF_ENGRAVE_COLOR: int = 8
+"""AutoCAD colour index of area engraving outlines: gray."""
+
 ###### SPLIT OF THE TRAY INTO PRINTED PIECES ######
 
 SPLIT_DIVIDER_INDEX: int = 12
-"""Index of the divider whose rear face is the cut between the back and the front piece of the body."""
+"""Index of the first divider sheet of the front piece: the cut of the body runs between the groove before this
+one and this one."""
 
 JOINT_KEY_DEPTH: float = 0.6
 """How far the trapezoid key in each side wall reaches forward past the cut (flanks at 45 degrees). The key is centred
@@ -593,7 +692,7 @@ top edge."""
 ###### DRIVER COMPARTMENT ######
 
 COMPARTMENT_WALL_THICKNESS: float = 1.6
-"""Thickness along X of the wall between the driver compartment and the hollow under the first divider."""
+"""Thickness along X of the wall between the driver compartment and the hollow under the back block."""
 
 DRIVER_COMPARTMENT_HALF_WIDTH: float = 31.7
 """Half-width across the row of the driver compartment (the side walls are thinner there)."""
@@ -613,6 +712,35 @@ DRIVER_LUG_HALF_SIZE: float = 3.2
 # in three pieces: the back piece (the compartment and the deck in front of the compartment wall), the middle piece (the
 # slanted wall on which the cards lean, the battery bay and the start of the card bin), screwed to the back piece, and the
 # front piece (the far end of the card bin), glued to the middle piece.
+
+CONTROLLER_LEAN_ANGLE: float = 30.0
+"""Lean from vertical of the cut and keys between the middle and front piece of the controller tray, the largest lean
+allowed for its cards, and the lean of the reference stack of ``CONTROLLER_LID_GAP``."""
+
+CONTROLLER_CARD_SEAT_Z: float = 10.0
+"""Z at and below which the cut between the middle and front piece is vertical; the card seat of the reference stack."""
+
+CONTROLLER_BODY_BOTTOM_Z: float = 5.6
+"""Underside of the back end of the controller tray and the height of its rails (that of the first regular tray)."""
+
+CONTROLLER_SPLIT_THICKNESS: float = 6.0
+"""Width of the slot behind the cut of the card bin, which places the cut (the slot width of the first regular tray)."""
+
+CONTROLLER_SPLIT_X: float = (
+    FIRST_SLOT_CENTER_X
+    + SPLIT_DIVIDER_INDEX * SLOT_PITCH
+    - CONTROLLER_SPLIT_THICKNESS / math.cos(math.radians(CONTROLLER_LEAN_ANGLE)) / 2
+    - (SLOT_PITCH - CONTROLLER_SPLIT_THICKNESS / math.cos(math.radians(CONTROLLER_LEAN_ANGLE)))
+)
+"""X of the cut between the middle and front piece of the controller tray at and below its seat (164.464102)."""
+
+CONTROLLER_LID_GAP: float = BOX_INNER_HEIGHT - (
+    CONTROLLER_CARD_SEAT_Z
+    + CARD_HEIGHT * math.cos(math.radians(CONTROLLER_LEAN_ANGLE))
+    + PILE_CARD_COUNT * CARD_THICKNESS * math.sin(math.radians(CONTROLLER_LEAN_ANGLE))
+)
+"""Gap to the lid of the card leaning in the controller tray (3.291675): that over a pile of ten in the first regular
+tray."""
 
 CONTROLLER_DECK_THICKNESS: float = 3.0
 """Thickness of the deck, which covers the chamber in front of the compartment wall."""
@@ -1014,9 +1142,6 @@ LED_BODY_LENGTH: float = 1.6
 LED_BODY_WIDTH: float = 0.8
 """Placeholder LED body size across its long axis (along x on the board)."""
 
-LED_BODY_HEIGHT: float = 0.6
-"""LED body height above the board (KT-0603W datasheet: 0.6 with a tolerance of 0.1)."""
-
 RESISTOR_BODY_LENGTH: float = 1.6
 """Placeholder resistor body size along its long axis (along y on the board)."""
 
@@ -1053,6 +1178,11 @@ PETG_DENSITY_G_PER_CM3: float = 1.27
 INTERFERENCE_TOLERANCE_MM3: float = 1e-3
 """Largest overlap volume still treated as zero in fit checks."""
 
+TOUCHING_OVERLAP_TOLERANCE_MM3: float = 0.01
+"""Largest overlap volume still treated as zero between bodies that touch on sloped faces: a divider sheet on the rear
+wall of its groove and on its seat, and the walls of the column under a face printed on support. The rounding of the
+meshes gives up to 0.005; a real interference of 0.01 mm over the 150 mm^2 of one groove face is 1.5 mm^3."""
+
 EXPECTATION_TOLERANCE_MM: float = 1e-3
 """Largest difference between a measured clearance and the value the design expects."""
 
@@ -1062,10 +1192,8 @@ means the solids are farther apart than anything the design measures (the larges
 
 MIN_COMPONENT_MARGIN: float = 0.5
 """Smallest clearance between an LED or resistor and the wall of its cavity: body or pad in the layout, body in the
-as-built check of the PCB placement data and in the check on the exported tray."""
-
-MIN_LED_TO_TILE: float = 2.0
-"""Smallest clearance between the top of an LED or resistor and the light tile above it, in the layout and as built."""
+as-built check of the PCB placement data and in the check on the exported tray. Also the smallest clearance between the
+top of an LED or resistor and the roof of its cavity."""
 
 SEAM_LINK_LENGTH: float = 3.0
 """Length along X of each solder link between the facing back-end and front-end pads of the two LED boards (on their back faces)."""
@@ -1077,13 +1205,8 @@ SEAM_LINK_HEIGHT: float = 0.9
 """Height of each seam solder link below the back face of the LED boards."""
 
 CARD_STACK_CLEARANCE: float = 0.02
-"""Distance a drawn card stack is kept from the divider face and the seat ramp it rests on, so that the
+"""Distance a drawn card stack is kept from the face and the seat ramp it rests on, so that the
 single-precision meshes of surfaces that touch on a slope do not report rounding as interference."""
-
-TOUCHING_OVERLAP_TOLERANCE_MM3: float = 0.01
-"""Largest overlap volume still treated as zero for the body and the light pipes of one piece, which touch on
-sloped faces. The rounding of the meshes gives about 0.001. A real interference of 0.05 mm over the 1.0 by 60 mm
-side of one light tile is about 3 cubic millimetres."""
 
 PAD_MODEL_THICKNESS: float = 0.05
 """Height of the solder pads in the fit-check model (copper plus mask opening, for display)."""
@@ -1183,7 +1306,7 @@ PCB_MIN_ANNULAR_RING: float = 0.13
 """Smallest copper ring around a plated hole (JLCPCB limit 0.13 mm; the 0.3/0.6 via leaves 0.15)."""
 
 LED_BOARD_MASK_COLOR: str = "White"
-"""Solder mask colour of the LED board; the mask is the reflector under the light tiles."""
+"""Solder mask colour of the LED board; the mask faces the openings under the divider sheets."""
 
 LED_BOARD_SILK_COLOR: str = "Black"
 """Silkscreen colour of the LED board."""

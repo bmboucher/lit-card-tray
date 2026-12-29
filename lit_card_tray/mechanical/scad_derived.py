@@ -71,21 +71,17 @@ def _plan_points(points: list[models.BoardPoint]) -> list[list[float]]:
 
 
 def _tray_values() -> list[mech_models.DerivedValue]:
-    pipes = [profile.light_pipe_profile(slot.index) for slot in profile.slots()]
-    dividers = [profile.divider_profile(index) for index in range(1, constants.SLOTS_PER_ROW)]
+    stations = range(constants.SLOTS_PER_ROW)
     return [
         _derived("Half of the outside width of the tray.", "HALF_WIDTH", floor.half_width()),
         _derived("Half of the clear width between the side walls.", "INNER_HALF_WIDTH", floor.inner_half_width()),
-        _derived("Tangent of the lean angle.", "LEAN_TAN", profile.lean_tan()),
-        _derived("Row-frame Z of the top of the ribs and the underside of the light tiles.", "RIB_TOP_Z", profile.rib_top_z()),
+        _derived("Row-frame Z of the roof of the LED cavities.", "CAVITY_TOP_Z", profile.cavity_top_z()),
         _derived("Row-frame X of the back end of the floor of each slot (24 values).", "SLOT_FLOOR_STARTS", [slot.floor.start for slot in profile.slots()]),
-        _derived("X extent of the light tile of each slot (24 spans).", "TILE_X_SPANS", [_span(slot.floor) for slot in profile.slots()]),
-        _derived("X extent of the LED cavity of each slot (24 spans).", "CAVITY_X_SPANS", [_span(cavity.x_span) for cavity in floor.cavities()]),
-        _derived("X extent of the floor zone of the body.", "FLOOR_ZONE_X_SPAN", _span(floor.floor_zone_span())),
+        _derived("X extent of the LED cavity of each sheet (24 spans).", "CAVITY_X_SPANS", [_span(cavity.x_span) for cavity in floor.cavities()]),
         _derived("Section (X, Z) of the back block, before the hollow and the compartment are cut out of it.", "BACK_BLOCK_PROFILE", _points(profile.back_block_profile())),
-        _derived("Section (X, Z) of the dividers D_1 to D_23 (23 parallelograms, from the card seat to the wall top).", "DIVIDER_PROFILES", [_points(item) for item in dividers]),
-        _derived("Section (X, Z) of the solid front block above the card seat.", "FRONT_BLOCK_PROFILE", _points(profile.front_block_profile())),
-        _derived("Section (X, Z) of the light pipe of each slot: tile and seat ramp (24 profiles).", "LIGHT_PIPE_PROFILES", [_points(item) for item in pipes]),
+        _derived("Section (X, Z) of the floor between the back block and the front end, with its sawtooth of seat ramps.", "FLOOR_PROFILE", _points(profile.floor_profile())),
+        _derived("Section (X, Z) of the solid front block above the floor.", "FRONT_BLOCK_PROFILE", _points(profile.front_block_profile())),
+        _derived("Section (X, Z) of each divider sheet in place, with its bevelled top edge (24 profiles).", "SHEET_PROFILES", [_points(profile.sheet_profile(station)) for station in stations]),
     ]
 
 
@@ -95,9 +91,26 @@ def _cutter_values() -> list[mech_models.DerivedValue]:
         [point.x, point.z - constants.CUTTER_EPSILON if point.z == below else point.z]
         for point in compartment.hollow_profile()
     ]
+    stations = range(constants.SLOTS_PER_ROW)
+    groove_top = constants.WALL_TOP_Z + constants.CUTTER_EPSILON
     return [
-        _derived("Outline (X, Z) of the hollow under the first divider; it reaches below the body underside, which it opens.", "HOLLOW_CUTTER_PROFILE", hollow),
-        _derived("The 12 insert holes of the LED boards in the ribs, as rods; they start at the body underside.", "LED_INSERT_HOLES", [_rod(hole) for hole in floor.led_insert_holes()]),
+        _derived("Outline (X, Z) of the hollow under the back block; it reaches below the body underside, which it opens.", "HOLLOW_CUTTER_PROFILE", hollow),
+        _derived("The 12 insert holes of the LED boards in the floor, as rods; they start at the body underside.", "LED_INSERT_HOLES", [_rod(hole) for hole in floor.led_insert_holes()]),
+        _derived("Section (X, Z) of the groove of each sheet, from its seat plane to past the wall top (24 profiles).", "GROOVE_CUTTER_PROFILES", [_points(profile.groove_profile(station, groove_top)) for station in stations]),
+        _derived("Section (X, Z) of the opening under each sheet; it reaches past the cavity roof and the seat plane, which it opens (24 profiles).", "THROAT_CUTTER_PROFILES", [_points(_throat_cutter(station)) for station in stations]),
+    ]
+
+
+def _throat_cutter(station: int) -> list[models.ProfilePoint]:
+    """The opening under a sheet, its ends moved CUTTER_EPSILON into the cavity below and the air above."""
+    bottom_rear, _, top_front, top_rear = profile.throat_profile(station)
+    low = bottom_rear.z - constants.CUTTER_EPSILON
+    high = constants.CUTTER_EPSILON
+    return [
+        models.ProfilePoint(x=profile.plane_x(station, 0.0, low), z=low),
+        models.ProfilePoint(x=profile.plane_x(station, profile.ledge_edge_v(), low), z=low),
+        models.ProfilePoint(x=top_front.x - high * profile.lean_tan(), z=top_front.z + high),
+        models.ProfilePoint(x=top_rear.x - high * profile.lean_tan(), z=top_rear.z + high),
     ]
 
 
@@ -171,66 +184,21 @@ def _relief_cutter(relief: models.Box) -> list[list[float]]:
 
 
 def _piece_values() -> list[mech_models.DerivedValue]:
-    pieces = joints.printed_pieces()
-    levels = _cut_levels()
+    cut = joints.regular_cut()
+    levels = joints.cut_levels(constants.BODY_BOTTOM_Z, cut)
     return [
-        _derived("Z levels of the cut regions that define the printed pieces: below the body, card seat, wall top, just above it.", "CUT_LEVELS", levels),
+        _derived("Z levels of the cut regions that define the printed pieces: below the body, start of the lean, wall top, just above it.", "CUT_LEVELS", levels),
         _derived(
             "Plan outlines (X, Y) of the region behind the cut, one per level of CUT_LEVELS (the back piece's cut, JOINT_GAP behind the front piece's).",
             "BACK_CUT_RINGS",
-            [_back_ring(level) for level in levels],
+            [_plan_points(joints.back_region_outline(level, cut)) for level in levels],
         ),
         _derived(
             "Plan outlines (X, Y) of the region in front of the cut, one per level of CUT_LEVELS.",
             "FRONT_CUT_RINGS",
-            [_front_ring(level) for level in levels],
+            [_plan_points(joints.front_region_outline(level, cut)) for level in levels],
         ),
-        _derived("Slots whose light pipes belong to the back piece.", "BACK_PIECE_SLOTS", _slots(pieces, models.PieceId.BACK)),
-        _derived("Slots whose light pipes belong to the front piece.", "FRONT_PIECE_SLOTS", _slots(pieces, models.PieceId.FRONT)),
     ]
-
-
-def _slots(pieces: list[models.PrintedPiece], end: models.PieceId) -> list[int]:
-    return next(
-        piece.slot_indices for piece in pieces if piece.kind == models.PieceKind.LIGHT_PIPES and piece.piece == end
-    )
-
-
-def _cut_levels() -> list[float]:
-    return [
-        constants.BODY_BOTTOM_Z - constants.CUT_REGION_MARGIN,
-        constants.CARD_SEAT_Z,
-        constants.WALL_TOP_Z,
-        constants.WALL_TOP_Z + constants.CUTTER_EPSILON,
-    ]
-
-
-def _back_ring(row_z: float) -> list[list[float]]:
-    boundary = joints.split_boundary(models.PieceId.BACK, row_z)
-    far_y = floor.half_width() + constants.CUT_REGION_MARGIN
-    behind = constants.TRAY_START_X - constants.CUT_REGION_MARGIN
-    ring = [
-        models.BoardPoint(x=behind, y=-far_y),
-        models.BoardPoint(x=boundary[0].x, y=-far_y),
-        *boundary,
-        models.BoardPoint(x=boundary[-1].x, y=far_y),
-        models.BoardPoint(x=behind, y=far_y),
-    ]
-    return _plan_points(ring)
-
-
-def _front_ring(row_z: float) -> list[list[float]]:
-    boundary = joints.split_boundary(models.PieceId.FRONT, row_z)
-    far_y = floor.half_width() + constants.CUT_REGION_MARGIN
-    beyond = constants.TRAY_END_X + constants.CUT_REGION_MARGIN
-    ring = [
-        models.BoardPoint(x=boundary[0].x, y=-far_y),
-        models.BoardPoint(x=beyond, y=-far_y),
-        models.BoardPoint(x=beyond, y=far_y),
-        models.BoardPoint(x=boundary[-1].x, y=far_y),
-        *reversed(boundary),
-    ]
-    return _plan_points(ring)
 
 
 #### Rails ####

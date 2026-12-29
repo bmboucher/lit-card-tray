@@ -198,7 +198,7 @@ def _wires() -> solids.Solid:
     start = controller_tray.panel_x()
     half = constants.WIRE_WINDOW_HALF_WIDTH
     return solids.block(
-        (start, controller_tray.deck_hole_x()), (-half, half), (constants.BODY_BOTTOM_Z, constants.WIRE_WINDOW_TOP_Z)
+        (start, controller_tray.deck_hole_x()), (-half, half), (constants.CONTROLLER_BODY_BOTTOM_Z, constants.WIRE_WINDOW_TOP_Z)
     )
 
 

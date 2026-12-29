@@ -1,4 +1,4 @@
-"""Floor zone of the tray body: cells, ribs, LED cavities, light tiles and the insert holes for the LED board screws."""
+"""Floor zone of the tray body: cells, ribs, LED cavities, grooves and the insert holes for the LED board screws."""
 
 from lit_card_tray import constants, models
 from lit_card_tray.layout import frames, profile
@@ -39,7 +39,7 @@ def floor_zone_span() -> models.Span:
 
 
 def ribs() -> list[models.Span]:
-    """The 25 ribs R_0 to R_24 between the cavities (Z from the body underside to ``rib_top_z``).
+    """The 25 ribs R_0 to R_24 between the cavities (Z from the body underside to the cavity roof).
 
     R_k lies between cavity k-1 and cavity k. R_0 and R_24 are cut off at the ends of the floor zone, so they are shorter.
     """
@@ -55,7 +55,7 @@ def ribs() -> list[models.Span]:
 
 
 def cavities() -> list[models.Rect]:
-    """The 24 LED cavities, open toward the LED board (Z from the body underside to ``rib_top_z``)."""
+    """The 24 LED cavities, open toward the LED board (Z from the body underside to their roof)."""
     return [
         models.Rect(
             x_span=models.Span(
@@ -68,18 +68,13 @@ def cavities() -> list[models.Rect]:
 
 
 def cavity_z_span() -> models.Span:
-    """Z extent of the LED cavities, from the body underside to the light tiles."""
-    return models.Span(start=constants.BODY_BOTTOM_Z, end=profile.rib_top_z())
+    """Z extent of the LED cavities, from the body underside to their roof."""
+    return models.Span(start=constants.BODY_BOTTOM_Z, end=profile.cavity_top_z())
 
 
-def tiles() -> list[models.Rect]:
-    """The 24 translucent light tiles (Z from ``rib_top_z`` to the card seat); each is exactly its slot floor."""
-    return [models.Rect(x_span=slot.floor, y_span=symmetric_span(inner_half_width())) for slot in profile.slots()]
-
-
-def tile_ledge() -> float:
-    """How far a light tile rests on the rib beyond each side of its cavity (1.464102)."""
-    return (profile.slot_floor_length() - constants.LED_CAVITY_LENGTH) / 2
+def groove_y_span() -> models.Span:
+    """Extent across the row of the groove on the +Y side: the depth of the groove, beyond the face of the side wall."""
+    return models.Span(start=inner_half_width(), end=inner_half_width() + constants.DIVIDER_GROOVE_DEPTH)
 
 
 def led_screw_x_positions(board: models.LedBoardId) -> list[float]:

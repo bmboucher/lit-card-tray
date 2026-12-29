@@ -67,7 +67,7 @@ def point_on(
 
 def body_name(piece: models.PieceId) -> str:
     """Part name of the tray body of a piece."""
-    return parts.tray_part_name(piece, mech_models.TraySelector.BODY)
+    return parts.tray_part_name(piece)
 
 
 def column(entries: list[Entry], text_x: float, top_z: float, step: float) -> None:

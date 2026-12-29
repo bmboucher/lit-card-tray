@@ -21,11 +21,12 @@ _MIN_BOARD_END_CLEARANCE: float = 0.8
 _MIN_DRIVER_ABOVE_RIM: float = 0.4
 _MIN_BOARD_GAP: float = 0.1
 _MIN_INSERT_WALL: float = 1.2
-_MIN_HOLE_TOP_SKIN: float = 0.1
+_MIN_HOLE_TOP_SKIN: float = 0.4
 _MIN_SCREW_ENGAGEMENT: float = 2.0
 _MIN_HOLE_TO_CUT: float = 1.2
 _MIN_SCREW_HOLE_CLEARANCE: float = 0.2
 _MIN_HEAD_FLOOR_CLEARANCE: float = 0.3
+_MIN_RAIL_TO_CAVITY_WALL: float = 0.5
 _MIN_LUG_MARGIN: float = 1.2
 _MIN_DRIVER_CEILING_CLEARANCE: float = 1.0
 _MIN_DRIVER_SIDE_CLEARANCE: float = 0.4
@@ -117,17 +118,17 @@ def _check_components() -> list[str]:
                     margin,
                     constants.MIN_COMPONENT_MARGIN,
                 )
-            clearance = profile.rib_top_z() - (constants.BODY_BOTTOM_Z + box.height)
+            clearance = profile.cavity_top_z() - (constants.BODY_BOTTOM_Z + box.height)
             found += check_support.at_least(
-                f"{box.kind} top below the light tile of board {board} slot {box.row_slot_index} (LED_CAVITY_HEIGHT)",
+                f"{box.kind} top below the cavity roof of board {board} slot {box.row_slot_index} (LED_CAVITY_HEIGHT)",
                 clearance,
-                constants.MIN_LED_TO_TILE,
+                constants.MIN_COMPONENT_MARGIN,
             )
     rail_half = constants.RAIL_OFFSET_X + constants.RAIL_WIDTH / 2
     found += check_support.at_least(
         "distance of the rails to the cavity walls (RAIL_OFFSET_X)",
         constants.LED_CAVITY_LENGTH / 2 - rail_half,
-        constants.MIN_COMPONENT_MARGIN,
+        _MIN_RAIL_TO_CAVITY_WALL,
     )
     return found
 
@@ -151,9 +152,10 @@ def _check_led_fasteners() -> list[str]:
         else:
             wall = min(span.start - holders[0].start, holders[0].end - span.end)
             found += check_support.at_least(f"wall between the insert hole of the {label} and the cavities", wall, _MIN_INSERT_WALL)
+        ramp_z = min(profile.seat_z_at(hole.x_span.start + side * hole.radius) for side in (-1.0, 0.0, 1.0))
         found += check_support.at_least(
-            f"skin above the insert hole of the {label} under the light tile (LED_INSERT_HOLE_DEPTH)",
-            profile.rib_top_z() - hole.z_span.end,
+            f"skin above the insert hole of the {label}, perpendicular to the seat ramp (LED_INSERT_HOLE_DEPTH)",
+            (ramp_z - hole.z_span.end) * profile.lean_cos(),
             _MIN_HOLE_TOP_SKIN,
         )
         found += check_support.at_least(
@@ -207,6 +209,11 @@ def _check_underside() -> list[str]:
             head.z_span.start,
             _MIN_HEAD_FLOOR_CLEARANCE,
         )
+    found += check_support.at_least(
+        "clearance between the solder joints under the LED boards and the box floor (LED_BOARD_BOTTOM_Z)",
+        constants.LED_BOARD_BOTTOM_Z - constants.LED_SOLDER_JOINT_HEIGHT,
+        _MIN_HEAD_FLOOR_CLEARANCE,
+    )
     for link in led_board.seam_links():
         found += check_support.at_least(
             "clearance between a seam link and the box floor (SEAM_LINK_HEIGHT)", link.z_span.start, _MIN_HEAD_FLOOR_CLEARANCE

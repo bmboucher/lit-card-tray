@@ -7,7 +7,7 @@ from lit_card_tray.layout import board, compartment, driver, frames
 
 
 def run_height() -> float:
-    """Row-frame Z of the centre line of the long run: the wire's top touches the underside of the LED board's pad model (3.55)."""
+    """Row-frame Z of the centre line of the long run: the wire's top touches the underside of the LED board's pad model (1.55)."""
     return constants.LED_BOARD_BOTTOM_Z - constants.PAD_MODEL_THICKNESS - constants.DRIVER_WIRE_DIAMETER / 2
 
 
@@ -44,7 +44,7 @@ def driver_wires() -> list[models.DriverWire]:
 
 
 def wire_length(wire: models.DriverWire) -> float:
-    """Length of the centre line of a wire (40.961)."""
+    """Length of the centre line of a wire (42.382)."""
     return sum(
         math.hypot(second.x - first.x, second.z - first.z) for first, second in zip(wire.points, wire.points[1:], strict=False)
     )

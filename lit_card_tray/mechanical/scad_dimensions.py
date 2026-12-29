@@ -31,11 +31,9 @@ _PYTHON_ONLY_NAMES: frozenset[str] = frozenset(
         "INTERFERENCE_TOLERANCE_MM3",
         "OPENSCAD_ENV_VAR",
         "OPENSCAD_DEFAULT_PATH",
-        "TOUCHING_OVERLAP_TOLERANCE_MM3",
         "VIEW_ANGLE_FRONT",
         "MAX_GAP_SEARCH_LENGTH",
         "MIN_COMPONENT_MARGIN",
-        "MIN_LED_TO_TILE",
     }
 )
 _DERIVED_SECTION_TITLE: str = "DERIVED FROM layout"

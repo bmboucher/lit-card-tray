@@ -12,7 +12,7 @@ the bosses and lugs of the PowerBoost (``powerboost``), two locating tenons and 
 The middle piece is screwed to the back piece (``controller_joint``). It has the side walls and the floor from the
 panel, the slanted wall on which the cards lean with its head under the front edge of the deck, the battery bay behind
 that wall (``battery_bay``), the inlet slots and the start of the card bin. The front piece is the far end of the card
-bin, joined to the middle piece by the cut and keys of the regular tray.
+bin, joined to the middle piece by a cut with keys like those of the regular tray (``joints.controller_cut``).
 
 The layout names the features it shares with the regular tray by the functions of ``compartment``, ``rim`` and ``joints``.
 """
@@ -20,7 +20,7 @@ The layout names the features it shares with the regular tray by the functions o
 import math
 
 from lit_card_tray import constants, models
-from lit_card_tray.layout import cards, compartment, floor, frames, joints, rim
+from lit_card_tray.layout import compartment, floor, frames, joints, rim
 
 _SENSOR_BODY_DIAMETER: float = 5.0
 """Diameter of the modelled light sensor."""
@@ -34,9 +34,9 @@ _CLIP_REACH: float = 5.0
 
 def lean_angle() -> float:
     """Lean from vertical (radians) of the cards in the controller tray and of the wall they lean on: the angle at which
-    the gap from a card standing on the bin floor to the lid equals the gap over ten cards of a regular tray. Where no
+    the gap from a card standing on the bin floor to the lid equals ``CONTROLLER_LID_GAP``. Where no
     lean reaches that gap, the result is the lean at which the card stands highest; ``check_controller`` reports it."""
-    rise = constants.BOX_INNER_HEIGHT - cards.stack_lid_clearance(constants.PILE_CARD_COUNT) - floor_top_z()
+    rise = constants.BOX_INNER_HEIGHT - constants.CONTROLLER_LID_GAP - floor_top_z()
     height, thickness = constants.CARD_HEIGHT, constants.CARD_THICKNESS
     return math.acos(min(rise / math.hypot(height, thickness), 1.0)) + math.atan2(thickness, height)
 
@@ -103,7 +103,7 @@ def compartment_profile() -> list[models.ProfilePoint]:
     """Section (X, Z) of the compartment of the controller board: that of the regular tray under a flat ceiling."""
     front = compartment.compartment_wall_span().start
     return [
-        *compartment.driver_compartment_profile()[:2],
+        *compartment.driver_compartment_profile(constants.CONTROLLER_BODY_BOTTOM_Z)[:2],
         _point(front, ceiling_z()),
         _point(constants.TRAY_START_X, ceiling_z()),
     ]
@@ -294,7 +294,7 @@ def back_block_box() -> models.Box:
     """The block at the back end from which the compartment is cut: the compartment and its wall, over the inner width."""
     return _inner_box(
         models.Span(start=constants.TRAY_START_X, end=panel_x()),
-        models.Span(start=constants.BODY_BOTTOM_Z, end=constants.WALL_TOP_Z),
+        models.Span(start=constants.CONTROLLER_BODY_BOTTOM_Z, end=constants.WALL_TOP_Z),
     )
 
 
@@ -333,17 +333,19 @@ def foot_blocks() -> list[models.Box]:
 def ungapped_solids() -> list[models.Box]:
     """The rails and foot blocks that the wire gap does not cut: the side rails, the rails beside the compartment and the
     foot blocks."""
-    return [*rim.side_rails(), *rim.compartment_side_rails(), *foot_blocks()]
+    underside = constants.CONTROLLER_BODY_BOTTOM_Z
+    return [*rim.side_rails(underside), *rim.compartment_side_rails(underside), *foot_blocks()]
 
 
 def rim_solids() -> list[models.Box]:
     """The rails and foot blocks before the wire gap is cut: ``ungapped_solids`` and the rail under the compartment wall."""
-    return [*ungapped_solids(), rim.wall_rail()]
+    return [*ungapped_solids(), rim.wall_rail(constants.CONTROLLER_BODY_BOTTOM_Z)]
 
 
 def rail_gap() -> models.Box:
     """The wire gap of the rail under the compartment wall."""
-    return next(gap for gap in rim.rail_gaps() if gap.x_span == rim.wall_rail().x_span)
+    underside = constants.CONTROLLER_BODY_BOTTOM_Z
+    return next(gap for gap in rim.rail_gaps(underside) if gap.x_span == rim.wall_rail(underside).x_span)
 
 
 def connector_notch() -> models.Box:
@@ -506,20 +508,17 @@ def card_part_clip_box() -> models.Box:
 
 
 def printed_pieces() -> list[models.PrintedPiece]:
-    """The back, middle and front piece of the controller tray. It has no light pipes."""
-    regular = {
-        piece.piece: piece.x_span for piece in joints.printed_pieces() if piece.kind == models.PieceKind.BODY
-    }
+    """The back, middle and front piece of the controller tray."""
+    split = joints.body_spans(joints.controller_cut())
     spans = {
         models.ControllerPieceId.BACK: models.Span(start=constants.TRAY_START_X, end=deck_front_x()),
-        models.ControllerPieceId.MIDDLE: models.Span(start=card_part_start_x(), end=regular[models.PieceId.BACK].end),
-        models.ControllerPieceId.FRONT: regular[models.PieceId.FRONT],
+        models.ControllerPieceId.MIDDLE: models.Span(start=card_part_start_x(), end=split[models.PieceId.BACK].end),
+        models.ControllerPieceId.FRONT: split[models.PieceId.FRONT],
     }
     z_span = models.Span(start=constants.BOX_FLOOR_Z, end=constants.WALL_TOP_Z)
     return [
         models.PrintedPiece(
             name=f"controller_tray_{piece.value}_body",
-            kind=models.PieceKind.BODY,
             piece=piece,
             x_span=x_span,
             z_span=z_span,

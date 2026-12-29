@@ -69,36 +69,37 @@ SLOTS_PER_ROW = 24;
 BOX_FLOOR_Z = 0.0;
 
 // Row-frame Z of the underside of the LED boards: the clearance above the box floor for screw heads and solder.
-LED_BOARD_BOTTOM_Z = 4.0;
+// Measured on the soldered boards on 2026-12-28: the solder joints add at most ``LED_SOLDER_JOINT_HEIGHT`` under a board
+// and the screw heads ``LED_SCREW_HEAD_MEASURED_HEIGHT``. The first tray had 4 here; 2 of it were given up.
+LED_BOARD_BOTTOM_Z = 2.0;
+
+// Largest height of a solder joint below an LED board, measured on 2026-12-28.
+LED_SOLDER_JOINT_HEIGHT = 1.7;
+
+// Height of the heads of the screws that hold the LED boards, measured on 2026-12-28.
+LED_SCREW_HEAD_MEASURED_HEIGHT = 1.2;
 
 // Finished thickness of the LED board: the standard 1.6 mm, at which the boards were ordered.
 LED_BOARD_THICKNESS = 1.6;
 
 // Row-frame Z of the underside of the tray's floor and of the tops of the LED boards, and of the tops of the rails of the
 // tray (its foot, Z 0 to BODY_BOTTOM_Z).
-BODY_BOTTOM_Z = 5.6;
+BODY_BOTTOM_Z = 3.6;
 
-// Height of the cavities that hold the LEDs and resistors, from the body underside to the light tiles: what is left
-// between the top of the 1.6 mm LED board and the light tiles, so that the card seat stays at 10.0.
-LED_CAVITY_HEIGHT = 3.4;
+// LED body height above the board (KT-0603W datasheet: 0.6 with a tolerance of 0.1).
+LED_BODY_HEIGHT = 0.6;
 
-// Thickness of the translucent tile that forms each slot floor.
-LIGHT_TILE_THICKNESS = 1.0;
+// Height of the cavities that hold the LEDs and resistors, from the body underside to their roof.
+LED_CAVITY_HEIGHT = 1.4;
 
-// Row-frame Z of the back, lowest, edge of each seat: the top of the light tile and the foot of the divider
-// behind the slot. The seat itself is a ramp perpendicular to the dividers that rises from there.
-CARD_SEAT_Z = 10.0;
-
-// Row-frame Z of the tops of the side walls, dividers and the deck of the front block.
+// Row-frame Z of the tops of the side walls and of the decks of the back and front block.
 WALL_TOP_Z = 56.0;
 
 // ===== LEANING SLOTS =====
 
-// Angle of the slot faces and of the leaning cards from vertical; card tops lean toward -X.
-LEAN_ANGLE = 30.0;
-
-// Clear width of a slot, perpendicular to its leaning faces.
-SLOT_THICKNESS = 6.0;
+// Angle from vertical of the slot faces, the divider sheets and the leaning cards of the regular tray; card tops lean
+// toward -X.
+LEAN_ANGLE = 27.0;
 
 // Centre-to-centre spacing of adjacent slots along X, and the length of a cell.
 SLOT_PITCH = 10.0;
@@ -109,24 +110,21 @@ FIRST_SLOT_CENTER_X = 51.0;
 // Row-frame X where the cells begin; cell k holds slot k and is SLOT_PITCH long.
 ROW_CELLS_START_X = 46.0;
 
-// Unsleeved cards that fill a slot (SLOT_THICKNESS divided by CARD_THICKNESS).
-FULL_SLOT_CARD_COUNT = 20;
-
 // Thickness of each long side wall; thick enough for the joint keys.
 SIDE_WALL_THICKNESS = 3.4;
 
 // Clear width between the side walls (60.47).
 POCKET_WIDTH = 60.47;
 
-// ===== FLOOR, LIGHT TILES AND LED CAVITIES =====
+// ===== FLOOR AND LED CAVITIES =====
 
-// Length along X of the cavity under each slot that holds the LEDs, resistors and rails.
+// Length along X of the cavity under each divider sheet that holds the LEDs, resistors and rails.
 LED_CAVITY_LENGTH = 4.0;
 
 // Width across the row of each LED cavity.
 LED_CAVITY_WIDTH = 58.4;
 
-// Thickness of the printed bridge that roofs the hollow under the first divider.
+// Thickness of the printed bridge that roofs the hollow under the back block.
 HOLLOW_ROOF_THICKNESS = 2.0;
 
 // ===== RIM AND BOARD COMPARTMENT =====
@@ -165,14 +163,14 @@ INSERT_PILOT_DIAMETER = 2.7;
 // installed insert is modelled as a cylinder that fills its hole: the knurls of the real insert melt into the wall.
 INSERT_HOLE_DIAMETER_HORIZONTAL = 2.9;
 
-// Diameter of the insert holes whose axis is vertical when the piece is printed: the LED board holes in the tray ribs,
+// Diameter of the insert holes whose axis is vertical when the piece is printed: the LED board holes in the tray floor,
 // the lower joint lugs of the back piece of the controller tray and the test jig spacer. Chosen from the insert fit coupon
 // printed on 2026-12-28 with the inserts measured in ``INSERT_OUTER_DIAMETER`` and ``INSERT_PILOT_DIAMETER``. An installed
 // insert is modelled as a cylinder that fills its hole: the knurls of the real insert melt into the wall.
 INSERT_HOLE_DIAMETER_VERTICAL = 2.8;
 
-// Depth of the insert holes in the underside of the tray ribs: the length of the insert and 0.2 beyond it. The ribs
-// are only LED_CAVITY_HEIGHT high, so a hole this deep ends 0.2 below the light tiles.
+// Depth of the insert holes in the underside of the tray's floor: the length of the insert and 0.2 beyond it. The holes
+// end below the seat ramps of the slots.
 LED_INSERT_HOLE_DEPTH = 3.2;
 
 // Thread diameter of the M2 screws.
@@ -196,9 +194,97 @@ LED_SCREW_CELLS = [1, 6, 11];
 // Distance from the centreline of the LED board screws (there are two at each position).
 LED_SCREW_Y = 20.0;
 
+// ===== ACRYLIC DIVIDER SHEETS =====
+
+// Nominal thickness of the acrylic sheet.
+DIVIDER_SHEET_THICKNESS = 3.0;
+
+// Fraction by which the thickness of cast acrylic may differ from nominal.
+DIVIDER_SHEET_THICKNESS_TOLERANCE = 0.1;
+
+// Size of a divider sheet across the row: the pocket width plus the two side wall grooves, less the clearance.
+DIVIDER_SHEET_WIDTH = 63.0;
+
+// Finished size of a divider sheet up the lean, from its bottom edge to the tip of its bevelled top edge, which then
+// lies at the top of the side walls.
+DIVIDER_SHEET_LENGTH = 57.2;
+
+// Extra length of the laser-cut blank at the top edge, removed when the bevel is sanded.
+DIVIDER_SANDING_ALLOWANCE = 1.0;
+
+// Angle between the bevelled top edge and the faces of the sheet. The bevel slopes down from the rear face (which looks
+// at the card fronts of the lit pile) to the front face (which the next pile leans on).
+DIVIDER_BEVEL_ANGLE = 30.0;
+
+// Engraved heights of the matt band of the trial sheets with a square top edge, one drawing each. The band starts
+// ``DIVIDER_MATT_BAND_INSET`` below the top edge.
+DIVIDER_MATT_BAND_HEIGHTS = [6.0, 10.0];
+
+// Distance kept between the outline of the engraved band and the cut edges of the sheet: Ponoko advises at least 1 mm
+// between the elements of a drawing.
+DIVIDER_MATT_BAND_INSET = 1.0;
+
+// Folder under mechanical/ that holds the laser cutting drawings.
+DIVIDER_DXF_DIR = "dxf";
+
+// Width, perpendicular to the lean, of each groove in the side walls and of the slot through the floor that holds a
+// divider sheet. The thickness of cast acrylic may differ from nominal by 10 percent.
+DIVIDER_GROOVE_WIDTH = 3.5;
+
+// Depth of the groove into each side wall.
+DIVIDER_GROOVE_DEPTH = 1.5;
+
+// Part of the groove width, measured back from the front wall of the groove, that the seat plane closes at the bottom:
+// the bottom edge of the sheet stands on it. The rest of the width is open down to the LED cavity.
+DIVIDER_LEDGE_WIDTH = 1.4;
+
+// Vertical distance from the top of an LED up to the middle of the opening under its divider sheet.
+LED_TO_DIVIDER_GAP = 1.3;
+
+// Row-frame Z of the back, lowest, edge of each seat (6.385281): where the front face of a sheet of nominal thickness
+// meets the seat plane of its groove. The seat of a slot is a ramp perpendicular to the sheets that rises from there.
+CARD_SEAT_Z = 6.385281474;
+
+// Perpendicular thickness of the printed wall between slot 0 and the hollow.
+BACK_WALL_THICKNESS = 2.66;
+
+// Unsleeved cards that fill the clear width of a slot between two divider sheets (19).
+FULL_SLOT_CARD_COUNT = 19;
+
+// File name, without extension, of the drawing of the blank that gets the sanded bevel.
+DIVIDER_BEVEL_BLANK_STEM = "divider_bevel_blank";
+
+// Start of the file names of the matt band drawings; the band height follows it.
+DIVIDER_MATT_BAND_STEM = "divider_matt_band";
+
+// File name of the picture of the drawings, in the renders folder.
+DIVIDER_PICTURE_NAME = "divider_sheets.png";
+
+// DXF version of the drawings (AutoCAD 2007), which Ponoko's help names as the most compatible.
+DIVIDER_DXF_VERSION = "AC1021";
+
+// Value of the DXF header variable $INSUNITS for millimetres.
+DIVIDER_DXF_UNITS = 4;
+
+// Value of the DXF header variable $MEASUREMENT for metric drawings.
+DIVIDER_DXF_MEASUREMENT = 1;
+
+// Layer of the cutting outline.
+DIVIDER_DXF_CUT_LAYER = "CUT";
+
+// Layer of the outline of an area engraving.
+DIVIDER_DXF_ENGRAVE_LAYER = "ENGRAVE_AREA";
+
+// AutoCAD colour index of cutting lines: blue.
+DIVIDER_DXF_CUT_COLOR = 5;
+
+// AutoCAD colour index of area engraving outlines: gray.
+DIVIDER_DXF_ENGRAVE_COLOR = 8;
+
 // ===== SPLIT OF THE TRAY INTO PRINTED PIECES =====
 
-// Index of the divider whose rear face is the cut between the back and the front piece of the body.
+// Index of the first divider sheet of the front piece: the cut of the body runs between the groove before this
+// one and this one.
 SPLIT_DIVIDER_INDEX = 12;
 
 // How far the trapezoid key in each side wall reaches forward past the cut (flanks at 45 degrees). The key is centred
@@ -493,7 +579,7 @@ UPDI_HEADER_PIN_PITCH = 2.54;
 
 // ===== DRIVER COMPARTMENT =====
 
-// Thickness along X of the wall between the driver compartment and the hollow under the first divider.
+// Thickness along X of the wall between the driver compartment and the hollow under the back block.
 COMPARTMENT_WALL_THICKNESS = 1.6;
 
 // Half-width across the row of the driver compartment (the side walls are thinner there).
@@ -510,6 +596,26 @@ DRIVER_CEILING_ANGLE = 45.0;
 DRIVER_LUG_HALF_SIZE = 3.2;
 
 // ===== CONTROLLER TRAY =====
+
+// Lean from vertical of the cut and keys between the middle and front piece of the controller tray, the largest lean
+// allowed for its cards, and the lean of the reference stack of ``CONTROLLER_LID_GAP``.
+CONTROLLER_LEAN_ANGLE = 30.0;
+
+// Z at and below which the cut between the middle and front piece is vertical; the card seat of the reference stack.
+CONTROLLER_CARD_SEAT_Z = 10.0;
+
+// Underside of the back end of the controller tray and the height of its rails (that of the first regular tray).
+CONTROLLER_BODY_BOTTOM_Z = 5.6;
+
+// Width of the slot behind the cut of the card bin, which places the cut (the slot width of the first regular tray).
+CONTROLLER_SPLIT_THICKNESS = 6.0;
+
+// X of the cut between the middle and front piece of the controller tray at and below its seat (164.464102).
+CONTROLLER_SPLIT_X = 164.464101615;
+
+// Gap to the lid of the card leaning in the controller tray (3.291675): that over a pile of ten in the first regular
+// tray.
+CONTROLLER_LID_GAP = 3.291688256;
 
 // Thickness of the deck, which covers the chamber in front of the compartment wall.
 CONTROLLER_DECK_THICKNESS = 3.0;
@@ -875,9 +981,6 @@ LED_BODY_LENGTH = 1.6;
 // Placeholder LED body size across its long axis (along x on the board).
 LED_BODY_WIDTH = 0.8;
 
-// LED body height above the board (KT-0603W datasheet: 0.6 with a tolerance of 0.1).
-LED_BODY_HEIGHT = 0.6;
-
 // Placeholder resistor body size along its long axis (along y on the board).
 RESISTOR_BODY_LENGTH = 1.6;
 
@@ -908,6 +1011,11 @@ PCB_BODY_MATCH_HEIGHT_FRACTION = 0.5;
 // Faces of an exported board STL closer than this to the board surface count as board or copper, not components.
 DETAILED_BOARD_COPPER_MARGIN = 0.2;
 
+// Largest overlap volume still treated as zero between bodies that touch on sloped faces: a divider sheet on the rear
+// wall of its groove and on its seat, and the walls of the column under a face printed on support. The rounding of the
+// meshes gives up to 0.005; a real interference of 0.01 mm over the 150 mm^2 of one groove face is 1.5 mm^3.
+TOUCHING_OVERLAP_TOLERANCE_MM3 = 0.01;
+
 // Largest difference between a measured clearance and the value the design expects.
 EXPECTATION_TOLERANCE_MM = 0.001;
 
@@ -920,7 +1028,7 @@ SEAM_LINK_WIDTH = 0.8;
 // Height of each seam solder link below the back face of the LED boards.
 SEAM_LINK_HEIGHT = 0.9;
 
-// Distance a drawn card stack is kept from the divider face and the seat ramp it rests on, so that the
+// Distance a drawn card stack is kept from the face and the seat ramp it rests on, so that the
 // single-precision meshes of surfaces that touch on a slope do not report rounding as interference.
 CARD_STACK_CLEARANCE = 0.02;
 
@@ -992,69 +1100,38 @@ HALF_WIDTH = 33.635;
 // Half of the clear width between the side walls.
 INNER_HALF_WIDTH = 30.235;
 
-// Tangent of the lean angle.
-LEAN_TAN = 0.577350269;
-
-// Row-frame Z of the top of the ribs and the underside of the light tiles.
-RIB_TOP_Z = 9.0;
+// Row-frame Z of the roof of the LED cavities.
+CAVITY_TOP_Z = 5.0;
 
 // Row-frame X of the back end of the floor of each slot (24 values).
 SLOT_FLOOR_STARTS = [
-    47.535898385,
-    57.535898385,
-    67.535898385,
-    77.535898385,
-    87.535898385,
-    97.535898385,
-    107.535898385,
-    117.535898385,
-    127.535898385,
-    137.535898385,
-    147.535898385,
-    157.535898385,
-    167.535898385,
-    177.535898385,
-    187.535898385,
-    197.535898385,
-    207.535898385,
-    217.535898385,
-    227.535898385,
-    237.535898385,
-    247.535898385,
-    257.535898385,
-    267.535898385,
-    277.535898385
+    42.737462722,
+    52.737462722,
+    62.737462722,
+    72.737462722,
+    82.737462722,
+    92.737462722,
+    102.737462722,
+    112.737462722,
+    122.737462722,
+    132.737462722,
+    142.737462722,
+    152.737462722,
+    162.737462722,
+    172.737462722,
+    182.737462722,
+    192.737462722,
+    202.737462722,
+    212.737462722,
+    222.737462722,
+    232.737462722,
+    242.737462722,
+    252.737462722,
+    262.737462722,
+    272.737462722
 ];
 
-// X extent of the light tile of each slot (24 spans).
-TILE_X_SPANS = [
-    [47.535898385, 54.464101615],
-    [57.535898385, 64.464101615],
-    [67.535898385, 74.464101615],
-    [77.535898385, 84.464101615],
-    [87.535898385, 94.464101615],
-    [97.535898385, 104.464101615],
-    [107.535898385, 114.464101615],
-    [117.535898385, 124.464101615],
-    [127.535898385, 134.464101615],
-    [137.535898385, 144.464101615],
-    [147.535898385, 154.464101615],
-    [157.535898385, 164.464101615],
-    [167.535898385, 174.464101615],
-    [177.535898385, 184.464101615],
-    [187.535898385, 194.464101615],
-    [197.535898385, 204.464101615],
-    [207.535898385, 214.464101615],
-    [217.535898385, 224.464101615],
-    [227.535898385, 234.464101615],
-    [237.535898385, 244.464101615],
-    [247.535898385, 254.464101615],
-    [257.535898385, 264.464101615],
-    [267.535898385, 274.464101615],
-    [277.535898385, 284.464101615]
-];
-
-// X extent of the LED cavity of each slot (24 spans).
+// X extent of the LED cavity of each sheet (24 spans).
 CAVITY_X_SPANS = [
     [49.0, 53.0],
     [59.0, 63.0],
@@ -1082,235 +1159,540 @@ CAVITY_X_SPANS = [
     [279.0, 283.0]
 ];
 
-// X extent of the floor zone of the body.
-FLOOR_ZONE_X_SPAN = [43.5, 288.7];
-
 // Section (X, Z) of the back block, before the hollow and the compartment are cut out of it.
-BACK_BLOCK_PROFILE = [[0.3, 5.6], [47.535898385, 5.6], [47.535898385, 10.0], [20.977786002, 56.0], [0.3, 56.0]];
+BACK_BLOCK_PROFILE = [[0.3, 3.6], [42.737462722, 3.6], [42.737462722, 6.385281474], [17.457500964, 56.0], [0.3, 56.0]];
 
-// Section (X, Z) of the dividers D_1 to D_23 (23 parallelograms, from the card seat to the wall top).
-DIVIDER_PROFILES = [
-    [[54.464101615, 10.0], [57.535898385, 10.0], [30.977786002, 56.0], [27.905989232, 56.0]],
-    [[64.464101615, 10.0], [67.535898385, 10.0], [40.977786002, 56.0], [37.905989232, 56.0]],
-    [[74.464101615, 10.0], [77.535898385, 10.0], [50.977786002, 56.0], [47.905989232, 56.0]],
-    [[84.464101615, 10.0], [87.535898385, 10.0], [60.977786002, 56.0], [57.905989232, 56.0]],
-    [[94.464101615, 10.0], [97.535898385, 10.0], [70.977786002, 56.0], [67.905989232, 56.0]],
-    [[104.464101615, 10.0], [107.535898385, 10.0], [80.977786002, 56.0], [77.905989232, 56.0]],
-    [[114.464101615, 10.0], [117.535898385, 10.0], [90.977786002, 56.0], [87.905989232, 56.0]],
-    [[124.464101615, 10.0], [127.535898385, 10.0], [100.977786002, 56.0], [97.905989232, 56.0]],
-    [[134.464101615, 10.0], [137.535898385, 10.0], [110.977786002, 56.0], [107.905989232, 56.0]],
-    [[144.464101615, 10.0], [147.535898385, 10.0], [120.977786002, 56.0], [117.905989232, 56.0]],
-    [[154.464101615, 10.0], [157.535898385, 10.0], [130.977786002, 56.0], [127.905989232, 56.0]],
-    [[164.464101615, 10.0], [167.535898385, 10.0], [140.977786002, 56.0], [137.905989232, 56.0]],
-    [[174.464101615, 10.0], [177.535898385, 10.0], [150.977786002, 56.0], [147.905989232, 56.0]],
-    [[184.464101615, 10.0], [187.535898385, 10.0], [160.977786002, 56.0], [157.905989232, 56.0]],
-    [[194.464101615, 10.0], [197.535898385, 10.0], [170.977786002, 56.0], [167.905989232, 56.0]],
-    [[204.464101615, 10.0], [207.535898385, 10.0], [180.977786002, 56.0], [177.905989232, 56.0]],
-    [[214.464101615, 10.0], [217.535898385, 10.0], [190.977786002, 56.0], [187.905989232, 56.0]],
-    [[224.464101615, 10.0], [227.535898385, 10.0], [200.977786002, 56.0], [197.905989232, 56.0]],
-    [[234.464101615, 10.0], [237.535898385, 10.0], [210.977786002, 56.0], [207.905989232, 56.0]],
-    [[244.464101615, 10.0], [247.535898385, 10.0], [220.977786002, 56.0], [217.905989232, 56.0]],
-    [[254.464101615, 10.0], [257.535898385, 10.0], [230.977786002, 56.0], [227.905989232, 56.0]],
-    [[264.464101615, 10.0], [267.535898385, 10.0], [240.977786002, 56.0], [237.905989232, 56.0]],
-    [[274.464101615, 10.0], [277.535898385, 10.0], [250.977786002, 56.0], [247.905989232, 56.0]]
+// Section (X, Z) of the floor between the back block and the front end, with its sawtooth of seat ramps.
+FLOOR_PROFILE = [
+    [42.737462722, 3.6],
+    [42.737462722, 6.385281474],
+    [48.003369411, 9.068394947],
+    [50.06444315, 5.023309975],
+    [58.003369411, 9.068394947],
+    [60.06444315, 5.023309975],
+    [68.003369411, 9.068394947],
+    [70.06444315, 5.023309975],
+    [78.003369411, 9.068394947],
+    [80.06444315, 5.023309975],
+    [88.003369411, 9.068394947],
+    [90.06444315, 5.023309975],
+    [98.003369411, 9.068394947],
+    [100.06444315, 5.023309975],
+    [108.003369411, 9.068394947],
+    [110.06444315, 5.023309975],
+    [118.003369411, 9.068394947],
+    [120.06444315, 5.023309975],
+    [128.003369411, 9.068394947],
+    [130.06444315, 5.023309975],
+    [138.003369411, 9.068394947],
+    [140.06444315, 5.023309975],
+    [148.003369411, 9.068394947],
+    [150.06444315, 5.023309975],
+    [158.003369411, 9.068394947],
+    [160.06444315, 5.023309975],
+    [168.003369411, 9.068394947],
+    [170.06444315, 5.023309975],
+    [178.003369411, 9.068394947],
+    [180.06444315, 5.023309975],
+    [188.003369411, 9.068394947],
+    [190.06444315, 5.023309975],
+    [198.003369411, 9.068394947],
+    [200.06444315, 5.023309975],
+    [208.003369411, 9.068394947],
+    [210.06444315, 5.023309975],
+    [218.003369411, 9.068394947],
+    [220.06444315, 5.023309975],
+    [228.003369411, 9.068394947],
+    [230.06444315, 5.023309975],
+    [238.003369411, 9.068394947],
+    [240.06444315, 5.023309975],
+    [248.003369411, 9.068394947],
+    [250.06444315, 5.023309975],
+    [258.003369411, 9.068394947],
+    [260.06444315, 5.023309975],
+    [268.003369411, 9.068394947],
+    [270.06444315, 5.023309975],
+    [278.003369411, 9.068394947],
+    [280.06444315, 5.023309975],
+    [283.182965984, 6.612276724],
+    [288.7, 6.612276724],
+    [288.7, 3.6]
 ];
 
-// Section (X, Z) of the solid front block above the card seat.
-FRONT_BLOCK_PROFILE = [[284.464101615, 10.0], [288.7, 10.0], [288.7, 56.0], [257.905989232, 56.0]];
+// Section (X, Z) of the solid front block above the floor.
+FRONT_BLOCK_PROFILE = [[283.182965984, 6.612276724], [288.7, 6.612276724], [288.7, 56.0], [258.018664083, 56.0]];
 
-// Section (X, Z) of the light pipe of each slot: tile and seat ramp (24 profiles).
-LIGHT_PIPE_PROFILES = [
+// Section (X, Z) of each divider sheet in place, with its bevelled top edge (24 profiles).
+SHEET_PROFILES = [
     [
-        [47.535898385, 9.0],
-        [54.464101615, 9.0],
-        [54.464101615, 10.0],
-        [52.732050808, 13.0],
-        [47.535898385, 10.0]
+        [50.06444315, 5.023309975],
+        [52.737462722, 6.385281474],
+        [29.128209972, 52.721048949],
+        [24.096186565, 55.988883159]
     ],
     [
-        [57.535898385, 9.0],
-        [64.464101615, 9.0],
-        [64.464101615, 10.0],
-        [62.732050808, 13.0],
-        [57.535898385, 10.0]
+        [60.06444315, 5.023309975],
+        [62.737462722, 6.385281474],
+        [39.128209972, 52.721048949],
+        [34.096186565, 55.988883159]
     ],
     [
-        [67.535898385, 9.0],
-        [74.464101615, 9.0],
-        [74.464101615, 10.0],
-        [72.732050808, 13.0],
-        [67.535898385, 10.0]
+        [70.06444315, 5.023309975],
+        [72.737462722, 6.385281474],
+        [49.128209972, 52.721048949],
+        [44.096186565, 55.988883159]
     ],
     [
-        [77.535898385, 9.0],
-        [84.464101615, 9.0],
-        [84.464101615, 10.0],
-        [82.732050808, 13.0],
-        [77.535898385, 10.0]
+        [80.06444315, 5.023309975],
+        [82.737462722, 6.385281474],
+        [59.128209972, 52.721048949],
+        [54.096186565, 55.988883159]
     ],
     [
-        [87.535898385, 9.0],
-        [94.464101615, 9.0],
-        [94.464101615, 10.0],
-        [92.732050808, 13.0],
-        [87.535898385, 10.0]
+        [90.06444315, 5.023309975],
+        [92.737462722, 6.385281474],
+        [69.128209972, 52.721048949],
+        [64.096186565, 55.988883159]
     ],
     [
-        [97.535898385, 9.0],
-        [104.464101615, 9.0],
-        [104.464101615, 10.0],
-        [102.732050808, 13.0],
-        [97.535898385, 10.0]
+        [100.06444315, 5.023309975],
+        [102.737462722, 6.385281474],
+        [79.128209972, 52.721048949],
+        [74.096186565, 55.988883159]
     ],
     [
-        [107.535898385, 9.0],
-        [114.464101615, 9.0],
-        [114.464101615, 10.0],
-        [112.732050808, 13.0],
-        [107.535898385, 10.0]
+        [110.06444315, 5.023309975],
+        [112.737462722, 6.385281474],
+        [89.128209972, 52.721048949],
+        [84.096186565, 55.988883159]
     ],
     [
-        [117.535898385, 9.0],
-        [124.464101615, 9.0],
-        [124.464101615, 10.0],
-        [122.732050808, 13.0],
-        [117.535898385, 10.0]
+        [120.06444315, 5.023309975],
+        [122.737462722, 6.385281474],
+        [99.128209972, 52.721048949],
+        [94.096186565, 55.988883159]
     ],
     [
-        [127.535898385, 9.0],
-        [134.464101615, 9.0],
-        [134.464101615, 10.0],
-        [132.732050808, 13.0],
-        [127.535898385, 10.0]
+        [130.06444315, 5.023309975],
+        [132.737462722, 6.385281474],
+        [109.128209972, 52.721048949],
+        [104.096186565, 55.988883159]
     ],
     [
-        [137.535898385, 9.0],
-        [144.464101615, 9.0],
-        [144.464101615, 10.0],
-        [142.732050808, 13.0],
-        [137.535898385, 10.0]
+        [140.06444315, 5.023309975],
+        [142.737462722, 6.385281474],
+        [119.128209972, 52.721048949],
+        [114.096186565, 55.988883159]
     ],
     [
-        [147.535898385, 9.0],
-        [154.464101615, 9.0],
-        [154.464101615, 10.0],
-        [152.732050808, 13.0],
-        [147.535898385, 10.0]
+        [150.06444315, 5.023309975],
+        [152.737462722, 6.385281474],
+        [129.128209972, 52.721048949],
+        [124.096186565, 55.988883159]
     ],
     [
-        [157.535898385, 9.0],
-        [164.464101615, 9.0],
-        [164.464101615, 10.0],
-        [162.732050808, 13.0],
-        [157.535898385, 10.0]
+        [160.06444315, 5.023309975],
+        [162.737462722, 6.385281474],
+        [139.128209972, 52.721048949],
+        [134.096186565, 55.988883159]
     ],
     [
-        [167.535898385, 9.0],
-        [174.464101615, 9.0],
-        [174.464101615, 10.0],
-        [172.732050808, 13.0],
-        [167.535898385, 10.0]
+        [170.06444315, 5.023309975],
+        [172.737462722, 6.385281474],
+        [149.128209972, 52.721048949],
+        [144.096186565, 55.988883159]
     ],
     [
-        [177.535898385, 9.0],
-        [184.464101615, 9.0],
-        [184.464101615, 10.0],
-        [182.732050808, 13.0],
-        [177.535898385, 10.0]
+        [180.06444315, 5.023309975],
+        [182.737462722, 6.385281474],
+        [159.128209972, 52.721048949],
+        [154.096186565, 55.988883159]
     ],
     [
-        [187.535898385, 9.0],
-        [194.464101615, 9.0],
-        [194.464101615, 10.0],
-        [192.732050808, 13.0],
-        [187.535898385, 10.0]
+        [190.06444315, 5.023309975],
+        [192.737462722, 6.385281474],
+        [169.128209972, 52.721048949],
+        [164.096186565, 55.988883159]
     ],
     [
-        [197.535898385, 9.0],
-        [204.464101615, 9.0],
-        [204.464101615, 10.0],
-        [202.732050808, 13.0],
-        [197.535898385, 10.0]
+        [200.06444315, 5.023309975],
+        [202.737462722, 6.385281474],
+        [179.128209972, 52.721048949],
+        [174.096186565, 55.988883159]
     ],
     [
-        [207.535898385, 9.0],
-        [214.464101615, 9.0],
-        [214.464101615, 10.0],
-        [212.732050808, 13.0],
-        [207.535898385, 10.0]
+        [210.06444315, 5.023309975],
+        [212.737462722, 6.385281474],
+        [189.128209972, 52.721048949],
+        [184.096186565, 55.988883159]
     ],
     [
-        [217.535898385, 9.0],
-        [224.464101615, 9.0],
-        [224.464101615, 10.0],
-        [222.732050808, 13.0],
-        [217.535898385, 10.0]
+        [220.06444315, 5.023309975],
+        [222.737462722, 6.385281474],
+        [199.128209972, 52.721048949],
+        [194.096186565, 55.988883159]
     ],
     [
-        [227.535898385, 9.0],
-        [234.464101615, 9.0],
-        [234.464101615, 10.0],
-        [232.732050808, 13.0],
-        [227.535898385, 10.0]
+        [230.06444315, 5.023309975],
+        [232.737462722, 6.385281474],
+        [209.128209972, 52.721048949],
+        [204.096186565, 55.988883159]
     ],
     [
-        [237.535898385, 9.0],
-        [244.464101615, 9.0],
-        [244.464101615, 10.0],
-        [242.732050808, 13.0],
-        [237.535898385, 10.0]
+        [240.06444315, 5.023309975],
+        [242.737462722, 6.385281474],
+        [219.128209972, 52.721048949],
+        [214.096186565, 55.988883159]
     ],
     [
-        [247.535898385, 9.0],
-        [254.464101615, 9.0],
-        [254.464101615, 10.0],
-        [252.732050808, 13.0],
-        [247.535898385, 10.0]
+        [250.06444315, 5.023309975],
+        [252.737462722, 6.385281474],
+        [229.128209972, 52.721048949],
+        [224.096186565, 55.988883159]
     ],
     [
-        [257.535898385, 9.0],
-        [264.464101615, 9.0],
-        [264.464101615, 10.0],
-        [262.732050808, 13.0],
-        [257.535898385, 10.0]
+        [260.06444315, 5.023309975],
+        [262.737462722, 6.385281474],
+        [239.128209972, 52.721048949],
+        [234.096186565, 55.988883159]
     ],
     [
-        [267.535898385, 9.0],
-        [274.464101615, 9.0],
-        [274.464101615, 10.0],
-        [272.732050808, 13.0],
-        [267.535898385, 10.0]
+        [270.06444315, 5.023309975],
+        [272.737462722, 6.385281474],
+        [249.128209972, 52.721048949],
+        [244.096186565, 55.988883159]
     ],
     [
-        [277.535898385, 9.0],
-        [284.464101615, 9.0],
-        [284.464101615, 10.0],
-        [282.732050808, 13.0],
-        [277.535898385, 10.0]
+        [280.06444315, 5.023309975],
+        [282.737462722, 6.385281474],
+        [259.128209972, 52.721048949],
+        [254.096186565, 55.988883159]
     ]
 ];
 
-// Outline (X, Z) of the hollow under the first divider; it reaches below the body underside, which it opens.
-HOLLOW_CUTTER_PROFILE = [[11.55, 5.59], [43.5, 5.59], [43.5, 11.669872981], [19.060689771, 54.0], [11.55, 54.0]];
+// Outline (X, Z) of the hollow under the back block; it reaches below the body underside, which it opens.
+HOLLOW_CUTTER_PROFILE = [
+    [11.55, 3.59],
+    [39.75207493, 3.59],
+    [39.75207493, 6.385281474],
+    [15.491164071, 54.0],
+    [11.55, 54.0]
+];
 
-// The 12 insert holes of the LED boards in the ribs, as rods; they start at the body underside.
+// The 12 insert holes of the LED boards in the floor, as rods; they start at the body underside.
 LED_INSERT_HOLES = [
-    [[56.0, -20.0, 5.6], [56.0, -20.0, 8.8], 2.8],
-    [[56.0, 20.0, 5.6], [56.0, 20.0, 8.8], 2.8],
-    [[106.0, -20.0, 5.6], [106.0, -20.0, 8.8], 2.8],
-    [[106.0, 20.0, 5.6], [106.0, 20.0, 8.8], 2.8],
-    [[156.0, -20.0, 5.6], [156.0, -20.0, 8.8], 2.8],
-    [[156.0, 20.0, 5.6], [156.0, 20.0, 8.8], 2.8],
-    [[176.0, -20.0, 5.6], [176.0, -20.0, 8.8], 2.8],
-    [[176.0, 20.0, 5.6], [176.0, 20.0, 8.8], 2.8],
-    [[226.0, -20.0, 5.6], [226.0, -20.0, 8.8], 2.8],
-    [[226.0, 20.0, 5.6], [226.0, 20.0, 8.8], 2.8],
-    [[276.0, -20.0, 5.6], [276.0, -20.0, 8.8], 2.8],
-    [[276.0, 20.0, 5.6], [276.0, 20.0, 8.8], 2.8]
+    [[56.0, -20.0, 3.6], [56.0, -20.0, 6.8], 2.8],
+    [[56.0, 20.0, 3.6], [56.0, 20.0, 6.8], 2.8],
+    [[106.0, -20.0, 3.6], [106.0, -20.0, 6.8], 2.8],
+    [[106.0, 20.0, 3.6], [106.0, 20.0, 6.8], 2.8],
+    [[156.0, -20.0, 3.6], [156.0, -20.0, 6.8], 2.8],
+    [[156.0, 20.0, 3.6], [156.0, 20.0, 6.8], 2.8],
+    [[176.0, -20.0, 3.6], [176.0, -20.0, 6.8], 2.8],
+    [[176.0, 20.0, 3.6], [176.0, 20.0, 6.8], 2.8],
+    [[226.0, -20.0, 3.6], [226.0, -20.0, 6.8], 2.8],
+    [[226.0, 20.0, 3.6], [226.0, 20.0, 6.8], 2.8],
+    [[276.0, -20.0, 3.6], [276.0, -20.0, 6.8], 2.8],
+    [[276.0, 20.0, 3.6], [276.0, 20.0, 6.8], 2.8]
+];
+
+// Section (X, Z) of the groove of each sheet, from its seat plane to past the wall top (24 profiles).
+GROOVE_CUTTER_PROFILES = [
+    [
+        [50.06444315, 5.023309975],
+        [53.182965984, 6.612276724],
+        [28.013568828, 56.01],
+        [24.085426997, 56.01]
+    ],
+    [
+        [60.06444315, 5.023309975],
+        [63.182965984, 6.612276724],
+        [38.013568828, 56.01],
+        [34.085426997, 56.01]
+    ],
+    [
+        [70.06444315, 5.023309975],
+        [73.182965984, 6.612276724],
+        [48.013568828, 56.01],
+        [44.085426997, 56.01]
+    ],
+    [
+        [80.06444315, 5.023309975],
+        [83.182965984, 6.612276724],
+        [58.013568828, 56.01],
+        [54.085426997, 56.01]
+    ],
+    [
+        [90.06444315, 5.023309975],
+        [93.182965984, 6.612276724],
+        [68.013568828, 56.01],
+        [64.085426997, 56.01]
+    ],
+    [
+        [100.06444315, 5.023309975],
+        [103.182965984, 6.612276724],
+        [78.013568828, 56.01],
+        [74.085426997, 56.01]
+    ],
+    [
+        [110.06444315, 5.023309975],
+        [113.182965984, 6.612276724],
+        [88.013568828, 56.01],
+        [84.085426997, 56.01]
+    ],
+    [
+        [120.06444315, 5.023309975],
+        [123.182965984, 6.612276724],
+        [98.013568828, 56.01],
+        [94.085426997, 56.01]
+    ],
+    [
+        [130.06444315, 5.023309975],
+        [133.182965984, 6.612276724],
+        [108.013568828, 56.01],
+        [104.085426997, 56.01]
+    ],
+    [
+        [140.06444315, 5.023309975],
+        [143.182965984, 6.612276724],
+        [118.013568828, 56.01],
+        [114.085426997, 56.01]
+    ],
+    [
+        [150.06444315, 5.023309975],
+        [153.182965984, 6.612276724],
+        [128.013568828, 56.01],
+        [124.085426997, 56.01]
+    ],
+    [
+        [160.06444315, 5.023309975],
+        [163.182965984, 6.612276724],
+        [138.013568828, 56.01],
+        [134.085426997, 56.01]
+    ],
+    [
+        [170.06444315, 5.023309975],
+        [173.182965984, 6.612276724],
+        [148.013568828, 56.01],
+        [144.085426997, 56.01]
+    ],
+    [
+        [180.06444315, 5.023309975],
+        [183.182965984, 6.612276724],
+        [158.013568828, 56.01],
+        [154.085426997, 56.01]
+    ],
+    [
+        [190.06444315, 5.023309975],
+        [193.182965984, 6.612276724],
+        [168.013568828, 56.01],
+        [164.085426997, 56.01]
+    ],
+    [
+        [200.06444315, 5.023309975],
+        [203.182965984, 6.612276724],
+        [178.013568828, 56.01],
+        [174.085426997, 56.01]
+    ],
+    [
+        [210.06444315, 5.023309975],
+        [213.182965984, 6.612276724],
+        [188.013568828, 56.01],
+        [184.085426997, 56.01]
+    ],
+    [
+        [220.06444315, 5.023309975],
+        [223.182965984, 6.612276724],
+        [198.013568828, 56.01],
+        [194.085426997, 56.01]
+    ],
+    [
+        [230.06444315, 5.023309975],
+        [233.182965984, 6.612276724],
+        [208.013568828, 56.01],
+        [204.085426997, 56.01]
+    ],
+    [
+        [240.06444315, 5.023309975],
+        [243.182965984, 6.612276724],
+        [218.013568828, 56.01],
+        [214.085426997, 56.01]
+    ],
+    [
+        [250.06444315, 5.023309975],
+        [253.182965984, 6.612276724],
+        [228.013568828, 56.01],
+        [224.085426997, 56.01]
+    ],
+    [
+        [260.06444315, 5.023309975],
+        [263.182965984, 6.612276724],
+        [238.013568828, 56.01],
+        [234.085426997, 56.01]
+    ],
+    [
+        [270.06444315, 5.023309975],
+        [273.182965984, 6.612276724],
+        [248.013568828, 56.01],
+        [244.085426997, 56.01]
+    ],
+    [
+        [280.06444315, 5.023309975],
+        [283.182965984, 6.612276724],
+        [258.013568828, 56.01],
+        [254.085426997, 56.01]
+    ]
+];
+
+// Section (X, Z) of the opening under each sheet; it reaches past the cavity roof and the seat plane, which it opens (24 profiles).
+THROAT_CUTTER_PROFILES = [
+    [
+        [50.08141543, 4.99],
+        [52.438300529, 4.99],
+        [51.930461596, 5.986690025],
+        [50.059347895, 5.033309975]
+    ],
+    [
+        [60.08141543, 4.99],
+        [62.438300529, 4.99],
+        [61.930461596, 5.986690025],
+        [60.059347895, 5.033309975]
+    ],
+    [
+        [70.08141543, 4.99],
+        [72.438300529, 4.99],
+        [71.930461596, 5.986690025],
+        [70.059347895, 5.033309975]
+    ],
+    [
+        [80.08141543, 4.99],
+        [82.438300529, 4.99],
+        [81.930461596, 5.986690025],
+        [80.059347895, 5.033309975]
+    ],
+    [
+        [90.08141543, 4.99],
+        [92.438300529, 4.99],
+        [91.930461596, 5.986690025],
+        [90.059347895, 5.033309975]
+    ],
+    [
+        [100.08141543, 4.99],
+        [102.438300529, 4.99],
+        [101.930461596, 5.986690025],
+        [100.059347895, 5.033309975]
+    ],
+    [
+        [110.08141543, 4.99],
+        [112.438300529, 4.99],
+        [111.930461596, 5.986690025],
+        [110.059347895, 5.033309975]
+    ],
+    [
+        [120.08141543, 4.99],
+        [122.438300529, 4.99],
+        [121.930461596, 5.986690025],
+        [120.059347895, 5.033309975]
+    ],
+    [
+        [130.08141543, 4.99],
+        [132.438300529, 4.99],
+        [131.930461596, 5.986690025],
+        [130.059347895, 5.033309975]
+    ],
+    [
+        [140.08141543, 4.99],
+        [142.438300529, 4.99],
+        [141.930461596, 5.986690025],
+        [140.059347895, 5.033309975]
+    ],
+    [
+        [150.08141543, 4.99],
+        [152.438300529, 4.99],
+        [151.930461596, 5.986690025],
+        [150.059347895, 5.033309975]
+    ],
+    [
+        [160.08141543, 4.99],
+        [162.438300529, 4.99],
+        [161.930461596, 5.986690025],
+        [160.059347895, 5.033309975]
+    ],
+    [
+        [170.08141543, 4.99],
+        [172.438300529, 4.99],
+        [171.930461596, 5.986690025],
+        [170.059347895, 5.033309975]
+    ],
+    [
+        [180.08141543, 4.99],
+        [182.438300529, 4.99],
+        [181.930461596, 5.986690025],
+        [180.059347895, 5.033309975]
+    ],
+    [
+        [190.08141543, 4.99],
+        [192.438300529, 4.99],
+        [191.930461596, 5.986690025],
+        [190.059347895, 5.033309975]
+    ],
+    [
+        [200.08141543, 4.99],
+        [202.438300529, 4.99],
+        [201.930461596, 5.986690025],
+        [200.059347895, 5.033309975]
+    ],
+    [
+        [210.08141543, 4.99],
+        [212.438300529, 4.99],
+        [211.930461596, 5.986690025],
+        [210.059347895, 5.033309975]
+    ],
+    [
+        [220.08141543, 4.99],
+        [222.438300529, 4.99],
+        [221.930461596, 5.986690025],
+        [220.059347895, 5.033309975]
+    ],
+    [
+        [230.08141543, 4.99],
+        [232.438300529, 4.99],
+        [231.930461596, 5.986690025],
+        [230.059347895, 5.033309975]
+    ],
+    [
+        [240.08141543, 4.99],
+        [242.438300529, 4.99],
+        [241.930461596, 5.986690025],
+        [240.059347895, 5.033309975]
+    ],
+    [
+        [250.08141543, 4.99],
+        [252.438300529, 4.99],
+        [251.930461596, 5.986690025],
+        [250.059347895, 5.033309975]
+    ],
+    [
+        [260.08141543, 4.99],
+        [262.438300529, 4.99],
+        [261.930461596, 5.986690025],
+        [260.059347895, 5.033309975]
+    ],
+    [
+        [270.08141543, 4.99],
+        [272.438300529, 4.99],
+        [271.930461596, 5.986690025],
+        [270.059347895, 5.033309975]
+    ],
+    [
+        [280.08141543, 4.99],
+        [282.438300529, 4.99],
+        [281.930461596, 5.986690025],
+        [280.059347895, 5.033309975]
+    ]
 ];
 
 // Outline (X, Z) of the driver compartment; it reaches past the back face and below the underside, which it opens.
-COMPARTMENT_CUTTER_PROFILE = [[0.29, 5.59], [9.95, 5.59], [9.95, 44.95], [0.29, 54.61]];
+COMPARTMENT_CUTTER_PROFILE = [[0.29, 3.59], [9.95, 3.59], [9.95, 44.95], [0.29, 54.61]];
 
 // Outline (X, Z) of a connector notch; it reaches past the back face, which it opens.
 CONNECTOR_NOTCH_CUTTER_PROFILE = [[0.29, 19.8], [7.15, 19.8], [7.15, 36.4], [0.29, 43.26]];
@@ -1338,83 +1720,83 @@ DRIVER_SCREW_HOLES = [
 ];
 
 // Box of the wire window through the compartment wall.
-WIRE_WINDOW = [[9.95, 11.55], [-10.5, 10.5], [5.6, 10.0]];
+WIRE_WINDOW = [[9.95, 11.55], [-10.5, 10.5], [3.6, 10.0]];
 
-// Z levels of the cut regions that define the printed pieces: below the body, card seat, wall top, just above it.
-CUT_LEVELS = [-14.4, 10.0, 56.0, 56.01];
+// Z levels of the cut regions that define the printed pieces: below the body, start of the lean, wall top, just above it.
+CUT_LEVELS = [-16.4, 7.840335836, 56.0, 56.01];
 
 // Plan outlines (X, Y) of the region behind the cut, one per level of CUT_LEVELS (the back piece's cut, JOINT_GAP behind the front piece's).
 BACK_CUT_RINGS = [
     [
         [-19.7, -53.635],
-        [164.364101615, -53.635],
-        [164.364101615, -33.635],
-        [164.364101615, -33.035],
-        [164.964101615, -32.435],
-        [164.964101615, -31.435],
-        [164.364101615, -30.835],
-        [164.364101615, -30.235],
-        [164.364101615, 30.235],
-        [164.364101615, 30.835],
-        [164.964101615, 31.435],
-        [164.964101615, 32.435],
-        [164.364101615, 33.035],
-        [164.364101615, 33.635],
-        [164.364101615, 53.635],
+        [165.493167698, -53.635],
+        [165.493167698, -33.635],
+        [165.493167698, -33.035],
+        [166.093167698, -32.435],
+        [166.093167698, -31.435],
+        [165.493167698, -30.835],
+        [165.493167698, -30.235],
+        [165.493167698, 30.235],
+        [165.493167698, 30.835],
+        [166.093167698, 31.435],
+        [166.093167698, 32.435],
+        [165.493167698, 33.035],
+        [165.493167698, 33.635],
+        [165.493167698, 53.635],
         [-19.7, 53.635]
     ],
     [
         [-19.7, -53.635],
-        [164.364101615, -53.635],
-        [164.364101615, -33.635],
-        [164.364101615, -33.035],
-        [164.964101615, -32.435],
-        [164.964101615, -31.435],
-        [164.364101615, -30.835],
-        [164.364101615, -30.235],
-        [164.364101615, 30.235],
-        [164.364101615, 30.835],
-        [164.964101615, 31.435],
-        [164.964101615, 32.435],
-        [164.364101615, 33.035],
-        [164.364101615, 33.635],
-        [164.364101615, 53.635],
+        [165.493167698, -53.635],
+        [165.493167698, -33.635],
+        [165.493167698, -33.035],
+        [166.093167698, -32.435],
+        [166.093167698, -31.435],
+        [165.493167698, -30.835],
+        [165.493167698, -30.235],
+        [165.493167698, 30.235],
+        [165.493167698, 30.835],
+        [166.093167698, 31.435],
+        [166.093167698, 32.435],
+        [165.493167698, 33.035],
+        [165.493167698, 33.635],
+        [165.493167698, 53.635],
         [-19.7, 53.635]
     ],
     [
         [-19.7, -53.635],
-        [137.805989232, -53.635],
-        [137.805989232, -33.635],
-        [137.805989232, -33.035],
-        [138.405989232, -32.435],
-        [138.405989232, -31.435],
-        [137.805989232, -30.835],
-        [137.805989232, -30.235],
-        [137.805989232, 30.235],
-        [137.805989232, 30.835],
-        [138.405989232, 31.435],
-        [138.405989232, 32.435],
-        [137.805989232, 33.035],
-        [137.805989232, 33.635],
-        [137.805989232, 53.635],
+        [140.954593167, -53.635],
+        [140.954593167, -33.635],
+        [140.954593167, -33.035],
+        [141.554593167, -32.435],
+        [141.554593167, -31.435],
+        [140.954593167, -30.835],
+        [140.954593167, -30.235],
+        [140.954593167, 30.235],
+        [140.954593167, 30.835],
+        [141.554593167, 31.435],
+        [141.554593167, 32.435],
+        [140.954593167, 33.035],
+        [140.954593167, 33.635],
+        [140.954593167, 53.635],
         [-19.7, 53.635]
     ],
     [
         [-19.7, -53.635],
-        [137.80021573, -53.635],
-        [137.80021573, -33.635],
-        [137.80021573, -33.035],
-        [138.40021573, -32.435],
-        [138.40021573, -31.435],
-        [137.80021573, -30.835],
-        [137.80021573, -30.235],
-        [137.80021573, 30.235],
-        [137.80021573, 30.835],
-        [138.40021573, 31.435],
-        [138.40021573, 32.435],
-        [137.80021573, 33.035],
-        [137.80021573, 33.635],
-        [137.80021573, 53.635],
+        [140.949497912, -53.635],
+        [140.949497912, -33.635],
+        [140.949497912, -33.035],
+        [141.549497912, -32.435],
+        [141.549497912, -31.435],
+        [140.949497912, -30.835],
+        [140.949497912, -30.235],
+        [140.949497912, 30.235],
+        [140.949497912, 30.835],
+        [141.549497912, 31.435],
+        [141.549497912, 32.435],
+        [140.949497912, 33.035],
+        [140.949497912, 33.635],
+        [140.949497912, 53.635],
         [-19.7, 53.635]
     ]
 ];
@@ -1422,100 +1804,94 @@ BACK_CUT_RINGS = [
 // Plan outlines (X, Y) of the region in front of the cut, one per level of CUT_LEVELS.
 FRONT_CUT_RINGS = [
     [
-        [164.464101615, -53.635],
+        [165.593167698, -53.635],
         [308.7, -53.635],
         [308.7, 53.635],
-        [164.464101615, 53.635],
-        [164.464101615, 33.635],
-        [164.464101615, 33.035],
-        [165.064101615, 32.435],
-        [165.064101615, 31.435],
-        [164.464101615, 30.835],
-        [164.464101615, 30.235],
-        [164.464101615, -30.235],
-        [164.464101615, -30.835],
-        [165.064101615, -31.435],
-        [165.064101615, -32.435],
-        [164.464101615, -33.035],
-        [164.464101615, -33.635]
+        [165.593167698, 53.635],
+        [165.593167698, 33.635],
+        [165.593167698, 33.035],
+        [166.193167698, 32.435],
+        [166.193167698, 31.435],
+        [165.593167698, 30.835],
+        [165.593167698, 30.235],
+        [165.593167698, -30.235],
+        [165.593167698, -30.835],
+        [166.193167698, -31.435],
+        [166.193167698, -32.435],
+        [165.593167698, -33.035],
+        [165.593167698, -33.635]
     ],
     [
-        [164.464101615, -53.635],
+        [165.593167698, -53.635],
         [308.7, -53.635],
         [308.7, 53.635],
-        [164.464101615, 53.635],
-        [164.464101615, 33.635],
-        [164.464101615, 33.035],
-        [165.064101615, 32.435],
-        [165.064101615, 31.435],
-        [164.464101615, 30.835],
-        [164.464101615, 30.235],
-        [164.464101615, -30.235],
-        [164.464101615, -30.835],
-        [165.064101615, -31.435],
-        [165.064101615, -32.435],
-        [164.464101615, -33.035],
-        [164.464101615, -33.635]
+        [165.593167698, 53.635],
+        [165.593167698, 33.635],
+        [165.593167698, 33.035],
+        [166.193167698, 32.435],
+        [166.193167698, 31.435],
+        [165.593167698, 30.835],
+        [165.593167698, 30.235],
+        [165.593167698, -30.235],
+        [165.593167698, -30.835],
+        [166.193167698, -31.435],
+        [166.193167698, -32.435],
+        [165.593167698, -33.035],
+        [165.593167698, -33.635]
     ],
     [
-        [137.905989232, -53.635],
+        [141.054593167, -53.635],
         [308.7, -53.635],
         [308.7, 53.635],
-        [137.905989232, 53.635],
-        [137.905989232, 33.635],
-        [137.905989232, 33.035],
-        [138.505989232, 32.435],
-        [138.505989232, 31.435],
-        [137.905989232, 30.835],
-        [137.905989232, 30.235],
-        [137.905989232, -30.235],
-        [137.905989232, -30.835],
-        [138.505989232, -31.435],
-        [138.505989232, -32.435],
-        [137.905989232, -33.035],
-        [137.905989232, -33.635]
+        [141.054593167, 53.635],
+        [141.054593167, 33.635],
+        [141.054593167, 33.035],
+        [141.654593167, 32.435],
+        [141.654593167, 31.435],
+        [141.054593167, 30.835],
+        [141.054593167, 30.235],
+        [141.054593167, -30.235],
+        [141.054593167, -30.835],
+        [141.654593167, -31.435],
+        [141.654593167, -32.435],
+        [141.054593167, -33.035],
+        [141.054593167, -33.635]
     ],
     [
-        [137.90021573, -53.635],
+        [141.049497912, -53.635],
         [308.7, -53.635],
         [308.7, 53.635],
-        [137.90021573, 53.635],
-        [137.90021573, 33.635],
-        [137.90021573, 33.035],
-        [138.50021573, 32.435],
-        [138.50021573, 31.435],
-        [137.90021573, 30.835],
-        [137.90021573, 30.235],
-        [137.90021573, -30.235],
-        [137.90021573, -30.835],
-        [138.50021573, -31.435],
-        [138.50021573, -32.435],
-        [137.90021573, -33.035],
-        [137.90021573, -33.635]
+        [141.049497912, 53.635],
+        [141.049497912, 33.635],
+        [141.049497912, 33.035],
+        [141.649497912, 32.435],
+        [141.649497912, 31.435],
+        [141.049497912, 30.835],
+        [141.049497912, 30.235],
+        [141.049497912, -30.235],
+        [141.049497912, -30.835],
+        [141.649497912, -31.435],
+        [141.649497912, -32.435],
+        [141.049497912, -33.035],
+        [141.049497912, -33.635]
     ]
 ];
 
-// Slots whose light pipes belong to the back piece.
-BACK_PIECE_SLOTS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
-
-// Slots whose light pipes belong to the front piece.
-FRONT_PIECE_SLOTS = [12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23];
-
 // Boxes of the rails and the foot blocks of the tray (nine boxes) before the wire gaps are cut: two side rails, two rails beside the driver compartment, front rail, board rail, wall rail, two foot blocks.
 RAIL_SOLIDS = [
-    [[9.95, 288.7], [30.235, 33.635], [0.0, 5.6]],
-    [[9.95, 288.7], [-33.635, -30.235], [0.0, 5.6]],
-    [[0.3, 9.95], [31.7, 33.635], [0.0, 5.6]],
-    [[0.3, 9.95], [-33.635, -31.7], [0.0, 5.6]],
-    [[286.9, 288.7], [-30.235, 30.235], [0.0, 5.6]],
+    [[9.95, 288.7], [30.235, 33.635], [0.0, 3.6]],
+    [[9.95, 288.7], [-33.635, -30.235], [0.0, 3.6]],
+    [[0.3, 9.95], [31.7, 33.635], [0.0, 3.6]],
+    [[0.3, 9.95], [-33.635, -31.7], [0.0, 3.6]],
+    [[286.9, 288.7], [-30.235, 30.235], [0.0, 3.6]],
     [[0.3, 43.5], [10.5, 33.635], [0.0, 4.6]],
     [[0.3, 43.5], [-33.635, -10.5], [0.0, 4.6]],
-    [[43.5, 45.1], [-30.235, 30.235], [0.0, 5.6]],
-    [[9.95, 11.55], [-30.235, 30.235], [0.0, 5.6]]
+    [[43.5, 45.1], [-30.235, 30.235], [0.0, 3.6]],
+    [[9.95, 11.55], [-30.235, 30.235], [0.0, 3.6]]
 ];
 
 // Boxes of the two wire gaps (the board rail and the wall rail), over the full height of the rails and past it in every direction, so that they cut the rails alone.
-RAIL_GAP_CUTTERS = [[[43.49, 45.11], [-10.5, 10.5], [-0.01, 5.61]], [[9.94, 11.56], [-10.5, 10.5], [-0.01, 5.61]]];
+RAIL_GAP_CUTTERS = [[[43.49, 45.11], [-10.5, 10.5], [-0.01, 3.61]], [[9.94, 11.56], [-10.5, 10.5], [-0.01, 3.61]]];
 
 // Row-frame X of the origin of the LED board A frame.
 BOARD_A_ORIGIN_X = 46.1;
@@ -1584,10 +1960,10 @@ EDGE_PADS = [
 
 // The four solder links across the seam, on the back faces of the boards, as boxes (row frame).
 SEAM_LINK_BOXES = [
-    [[164.5, 167.5], [8.49, 9.29], [3.05, 3.95]],
-    [[164.5, 167.5], [3.41, 4.21], [3.05, 3.95]],
-    [[164.5, 167.5], [-1.67, -0.87], [3.05, 3.95]],
-    [[164.5, 167.5], [-6.75, -5.95], [3.05, 3.95]]
+    [[164.5, 167.5], [8.49, 9.29], [1.05, 1.95]],
+    [[164.5, 167.5], [3.41, 4.21], [1.05, 1.95]],
+    [[164.5, 167.5], [-1.67, -0.87], [1.05, 1.95]],
+    [[164.5, 167.5], [-6.75, -5.95], [1.05, 1.95]]
 ];
 
 // The driver board as a box (row frame).
@@ -1610,14 +1986,14 @@ DRIVER_LINK_PADS = [
 
 // Driver link wires: [net, row Y, diameter, [[X, Z] of the four centre line points]].
 DRIVER_WIRES = [
-    ["L0", 8.89, 0.8, [[8.5, 6.65], [13.05, 6.65], [17.05, 3.55], [48.4, 3.55]]],
-    ["P0", 6.35, 0.8, [[8.5, 6.65], [13.05, 6.65], [17.05, 3.55], [48.4, 3.55]]],
-    ["L1", 3.81, 0.8, [[8.5, 6.65], [13.05, 6.65], [17.05, 3.55], [48.4, 3.55]]],
-    ["P1", 1.27, 0.8, [[8.5, 6.65], [13.05, 6.65], [17.05, 3.55], [48.4, 3.55]]],
-    ["L2", -1.27, 0.8, [[8.5, 6.65], [13.05, 6.65], [17.05, 3.55], [48.4, 3.55]]],
-    ["P2", -3.81, 0.8, [[8.5, 6.65], [13.05, 6.65], [17.05, 3.55], [48.4, 3.55]]],
-    ["L3", -6.35, 0.8, [[8.5, 6.65], [13.05, 6.65], [17.05, 3.55], [48.4, 3.55]]],
-    ["P3", -8.89, 0.8, [[8.5, 6.65], [13.05, 6.65], [17.05, 3.55], [48.4, 3.55]]]
+    ["L0", 8.89, 0.8, [[8.5, 6.65], [13.05, 6.65], [17.05, 1.55], [48.4, 1.55]]],
+    ["P0", 6.35, 0.8, [[8.5, 6.65], [13.05, 6.65], [17.05, 1.55], [48.4, 1.55]]],
+    ["L1", 3.81, 0.8, [[8.5, 6.65], [13.05, 6.65], [17.05, 1.55], [48.4, 1.55]]],
+    ["P1", 1.27, 0.8, [[8.5, 6.65], [13.05, 6.65], [17.05, 1.55], [48.4, 1.55]]],
+    ["L2", -1.27, 0.8, [[8.5, 6.65], [13.05, 6.65], [17.05, 1.55], [48.4, 1.55]]],
+    ["P2", -3.81, 0.8, [[8.5, 6.65], [13.05, 6.65], [17.05, 1.55], [48.4, 1.55]]],
+    ["L3", -6.35, 0.8, [[8.5, 6.65], [13.05, 6.65], [17.05, 1.55], [48.4, 1.55]]],
+    ["P3", -8.89, 0.8, [[8.5, 6.65], [13.05, 6.65], [17.05, 1.55], [48.4, 1.55]]]
 ];
 
 // Driver board components from pcb/driver_board/placement.json: [reference, centre x, centre y, size x, size y, height] (driver board frame).
@@ -1692,68 +2068,68 @@ CHAIN_HEADER_JOINT_RODS = [
 // The 6 fasteners of LED board A, each [insert rod, screw shaft rod, screw head rod].
 FASTENERS_BOARD_A = [
     [
-        [[56.0, -20.0, 5.6], [56.0, -20.0, 8.6], 2.8],
-        [[56.0, -20.0, 4.0], [56.0, -20.0, 8.0], 2.0],
-        [[56.0, -20.0, 2.4], [56.0, -20.0, 4.0], 4.0]
+        [[56.0, -20.0, 3.6], [56.0, -20.0, 6.6], 2.8],
+        [[56.0, -20.0, 2.0], [56.0, -20.0, 6.0], 2.0],
+        [[56.0, -20.0, 0.8], [56.0, -20.0, 2.0], 4.0]
     ],
     [
-        [[56.0, 20.0, 5.6], [56.0, 20.0, 8.6], 2.8],
-        [[56.0, 20.0, 4.0], [56.0, 20.0, 8.0], 2.0],
-        [[56.0, 20.0, 2.4], [56.0, 20.0, 4.0], 4.0]
+        [[56.0, 20.0, 3.6], [56.0, 20.0, 6.6], 2.8],
+        [[56.0, 20.0, 2.0], [56.0, 20.0, 6.0], 2.0],
+        [[56.0, 20.0, 0.8], [56.0, 20.0, 2.0], 4.0]
     ],
     [
-        [[106.0, -20.0, 5.6], [106.0, -20.0, 8.6], 2.8],
-        [[106.0, -20.0, 4.0], [106.0, -20.0, 8.0], 2.0],
-        [[106.0, -20.0, 2.4], [106.0, -20.0, 4.0], 4.0]
+        [[106.0, -20.0, 3.6], [106.0, -20.0, 6.6], 2.8],
+        [[106.0, -20.0, 2.0], [106.0, -20.0, 6.0], 2.0],
+        [[106.0, -20.0, 0.8], [106.0, -20.0, 2.0], 4.0]
     ],
     [
-        [[106.0, 20.0, 5.6], [106.0, 20.0, 8.6], 2.8],
-        [[106.0, 20.0, 4.0], [106.0, 20.0, 8.0], 2.0],
-        [[106.0, 20.0, 2.4], [106.0, 20.0, 4.0], 4.0]
+        [[106.0, 20.0, 3.6], [106.0, 20.0, 6.6], 2.8],
+        [[106.0, 20.0, 2.0], [106.0, 20.0, 6.0], 2.0],
+        [[106.0, 20.0, 0.8], [106.0, 20.0, 2.0], 4.0]
     ],
     [
-        [[156.0, -20.0, 5.6], [156.0, -20.0, 8.6], 2.8],
-        [[156.0, -20.0, 4.0], [156.0, -20.0, 8.0], 2.0],
-        [[156.0, -20.0, 2.4], [156.0, -20.0, 4.0], 4.0]
+        [[156.0, -20.0, 3.6], [156.0, -20.0, 6.6], 2.8],
+        [[156.0, -20.0, 2.0], [156.0, -20.0, 6.0], 2.0],
+        [[156.0, -20.0, 0.8], [156.0, -20.0, 2.0], 4.0]
     ],
     [
-        [[156.0, 20.0, 5.6], [156.0, 20.0, 8.6], 2.8],
-        [[156.0, 20.0, 4.0], [156.0, 20.0, 8.0], 2.0],
-        [[156.0, 20.0, 2.4], [156.0, 20.0, 4.0], 4.0]
+        [[156.0, 20.0, 3.6], [156.0, 20.0, 6.6], 2.8],
+        [[156.0, 20.0, 2.0], [156.0, 20.0, 6.0], 2.0],
+        [[156.0, 20.0, 0.8], [156.0, 20.0, 2.0], 4.0]
     ]
 ];
 
 // The 6 fasteners of LED board B, each [insert rod, screw shaft rod, screw head rod].
 FASTENERS_BOARD_B = [
     [
-        [[176.0, -20.0, 5.6], [176.0, -20.0, 8.6], 2.8],
-        [[176.0, -20.0, 4.0], [176.0, -20.0, 8.0], 2.0],
-        [[176.0, -20.0, 2.4], [176.0, -20.0, 4.0], 4.0]
+        [[176.0, -20.0, 3.6], [176.0, -20.0, 6.6], 2.8],
+        [[176.0, -20.0, 2.0], [176.0, -20.0, 6.0], 2.0],
+        [[176.0, -20.0, 0.8], [176.0, -20.0, 2.0], 4.0]
     ],
     [
-        [[176.0, 20.0, 5.6], [176.0, 20.0, 8.6], 2.8],
-        [[176.0, 20.0, 4.0], [176.0, 20.0, 8.0], 2.0],
-        [[176.0, 20.0, 2.4], [176.0, 20.0, 4.0], 4.0]
+        [[176.0, 20.0, 3.6], [176.0, 20.0, 6.6], 2.8],
+        [[176.0, 20.0, 2.0], [176.0, 20.0, 6.0], 2.0],
+        [[176.0, 20.0, 0.8], [176.0, 20.0, 2.0], 4.0]
     ],
     [
-        [[226.0, -20.0, 5.6], [226.0, -20.0, 8.6], 2.8],
-        [[226.0, -20.0, 4.0], [226.0, -20.0, 8.0], 2.0],
-        [[226.0, -20.0, 2.4], [226.0, -20.0, 4.0], 4.0]
+        [[226.0, -20.0, 3.6], [226.0, -20.0, 6.6], 2.8],
+        [[226.0, -20.0, 2.0], [226.0, -20.0, 6.0], 2.0],
+        [[226.0, -20.0, 0.8], [226.0, -20.0, 2.0], 4.0]
     ],
     [
-        [[226.0, 20.0, 5.6], [226.0, 20.0, 8.6], 2.8],
-        [[226.0, 20.0, 4.0], [226.0, 20.0, 8.0], 2.0],
-        [[226.0, 20.0, 2.4], [226.0, 20.0, 4.0], 4.0]
+        [[226.0, 20.0, 3.6], [226.0, 20.0, 6.6], 2.8],
+        [[226.0, 20.0, 2.0], [226.0, 20.0, 6.0], 2.0],
+        [[226.0, 20.0, 0.8], [226.0, 20.0, 2.0], 4.0]
     ],
     [
-        [[276.0, -20.0, 5.6], [276.0, -20.0, 8.6], 2.8],
-        [[276.0, -20.0, 4.0], [276.0, -20.0, 8.0], 2.0],
-        [[276.0, -20.0, 2.4], [276.0, -20.0, 4.0], 4.0]
+        [[276.0, -20.0, 3.6], [276.0, -20.0, 6.6], 2.8],
+        [[276.0, -20.0, 2.0], [276.0, -20.0, 6.0], 2.0],
+        [[276.0, -20.0, 0.8], [276.0, -20.0, 2.0], 4.0]
     ],
     [
-        [[276.0, 20.0, 5.6], [276.0, 20.0, 8.6], 2.8],
-        [[276.0, 20.0, 4.0], [276.0, 20.0, 8.0], 2.0],
-        [[276.0, 20.0, 2.4], [276.0, 20.0, 4.0], 4.0]
+        [[276.0, 20.0, 3.6], [276.0, 20.0, 6.6], 2.8],
+        [[276.0, 20.0, 2.0], [276.0, 20.0, 6.0], 2.0],
+        [[276.0, 20.0, 0.8], [276.0, 20.0, 2.0], 4.0]
     ]
 ];
 
@@ -2116,6 +2492,164 @@ CONTROLLER_PROGRAM_SOCKET = [
         [[5.26, 5.9], [-9.2, -8.56], [44.13, 50.14]]
     ]
 ];
+
+// Controller tray: Z levels of the cut regions of its middle and front piece.
+CONTROLLER_CUT_LEVELS = [-14.4, 10.0, 56.0, 56.01];
+
+// Controller tray: plan outlines (X, Y) of the region behind that cut, one per level.
+CONTROLLER_BACK_CUT_RINGS = [
+    [
+        [-19.7, -53.635],
+        [164.364101615, -53.635],
+        [164.364101615, -33.635],
+        [164.364101615, -33.035],
+        [164.964101615, -32.435],
+        [164.964101615, -31.435],
+        [164.364101615, -30.835],
+        [164.364101615, -30.235],
+        [164.364101615, 30.235],
+        [164.364101615, 30.835],
+        [164.964101615, 31.435],
+        [164.964101615, 32.435],
+        [164.364101615, 33.035],
+        [164.364101615, 33.635],
+        [164.364101615, 53.635],
+        [-19.7, 53.635]
+    ],
+    [
+        [-19.7, -53.635],
+        [164.364101615, -53.635],
+        [164.364101615, -33.635],
+        [164.364101615, -33.035],
+        [164.964101615, -32.435],
+        [164.964101615, -31.435],
+        [164.364101615, -30.835],
+        [164.364101615, -30.235],
+        [164.364101615, 30.235],
+        [164.364101615, 30.835],
+        [164.964101615, 31.435],
+        [164.964101615, 32.435],
+        [164.364101615, 33.035],
+        [164.364101615, 33.635],
+        [164.364101615, 53.635],
+        [-19.7, 53.635]
+    ],
+    [
+        [-19.7, -53.635],
+        [137.805989232, -53.635],
+        [137.805989232, -33.635],
+        [137.805989232, -33.035],
+        [138.405989232, -32.435],
+        [138.405989232, -31.435],
+        [137.805989232, -30.835],
+        [137.805989232, -30.235],
+        [137.805989232, 30.235],
+        [137.805989232, 30.835],
+        [138.405989232, 31.435],
+        [138.405989232, 32.435],
+        [137.805989232, 33.035],
+        [137.805989232, 33.635],
+        [137.805989232, 53.635],
+        [-19.7, 53.635]
+    ],
+    [
+        [-19.7, -53.635],
+        [137.80021573, -53.635],
+        [137.80021573, -33.635],
+        [137.80021573, -33.035],
+        [138.40021573, -32.435],
+        [138.40021573, -31.435],
+        [137.80021573, -30.835],
+        [137.80021573, -30.235],
+        [137.80021573, 30.235],
+        [137.80021573, 30.835],
+        [138.40021573, 31.435],
+        [138.40021573, 32.435],
+        [137.80021573, 33.035],
+        [137.80021573, 33.635],
+        [137.80021573, 53.635],
+        [-19.7, 53.635]
+    ]
+];
+
+// Controller tray: plan outlines (X, Y) of the region in front of that cut, one per level.
+CONTROLLER_FRONT_CUT_RINGS = [
+    [
+        [164.464101615, -53.635],
+        [308.7, -53.635],
+        [308.7, 53.635],
+        [164.464101615, 53.635],
+        [164.464101615, 33.635],
+        [164.464101615, 33.035],
+        [165.064101615, 32.435],
+        [165.064101615, 31.435],
+        [164.464101615, 30.835],
+        [164.464101615, 30.235],
+        [164.464101615, -30.235],
+        [164.464101615, -30.835],
+        [165.064101615, -31.435],
+        [165.064101615, -32.435],
+        [164.464101615, -33.035],
+        [164.464101615, -33.635]
+    ],
+    [
+        [164.464101615, -53.635],
+        [308.7, -53.635],
+        [308.7, 53.635],
+        [164.464101615, 53.635],
+        [164.464101615, 33.635],
+        [164.464101615, 33.035],
+        [165.064101615, 32.435],
+        [165.064101615, 31.435],
+        [164.464101615, 30.835],
+        [164.464101615, 30.235],
+        [164.464101615, -30.235],
+        [164.464101615, -30.835],
+        [165.064101615, -31.435],
+        [165.064101615, -32.435],
+        [164.464101615, -33.035],
+        [164.464101615, -33.635]
+    ],
+    [
+        [137.905989232, -53.635],
+        [308.7, -53.635],
+        [308.7, 53.635],
+        [137.905989232, 53.635],
+        [137.905989232, 33.635],
+        [137.905989232, 33.035],
+        [138.505989232, 32.435],
+        [138.505989232, 31.435],
+        [137.905989232, 30.835],
+        [137.905989232, 30.235],
+        [137.905989232, -30.235],
+        [137.905989232, -30.835],
+        [138.505989232, -31.435],
+        [138.505989232, -32.435],
+        [137.905989232, -33.035],
+        [137.905989232, -33.635]
+    ],
+    [
+        [137.90021573, -53.635],
+        [308.7, -53.635],
+        [308.7, 53.635],
+        [137.90021573, 53.635],
+        [137.90021573, 33.635],
+        [137.90021573, 33.035],
+        [138.50021573, 32.435],
+        [138.50021573, 31.435],
+        [137.90021573, 30.835],
+        [137.90021573, 30.235],
+        [137.90021573, -30.235],
+        [137.90021573, -30.835],
+        [138.50021573, -31.435],
+        [138.50021573, -32.435],
+        [137.90021573, -33.035],
+        [137.90021573, -33.635]
+    ]
+];
+
+// Controller tray: box of the wire window through the compartment wall.
+CONTROLLER_WIRE_WINDOW = [[9.95, 11.55], [-10.5, 10.5], [5.6, 10.0]];
 
 // Controller tray: what the side walls and rails are clipped to for the middle and front piece.
 CONTROLLER_CARD_PART_CLIP_BOX = [[11.65, 293.7], [-38.635, 38.635], [-5.0, 61.0]];

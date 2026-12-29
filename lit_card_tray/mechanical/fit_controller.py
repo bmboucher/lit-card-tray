@@ -285,7 +285,7 @@ def _card_part_standing_area(piece: models.ControllerPieceId) -> float:
     union = (union ^ card_part) - manifold3d.CrossSection.batch_boolean(openings, manifold3d.OpType.Add)
     union = manifold3d.CrossSection.batch_boolean([union, fit_plan.box_plan(battery_bay.tongue_box())], manifold3d.OpType.Add)
     regular = models.PieceId.BACK if piece == models.ControllerPieceId.MIDDLE else models.PieceId.FRONT
-    area = float((union ^ fit_plan.piece_region(regular, constants.BOX_FLOOR_Z)).area())
+    area = float((union ^ fit_plan.piece_region(regular, constants.BOX_FLOOR_Z, joints.controller_cut())).area())
     if piece != models.ControllerPieceId.MIDDLE:
         return area
     # The region of a piece ends at the faces of the tray; the tip of the tongue reaches past the +Y face.
@@ -320,7 +320,7 @@ def _joint_checks(model: fit_assembly.Assembly) -> list[mech_models.CheckResult]
         fit_results.equals(
             "controller tray pieces: smallest distance between them",
             solids.min_gap(back, front),
-            joints.smallest_piece_distance(),
+            joints.smallest_piece_distance(joints.controller_cut()),
             fit_results.ROUND_TOLERANCE_MM,
         ),
     ]
@@ -329,7 +329,7 @@ def _joint_checks(model: fit_assembly.Assembly) -> list[mech_models.CheckResult]
 def _cut_gap(
     label: str, back: solids.Solid, front: solids.Solid, y_range: solids.Range, z_range: solids.Range
 ) -> mech_models.Labelled:
-    cut = joints.split_x()
+    cut = joints.controller_cut().x
     strip = solids.clip(solids.union([back, front]), x_range=(cut - _CUT_PROBE, cut + _CUT_PROBE), y_range=y_range, z_range=z_range)
     ordered = solids.pieces_by_x(strip)
     gap = solids.bounds(ordered[1]).low[0] - solids.bounds(ordered[0]).high[0] if len(ordered) == 2 else float("nan")
@@ -542,8 +542,9 @@ def _side_rays(
 ) -> tuple[int, int]:
     """Rays along Y at every point of a grid over one side face: how many were classified, and how many of those see
     something else than ``expected`` (open or closed)."""
-    cut_low = joints.split_x() - constants.WALL_TOP_Z * numpy.tan(numpy.radians(constants.LEAN_ANGLE))
-    cut_high = joints.split_x() + constants.JOINT_KEY_DEPTH
+    cut = joints.controller_cut()
+    cut_low = cut.x - constants.WALL_TOP_Z * numpy.tan(numpy.radians(cut.lean))
+    cut_high = cut.x + constants.JOINT_KEY_DEPTH
     count = 0
     wrong = 0
     for position_x in numpy.arange(constants.TRAY_START_X + _SIDE_STEP / 2, constants.TRAY_END_X, _SIDE_STEP):

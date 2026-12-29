@@ -114,6 +114,6 @@ def _led_fastener(board: models.LedBoardId, hole: models.Cylinder) -> models.Fas
             constants.SCREW_HEAD_DIAMETER,
             position_x,
             position_y,
-            models.Span(start=board_bottom - constants.SCREW_HEAD_HEIGHT, end=board_bottom),
+            models.Span(start=board_bottom - constants.LED_SCREW_HEAD_MEASURED_HEIGHT, end=board_bottom),
         ),
     )

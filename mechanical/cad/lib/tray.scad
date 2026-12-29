@@ -1,8 +1,11 @@
 // tray.scad - the leaning-slot tray and its two printed pieces, in the row frame (X, Y, Z).
 //
-// The tray is designed as one shape: a back block, a floor zone and 23 leaning dividers between two side
-// walls, a solid front block, a hollow under the first divider, and a closed driver compartment in the
-// back block. Under the floor zone's underside (Z = BODY_BOTTOM_Z) it has a foot of rails and foot blocks
+// The tray is designed as one shape: a back block, a floor with a sawtooth of seat ramps between two side
+// walls, a solid front block, a hollow under the back block, and a closed driver compartment in the
+// back block. The slots are separated by acrylic sheets, which are not printed: each slides into a groove
+// in both side walls and into a slot through the floor, and stands on the floor over the LEDs of one slot.
+// Under each sheet a narrow opening runs through the floor into the LED cavity. Under the floor's
+// underside (Z = BODY_BOTTOM_Z) the tray has a foot of rails and foot blocks
 // (nine boxes) that stand on the box floor (Z = 0): a rail under each side wall (beside the driver
 // compartment only as thick as the thinner walls there), rails across the tray under the compartment wall,
 // behind the LED board compartment, and at its front end, and two foot blocks in the open space between
@@ -11,8 +14,8 @@
 // compartment wall and at the back of the LED board compartment have a gap for the wire window, as wide as
 // the passage. The two lower lugs of the driver board reach down to the box floor. Two connector notches go
 // through the side walls beside the driver compartment, and two solder reliefs go through the compartment
-// wall behind the rows of holes of the chain connectors. The shape is cut into two pieces at the rear face of divider D_12.
-// Each piece has an opaque BODY and translucent LIGHT PIPES (the tile of each slot and the seat ramp on it).
+// wall behind the rows of holes of the chain connectors. The shape is cut into two pieces parallel to the
+// sheets, between the grooves of sheets 11 and 12.
 //
 // The cards lean toward -X.
 //
@@ -26,7 +29,7 @@ use <common.scad>
 
 // ---------------------------------------------------------------- public ---
 
-// The opaque body of the whole tray, before it is cut into pieces: the body above the rails and the rails.
+// The body of the whole tray, before it is cut into pieces: the body above the rails and the rails.
 module tray_body() {
     union() {
         body_above_rails();
@@ -44,7 +47,10 @@ module body_above_rails() {
                         interior_solid();
                         interior_cutters();
                     }
-                    side_walls();
+                    difference() {
+                        side_walls();
+                        sheet_grooves();
+                    }
                 }
                 compartment_cutter();
             }
@@ -54,10 +60,9 @@ module body_above_rails() {
     }
 }
 
-// The translucent light pipes of the given slots of the whole tray.
-module tray_light_pipes(slots) {
-    for (slot_index = slots)
-        profile_prism(LIGHT_PIPE_PROFILES[slot_index], -INNER_HALF_WIDTH, INNER_HALF_WIDTH);
+// The acrylic sheet of one slot, as it stands in the tray (not a printed part).
+module divider_sheet(slot_index) {
+    profile_prism(SHEET_PROFILES[slot_index], -DIVIDER_SHEET_WIDTH / 2, DIVIDER_SHEET_WIDTH / 2);
 }
 
 // Everything behind the cut surface between the two pieces (the back piece's cut, JOINT_GAP behind the front's).
@@ -79,13 +84,6 @@ module tray_back_body() {
     }
 }
 
-module tray_back_light_pipes() {
-    intersection() {
-        tray_light_pipes(BACK_PIECE_SLOTS);
-        back_region();
-    }
-}
-
 // The front piece (far end): everything in front of the cut.
 module tray_front_body() {
     intersection() {
@@ -94,21 +92,12 @@ module tray_front_body() {
     }
 }
 
-module tray_front_light_pipes() {
-    intersection() {
-        tray_light_pipes(FRONT_PIECE_SLOTS);
-        front_region();
-    }
-}
-
 // --------------------------------------------------------------- the body ---
 
-// Back block, floor zone, dividers D_1 to D_23 and front block, between the side walls.
+// Back block, floor and front block, between the side walls.
 module interior_solid() {
     profile_prism(BACK_BLOCK_PROFILE, -INNER_HALF_WIDTH, INNER_HALF_WIDTH);
-    block(FLOOR_ZONE_X_SPAN, [-INNER_HALF_WIDTH, INNER_HALF_WIDTH], [BODY_BOTTOM_Z, CARD_SEAT_Z]);
-    for (outline = DIVIDER_PROFILES)
-        profile_prism(outline, -INNER_HALF_WIDTH, INNER_HALF_WIDTH);
+    profile_prism(FLOOR_PROFILE, -INNER_HALF_WIDTH, INNER_HALF_WIDTH);
     profile_prism(FRONT_BLOCK_PROFILE, -INNER_HALF_WIDTH, INNER_HALF_WIDTH);
 }
 
@@ -120,16 +109,21 @@ module side_walls() {
 
 // ---------------------------------------------------------------- cutters ---
 
-// What is cut out of the interior: the pockets of the light pipes, the LED cavities, the hollow and the
+// The grooves of the sheets in the two side walls.
+module sheet_grooves() {
+    for (outline = GROOVE_CUTTER_PROFILES)
+        for (y_span = both_sides(INNER_HALF_WIDTH - CUTTER_EPSILON, INNER_HALF_WIDTH + DIVIDER_GROOVE_DEPTH))
+            profile_prism(outline, y_span[0], y_span[1]);
+}
+
+// What is cut out of the interior: the LED cavities, the openings under the sheets, the hollow and the
 // insert holes of the LED boards. They reach past the side faces of the interior, which have no walls yet.
 module interior_cutters() {
     reach = INNER_HALF_WIDTH + CUTTER_EPSILON;
-    for (span = TILE_X_SPANS)
-        block(span, [-reach, reach], [RIB_TOP_Z, CARD_SEAT_Z]);
-    // Each cavity reaches CUTTER_EPSILON up into the pocket of its light pipe, so that the two cutters overlap.
     for (span = CAVITY_X_SPANS)
-        block(span, [-LED_CAVITY_WIDTH / 2, LED_CAVITY_WIDTH / 2],
-              [BODY_BOTTOM_Z - CUTTER_EPSILON, RIB_TOP_Z + CUTTER_EPSILON]);
+        block(span, [-LED_CAVITY_WIDTH / 2, LED_CAVITY_WIDTH / 2], [BODY_BOTTOM_Z - CUTTER_EPSILON, CAVITY_TOP_Z]);
+    for (outline = THROAT_CUTTER_PROFILES)
+        profile_prism(outline, -LED_CAVITY_WIDTH / 2, LED_CAVITY_WIDTH / 2);
     profile_prism(HOLLOW_CUTTER_PROFILE, -reach, reach);
     for (hole = LED_INSERT_HOLES)
         rod(hole, open_start = true);

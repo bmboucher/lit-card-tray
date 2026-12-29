@@ -5,8 +5,15 @@ import itertools
 from lit_card_tray import constants, models
 from lit_card_tray.layout import board, cards, check_boards, check_chain, check_controller, check_support, compartment, floor, frames, joints, profile, rim, wiring
 
-_MIN_DIVIDER_THICKNESS: float = 2.0
-_MIN_TILE_LEDGE: float = 0.8
+_MIN_BACK_WALL_THICKNESS: float = 2.0
+_MIN_SHEET_LEDGE: float = 0.5
+_MIN_GROOVE_CLEARANCE: float = 0.2
+_MIN_SHEET_IN_GROOVE_WIDTH: float = 0.1
+"""Smallest room left in the width of a groove by the thickest sheet."""
+_MIN_SHEET_IN_WALL: float = 1.0
+"""Smallest length by which each end of a sheet reaches into its side wall groove."""
+_MAX_SHEET_TIP_DROP: float = 0.1
+"""Largest distance of the tip of a finished sheet below the wall tops."""
 _MIN_RIB_LENGTH: float = 4.0
 _MIN_PILE_LID_CLEARANCE: float = 3.0
 _MIN_BACK_CARD_WALL_CLEARANCE: float = 1.0
@@ -28,7 +35,7 @@ _MIN_WIRE_BELOW_BOARD: float = 0.0
 _MIN_WIRE_PAD_OVERLAP: float = 0.5
 _MIN_KEY_SHOULDER_WIDTH: float = 0.4
 _MIN_KEY_DEPTH: float = 0.4
-_PRINTED_PIECE_COUNT: int = 4
+_PRINTED_PIECE_COUNT: int = 2
 
 
 def all_problems() -> list[str]:
@@ -69,31 +76,63 @@ def _check_slots() -> list[str]:
             slot_x = profile.slot_center_x(site.row_slot_index)
             found += check_support.equal(f"LED of board {board_id} slot {site.slot_index} against its row slot", site.led_center.x, slot_x)
             found += check_support.equal(f"resistor of board {board_id} slot {site.slot_index} against its row slot", site.resistor_center.x, slot_x)
-    found += check_support.at_least("divider thickness (SLOT_PITCH)", profile.divider_thickness(), _MIN_DIVIDER_THICKNESS)
-    found += check_support.at_least("tile ledge on the ribs (LED_CAVITY_LENGTH)", floor.tile_ledge(), _MIN_TILE_LEDGE)
+    found += check_support.at_least("printed wall behind slot 0 (BACK_WALL_THICKNESS)", constants.BACK_WALL_THICKNESS, _MIN_BACK_WALL_THICKNESS)
+    found += check_support.at_least("edge of a sheet on the ledge (DIVIDER_LEDGE_WIDTH)", profile.sheet_on_ledge(), _MIN_SHEET_LEDGE)
+    found += check_support.at_least(
+        "side wall left behind a groove (DIVIDER_GROOVE_DEPTH)",
+        constants.SIDE_WALL_THICKNESS - constants.DIVIDER_GROOVE_DEPTH,
+        _MIN_SIDE_WALL_THICKNESS,
+    )
+    found += check_support.at_least(
+        "clearance of a sheet end to the bottom of its grooves (DIVIDER_SHEET_WIDTH)",
+        (constants.POCKET_WIDTH - constants.DIVIDER_SHEET_WIDTH) / 2 + constants.DIVIDER_GROOVE_DEPTH,
+        _MIN_GROOVE_CLEARANCE,
+    )
+    found += _check_sheet_fit()
     for rib in floor.ribs():
         found += check_support.at_least("rib between LED cavities (LED_CAVITY_LENGTH)", rib.length, _MIN_RIB_LENGTH)
     return found
 
 
+def _check_sheet_fit() -> list[str]:
+    """The sheet in the width of its groove, its ends in the side walls and its tip at the wall tops. The room of a sheet
+    end to the bottom of its groove is checked with the other slot dimensions."""
+    thickest = constants.DIVIDER_SHEET_THICKNESS * (1 + constants.DIVIDER_SHEET_THICKNESS_TOLERANCE)
+    found = check_support.at_least(
+        "room of the thickest sheet in the width of its groove (DIVIDER_GROOVE_WIDTH)",
+        constants.DIVIDER_GROOVE_WIDTH - thickest,
+        _MIN_SHEET_IN_GROOVE_WIDTH,
+    )
+    found += check_support.at_least(
+        "length of each sheet end inside its groove (DIVIDER_SHEET_WIDTH)",
+        (constants.DIVIDER_SHEET_WIDTH - constants.POCKET_WIDTH) / 2,
+        _MIN_SHEET_IN_WALL,
+    )
+    tip_z = profile.sheet_tip(0).z
+    found += check_support.at_most("tip of a sheet below the wall tops (DIVIDER_SHEET_LENGTH)", tip_z, constants.WALL_TOP_Z)
+    found += check_support.at_least(
+        "height of the tip of a sheet (DIVIDER_SHEET_LENGTH)", tip_z, constants.WALL_TOP_Z - _MAX_SHEET_TIP_DROP
+    )
+    return found
+
+
 def _check_tray_ends() -> list[str]:
     found: list[str] = []
-    zone = floor.floor_zone_span()
     compartment_span = floor.board_compartment_span()
     found += check_support.at_least(
         "front rail of the tray (BOARD_COMPARTMENT_END_CLEARANCE)", constants.TRAY_END_X - compartment_span.end, _MIN_RAIL_WIDTH
     )
     found += check_support.at_least("board rail of the tray (CROSS_RAIL_WIDTH)", rim.board_rail().x_span.length, _MIN_RAIL_WIDTH)
     found += check_support.at_least(
-        "length of the hollow under the first divider",
-        zone.start - compartment.compartment_wall_span().end,
+        "length of the hollow under the back block",
+        compartment.hollow_front_x() - compartment.compartment_wall_span().end,
         _MIN_HOLLOW_LENGTH,
     )
     found += check_support.at_least(
         "length of the deck on the front block (SLOTS_PER_ROW, SLOT_PITCH)", profile.front_block_deck_span().length, _MIN_DECK_LENGTH
     )
     found += check_support.at_least(
-        "gap between the first divider and the compartment wall",
+        "gap between the back block face and the compartment wall",
         profile.slot_floor_start_x(0) - compartment.compartment_wall_span().end,
         0.0,
     )
@@ -157,6 +196,10 @@ def _check_cuts() -> list[str]:
         [("LED cavity", cavity.x_span) for cavity in floor.cavities()]
         + [("insert hole", models.Span(start=hole.x_span.start - hole.radius, end=hole.x_span.start + hole.radius)) for hole in floor.led_insert_holes()]
     )
+    cut_z = joints.regular_cut().z
+    for station in range(constants.SLOTS_PER_ROW):
+        rear, front = (profile.plane_x(station, v, cut_z) for v in (0.0, constants.DIVIDER_GROOVE_WIDTH))
+        body_features.append((f"groove {station}", models.Span(start=rear, end=front)))
     for name, span in body_features:
         found += check_support.at_least(
             f"distance of the body cut (SPLIT_DIVIDER_INDEX) to a {name} at X={span.start:.1f}",
@@ -180,7 +223,7 @@ def _check_pieces() -> list[str]:
     for piece in pieces:
         found += check_support.equal(f"print_z_offset of {piece.name}", piece.print_z_offset, constants.BOX_FLOOR_Z)
     found += check_support.equal("number of printed pieces", len(pieces), _PRINTED_PIECE_COUNT)
-    members = sorted(index for piece in pieces if piece.kind == models.PieceKind.BODY for index in piece.slot_indices)
+    members = sorted(index for piece in pieces for index in piece.slot_indices)
     if members != list(range(constants.SLOTS_PER_ROW)):
         found.append("the printed body pieces do not hold every slot exactly once")
     found += check_support.at_least(

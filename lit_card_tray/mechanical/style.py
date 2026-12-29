@@ -6,7 +6,7 @@ from lit_card_tray.mechanical import models as mech_models
 
 KIND_COLORS: dict[mech_models.PartKind, tuple[float, float, float]] = {
     mech_models.PartKind.BODY: (0.62, 0.62, 0.67),
-    mech_models.PartKind.LIGHT_PIPE: (1.0, 0.95, 0.6),
+    mech_models.PartKind.SHEET: (0.62, 0.86, 0.95),
     mech_models.PartKind.LED_BOARD: (0.1, 0.5, 0.2),
     mech_models.PartKind.LED: (1.0, 1.0, 1.0),
     mech_models.PartKind.RESISTOR: (0.05, 0.05, 0.05),
@@ -34,7 +34,7 @@ KIND_COLORS: dict[mech_models.PartKind, tuple[float, float, float]] = {
 
 KIND_LABELS: dict[mech_models.PartKind, str] = {
     mech_models.PartKind.BODY: "tray body",
-    mech_models.PartKind.LIGHT_PIPE: "light pipe",
+    mech_models.PartKind.SHEET: "acrylic sheet",
     mech_models.PartKind.LED_BOARD: "LED PCB",
     mech_models.PartKind.LED: "LED",
     mech_models.PartKind.RESISTOR: "resistor",

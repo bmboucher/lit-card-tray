@@ -25,7 +25,7 @@ _UPRIGHT_CLEARANCE_TOLERANCE: float = 0.02
 _MIN_PILE_LID_CLEARANCE: float = 3.0
 """Smallest lid clearance accepted over a pile of ten cards."""
 
-_LEAN_SEARCH_DEGREES: tuple[float, float] = (10.0, 30.0)
+_LEAN_SEARCH_DEGREES: tuple[float, float] = (10.0, constants.LEAN_ANGLE)
 """Range of lean angles searched for the most upright single card."""
 
 _BISECTION_STEPS: int = 40
@@ -45,30 +45,31 @@ def measure(assembly: fit_assembly.Assembly) -> mech_models.Findings:
 
 
 def stack_rise() -> float:
-    """How far the drawn card stacks are lifted by their clearance to the divider and the ramp."""
+    """How far the drawn card stacks are lifted by their clearance to the sheet and the ramp."""
     lean = math.radians(constants.LEAN_ANGLE)
     return constants.CARD_STACK_CLEARANCE * (math.sin(lean) + math.cos(lean))
 
 
 def stack_back_shift() -> float:
-    """How far the drawn card stacks are moved toward the front by their clearance to the divider and the ramp."""
+    """How far the drawn card stacks are moved toward the front by their clearance to the sheet and the ramp."""
     lean = math.radians(constants.LEAN_ANGLE)
     return constants.CARD_STACK_CLEARANCE * (math.cos(lean) - math.sin(lean))
 
 
 def single_card(lean_degrees: float) -> solids.Solid:
     """One card of slot 0 (thickness, width, height) leaning ``lean_degrees`` from vertical, resting as in the design:
-    its back foot edge on the face of the divider behind the slot and its front foot edge on the seat ramp.
+    its back foot edge on the back face of the slot (the sheet or block face behind it) and its front foot edge on the seat ramp.
 
     The foot of the card is a segment of length ``CARD_THICKNESS`` that makes the angle ``lean`` with the horizontal. With
-    the seat corner P, the back foot edge is on the divider face at ``a`` along it from P and the front foot edge on the
-    ramp at ``b`` along it from P, where a = t sin(30 - lean) and b = t cos(30 - lean) for the thickness t.
+    the seat corner P, the back foot edge is on the back face of the slot at ``a`` along it from P and the front foot edge on
+    the ramp at ``b`` along it from P, where a = t sin(L - lean) and b = t cos(L - lean) for the thickness t and the lean L
+    of the sheets.
     """
     lean = math.radians(lean_degrees)
-    divider = math.radians(constants.LEAN_ANGLE)
-    along_divider = constants.CARD_THICKNESS * math.sin(divider - lean)
-    foot_x = profile.slot_floor_start_x(_FIRST_SLOT) - along_divider * math.sin(divider)
-    foot_z = constants.CARD_SEAT_Z + along_divider * math.cos(divider)
+    face = math.radians(constants.LEAN_ANGLE)
+    along_face = constants.CARD_THICKNESS * math.sin(face - lean)
+    foot_x = profile.slot_floor_start_x(_FIRST_SLOT) - along_face * math.sin(face)
+    foot_z = constants.CARD_SEAT_Z + along_face * math.cos(face)
     card = manifold3d.Manifold.cube((constants.CARD_THICKNESS, constants.CARD_WIDTH, constants.CARD_HEIGHT))
     card = card.translate((0.0, -constants.CARD_WIDTH / 2, 0.0)).rotate((0.0, -lean_degrees, 0.0))
     return card.translate((foot_x, 0.0, foot_z))
@@ -151,7 +152,7 @@ def _lid_checks(assembly: fit_assembly.Assembly) -> list[mech_models.CheckResult
         for name in assembly.card_names()
     ]
     nominal = cards.stack_lid_clearance(constants.PILE_CARD_COUNT)
-    lean = most_upright_lean(assembly.tray())
+    lean = most_upright_lean(solids.union([assembly.whole_body(), assembly.sheets()]))
     clearance = lid - solids.bounds(single_card(lean)).high[2]
     return [
         fit_results.all_equal(
@@ -161,7 +162,7 @@ def _lid_checks(assembly: fit_assembly.Assembly) -> list[mech_models.CheckResult
         ),
         fit_results.at_least("lid clearance over a pile of ten cards (smallest)", min(item.value for item in piles), _MIN_PILE_LID_CLEARANCE),
         fit_results.equals(
-            "most upright single card: lean found against the body and light pipes (degrees) against the layout's",
+            "most upright single card: lean found against the tray and sheets (degrees) against the layout's",
             lean,
             cards.most_upright_lean(),
             UPRIGHT_LEAN_TOLERANCE,

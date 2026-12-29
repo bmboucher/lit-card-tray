@@ -14,7 +14,7 @@ from lit_card_tray.mechanical import export, openscad, paths
 
 _DIAMETERS = (2.6, 2.7, 2.8, 2.9, 3.0, 3.1)
 _COLUMN_X = (4.0, 12.0, 20.0, 28.0, 36.0, 44.0)
-_SIZE = (48.0, 22.0, 10.0)
+_SIZE = (48.0, 22.0, 8.0)
 
 
 @pytest.fixture(scope="module")
@@ -24,7 +24,7 @@ def coupon() -> models.CouponPlan:
 
 def test_outline_and_columns(coupon: models.CouponPlan) -> None:
     assert (coupon.length, coupon.width, coupon.height) == pytest.approx(_SIZE)
-    assert coupon.shelf_underside_z == pytest.approx(5.6)
+    assert coupon.shelf_underside_z == pytest.approx(3.6)
     assert [column.x for column in coupon.columns] == pytest.approx(_COLUMN_X)
     assert tuple(column.diameter for column in coupon.columns) == _DIAMETERS
 
@@ -33,9 +33,9 @@ def test_every_column_has_one_hole_per_orientation(coupon: models.CouponPlan) ->
     assert len(coupon.holes) == len(_DIAMETERS) * len(models.HoleOrientation)
     expected_mouths = {
         models.HoleOrientation.HORIZONTAL: (0.0, 5.0),
-        models.HoleOrientation.UPWARD: (8.0, 10.0),
+        models.HoleOrientation.UPWARD: (8.0, 8.0),
         models.HoleOrientation.ON_BED: (8.0, 0.0),
-        models.HoleOrientation.OVER_SUPPORT: (16.0, 5.6),
+        models.HoleOrientation.OVER_SUPPORT: (16.0, 3.6),
     }
     for column in coupon.columns:
         holes = [hole for hole in coupon.holes if hole.mouth[0] == column.x]

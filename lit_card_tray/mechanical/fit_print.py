@@ -1,5 +1,5 @@
 """
-Checks on the four printed pieces as written to ``mechanical/stl/``: watertight, solids, extents, build volume, support,
+Checks on the two printed pieces as written to ``mechanical/stl/``: watertight, solids, extents, build volume, support,
 mass.
 """
 
@@ -17,32 +17,26 @@ _STL_SUFFIX: str = ".stl"
 
 
 def load_stls(stl_dir: pathlib.Path) -> dict[str, trimesh.Trimesh]:
-    """Reload the four STL files (the pieces as delivered) by piece name."""
+    """Reload the two STL files (the pieces as delivered) by piece name."""
     return {name: solids.load_stl(stl_dir / f"{name}{_STL_SUFFIX}") for name in parts.printed_piece_names()}
 
 
 def measure(printed: dict[str, trimesh.Trimesh]) -> mech_models.Findings:
-    """Per-piece checks (watertight, solids, extents, build volume), the support analysis and the body/pipe overlaps."""
+    """Per-piece checks (watertight, solids, extents, build volume) and the support analysis."""
     result = mech_models.Findings()
     for piece in joints.printed_pieces():
         mesh = printed[piece.name]
         result += mech_models.Findings(checks=piece_checks(piece, mesh))
     for piece, mesh in print_objects(printed).items():
-        name = f"tray {piece.value} body with light pipes"
+        name = f"tray {piece.value} body"
         result += fit_overhang.analyse(name, mesh_of(mesh), piece)
         result += mech_models.Findings(checks=[build_volume_check(name, mesh)])
-    result += mech_models.Findings(interferences=[body_pipe_overlap(printed, piece) for piece in parts.pieces()])
     return result
 
 
 def print_objects(printed: dict[str, trimesh.Trimesh]) -> dict[models.PieceId, solids.Solid]:
-    """What is printed in one go: each body with its light pipes (print frame, the piece standing on its rails)."""
-    objects: dict[models.PieceId, solids.Solid] = {}
-    for piece in parts.pieces():
-        body = printed[parts.tray_part_name(piece, mech_models.TraySelector.BODY)]
-        pipes = printed[parts.tray_part_name(piece, mech_models.TraySelector.LIGHT_PIPES)]
-        objects[piece] = solids.union([solids.from_mesh(body), solids.from_mesh(pipes)])
-    return objects
+    """What is printed: the body of each piece (print frame, the piece standing on its rails)."""
+    return {piece: solids.from_mesh(printed[parts.tray_part_name(piece)]) for piece in parts.pieces()}
 
 
 def mesh_of(solid: solids.Solid) -> trimesh.Trimesh:
@@ -50,23 +44,11 @@ def mesh_of(solid: solids.Solid) -> trimesh.Trimesh:
     return solids.to_mesh(solid)
 
 
-def body_pipe_overlap(printed: dict[str, trimesh.Trimesh], piece: models.PieceId) -> mech_models.Interference:
-    """Overlap of the body and the light pipes of one piece, which touch on sloped faces."""
-    body = solids.from_mesh(printed[parts.tray_part_name(piece, mech_models.TraySelector.BODY)])
-    pipes = solids.from_mesh(printed[parts.tray_part_name(piece, mech_models.TraySelector.LIGHT_PIPES)])
-    return mech_models.Interference(
-        first_label=f"printed tray {piece.value} body",
-        second_label=f"printed tray {piece.value} light pipes",
-        volume_mm3=solids.overlap_volume(body, pipes),
-        tolerance_mm3=constants.TOUCHING_OVERLAP_TOLERANCE_MM3,
-    )
-
-
 def mesh_stats(printed: dict[str, trimesh.Trimesh]) -> list[mech_models.MeshStats]:
     """Volume and mass of each printed piece, and of everything printed."""
     stats = [piece_stats(name, printed[name]) for name in parts.printed_piece_names()]
     total = mech_models.MeshStats(
-        name="all four pieces",
+        name="all printed pieces",
         watertight=all(item.watertight for item in stats),
         volume_cm3=sum(item.volume_cm3 for item in stats),
         mass_g=sum(item.mass_g for item in stats),
@@ -87,15 +69,10 @@ def piece_checks(
         abs(actual.low[axis] - expected.low[axis]) <= tolerance and abs(actual.high[axis] - expected.high[axis]) <= tolerance
         for axis in range(3)
     )
-    wanted = len(piece.slot_indices) if piece.kind == models.PieceKind.LIGHT_PIPES else 1
     count = len(solids.pieces(solid))
     return [
         fit_results.check(f"{piece.name} is watertight", bool(mesh.is_watertight), f"watertight={bool(mesh.is_watertight)}"),
-        fit_results.check(
-            f"{piece.name} is {'one solid per slot' if wanted > 1 else 'one solid'}",
-            count == wanted,
-            f"{count} solids (expected {wanted})",
-        ),
+        fit_results.check(f"{piece.name} is one solid", count == 1, f"{count} solids (expected 1)"),
         fit_results.check(
             f"{piece.name} bounding box equals the layout's extents",
             matches,
@@ -136,7 +113,7 @@ def piece_stats(name: str, mesh: trimesh.Trimesh) -> mech_models.MeshStats:
 
 
 def _expected_bounds(piece: models.PrintedPiece, protrusion: float) -> mech_models.Bounds:
-    half = floor.inner_half_width() if piece.kind == models.PieceKind.LIGHT_PIPES else floor.half_width()
+    half = floor.half_width()
     if piece.deck_down:
         return mech_models.Bounds(
             low=(piece.x_span.start, -(half + protrusion), piece.print_z_offset - piece.z_span.end),

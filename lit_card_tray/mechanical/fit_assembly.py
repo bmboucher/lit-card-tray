@@ -9,6 +9,7 @@ from lit_card_tray.mechanical import models as mech_models
 
 _BODY: str = "whole body"
 _RAILS: str = "rails"
+_SHEETS: str = "sheets"
 
 
 class Assembly:
@@ -43,9 +44,9 @@ class Assembly:
         return [item.name for item in self.items if item.kind in kinds]
 
     def tray_names(self, piece: models.PieceId | None = None) -> list[str]:
-        """Body and light pipe part names of one tray piece, or of both."""
+        """Part names of one printed tray piece, or of both."""
         chosen = parts.pieces() if piece is None else (piece,)
-        return [parts.tray_part_name(each, selector) for each in chosen for selector in mech_models.TraySelector]
+        return [parts.tray_part_name(each) for each in chosen]
 
     def board_name(self, kind: mech_models.PartKind, board: models.LedBoardId) -> str:
         """Name of the per-board part of the given kind."""
@@ -60,15 +61,21 @@ class Assembly:
         return self.names_of_kind(mech_models.PartKind.CARD)
 
     def body(self, piece: models.PieceId) -> solids.Solid:
-        """The opaque body of one tray piece."""
-        return self.by_name[parts.tray_part_name(piece, mech_models.TraySelector.BODY)]
+        """The body of one printed tray piece."""
+        return self.by_name[parts.tray_part_name(piece)]
 
-    def light_pipes(self) -> solids.Solid:
-        """The light pipes of both pieces."""
-        return solids.union([self.by_name[parts.tray_part_name(piece, mech_models.TraySelector.LIGHT_PIPES)] for piece in parts.pieces()])
+    def sheet_names(self) -> list[str]:
+        """Names of the divider sheets, by slot."""
+        return self.names_of_kind(mech_models.PartKind.SHEET)
+
+    def sheets(self) -> solids.Solid:
+        """Every divider sheet of the row (cached)."""
+        if _SHEETS not in self._cache:
+            self._cache[_SHEETS] = self.union(self.sheet_names())
+        return self._cache[_SHEETS]
 
     def whole_body(self) -> solids.Solid:
-        """The opaque bodies of both tray pieces (cached)."""
+        """The bodies of both printed tray pieces (cached)."""
         if _BODY not in self._cache:
             self._cache[_BODY] = solids.union([self.body(piece) for piece in parts.pieces()])
         return self._cache[_BODY]
@@ -88,10 +95,6 @@ class Assembly:
             band = solids.clip(body, z_range=(top - solids.CONTACT_PROBE, top))
             self._cache[_RAILS] = solids.union([lower, solids.translated(band, (0.0, 0.0, solids.CONTACT_PROBE))])
         return self._cache[_RAILS]
-
-    def tray(self) -> solids.Solid:
-        """Bodies and light pipes of both pieces."""
-        return self.union(self.tray_names())
 
     def part_bounds(self, name: str) -> mech_models.Bounds:
         """Bounding box of the named part."""

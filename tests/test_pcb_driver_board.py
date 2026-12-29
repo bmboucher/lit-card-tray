@@ -1160,7 +1160,7 @@ def test_silkscreen_says_rev_b_and_that_the_back_faces_the_tray(driver: _Driver)
 
 def test_fabrication_notes_describe_mounting_wires_and_jumpers(driver: _Driver) -> None:
     text = (driver.directory / pipeline.NOTES_NAME).read_text(encoding="utf-8")
-    assert "eight wires (run 41 mm, cut to about 47 mm)" in text
+    assert "eight wires (run 42 mm, cut to about 48 mm)" in text
     for phrase in ("right-angle 1x6 pin header, 2.54 mm pitch, 6 mm mating pins", "right-angle 1x6 socket, 2.54 mm pitch", "pin header can be left off", "1 GND, 2 VBUS, 3 SDA, 4 SCL, 5 VBUS, 6 GND", "the back faces the tray", "(3.5, 3.5), (58.9, 3.5), (3.5, 36.5), (58.9, 36.5)", "M2", "L0, P0, L1, P1, L2, P2, L3, P3", "SJ1-SJ3", "before the board is mounted", "TP1-TP29", "J5 is three bare round copper pads", "on the back for the pogo pins of a programming jig", "test_points.csv"):
         assert phrase in text, phrase
 

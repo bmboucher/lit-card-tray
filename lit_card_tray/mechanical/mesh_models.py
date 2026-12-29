@@ -13,7 +13,6 @@ import pydantic
 import shapely.geometry.base
 import trimesh
 
-from lit_card_tray import models
 from lit_card_tray.mechanical import models as mech_models
 
 
@@ -38,17 +37,9 @@ class ExportedMeshes(pydantic.BaseModel, arbitrary_types_allowed=True):
     """Everything the OpenSCAD export produced, loaded."""
 
     printed: dict[str, trimesh.Trimesh]
-    """The four printed pieces in their print frames, by piece name (the stem of the STL file)."""
+    """The two printed pieces in their print frames, by piece name (the stem of the STL file)."""
     assembly: list[PartMesh]
     """Every part of the row assembly in the row frame."""
-
-
-class PrintedPieceMeshes(pydantic.BaseModel, arbitrary_types_allowed=True):
-    """Body and light pipes of one tray piece, reloaded from the STL files (print frame)."""
-
-    piece: models.PieceId
-    body: trimesh.Trimesh
-    light_pipes: trimesh.Trimesh
 
 
 class DetailedBoards(pydantic.BaseModel, arbitrary_types_allowed=True):

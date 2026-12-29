@@ -15,56 +15,58 @@ from lit_card_tray.layout import cards, checks, compartment, driver, fasteners, 
 
 _TOLERANCE: float = 1e-3
 _TOP_INDEX: int = 3
-_DIVIDER_SAMPLE: int = 5
 _X_DECIMALS: int = 3
 _PAD_DECIMALS: int = 2
 _SCREWS_PER_BOARD: int = 3
 _ROW_SLOT_COUNT: int = 24
-_DIVIDER_COUNT: int = 25
 _RIB_COUNT: int = 25
-_EXPECTED_LEAN: tuple[float, float, float] = (0.577350, 0.866025, 0.5)
-_EXPECTED_SLOT_FLOOR_LENGTH: float = 6.928203
-_EXPECTED_FOOT: float = 3.071797
-_EXPECTED_DIVIDER_THICKNESS: float = 2.660254
-_EXPECTED_TOP_SHIFT: float = 26.558112
-_EXPECTED_RAMP: tuple[float, float, float] = (5.196152, 3.0, 13.0)
-_EXPECTED_LIGHT_PIPE_AREA: float = 17.320508
-_EXPECTED_TILE_LEDGE: float = 1.464102
-_EXPECTED_SEAT_Z: float = 10.0
-_EXPECTED_RIB_TOP_Z: float = 9.0
-_EXPECTED_BODY_BOTTOM_Z: float = 5.6
+_EXPECTED_LEAN: tuple[float, float, float] = (0.509525, 0.891007, 0.453990)
+_EXPECTED_PITCH_AND_SLOT: tuple[float, float] = (8.910065, 5.910065)
+_EXPECTED_SLOT_FLOOR_LENGTH: float = 6.633021
+_EXPECTED_RAMP: tuple[float, float, float] = (5.265907, 2.683113, 9.068395)
+_EXPECTED_SHEET_ON_LEDGE: float = 0.9
+_EXPECTED_SEAT_Z: float = 6.385281
+_EXPECTED_CAVITY_TOP_Z: float = 5.0
+_EXPECTED_BODY_BOTTOM_Z: float = 3.6
+_EXPECTED_LED_TOP_Z: float = 4.2
+_EXPECTED_STATION: tuple[tuple[float, tuple[float, float]], ...] = (
+    (0.0, (-0.935557, 5.023310)),
+    (2.1, (0.935557, 5.976690)),
+    (3.0, (1.737463, 6.385281)),
+    (3.5, (2.182966, 6.612277)),
+    (8.910065, (7.003369, 9.068395)),
+)
+"""``v`` and the point (X, Z) of the seat plane of a station, X relative to its LED."""
+_EXPECTED_SHEET_TIP_Z: float = 55.988883
+_EXPECTED_BEVEL_DROP: float = 5.196152
+_EXPECTED_SKIN_OVER_INSERT: tuple[tuple[float, float], ...] = ((3.6, 7.334), (5.0, 8.048))
+"""Distance from an LED along X and the height of the seat ramp there."""
 _EXPECTED_CENTERS: tuple[tuple[int, float], ...] = ((0, 51.0), (1, 61.0), (11, 161.0), (12, 171.0), (23, 281.0))
-_EXPECTED_FLOOR_STARTS: tuple[tuple[int, float], ...] = ((0, 47.535898), (12, 167.535898), (23, 277.535898), (24, 287.535898))
+_EXPECTED_FLOOR_STARTS: tuple[tuple[int, float], ...] = ((0, 42.737463), (12, 162.737463), (23, 272.737463), (24, 282.737463))
 _EXPECTED_CELL_BOUNDS: tuple[float, float] = (46.0, 286.0)
-_EXPECTED_DECK_START: float = 257.905988
+_EXPECTED_DECK_START: float = 258.018664
 _EXPECTED_BACK_BLOCK: tuple[tuple[float, float], ...] = (
-    (0.3, 5.6),
-    (47.535898, 5.6),
-    (47.535898, 10.0),
-    (20.977786, 56.0),
+    (0.3, 3.6),
+    (42.737463, 3.6),
+    (42.737463, 6.385281),
+    (17.457501, 56.0),
     (0.3, 56.0),
 )
 _EXPECTED_FRONT_BLOCK: tuple[tuple[float, float], ...] = (
-    (284.464102, 10.0),
-    (288.7, 10.0),
+    (283.182966, 6.612277),
+    (288.7, 6.612277),
     (288.7, 56.0),
-    (257.905988, 56.0),
-)
-_EXPECTED_DIVIDER_5: tuple[tuple[float, float], ...] = (
-    (94.464102, 10.0),
-    (97.535898, 10.0),
-    (70.977786, 56.0),
-    (67.905988, 56.0),
+    (258.018664, 56.0),
 )
 _EXPECTED_HOLLOW: tuple[tuple[float, float], ...] = (
-    (11.55, 5.6),
-    (43.5, 5.6),
-    (43.5, 11.669873),
-    (19.060688, 54.0),
+    (11.55, 3.6),
+    (39.752075, 3.6),
+    (39.752075, 6.385281),
+    (15.491164, 54.0),
     (11.55, 54.0),
 )
-_EXPECTED_COMPARTMENT: tuple[tuple[float, float], ...] = ((0.3, 5.6), (9.95, 5.6), (9.95, 44.95), (0.3, 54.6))
-_EXPECTED_HOLLOW_ROOF: tuple[float, float] = (2.0, 7.510688)
+_EXPECTED_COMPARTMENT: tuple[tuple[float, float], ...] = ((0.3, 3.6), (9.95, 3.6), (9.95, 44.95), (0.3, 54.6))
+_EXPECTED_HOLLOW_ROOF: tuple[float, float] = (2.0, 3.941164)
 _EXPECTED_CEILING_AT_BACK: float = 54.6
 _EXPECTED_WALL_SPAN: tuple[float, float] = (9.95, 11.55)
 _EXPECTED_SIDE_WALL_AT_COMPARTMENT: float = 1.935
@@ -76,10 +78,10 @@ _EXPECTED_FLOOR_ZONE: tuple[float, float] = (43.5, 288.7)
 _EXPECTED_BOARD_COMPARTMENT: tuple[float, float] = (45.1, 286.9)
 _EXPECTED_SCREW_X: tuple[float, ...] = (56.0, 106.0, 156.0, 176.0, 226.0, 276.0)
 _EXPECTED_SCREW_Y: float = 20.0
-_EXPECTED_INSERT_HOLE: tuple[float, float, float] = (2.8, 5.6, 8.8)
+_EXPECTED_INSERT_HOLE: tuple[float, float, float] = (2.8, 3.6, 6.8)
 _EXPECTED_BOARD_SPANS: tuple[tuple[float, float], tuple[float, float]] = ((46.1, 165.9), (166.1, 285.9))
 _EXPECTED_BOARD_HALF_WIDTH: float = 29.75
-_EXPECTED_BOARD_Z: tuple[float, float] = (4.0, 5.6)
+_EXPECTED_BOARD_Z: tuple[float, float] = (2.0, 3.6)
 _EXPECTED_SEAM_X: float = 166.0
 _EXPECTED_LED_SITES: tuple[float, float] = (4.9, 114.9)
 _EXPECTED_BOARD_HOLES: tuple[float, ...] = (9.9, 59.9, 109.9)
@@ -111,7 +113,7 @@ _EXPECTED_LUG_Y: tuple[float, float] = (24.5, 31.7)
 _EXPECTED_LUG_Z: tuple[tuple[float, float], tuple[float, float]] = ((0.0, 11.8), (38.4, 44.8))
 _EXPECTED_GUSSET: tuple[tuple[float, float], ...] = ((9.95, 36.9), (9.95, 38.4), (8.45, 38.4))
 _EXPECTED_SCREW_HOLE_X: tuple[float, float] = (8.45, 11.55)
-_EXPECTED_WINDOW: tuple[tuple[float, float], float, tuple[float, float]] = ((9.95, 11.55), 10.5, (5.6, 10.0))
+_EXPECTED_WINDOW: tuple[tuple[float, float], float, tuple[float, float]] = ((9.95, 11.55), 10.5, (3.6, 10.0))
 _EXPECTED_NOTCH_COUNT: int = 2
 _EXPECTED_NOTCH_X: tuple[float, float] = (0.3, 7.15)
 _EXPECTED_NOTCH_Y: tuple[float, float] = (31.7, 33.635)
@@ -148,53 +150,51 @@ _EXPECTED_RAILS: tuple[tuple[float, float], tuple[float, float], tuple[float, fl
     (43.5, 45.1),
     (9.95, 11.55),
 )
-_EXPECTED_GAP_Z: tuple[float, float] = (0.0, 5.6)
+_EXPECTED_GAP_Z: tuple[float, float] = (0.0, 3.6)
 _EXPECTED_PIECES: tuple[tuple[str, float, float, float, float, float], ...] = (
-    ("tray_back_body", 0.3, 164.964102, 0.0, 56.0, 0.0),
-    ("tray_front_body", 137.905988, 288.7, 0.0, 56.0, 0.0),
-    ("tray_back_light_pipes", 47.535898, 164.364102, 9.0, 13.0, 0.0),
-    ("tray_front_light_pipes", 167.535898, 284.464102, 9.0, 13.0, 0.0),
+    ("tray_back_body", 0.3, 166.093168, 0.0, 56.0, 0.0),
+    ("tray_front_body", 141.054593, 288.7, 0.0, 56.0, 0.0),
 )
-_EXPECTED_SPLIT_X: float = 164.464102
+_EXPECTED_SPLIT: tuple[float, float] = (165.593168, 7.840336)
 _EXPECTED_BACK_CUT_AT_SEAT_POINTS: tuple[tuple[float, float], ...] = (
-    (164.364102, -33.635),
-    (164.364102, -33.035),
-    (164.964102, -32.435),
-    (164.964102, -31.435),
-    (164.364102, -30.835),
-    (164.364102, -30.235),
-    (164.364102, 30.235),
-    (164.364102, 30.835),
-    (164.964102, 31.435),
-    (164.964102, 32.435),
-    (164.364102, 33.035),
-    (164.364102, 33.635),
+    (165.493168, -33.635),
+    (165.493168, -33.035),
+    (166.093168, -32.435),
+    (166.093168, -31.435),
+    (165.493168, -30.835),
+    (165.493168, -30.235),
+    (165.493168, 30.235),
+    (165.493168, 30.835),
+    (166.093168, 31.435),
+    (166.093168, 32.435),
+    (165.493168, 33.035),
+    (165.493168, 33.635),
 )
 _EXPECTED_KEY_SHOULDER: float = 0.6
-_EXPECTED_FRONT_CUT_AT_TOP: tuple[float, float] = (137.905988, -33.635)
-_EXPECTED_SMALLEST_PIECE_DISTANCE: float = 0.065465
-_EXPECTED_BACK_CARD_TOP: tuple[float, float] = (2.0359, 88.8083)
-_EXPECTED_PILE: tuple[float, float] = (90.3083, 3.2917)
-_EXPECTED_UPRIGHT: tuple[float, float, float] = (23.4490, 93.6338, -0.0338)
+_EXPECTED_FRONT_CUT_AT_TOP: tuple[float, float] = (141.054593, -33.635)
+_EXPECTED_SMALLEST_PIECE_DISTANCE: float = 0.066525
+_EXPECTED_BACK_CARD_TOP: tuple[float, float] = (1.4243, 87.4669)
+_EXPECTED_PILE: tuple[float, float] = (88.8288, 4.7712)
+_EXPECTED_UPRIGHT: tuple[float, float, float] = (20.9172, 91.5236, 2.0764)
 _UPRIGHT_TOLERANCE: float = 1e-4
 _EDGE_CONTACT_TOLERANCE: float = 1e-6
 _EXACT_TOLERANCE: float = 1e-9
-_EXPECTED_UPRIGHT_RUNS: tuple[float, float] = (0.0342, 0.2980)
-_EXPECTED_UPRIGHT_FRONT_FOOT: tuple[float, float] = (0.2581, 0.1490)
+_EXPECTED_UPRIGHT_RUNS: tuple[float, float] = (0.0318, 0.2983)
+_EXPECTED_UPRIGHT_FRONT_FOOT: tuple[float, float] = (0.2658, 0.1354)
 _SMALL_LEAN_ANGLE: float = 5.0
-_EXPECTED_FLATTEST: tuple[float, float] = (36.445, -1.3263)
-_EXPECTED_VISIBLE_LENGTHS: tuple[tuple[float, float], ...] = ((0.0, 14.8038), (30.0, 8.2679))
+_EXPECTED_FLATTEST: tuple[float, float] = (33.058, -1.6366)
+_EXPECTED_VISIBLE_LENGTHS: tuple[tuple[float, float], ...] = ((0.0, 16.1391), (30.0, 8.3779))
 _VISIBLE_STACK_COUNT: int = 10
 _STACK_SLOT: int = 3
 _STACK_CARD_COUNT: int = 4
 _RAMP_CARD_INDICES: tuple[int, ...] = (0, 1, 19)
 _RAMP_CARD_SLOT: int = 2
-_LIGHT_PIPE_SLOT: int = 5
-_LIGHT_PIPE_POINT_COUNT: int = 5
+_SHEET_SLOT: int = 5
+_BAD_GROOVE_STATION: int = 11
 _EXPECTED_LED_SCREW_Z: tuple[tuple[float, float], tuple[float, float], tuple[float, float]] = (
-    (5.6, 8.6),
-    (4.0, 8.0),
-    (2.4, 4.0),
+    (3.6, 6.6),
+    (2.0, 6.0),
+    (0.8, 2.0),
 )
 _EXPECTED_DRIVER_SCREW_X: tuple[tuple[float, float], tuple[float, float], tuple[float, float]] = (
     (8.45, 11.45),
@@ -256,16 +256,16 @@ def _problems_after_edit(monkeypatch: pytest.MonkeyPatch, name: str, value: obje
     return checks.all_problems()
 
 
-# ---------------------------------------------------------------- slots, dividers, outlines
+# ---------------------------------------------------------------- slots, sheets, outlines
 
 
 def test_lean_trigonometry() -> None:
-    """tan, cos and sin of the 30 degree lean."""
+    """tan, cos and sin of the 27 degree lean."""
     assert (profile.lean_tan(), profile.lean_cos(), profile.lean_sin()) == pytest.approx(_EXPECTED_LEAN, abs=_TOLERANCE)
 
 
 def test_slot_grid_and_derived_lengths() -> None:
-    """Slot centres, floor starts, floor length, divider thickness, top shift, seat and cavity top heights."""
+    """Slot centres, floor starts, floor length, pitch and clear slot, seat, cavity roof and LED heights."""
     slots = profile.slots()
     assert len(slots) == _ROW_SLOT_COUNT
     for index, centre in _EXPECTED_CENTERS:
@@ -273,13 +273,12 @@ def test_slot_grid_and_derived_lengths() -> None:
     for index, start in _EXPECTED_FLOOR_STARTS:
         assert _close(profile.slot_floor_start_x(index), start)
     assert _close(profile.slot_floor_length(), _EXPECTED_SLOT_FLOOR_LENGTH)
-    assert _close(profile.divider_foot_length(), _EXPECTED_FOOT)
-    assert _close(profile.divider_thickness(), _EXPECTED_DIVIDER_THICKNESS)
-    assert _close(profile.divider_top_shift(), _EXPECTED_TOP_SHIFT)
+    assert (profile.perpendicular_pitch(), profile.slot_thickness()) == pytest.approx(_EXPECTED_PITCH_AND_SLOT, abs=_TOLERANCE)
+    assert _close(profile.sheet_on_ledge(), _EXPECTED_SHEET_ON_LEDGE)
     assert _close(constants.CARD_SEAT_Z, _EXPECTED_SEAT_Z)
-    assert _close(profile.rib_top_z(), _EXPECTED_RIB_TOP_Z)
+    assert _close(profile.cavity_top_z(), _EXPECTED_CAVITY_TOP_Z)
+    assert _close(profile.led_top_z(), _EXPECTED_LED_TOP_Z)
     assert _close(constants.BODY_BOTTOM_Z, _EXPECTED_BODY_BOTTOM_Z)
-    assert _close(floor.tile_ledge(), _EXPECTED_TILE_LEDGE)
 
 
 def test_cells() -> None:
@@ -292,23 +291,36 @@ def test_cells() -> None:
         assert _close(cell.length, constants.SLOT_PITCH)
 
 
-def test_dividers_tile_the_row() -> None:
-    """25 dividers; D_k's foot ends where slot k's floor begins and D_(k+1)'s begins where it ends."""
-    dividers = profile.dividers()
-    assert len(dividers) == _DIVIDER_COUNT
-    for slot in profile.slots():
-        assert _close(dividers[slot.index].foot.end, slot.floor.start)
-        assert _close(dividers[slot.index + 1].foot.start, slot.floor.end)
-    assert all(_close(divider.foot.length, _EXPECTED_FOOT) for divider in dividers)
+def test_station_points_of_the_seat_plane() -> None:
+    """The named points of a sheet station: ledge, faces of the sheet and groove, and the top of the next seat ramp."""
+    for v, (x, z) in _EXPECTED_STATION:
+        point = profile.seat_point(_SHEET_SLOT, v)
+        assert (point.x - profile.slot_center_x(_SHEET_SLOT), point.z) == pytest.approx((x, z), abs=_TOLERANCE)
+    face = profile.seat_point(_SHEET_SLOT, constants.DIVIDER_SHEET_THICKNESS)
+    assert _close(face.z, constants.CARD_SEAT_Z) and _close(face.x, profile.slot_floor_start_x(_SHEET_SLOT + 1))
+    centre = profile.seat_point(_SHEET_SLOT, profile.ledge_edge_v() / 2)
+    assert _close(centre.x, profile.slot_center_x(_SHEET_SLOT))
+    assert _close(centre.z - profile.led_top_z(), constants.LED_TO_DIVIDER_GAP)
 
 
-def test_divider_faces_lean() -> None:
-    """The front face of D_k leans back by tan * (Z - 8) and the rear face is 3.07 behind it."""
-    assert _close(profile.divider_front_x(0, constants.WALL_TOP_Z), _EXPECTED_BACK_BLOCK[_TOP_INDEX][0])
-    assert _close(profile.divider_back_x(constants.SPLIT_DIVIDER_INDEX, _EXPECTED_SEAT_Z), _EXPECTED_SPLIT_X)
-    assert _close(profile.divider_back_x(constants.SPLIT_DIVIDER_INDEX, _EXPECTED_SEAT_Z - 1.0), _EXPECTED_SPLIT_X)
-    assert _close(profile.divider_back_x(0, _EXPECTED_HOLLOW[_TOP_INDEX][1]), _EXPECTED_HOLLOW[_TOP_INDEX][0])
-    assert _flat(_pairs(profile.divider_profile(_DIVIDER_SAMPLE))) == pytest.approx(_flat(_EXPECTED_DIVIDER_5), abs=_TOLERANCE)
+def test_sheets_in_place() -> None:
+    """A sheet's bottom edge lies on the seat plane, its tip is just below the wall top and its front face ends 5.196 lower."""
+    for station in range(constants.SLOTS_PER_ROW):
+        rear_bottom, front_bottom, front_top, tip = profile.sheet_profile(station)
+        assert rear_bottom == profile.seat_point(station, 0.0)
+        assert front_bottom.z == pytest.approx(profile.seat_point(station, constants.DIVIDER_SHEET_THICKNESS).z)
+        assert _close(tip.z, _EXPECTED_SHEET_TIP_Z) and tip.z < constants.WALL_TOP_Z
+        assert _close(tip.x, profile.plane_x(station, 0.0, tip.z))
+        assert _close(front_top.x, profile.plane_x(station, constants.DIVIDER_SHEET_THICKNESS, front_top.z))
+    assert _close(profile.sheet_bevel_drop(), _EXPECTED_BEVEL_DROP)
+
+
+def test_floor_under_the_slots() -> None:
+    """The floor's sawtooth: each seat plane rises to the next station, and the skin over an insert hole is as specified."""
+    points = profile.floor_profile()
+    assert len(points) == 2 * constants.SLOTS_PER_ROW + 5
+    for distance, height in _EXPECTED_SKIN_OVER_INSERT:
+        assert profile.seat_z_at(profile.slot_center_x(_SHEET_SLOT) + distance) == pytest.approx(height, abs=_TOLERANCE)
 
 
 def test_back_block_and_front_block() -> None:
@@ -319,19 +331,16 @@ def test_back_block_and_front_block() -> None:
     assert _close(deck.start, _EXPECTED_DECK_START) and _close(deck.end, constants.TRAY_END_X)
 
 
-def test_seat_ramp_and_light_pipe() -> None:
-    """The ramp is perpendicular to the dividers, 6 long, and ends on the rear face of the next divider."""
+def test_seat_ramp() -> None:
+    """The ramp is perpendicular to the sheets, as long as the clear slot, and ends on the rear wall of the next groove."""
     assert (profile.ramp_run(), profile.ramp_rise(), profile.ramp_front_z()) == pytest.approx(_EXPECTED_RAMP, abs=_TOLERANCE)
-    section = profile.light_pipe_profile(_LIGHT_PIPE_SLOT)
-    assert len(section) == _LIGHT_PIPE_POINT_COUNT
-    assert _close(profile.light_pipe_section_area(), _EXPECTED_LIGHT_PIPE_AREA)
-    top = section[_LIGHT_PIPE_POINT_COUNT - 2]
-    assert _close(top.x, profile.divider_back_x(_LIGHT_PIPE_SLOT + 1, top.z))
-    assert _close(section[0].z, _EXPECTED_RIB_TOP_Z) and _close(section[-1].z, _EXPECTED_SEAT_Z)
+    end = profile.seat_ramp_end(_SHEET_SLOT - 1)
+    assert _close(end.z, _EXPECTED_RAMP[2])
+    assert _close(end.x, profile.plane_x(_SHEET_SLOT, 0.0, end.z))
 
 
 def test_hollow_and_compartment_outlines() -> None:
-    """The hollow under the first divider and the driver compartment, with the wall and the roof between."""
+    """The hollow under the back block and the driver compartment, with the wall and the roof between."""
     assert _flat(_pairs(compartment.hollow_profile())) == pytest.approx(_flat(_EXPECTED_HOLLOW), abs=_TOLERANCE)
     assert _flat(_pairs(compartment.driver_compartment_profile())) == pytest.approx(_flat(_EXPECTED_COMPARTMENT), abs=_TOLERANCE)
     assert _close(compartment.hollow_roof_thickness(), _EXPECTED_HOLLOW_ROOF[0])
@@ -345,7 +354,7 @@ def test_hollow_and_compartment_outlines() -> None:
 
 
 def test_floor_zone_ribs_and_cavities() -> None:
-    """The floor zone, the 25 ribs, the 24 cavities and the 24 tiles."""
+    """The floor zone, the 25 ribs and the 24 cavities."""
     assert _span(floor.floor_zone_span()) == pytest.approx(_EXPECTED_FLOOR_ZONE, abs=_TOLERANCE)
     assert _span(floor.board_compartment_span()) == pytest.approx(_EXPECTED_BOARD_COMPARTMENT, abs=_TOLERANCE)
     ribs = floor.ribs()
@@ -354,17 +363,14 @@ def test_floor_zone_ribs_and_cavities() -> None:
         assert _span(ribs[index]) == pytest.approx((start, end), abs=_TOLERANCE)
     assert _span(ribs[-1]) == pytest.approx(_EXPECTED_LAST_RIB, abs=_TOLERANCE)
     cavities = floor.cavities()
-    tiles = floor.tiles()
-    assert len(cavities) == len(tiles) == _ROW_SLOT_COUNT
+    assert len(cavities) == _ROW_SLOT_COUNT
     assert _span(cavities[0].x_span) == pytest.approx(_EXPECTED_CAVITY_0, abs=_TOLERANCE)
-    for slot, cavity, tile in zip(profile.slots(), cavities, tiles, strict=True):
+    for slot, cavity in zip(profile.slots(), cavities, strict=True):
         assert _close(cavity.x_span.center, slot.center_x)
         assert _close(cavity.x_span.length, constants.LED_CAVITY_LENGTH)
         assert _close(cavity.y_span.end, _EXPECTED_CAVITY_HALF_WIDTH)
-        assert tile.x_span == slot.floor
-        assert _close(tile.y_span.length, constants.POCKET_WIDTH)
     zone = floor.cavity_z_span()
-    assert (zone.start, zone.end) == pytest.approx((_EXPECTED_BODY_BOTTOM_Z, _EXPECTED_RIB_TOP_Z), abs=_TOLERANCE)
+    assert (zone.start, zone.end) == pytest.approx((_EXPECTED_BODY_BOTTOM_Z, _EXPECTED_CAVITY_TOP_Z), abs=_TOLERANCE)
 
 
 def test_led_insert_holes() -> None:
@@ -413,7 +419,7 @@ else (no rail across the back end)."""
 _EXPECTED_COMPARTMENT_SIDE_RAIL: tuple[tuple[float, float], tuple[float, float], tuple[float, float]] = (
     (0.3, 9.95),
     (31.7, 33.635),
-    (0.0, 5.6),
+    (0.0, 3.6),
 )
 _EXPECTED_FOOT_BLOCK: tuple[tuple[float, float], tuple[float, float], tuple[float, float]] = (
     (0.3, 43.5),
@@ -533,7 +539,7 @@ def test_chain_connectors_mate_between_rows() -> None:
 
 
 def test_printed_pieces() -> None:
-    """The four pieces, their extents, their Z extents (the bodies stand on their rails) and their print offsets (all 0)."""
+    """The two pieces, their extents, their Z extents (they stand on their rails) and their print offsets (both 0)."""
     pieces = joints.printed_pieces()
     assert [piece.name for piece in pieces] == [name for name, *_ in _EXPECTED_PIECES]
     for piece, (name, start, end, z_start, z_end, offset) in zip(pieces, _EXPECTED_PIECES, strict=True):
@@ -541,18 +547,22 @@ def test_printed_pieces() -> None:
         assert (piece.z_span.start, piece.z_span.end) == pytest.approx((z_start, z_end), abs=_TOLERANCE), name
         assert _close(piece.print_z_offset, offset)
         assert _close(piece.print_height, z_end - offset)
-    bodies = [piece for piece in pieces if piece.kind == models.PieceKind.BODY]
+    bodies = pieces
     assert bodies[0].slot_indices == list(range(constants.SPLIT_DIVIDER_INDEX))
     assert bodies[1].slot_indices == list(range(constants.SPLIT_DIVIDER_INDEX, _ROW_SLOT_COUNT))
     assert len(pieces) == len(_EXPECTED_PIECES)
 
 
 def test_split_boundary() -> None:
-    """The cut of the body follows the rear face of D_12, has keys 0.6 deep between 0.6 shoulders and a gap of 0.1."""
-    assert _close(joints.split_x(), _EXPECTED_SPLIT_X)
+    """The cut lies midway between the grooves of sheets 11 and 12, has keys 0.6 deep between 0.6 shoulders and a gap of 0.1."""
+    cut = joints.regular_cut()
+    assert (cut.x, cut.z) == pytest.approx(_EXPECTED_SPLIT, abs=_TOLERANCE)
+    before = profile.plane_x(_BAD_GROOVE_STATION, constants.DIVIDER_GROOVE_WIDTH, cut.z)
+    after = profile.plane_x(_BAD_GROOVE_STATION + 1, 0.0, cut.z)
+    assert cut.x == pytest.approx((before + after) / 2, abs=_EXACT_TOLERANCE)
     assert _close(joints.key_shoulder_width(), _EXPECTED_KEY_SHOULDER)
-    back = joints.split_boundary(models.PieceId.BACK, constants.CARD_SEAT_Z)
-    front = joints.split_boundary(models.PieceId.FRONT, constants.CARD_SEAT_Z)
+    back = joints.split_boundary(models.PieceId.BACK, cut.z)
+    front = joints.split_boundary(models.PieceId.FRONT, cut.z)
     top = joints.split_boundary(models.PieceId.FRONT, constants.WALL_TOP_Z)
     assert _flat([(point.x, point.y) for point in back]) == pytest.approx(_flat(_EXPECTED_BACK_CUT_AT_SEAT_POINTS), abs=_TOLERANCE)
     assert len(front) == len(back)
@@ -568,7 +578,7 @@ def test_split_boundary() -> None:
 
 
 def test_led_board_placement() -> None:
-    """Both boards are translations: A at X 46.1 to 165.9, B at 166.1 to 285.9, |Y| <= 29.75, Z 4.0 to 5.6."""
+    """Both boards are translations: A at X 46.1 to 165.9, B at 166.1 to 285.9, |Y| <= 29.75, Z 2.0 to 3.6."""
     for board, expected in zip((models.LedBoardId.A, models.LedBoardId.B), _EXPECTED_BOARD_SPANS, strict=True):
         assert _span(frames.led_board_x_span(board)) == pytest.approx(expected, abs=_TOLERANCE)
         box = frames.led_board_box(board)
@@ -683,7 +693,7 @@ def test_driver_j4_pads() -> None:
 
 
 _EXPECTED_WIRE_X: tuple[float, ...] = (8.5, 13.05, 17.05, 48.4)
-_EXPECTED_WIRE_Z: tuple[float, ...] = (6.65, 6.65, 3.55, 3.55)
+_EXPECTED_WIRE_Z: tuple[float, ...] = (6.65, 6.65, 1.55, 1.55)
 _EXPECTED_WIRE_DIAMETER: float = 0.8
 _EXPECTED_WIRE_SLOPE_X: float = 4.0
 
@@ -761,8 +771,8 @@ def test_card_reference_values() -> None:
 
 
 def test_most_upright_card_touches_its_three_supports() -> None:
-    """Placed by plain geometry from the lean alone, the card's back foot edge is on the divider behind, its front foot
-    edge on the seat ramp and its front face on the top rear edge of the next divider."""
+    """Placed by plain geometry from the lean alone, the card's back foot edge is on the face behind, its front foot
+    edge on the seat ramp and its front face on the tip of the sheet in front."""
     lean = math.radians(cards.most_upright_lean())
     slope = math.radians(constants.LEAN_ANGLE)
     corner = numpy.array([profile.slot_floor_start_x(0), constants.CARD_SEAT_Z])
@@ -776,7 +786,7 @@ def test_most_upright_card_touches_its_three_supports() -> None:
     assert (run_on_divider, run_on_ramp) == pytest.approx(_EXPECTED_UPRIGHT_RUNS, abs=_UPRIGHT_TOLERANCE)
     front_foot = corner + run_on_ramp * up_ramp
     assert tuple((front_foot - corner).tolist()) == pytest.approx(_EXPECTED_UPRIGHT_FRONT_FOOT, abs=_UPRIGHT_TOLERANCE)
-    edge = numpy.array([profile.divider_back_x(1, constants.WALL_TOP_Z), constants.WALL_TOP_Z])
+    edge = numpy.array([profile.sheet_tip(0).x, profile.sheet_tip(0).z])
     face_direction = numpy.array([-math.sin(lean), math.cos(lean)])
     offset = edge - front_foot
     assert abs(offset[0] * face_direction[1] - offset[1] * face_direction[0]) < _EDGE_CONTACT_TOLERANCE
@@ -831,16 +841,24 @@ def test_validate_passes() -> None:
 # Each row is an edit of one constant in constants.py; the constants defined from it (CARD_SEAT_Z, LED_BOARD_LENGTH, ...)
 # change with it, as they would in the file.
 _BAD_CONSTANTS: tuple[tuple[str, object, str], ...] = (
-    ("LED_CAVITY_LENGTH", 5.5, "tile ledge"),
-    ("LED_CAVITY_HEIGHT", 2.5, "top below the light tile"),
-    ("SLOT_PITCH", 8.0, "divider thickness"),
-    ("INSERT_HOLE_DIAMETER_VERTICAL", 4.5, "wall between the insert hole"),
+    ("LED_CAVITY_LENGTH", 1.9, "distance to its cavity wall"),
+    ("LED_CAVITY_HEIGHT", 0.9, "top below the cavity roof"),
+    ("BACK_WALL_THICKNESS", 1.0, "printed wall behind slot 0"),
+    ("DIVIDER_LEDGE_WIDTH", 0.6, "edge of a sheet on the ledge"),
+    ("DIVIDER_GROOVE_DEPTH", 2.2, "side wall left behind a groove"),
+    ("DIVIDER_SHEET_WIDTH", 64.0, "clearance of a sheet end"),
+    ("DIVIDER_SHEET_LENGTH", 57.4, "tip of a sheet below the wall tops"),
+    ("DIVIDER_SHEET_LENGTH", 50.0, "height of the tip of a sheet"),
+    ("DIVIDER_SHEET_THICKNESS", 6.0, "room of the thickest sheet in the width of its groove"),
+    ("DIVIDER_SHEET_WIDTH", 58.0, "length of each sheet end inside its groove"),
+    ("LED_BOARD_BOTTOM_Z", 1.9, "solder joints under the LED boards"),
+    ("INSERT_HOLE_DIAMETER_VERTICAL", 4.8, "wall between the insert hole"),
     ("INSERT_HOLE_DIAMETER_VERTICAL", 3.0, "(INSERT_HOLE_DIAMETER_VERTICAL) is 3.0000, which is not below"),
     ("INSERT_HOLE_DIAMETER_HORIZONTAL", 3.0, "(INSERT_HOLE_DIAMETER_HORIZONTAL) is 3.0000, which is not below"),
     ("INSERT_HOLE_DIAMETER_VERTICAL", 2.6, "pilot end of the insert (INSERT_HOLE_DIAMETER_VERTICAL) is 2.6000"),
     ("INSERT_HOLE_DIAMETER_HORIZONTAL", 2.6, "pilot end of the insert (INSERT_HOLE_DIAMETER_HORIZONTAL) is 2.6000"),
-    ("LED_INSERT_HOLE_DEPTH", 3.5, "skin above the insert hole"),
-    ("SCREW_HEAD_HEIGHT", 4.0, "clearance between a screw head"),
+    ("LED_INSERT_HOLE_DEPTH", 4.0, "skin above the insert hole"),
+    ("LED_SCREW_HEAD_MEASURED_HEIGHT", 1.8, "clearance between a screw head"),
     ("DRIVER_COMPONENT_MARGIN", 0.3, "tallest driver board part and the tray's back end"),
     ("DRIVER_FRONT_HEIGHT_LIMIT", 6.5, "height limit of the driver board's parts"),
     ("DRIVER_STANDOFF", 0.8, "space behind the driver board"),
@@ -859,11 +877,11 @@ _BAD_CONSTANTS: tuple[tuple[str, object, str], ...] = (
     ("JOINT_KEY_DEPTH", 0.3, "depth of a joint key"),
     ("PRINTER_BUILD_VOLUME", (100.0, 256.0, 256.0), "length of tray_front_body"),
     ("LEAN_ANGLE", 40.0, "clearance of the back card of slot 0"),
-    ("BOX_INNER_HEIGHT", 90.0, "lid clearance"),
+    ("BOX_INNER_HEIGHT", 91.0, "lid clearance"),
     ("LED_BOARD_WIDTH", 62.0, "width of the LED board against the tray pocket"),
     ("MOUNT_HOLE_DIAMETER", 2.0, "clearance of the screw in the board mounting hole"),
     ("EDGE_PAD_LENGTH", 1.0, "overlap of a seam link beyond the length of a pad"),
-    ("DRIVER_BOARD_BOTTOM_Z", 4.5, "wire window around driver pad"),
+    ("DRIVER_BOARD_BOTTOM_Z", 2.5, "wire window around driver pad"),
     ("DRIVER_CEILING_Z", 49.0, "plastic left above the compartment ceiling"),
     ("LED_SCREW_Y", 29.0, "distance of a mounting hole"),
     ("LED_SCREW_CELLS", (1, 6, 12), "mounting hole of LED board A"),
@@ -952,13 +970,13 @@ def test_rail_under_a_board_is_reported(monkeypatch: pytest.MonkeyPatch) -> None
 
 
 def test_rail_in_the_path_of_the_driver_board_is_reported(monkeypatch: pytest.MonkeyPatch) -> None:
-    """The foot blocks clear the driver board's bottom edge; a rail as tall as the floor of the tray across its path is reported."""
+    """The foot blocks clear the driver board's bottom edge; a rail across its path that reaches its bottom edge is reported."""
     assert not any("under its path" in problem for problem in checks.all_problems())
     board_box = frames.driver_board_box()
     across_path = models.Box(
         x_span=models.Span(start=constants.TRAY_START_X, end=constants.TRAY_START_X + _PATCH_LENGTH),
         y_span=floor.symmetric_span(board_box.y_span.end),
-        z_span=rim.rim_z_span(),
+        z_span=rim.rim_z_span(constants.DRIVER_BOARD_BOTTOM_Z),
     )
     solids = rim.rim_solids()
     monkeypatch.setattr(rim, "rim_solids", lambda: [*solids, across_path])

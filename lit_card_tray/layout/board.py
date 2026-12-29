@@ -95,8 +95,8 @@ def component_wall_margin(kind: models.ChipKind) -> float:
 
 
 def component_ceiling_clearance(kind: models.ChipKind) -> float:
-    """Smallest distance from the top of an LED or a resistor to the underside of the light tile above it."""
-    return min(profile.rib_top_z() - (constants.BODY_BOTTOM_Z + box.height) for box in _boxes_of_kind(kind))
+    """Smallest distance from the top of an LED or a resistor to the roof of its cavity."""
+    return min(profile.cavity_top_z() - (constants.BODY_BOTTOM_Z + box.height) for box in _boxes_of_kind(kind))
 
 
 def anode_rail_x(slot_index: int) -> float:

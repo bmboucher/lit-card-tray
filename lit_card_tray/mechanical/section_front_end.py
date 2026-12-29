@@ -25,8 +25,8 @@ _FLOOR_HINT_DX: float = 4.0
 """Distance from the box wall to the hint of the box floor label."""
 _WALL_HINT_Z: float = 30.0
 """Height of the hint of the box wall label."""
-_PIPE_NEAR_DZ: float = 1.0
-"""Height above the card seat that picks the light pipe stretch the label points at."""
+_SHEET_HINT_Z: float = 30.0
+"""Height of the hint of the sheet label."""
 _NOTE_WIDTH: int = 24
 _NOTE_Z: float = 30.0
 """Height of the middle of the note about the empty slots, in the left text column."""
@@ -83,7 +83,7 @@ def _labels(axes: "matplotlib.axes.Axes", pieces: list[mesh_models.SectionPiece]
     dimension = section_labels.dimension_entry
     on_part = section_labels.point_on
     front_body = section_labels.body_name(models.PieceId.FRONT)
-    front_pipes = parts.tray_part_name(models.PieceId.FRONT, mech_models.TraySelector.LIGHT_PIPES)
+    last_sheet = parts.sheet_part_name(last)
     board_b = parts.board_part_name(mech_models.PartKind.LED_BOARD, models.LedBoardId.B)
     card = parts.card_part_name(last)
     card_bounds = section_slicing.find_piece(pieces, card).bounds
@@ -96,11 +96,11 @@ def _labels(axes: "matplotlib.axes.Axes", pieces: list[mesh_models.SectionPiece]
             on_part(axes, pieces, card, horizontal=(card_bounds.horizontal_min + card_bounds.horizontal_max) / 2, near=(card_bounds.vertical_min + card_bounds.vertical_max) / 2),
         ),
         label(
-            axes, pieces, front_pipes, "light pipe",
-            on_part(axes, pieces, front_pipes, horizontal=profile.slot_center_x(last), near=constants.CARD_SEAT_Z + _PIPE_NEAR_DZ),
+            axes, pieces, last_sheet, "acrylic sheet of the last slot",
+            on_part(axes, pieces, last_sheet, vertical=_SHEET_HINT_Z, near=profile.slot_center_x(last)),
         ),
         label(axes, pieces, board_b, "LED PCB B", on_part(axes, pieces, board_b, horizontal=board.end - _BOARD_HINT_DX)),
-        label(axes, pieces, parts.tray_part_name(models.PieceId.FRONT, mech_models.TraySelector.BODY), "rail of the tray", (front_rail.x_span.center, front_rail.z_span.center)),
+        label(axes, pieces, parts.tray_part_name(models.PieceId.FRONT), "rail of the tray", (front_rail.x_span.center, front_rail.z_span.center)),
         label(axes, pieces, parts.PART_BOX_FLOOR, "box floor", on_part(axes, pieces, parts.PART_BOX_FLOOR, horizontal=wall_x - _FLOOR_HINT_DX)),
         dimension(axes, (deck.start, deck_level), (deck.end, deck_level), f"front deck {section_draw.fmt_decimal(deck.length)} long"),
         dimension(

@@ -1,8 +1,8 @@
 // controller_tray_piece.scad - one printable piece of the controller tray, in its print frame (Z = 0 is the print bed).
 //
-// The controller tray is printed in three pieces: back (controller board end), middle and front. It has no light
-// pipes. The middle and front piece stand on the bed the same way they stand on the box floor (print frame = row
-// frame); the back piece lies deck down, the top of its deck on the bed.
+// The controller tray is printed in three pieces: back (controller board end), middle and front. The middle and
+// front piece stand on the bed the same way they stand on the box floor (print frame = row frame); the back piece
+// lies deck down, the top of its deck on the bed.
 //
 // Parameters:
 //   piece   "back", "middle" or "front"

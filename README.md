@@ -8,20 +8,21 @@ and the files generated again. This is an unofficial, fan-made project. It is no
 sponsored by the publisher or the designer of Dominion. The name belongs to its owner and is used here only to say what
 the insert fits.
 
-The box is divided into seven rows. Six rows hold cards: each has 24 slots of cards that lean back at 30 degrees, and
-every slot has its own light under a translucent light tile. The seventh row holds the controller that lights the slots,
-and an open card bin. A row uses the whole 289 mm length of the box.
+The box is divided into seven rows. Six rows hold cards: each has 24 slots of cards that lean back at 27 degrees,
+separated by clear acrylic sheets, and every slot has its own light under one sheet, which carries the light up to the
+cards. The seventh row holds the controller that lights the slots, and an open card bin. A row uses the whole 289 mm
+length of the box.
 
 **To build one**, download the latest
 [release](https://github.com/bmboucher/lit-card-tray/releases): it has the STL files, the files for ordering the boards
-and the compiled firmware. The STL files are not in this repository; [Regenerating the files](#regenerating-the-files)
+and the compiled firmware (the latest release, 1.0.1, holds the earlier tray without acrylic sheets). The STL files are not in this repository; [Regenerating the files](#regenerating-the-files)
 makes them.
 
 This project contains:
 
-- for **each of the six card rows**: a 3D-printed tray (the row is 288.4 mm long, longer than the 256 mm print bed), made
-  of four STL files and printed as two halves that are glued together (each half is one body, rails included, with its
-  light pipes), two LED boards (KiCad) with 36 LEDs and 36 resistors each, and a driver board (KiCad) with an I2C
+- for **each of the six card rows**: a 3D-printed tray (the row is 288.4 mm long, longer than the 256 mm print bed),
+  printed as two halves (two STL files, one material, rails included) that are glued together, 24 laser-cut
+  [acrylic divider sheets](#acrylic-divider-sheets), two LED boards (KiCad) with 36 LEDs and 36 resistors each, and a driver board (KiCad) with an I2C
   microcontroller, eight tri-state line drivers and two connectors (a socket and a pin header) that join the driver boards
   of neighbouring rows,
 - for the **seventh row**: the controller tray (three STL files), the controller board (KiCad) that switches the 5 V supply
@@ -37,7 +38,7 @@ the controller tray were test-printed to check their fit; the present version ha
 
 ![One row in the box](mechanical/renders/row_assembly.png)
 
-*The whole row with cards, standing on the box floor, seen from the front and above (box walls and
+*The whole row with cards and acrylic sheets, standing on the box floor, seen from the front and above (box walls and
 lid are left out). Slots 3, 4 and 17 are drawn without cards on purpose. The pins of the chain
 connector stand out of the side wall at the back end, at the left of the picture.*
 
@@ -47,6 +48,7 @@ connector stand out of the side wall at the back end, at the left of the picture
 - [Design decisions to review](#design-decisions-to-review)
 - [What is where](#what-is-where)
 - [Design](#design)
+- [Acrylic divider sheets](#acrylic-divider-sheets)
 - [Electrical overview](#electrical-overview)
 - [The boards](#the-boards)
 - [Test jig](#test-jig)
@@ -66,24 +68,27 @@ connector stand out of the side wall at the back end, at the left of the picture
 ## Status
 
 The repository holds the design of version 1.1.0, which is **not released**; the latest release is 1.0.1. It is: LED
-board revision A (1.6 mm thick), driver board revision B, a card tray of four STL files, controller board revision A, a
-controller tray of three STL files, and a test jig for the driver board (jig PCB revision B and a printed spacer). What
-changed is in [CHANGELOG.md](CHANGELOG.md).
-**The LED boards have been ordered by the owner, at 1.6 mm. The owner has printed a test piece of the
-card tray (earlier geometry, before the foot blocks). The test jig has been ordered; it has not been assembled or
-used. The back and middle piece of an earlier version of the controller tray were test-printed to check their fit; the
-present version has not been printed. Nothing else has been printed, assembled or powered, and the driver board and the
-controller board have not been ordered.** Everything below that
-is called checked was checked by software on the generated files. No check was made on a physical
-part.
+board revision A (1.6 mm thick), driver board revision B, a card tray of two STL files with 24 acrylic divider sheets,
+controller board revision A, a controller tray of three STL files, and a test jig for the driver board (jig PCB
+revision B and a printed spacer). What changed is in [CHANGELOG.md](CHANGELOG.md).
+
+**The owner has received the LED boards and powered them. In that first light test, with cards in a slot of the earlier
+tray (printed dividers and translucent light pipes), almost no light reached the top of the slot.** The card tray was
+changed for this reason: the dividers are now clear acrylic sheets that carry the light up. **The changed tray and the
+sheets have not been made or tested.** The owner has printed a test piece of an earlier geometry of the card tray. The
+test jig has been ordered; it has not been assembled or used. The back and middle piece of an earlier version of the
+controller tray were test-printed to check their fit; the present version has not been printed. The driver board and
+the controller board have not been ordered. Everything below that is called checked was checked by software on the
+generated files, not on a physical part.
 
 What exists:
 
 | Part | Files | State |
 | --- | --- | --- |
-| Card tray, four STL files | `mechanical/stl/` | Generated. Fit checks on these exact files pass. These files have not been printed; a test piece of the earlier geometry was. |
+| Card tray, two STL files | `mechanical/stl/` | Generated. Fit checks on these exact files pass. These files have not been printed; a test piece of an earlier geometry was. |
+| Acrylic divider sheets, three drawings | `mechanical/dxf/` | Generated. The drawing checks of their build pass. No sheet has been ordered, finished or tried. |
 | Controller tray, three STL files | `mechanical/stl/` | Generated. Fit checks on these exact files pass. The back and middle piece of an earlier version were test-printed to check their fit; the present version has not been printed. |
-| LED board, revision A | `pcb/led_board/` | Generated. KiCad ERC and DRC report no violations. Ordered by the owner, at 1.6 mm thickness. Not tested. |
+| LED board, revision A | `pcb/led_board/` | Generated. KiCad ERC and DRC report no violations. Ordered by the owner at 1.6 mm thickness, received and powered. In the first light test almost no light reached the top of a slot of the earlier tray. |
 | Driver board, revision B | `pcb/driver_board/` | Generated. KiCad ERC and DRC report no violations. Not ordered. The two chain connectors are not part of the factory assembly. |
 | Controller board, revision A | `pcb/controller_board/` | Generated. KiCad ERC and DRC report no violations. Not ordered. The two pin headers, wire holes, pogo pads and test pads are not part of the factory assembly. |
 | Test jig PCB, revision B | `pcb/test_jig/` | Generated. KiCad ERC and DRC report no violations. Ordered; not assembled or used. Every part is through-hole: the board is ordered bare and soldered by hand. The Digi-Key parts list is `bom_digikey.csv`. |
@@ -95,7 +100,7 @@ What exists:
 
 What was checked, and by what:
 
-- **Fit checks** (`mechanical/cad/fit_report.txt`): 591 lines marked `[PASS]`, no line marked `[FAIL]` or
+- **Fit checks** (`mechanical/cad/fit_report.txt`): 601 lines marked `[PASS]`, no line marked `[FAIL]` or
   `[WARN]`. They are
   measured on the exported STL files, on the assembly parts exported from
   OpenSCAD and on the built KiCad files. [Checks](#checks) lists what they cover.
@@ -110,7 +115,7 @@ What was checked, and by what:
 - **Spacer checks**, run by `python -m lit_card_tray.jig.build`: see [Checks](#checks).
 - **A test suite** in `tests/` for the layout rules, the mechanical model, the board generators, the release
   packaging, the test jig software and its PC tools.
-  Run it with `python -m pytest`. On the last run 1477 tests passed and 86 were skipped: 84 that need
+  Run it with `python -m pytest`. On the last run 1529 tests passed and 86 were skipped: 84 that need
   MicroPython, which was not available in that run, the full routing of the driver board (it runs only when the
   environment variable `LIT_CARD_TRAY_ROUTER_FULL` is set to 1) and a test that applies only to an unrouted board.
   `python -m pyright` reports 0 errors.
@@ -122,11 +127,12 @@ What was checked, and by what:
 
 What is not done:
 
-- Apart from the test piece of the card tray (earlier geometry, before the foot blocks) and a test print of the back and
-  middle piece of an earlier version of the controller tray, made to check their fit, nothing has been
-  printed, glued, soldered or put in a box. The present version of the controller tray has not been printed. The driver board and the controller board have not been
-  ordered; the LED boards have been ordered by the owner, at 1.6 mm; the test jig has been ordered and has
-  not been assembled or used. No firmware has run on hardware.
+- Apart from the LED boards, which the owner has received and powered, the test piece of the card tray (earlier
+  geometry, before the foot blocks) and a test print of the back and middle piece of an earlier version of the
+  controller tray, made to check their fit, nothing has been printed, glued, soldered or put in a box. The changed card
+  tray, the acrylic sheets and the present controller tray have not been made. The driver board and the controller board
+  have not been ordered; the test jig has been ordered and has not been assembled or used. No firmware has run on
+  hardware.
 - The test jig software (`firmware/test_jig/`) has not run on a Pico, a jig or a board, and several of its
   limits are estimates.
 - The power source is a one-cell lithium-ion pack on an Adafruit PowerBoost 1000C (see [Battery and charger](#battery-and-charger)).
@@ -145,9 +151,10 @@ does not hold. **Item 4 needs a confirmation from the owner.**
    board to the first LED board and four short solder links join the two boards (a board that is
    turned around could be joined by facing pads directly, but then the slot pattern of the row
    would have to be symmetric).
-2. **A half of the tray and its light pipes are one print job in two filaments** (opaque body,
-   translucent pipes). The pipes are enclosed by the body and cannot be printed separately and
-   fitted afterwards. The rails are part of the body.
+2. **The dividers between the slots are clear 3 mm acrylic sheets, not printed walls.** The first light test showed
+   that the earlier design (a translucent tile under each pile) left the top of a slot almost unlit. A sheet takes the
+   light of three LEDs in at its bottom edge and lets it out at its top. The tray is printed in one material. See
+   [Acrylic divider sheets](#acrylic-divider-sheets). How much light this gives has not been measured.
 3. **The chain connectors are through-hole parts.** Both connectors that join the driver boards (a
    socket and a pin header) are through-hole and are soldered by hand. The reason: JLCPCB lists
    surface-mount right-angle 1x6 pin headers (male), but no surface-mount right-angle 1x6 socket
@@ -222,12 +229,14 @@ does not hold. **Item 4 needs a confirmation from the owner.**
     to remove. Check the sliced preview before printing.
 13. **The front block is solid in the model.** How much plastic it takes depends on the slicer's
     infill; the masses in this file are for solid plastic.
-14. **Cards lean 30 degrees; slots are 6 mm thick** (a pile of ten cards is 3 mm); **the slot
-    pitch is 10 mm; side walls and dividers are 56 mm high** above the box floor.
+14. **Cards lean 27 degrees; slots are 5.91 mm thick** (a pile of ten cards is 3 mm); **the slot pitch is 10 mm; side
+    walls are 56 mm high** above the box floor, and the tip of a sheet is 0.011 mm below them. The controller tray keeps
+    a lean of 30 degrees.
 15. **The heat-set insert holes are 2.8 mm in diameter where their axis is vertical in the print and
     2.9 mm where it is horizontal** (`INSERT_HOLE_DIAMETER_VERTICAL` and
     `INSERT_HOLE_DIAMETER_HORIZONTAL` in `lit_card_tray/constants.py`). In a card tray these are
-    twelve vertical holes in the LED-board ribs and four horizontal holes in the driver-board lugs.
+    twelve vertical holes in the floor under the card slots, for the LED boards, and four horizontal holes in the
+    driver-board lugs.
     Both values were chosen with the fit coupon for inserts that measure 3.0 mm over the knurls and
     have a 2.7 mm smooth pilot end. The right diameter depends on the brand of insert. For another
     brand, print the fit coupon (`mechanical/stl/insert_fit_coupon.stl`), press inserts into it and
@@ -248,7 +257,7 @@ does not hold. **Item 4 needs a confirmation from the owner.**
     wider than the 59 mm card (it is 1.47 mm), so about 0.47 mm can be taken off the width
     without changing the wall thickness. The LED boards (59.5 mm) must still fit in the pocket.
 17. **The tray stands on its rails and its two foot blocks.** The LED boards are screwed up against the underside of the
-    tray (their tops touch the ribs, which is how the screws clamp them) and hang 4 mm above the
+    tray (their tops touch the floor between the cavities, which is how the screws clamp them) and hang 2 mm above the
     box floor. They do not support the tray.
 18. **The rails have gaps for the wires, and two foot blocks stand under the back end.** The owner
     printed a test piece of the tray from the earlier geometry. Only the rails touched the bed, and
@@ -265,19 +274,14 @@ does not hold. **Item 4 needs a confirmation from the owner.**
 19. **Both ends of an LED board are marked on both faces:** "TO DRIVER" at the end with eight pads
     and "TO FRONT" at the end with four pads. Both boards are mounted with "TO DRIVER" toward the
     driver end. The assembly steps use these words.
-20. **Two tight choices around the LED boards.**
-    - The LEDs are 2.8 mm below the light tiles, where the check requires at least 2.0. Whether the
-      light spreads evenly over the tile at that distance has not been tested. More distance costs
-      lid clearance: with 0.8 mm more (3.6 mm), the whole tray would be 0.8 mm higher, and a pile of
-      ten cards would have 2.492 mm to the lid instead of 3.292, which is below the 3.0 that the
-      check requires. A full slot of 20 cards would have 0.992 instead of 1.792.
-    - The insert holes are 3.2 deep, only 0.2 deeper than the 3.0 mm inserts. They end 0.2 below
-      the level of the light tiles (the checks require 0.1), so they could be at most 0.1 deeper.
-      If 0.2 mm is too little room for the plastic that an insert pushes ahead of it, a shorter
-      insert leaves more. The M2 x 4 screw ends 2.4 mm into the insert, so an insert at least
-      2.4 mm long keeps the same engagement (`INSERT_LENGTH` is also used for the four inserts of
-      the driver board). Insert depth and screw length matter here (see
-      [Assembly](#assembly), step 2).
+20. **The LED boards sit 2 mm lower than in release 1.0.1.** Their underside is 2.0 mm above the box floor (it was 4.0).
+    The owner measured the soldered boards: the solder joints stand at most 1.7 mm under a board and the screw heads
+    about 1.2 mm, which leaves 0.3 mm and 0.8 mm to the box floor. A solder joint taller than the measured one would
+    hold the board against the floor. The insert holes are 3.2 deep, 0.2 deeper than the 3.0 mm inserts. If 0.2 mm is
+    too little room for the plastic that an insert pushes ahead of it, a shorter insert leaves more. The M2 x 4 screw
+    ends 2.4 mm into the insert, so an insert at least 2.4 mm long keeps the same engagement (`INSERT_LENGTH` is also
+    used for the four inserts of the driver board). Insert depth and screw length matter here (see
+    [Assembly](#assembly), step 2).
 
 ## What is where
 
@@ -287,12 +291,12 @@ to print.
 
 | Path | Contents |
 | --- | --- |
-| `mechanical/stl/tray_back_body.stl`, `mechanical/stl/tray_back_light_pipes.stl` | Back half of the tray body (driver end), rails included, and its twelve light pipes. Print as one object with two parts. |
-| `mechanical/stl/tray_front_body.stl`, `mechanical/stl/tray_front_light_pipes.stl` | Front half of the tray body, rails included, and its twelve light pipes. Print as one object with two parts. |
-| `mechanical/stl/controller_tray_back_body.stl`, `mechanical/stl/controller_tray_middle_body.stl`, `mechanical/stl/controller_tray_front_body.stl` | The three pieces of the controller tray. No light pipes. |
+| `mechanical/stl/tray_back_body.stl`, `mechanical/stl/tray_front_body.stl` | Back half (driver end) and front half of the tray body, rails included. |
+| `mechanical/dxf/` | Laser cutting drawings of the [acrylic divider sheets](#acrylic-divider-sheets): `divider_bevel_blank.dxf`, `divider_matt_band_6mm.dxf`, `divider_matt_band_10mm.dxf`. |
+| `mechanical/stl/controller_tray_back_body.stl`, `mechanical/stl/controller_tray_middle_body.stl`, `mechanical/stl/controller_tray_front_body.stl` | The three pieces of the controller tray. |
 | `mechanical/cad/controller_tray_piece.scad`, `mechanical/cad/controller_assembly.scad` | OpenSCAD sources of one piece of the controller tray and of the controller tray with its board and deck parts. |
-| `mechanical/cad/tray_piece.scad` | OpenSCAD source of one printable piece. Parameters: `piece` (`"back"` or `"front"`) and `part` (`"body"`, `"light_pipes"` or `"both"`). |
-| `mechanical/cad/row_assembly.scad` | OpenSCAD model of the whole row in the box: tray, boards, chain connectors, screws, wires, cards, box and lid. |
+| `mechanical/cad/tray_piece.scad` | OpenSCAD source of one printable piece. Parameter: `piece` (`"back"` or `"front"`). |
+| `mechanical/cad/row_assembly.scad` | OpenSCAD model of the whole row in the box: tray, acrylic sheets, boards, chain connectors, screws, wires, cards, box and lid. |
 | `mechanical/cad/lib/` | OpenSCAD modules the two files above use (tray, boards, small parts, box). |
 | `mechanical/cad/dimensions.scad` | Every dimension the OpenSCAD files use. Generated from `lit_card_tray/constants.py`; do not edit by hand. |
 | `CHANGELOG.md` | What changed in each release. It is packed into the release archive. |
@@ -327,18 +331,17 @@ board A (the one at the driver end), slots 12 to 23 on LED board B.
 
 Terms used below:
 
-- **slot**: the space between two neighbouring dividers in which a pile of cards stands.
-- **divider**: a leaning wall between two slots. Dividers are numbered D_0 to D_24; D_k is the
-  wall behind slot k, and D_0 is the leaning face of the back block.
-- **light tile**: the 1 mm thick translucent floor of a slot. A **light pipe** is the tile plus the
-  ramp on top of it.
-- **cavity**: the opening under a light tile that holds the LEDs and resistors.
-- **rib**: the 6 mm of body between two neighbouring cavities. The insert holes for the LED boards
-  are in the ribs.
+- **slot**: the space in which a pile of cards stands, between two acrylic sheets (slot 0: between the back block and
+  the first sheet).
+- **sheet** (**divider sheet**): a clear acrylic sheet that leans like the cards. Sheets are numbered 0 to 23. Sheet `j`
+  stands over the three LEDs of position `j` and lights pile `j`, which is behind it (toward the driver end); the next
+  pile leans on its front face. Sheet 23 stands in front of the last pile, against the front block.
+- **groove**: the 3.5 wide recess in each side wall, and the slot through the floor, in which a sheet stands.
+- **cavity**: the opening in the underside of the floor, under a sheet, that holds the LEDs and resistors.
 - **rail**: the foot of the tray between the box floor (Z = 0) and the underside of the tray's
-  floor (Z = 5.6). It is printed as part of the body. See [Underside](#underside).
+  floor (Z = 3.6). It is printed as part of the body. See [Underside](#underside).
 - **deck**: the flat top of the back block or of the front block.
-- **hollow**: the open space under the first divider that the driver wires cross.
+- **hollow**: the open space in the back block, behind slot 0, that the driver wires cross.
 - **driver compartment**: the space at the back end that holds the driver board.
 - **lug**: a block in the compartment that carries a driver-board screw.
 - **wire window**: the opening in the compartment wall through which the eight wires pass.
@@ -358,30 +361,29 @@ Terms used below:
 | Row pitch | 67.571 (473 / 7) |
 | Tray | 288.4 long (X 0.3 to 288.7), 67.27 wide, 56.0 high above the box floor (rails and body) |
 | Side walls | 3.4 thick. Clear width between them (the pocket) 60.47; a card is 59 wide, so 0.735 each side |
-| Slots | 24, pitch 10.0 along the row. The floor of slot 0 is centred at X = 51.0, that of slot 23 at X = 281.0 |
-| Lean | 30 degrees from vertical |
-| Slot thickness | 6.0 between divider faces, measured across the cards (6.928 along the row) |
-| Dividers | 2.660 thick measured across the faces (3.072 along the row); tops at Z = 56.0, so 46.0 above the card seat |
-| Slot capacity | Up to 20 unsleeved cards (6.0 / 0.3 mm). A pile of ten cards is 3.0 thick |
-| Lid clearance, pile of ten | 3.292 (checked: at least 3.0) |
-| Lid clearance, full slot of 20 cards | 1.792 (a measurement, not a check) |
-| Lid clearance, most upright single card | -0.034, a measurement, not a check: the card leans 23.449 degrees when it rests with its foot on the ramp and its front face on the top edge of the next divider, and its top corner would reach 0.034 above the lid underside |
-| Back card of slot 0 to the box wall | 2.036 |
+| Slots | 24, pitch 10.0 along the row. The LEDs and sheet 0 are at X = 51.0, those of slot 23 at X = 281.0 |
+| Lean | 27 degrees from vertical |
+| Slot thickness | 5.910 between sheet faces (and between the back block and the first sheet), measured across the cards (6.633 along the row) |
+| Sheets | 3.0 thick (3.367 along the row), 63.0 wide, 57.2 long up the lean; their tips are at Z = 55.989, so 49.6 above the card seat |
+| Slot capacity | Up to 19 unsleeved cards (5.91 / 0.3 mm). A pile of ten cards is 3.0 thick |
+| Lid clearance, pile of ten | 4.771 (checked: at least 3.0) |
+| Lid clearance, full slot of 19 cards | 3.545 (a measurement, not a check) |
+| Lid clearance, most upright single card | 2.076, a measurement, not a check: the card leans 20.917 degrees when it rests with its foot on the ramp and its front face on the sheet in front of it |
+| Back card of slot 0 to the box wall | 1.424 (checked: at least 1.0) |
 
 Sleeved cards do not fit: the pocket is only 1.47 mm wider than a card. Lid clearances are the
-nominal layout values; the fit report also lists the values measured on the drawn card piles (3.264
-for a pile of ten, 0.028 lower because the drawn piles stand 0.02 mm away from the divider and
+nominal layout values; the fit report also lists the values measured on the drawn card piles (4.744
+for a pile of ten, 0.027 lower because the drawn piles stand 0.02 mm away from the sheet and
 the ramp).
 
-The seat of each slot is a ramp at right angles to the dividers. It starts at Z = 10.0 at the foot
-of the divider behind the slot and rises to Z = 13.0 over its 6 mm length. Cards lie flat against
-the divider behind them and do not slide forward.
+The seat of each slot is a ramp at right angles to the sheets. It starts at Z = 6.385 at the foot
+of the sheet (or block) behind the slot and rises to Z = 9.068 over the 5.91 mm of the slot. Cards lie flat against
+the face behind them and do not slide forward.
 
 ![Tray seen from above](mechanical/renders/row_top_view.png)
 
-*The tray from above without cards, with dimension arrows: the back deck (20.68), the 23 divider
-tops at a pitch of 10, the front deck (30.79) and the tray width (67.27). The light pipes lie under
-the leaning dividers and are not visible from above.*
+*The tray from above without cards: the back deck (17.16), the 24 acrylic sheets in their grooves at a pitch of 10,
+the front deck (30.68) and the tray width (67.27).*
 
 ![Longitudinal section of the row](mechanical/renders/section_longitudinal.png)
 
@@ -391,14 +393,14 @@ slots, the front block and the front deck.*
 
 ![Section through two slots](mechanical/renders/section_slot.png)
 
-*Section through two neighbouring slots: through the middle LED (Y = 0) and through an LED board
+*Section through two neighbouring slots with their sheets: through the middle LED (Y = 0) and through an LED board
 screw (Y = 20).*
 
 ### Back end
 
-The back block fills the first 47.5 mm of the row up to the first divider. Its top is the **back
-deck** (X 0.3 to 20.978 at Z = 56.0); nothing under it can be seen from above. Under it, from the
-back:
+The back block fills the back end of the row up to slot 0. Its face toward the cards leans like them: it meets the seat
+of slot 0 at X = 42.737 (Z = 6.385) and reaches the wall tops at X = 17.458. Its top is the **back deck** (X 0.3 to
+17.458 at Z = 56.0); nothing under it can be seen from above. Under it, from the back:
 
 - **Driver compartment** (X 0.3 to 9.95, |Y| up to 31.7, so the side walls are 1.935 thick there).
   It is open at the back face and at the underside above the foot blocks and the wire passage,
@@ -430,11 +432,12 @@ back:
   header), 1.65 mm further along Y than in revision A. In revision A the relief of the pin header lay
   partly beside the hollow and was a pocket in the wall there; in revision B both reliefs lie inside
   the width of the hollow and open into it.
-- **Wire window** in the compartment wall: |Y| up to 10.5 (21.0 wide), up to Z = 10.0, which is 4.4
-  above the floor of the tray (Z 5.6). The gap in the wall rail continues it down to the box floor.
-- **Hollow** under the first divider: X 11.55 to 43.5 at the bottom, open toward the box floor, with
-  a flat roof at Z = 54.0 (2.0 thick; a printed bridge 7.51 long and 60.47 wide). The eight wires
-  run along it.
+- **Wire window** in the compartment wall: |Y| up to 10.5 (21.0 wide), up to Z = 10.0, which is 6.4
+  above the floor of the tray (Z 3.6). The gap in the wall rail continues it down to the box floor.
+- **Hollow** behind slot 0: X 11.55 to 39.752 at the bottom, open toward the box floor, with a flat roof at Z = 54.0
+  (2.0 thick; a printed bridge 3.94 long and 60.47 wide). Its front boundary is vertical up to the height of the card
+  seat and then follows the back of the printed wall behind slot 0 (2.66 thick across the wall). The eight wires run
+  along it.
 
 The driver board is 62.4 x 40.0 x 1.6 mm. Its back face (the side the J4 wires enter from) rests on
 the lugs at X = 8.45 and faces the tray; its component face is at X = 6.85 and faces the box wall.
@@ -493,30 +496,31 @@ the board, the room for the solder joints (2.0), the solder relief in the compar
 
 ### Front end
 
-There is no bin. The **front block** stands in front of slot 23: solid from Z = 10.0 to 56.0 and
-across the pocket, between the plane that a divider D_24 would have (leaning like the others) and
-the tray end at X = 288.7. Its top is a flat deck from X = 257.906 to 288.7. It exists because the
-cards lean: the wedge in front of the last pile would otherwise be an open space that is not part of
+There is no bin. The **front block** stands in front of the last sheet: solid across the pocket from the seat of the
+last station (Z = 6.612 at its face) to 56.0, between the front face of the groove of sheet 23 (leaning like the
+sheets) and the tray end at X = 288.7. Its top is a flat deck from X = 258.019 to 288.7. It exists because the
+cards lean: the wedge in front of the last sheet would otherwise be an open space that is not part of
 any slot, and the owner wanted the whole row length used and nothing open at the front. It is solid
 in the model; a slicer fills it with sparse infill.
 
 ![Section through the front end](mechanical/renders/section_front_end.png)
 
-*Section on the centreline at the front end: the last slots, the front block with its deck, the
+*Section on the centreline at the front end: the last slots and sheets, the front block with its deck, the
 front rail of the tray and the end of LED board B.*
 
 ### Underside
 
 Seen from below (with the tray upside down), the body has:
 
-- **24 cavities**, one per slot: X 4.0 long (centred under the slot), |Y| up to 29.2, Z 5.6 to 9.0
-  (3.4 high). Each holds the three LEDs and three resistors of its slot. The **ribs** between the
-  cavities are 6.0 long; the dividers above them are 2.66 thick and the walls of the cavities are
-  opaque.
-- **Twelve insert holes** for the LED-board screws, vertical, 2.8 in diameter and 3.2 deep (Z 5.6 to
-  8.8), in the ribs at X = 56, 106, 156 (board A) and 176, 226, 276 (board B), at Y = +20 and -20.
-  Each leaves 1.6 mm of plastic to the nearest cavity.
-- **The rails**, which are part of the body. There are five. They are 5.6 high (Z 0 to 5.6) and
+- **24 cavities**, one per slot: X 4.0 long (centred on the LEDs), |Y| up to 29.2, Z 3.6 to 5.0
+  (1.4 high). Each holds the three LEDs and three resistors of its slot. Above it an opening leads to the bottom edge
+  of the sheet, which stands on a ledge of the floor (1.4 wide) and, at its two ends, on the ends of the side wall
+  grooves. The floor between neighbouring cavities is 6.0 long.
+- **Twelve insert holes** for the LED-board screws, vertical, 2.8 in diameter and 3.2 deep (Z 3.6 to
+  6.8), in the floor between cavities at X = 56, 106, 156 (board A) and 176, 226, 276 (board B), at Y = +20 and -20.
+  Each leaves 1.6 mm of plastic to the nearest cavity and about 0.5 mm under the seat ramp above it (the layout
+  check, measured perpendicular to the ramp, and the check on the meshes, in any direction, both require 0.4).
+- **The rails**, which are part of the body. There are five. They are 3.6 high (Z 0 to 3.6) and
   stand on the box floor. They are:
   - two **side rails** under the side walls over the whole length (X 0.3 to 288.7); beside the
     driver compartment (X 0.3 to 9.95) they are only as thick as the compartment side walls
@@ -538,10 +542,11 @@ Seen from below (with the tray upside down), the body has:
 Nothing lies under an LED board except the floor of the tray, so each board can be put in and taken
 out straight from below. The LED boards lie between the rails, X 45.1 to 286.9: 1.0 mm clear of
 each board end, 0.485 mm clear at each side. Board A occupies X 46.1 to 165.9 and board B
-X 166.1 to 285.9 (0.2 between them), both with Z 4.0 to 5.6. Each board is screwed to the underside
-of the tray with six M2 x 4 screws; the heads are 2.4 mm above the box floor. A screw engages
-2.4 mm of its 3.0 mm insert (the checks require 2.0), and its tip ends 0.8 mm before the end of
-the hole. The foot blocks, which lie under the driver board, are 0.5 mm below its lower edge.
+X 166.1 to 285.9 (0.2 between them), both with Z 2.0 to 3.6. Each board is screwed to the underside
+of the tray with six M2 x 4 screws; with heads of 1.2 mm, as the owner measured them, the heads are 0.8 mm above the
+box floor. A screw engages 2.4 mm of its 3.0 mm insert (the checks require 2.0), and its tip ends 0.8 mm before the end
+of the hole. The solder joints under a board (at most 1.7 mm, measured) end 0.3 mm above the box floor. The foot
+blocks, which lie under the driver board, are 0.5 mm below its lower edge.
 
 ![Row from below](mechanical/renders/row_underside.png)
 
@@ -554,44 +559,39 @@ the top).*
 ![Cross sections](mechanical/renders/section_cross.png)
 
 *Cross sections (planes of constant X): at a cavity (rail one solid with the side wall, LED board
-between the rails), at a screw rib, and in the driver compartment seen from behind (lugs dashed,
+between the rails), at an LED board screw, and in the driver compartment seen from behind (lugs dashed,
 the lower pair down to the box floor, the foot blocks under the board with the open wire passage
 between them, the connector notches dashed in the side walls).*
 
 ### Printed pieces and joints
 
-The tray is designed as one shape and cut into two printed halves, each a body (rails included)
-with its light pipes: four STL files, one joint.
+The tray is designed as one shape and cut into two printed halves, each one body (rails included): two STL files, one
+joint.
 
-- **Cut**: at the rear face of divider D_12, which is the front end of slot 11. At and below the
-  card seat it is the vertical plane X = 164.464; above the seat the cut leans with the dividers
-  (X = 137.906 at the top, Z = 56.0). The cut runs over the whole height, through the rails as well
-  as the side walls. The **back half** holds slots 0 to 11 and the **front half** slots 12 to 23.
+- **Cut**: between the grooves of sheets 11 and 12, parallel to them, through the middle of the solid side wall between
+  the two grooves. At and below Z = 7.84 it is the vertical plane X = 165.593; above that it leans with the sheets
+  (X = 141.055 at the top, Z = 56.0). The cut runs over the whole height, through the rails as well
+  as the side walls. The **back half** holds sheets and slots 0 to 11 and the **front half** 12 to 23.
 - **Keys**: a trapezoid key on the back half in each side wall (0.6 deep, 1.0 wide at the tip, 2.2
   wide at the base, flanks at 45 degrees, centred in the 3.4 mm wall) enters the front half. The
   key runs through the rail as well. The halves are 0.1 mm apart in the model, which is the glue
-  gap; the smallest distance between them is 0.065 (at the key flanks).
-- **Light pipes**: cut at the same place; the back light pipes are the twelve pipes of slots 0 to
-  11 and the front light pipes those of slots 12 to 23.
+  gap; the smallest distance between them is 0.067 (at the key flanks).
 
 | Piece | X extent | Z extent (row frame) | Solid volume |
 | --- | --- | --- | --- |
-| `tray_back_body` | 0.3 to 164.964 | 0 to 56.0 | 194.230 cm3 |
-| `tray_back_light_pipes` (12 solids) | 47.536 to 164.364 | 9.0 to 13.0 | 12.544 cm3 |
-| `tray_front_body` | 137.906 to 288.7 | 0 to 56.0 | 221.599 cm3 |
-| `tray_front_light_pipes` (12 solids) | 167.536 to 284.464 | 9.0 to 13.0 | 12.568 cm3 |
+| `tray_back_body` | 0.3 to 166.093 | 0 to 56.0 | 97.107 cm3 |
+| `tray_front_body` | 141.055 to 288.7 | 0 to 56.0 | 118.750 cm3 |
 
 ![The two printed halves from above](mechanical/renders/tray_pieces_top.png)
 
 *The two printed halves as they are printed, the back half standing on its rails and foot blocks and
-the front half on its rails (the front half moved 30 mm
-along X): body with its rails, and light pipes (yellow).*
+the front half on its rails (the front half moved 30 mm along X): body with its rails. The acrylic sheets are not
+printed.*
 
 ![The printed pieces from below](mechanical/renders/tray_pieces_underside.png)
 
 *The halves from below (driver end on the left; the front half moved 30 mm along X): the rails, the
-foot blocks, the lugs that reach the box floor and the cut through the rails. The yellow strips are the light pipes
-seen through the cavities. The two labels mark the floor between the rails, which is printed on
+foot blocks, the lugs that reach the box floor and the cut through the rails. The two labels mark the floor between the rails, which is printed on
 support. Below: the back end of the back half, the joint (key of the back half, socket of the front
 half) and the front end of the front half.*
 
@@ -604,15 +604,15 @@ the joint face of the back half seen from the front, with the keys in both side 
 
 ![Sections of the joint](mechanical/renders/section_joint.png)
 
-*Plan sections of the joint at the +Y side wall: below the card seat (Z = 7.0), above the seat
-(Z = 22.0, where the cut leans back with the dividers) and through the rail (Z = 1.4). The keys and
+*Plan sections of the joint at the +Y side wall: below the card seat (Z = 5.0), above the seat
+(Z = 22.0, where the cut leans back with the sheets) and through the rail (Z = 1.4). The keys and
 the gap are the same in all three.*
 
 ![Exploded row](mechanical/renders/row_exploded.png)
 
-*Every part kind separated: box, LED screws, LED boards, LED inserts, tray, light pipes, cards, lid
-and, pulled out toward the back, the driver board with its chain connectors and its screws and
-inserts.*
+*Every part kind separated: box, LED screws, LED boards, LED inserts, tray, acrylic sheets (drawn out of their grooves
+along the lean), cards, lid and, pulled out toward the back, the driver board with its chain connectors and its screws
+and inserts.*
 
 ### Height stack
 
@@ -621,30 +621,87 @@ Levels above the box floor, at a slot:
 | Level | Z |
 | --- | --- |
 | Box floor | 0 |
-| Underside of an LED-board screw head | 2.4 |
-| LED board underside (the head is 1.6 high, so it ends here) | 4.0 |
-| LED board top, rail top, body underside | 5.6 |
-| Top of an LED (0.6 high) | 6.2 |
-| Cavity roof, underside of the light tile | 9.0 |
-| Light tile top, card seat at the back of the slot | 10.0 |
-| Top of the seat ramp (front of the slot) | 13.0 |
-| Top of the side walls, dividers and decks | 56.0 |
-| Top of a pile of ten cards | 90.308 |
-| Top of a full slot of 20 cards | 91.808 |
+| Underside of a solder joint under an LED board (1.7, measured) | 0.3 |
+| Underside of an LED-board screw head (1.2, measured) | 0.8 |
+| LED board underside | 2.0 |
+| LED board top, rail top, body underside | 3.6 |
+| Top of an LED (0.6 high) | 4.2 |
+| Cavity roof | 5.0 |
+| Bottom edge of a sheet (leaning), over the middle of the LEDs | 5.5 |
+| Card seat at the back of a slot | 6.385 |
+| Top of the insert holes | 6.8 |
+| Top of the seat ramp (front of the slot) | 9.068 |
+| Tip of a sheet | 55.989 |
+| Top of the side walls and decks | 56.0 |
+| Top of a pile of ten cards | 88.829 |
+| Top of a full slot of 19 cards | 90.055 |
 | Underside of the lid | 93.6 |
 
-The LEDs and resistors are 2.8 mm and 2.95 mm below the light tile (the check requires at least
-2.0), and at least 1.6 mm from the cavity wall (it requires 0.5).
+The bottom edge of a sheet is 1.3 mm above the top of its LEDs (at the middle of the LED). The LED bodies are at least
+1.6 mm from the cavity wall along the row (the check requires 0.5).
 
 ### Lighting
 
-Each slot has three white LEDs, each with its own 100 ohm resistor, in a cavity under a translucent
-**light pipe**: the 1 mm tile (X 6.928 long, 60.47 wide) continues as a ramp behind the pile. The
-rest of the tray is opaque, and the dividers and the walls of the cavities are 2.66 mm and 6.0 mm
-thick. The white solder mask of the LED board is the reflector under the tiles. The three LEDs sit
-at the centre of the slot width and 20.5 mm to either side.
+Each slot has three white LEDs, each with its own 100 ohm resistor, in a cavity under one acrylic sheet. The three LEDs
+sit at the centre of the slot width and 20.5 mm to either side. Their light enters the bottom edge of the sheet, travels
+up inside it and leaves at the top, onto the front of the pile of cards behind the sheet
+([Acrylic divider sheets](#acrylic-divider-sheets)). The printed tray is opaque. The white solder mask of the LED board
+reflects light inside the cavities.
 
-**Light bleed from one slot to the next has not been measured.** It depends on the filament.
+**How much light reaches the cards, and how much reaches the neighbouring slots, has not been measured.** The numbers
+of this design are estimates until the owner has tested a row.
+
+## Acrylic divider sheets
+
+Each divider between two slots is a clear 3 mm acrylic sheet, laser cut, **63.0 wide and 57.2 long** when finished. It
+slides from above into a groove in each side wall (3.5 wide and 1.5 deep, leaving 1.9 of the wall) and stands directly
+over the three LEDs of one slot. A card tray takes 24 sheets, the six card trays 144; order spares. The last sheet
+stands in front of the last pile, against the front block. The LED boards and the firmware are unchanged: LED position
+`j` still belongs to pile `j`.
+
+![The drawings of the divider sheets](mechanical/renders/divider_sheets.png)
+
+*The three drawings and the side view of the bevelled top edge.*
+
+### Drawings
+
+`python -m lit_card_tray.dividers.build` writes them to `mechanical/dxf/` and draws the picture above. The release has
+them in `laser/`.
+
+| File | Size drawn | Use |
+| --- | --- | --- |
+| `divider_bevel_blank.dxf` | 63.0 x 58.2 | For the sanded bevel. The extra 1.0 at the top edge is removed by sanding. |
+| `divider_matt_band_6mm.dxf` | 63.0 x 57.2 | Square top, with an area-engraved band 6 high on one face, from 1.0 below the top edge and 1.0 inside the side edges. |
+| `divider_matt_band_10mm.dxf` | 63.0 x 57.2 | The same with a band 10 high. |
+
+### Ordering
+
+The files are AutoCAD 2007 DXF in millimetres, with the cut outline in blue on layer `CUT` and the engraving outline in
+gray on layer `ENGRAVE_AREA`. Order them from Ponoko in 3 mm clear acrylic. At upload, assign cutting to the blue colour
+and area engraving to the gray colour, and confirm in the online proof that the band is shown filled. The drawings are
+not compensated for the width of the cut (Ponoko states about 0.2 mm for 3 mm acrylic), so the parts come out about
+0.2 smaller, which the fit allows.
+
+Two finishes of the top edge are being tried, and which is better is not known: order a few sheets of each and try them
+in a tray before ordering 144. The square-topped trial sheets stand about 1.4 above the wall tops (front top corner at
+Z 57.35, wall tops at 56.0), which does not matter, because the underside of the lid is at Z 93.6, far above them.
+
+### Finishing
+
+Leave the bottom edge as cut. The **front face** is the face the next pile leans on; the **rear face** faces the lit
+pile, toward the driver end.
+
+- **Bevel:** sand a 30 degree bevel on the top edge. It slopes down from a tip at the rear face to the front face, which
+  ends 5.2 lower. The tip is 57.2 above the bottom edge. Cover the bevel with reflective foil tape.
+- **Matt band:** the top stays square, and the engraved band is on the front face. Cover the band and the top edge with
+  reflective foil tape, so that the light scattered by the band leaves through the rear face onto the lit pile.
+
+### Fitting
+
+Remove any protective film. Slide each sheet down into its two grooves, bottom edge first, until it rests on the floor:
+the bevel tip toward the driver end, or the matt band facing away from the driver end. A sheet slides out again along
+the lean. In the model a finished sheet has 0.235 clearance at each end in its grooves, 0.5 in the groove width, and its
+tip 0.011 below the wall tops.
 
 ## Electrical overview
 
@@ -1257,7 +1314,7 @@ connected.
 ### The controller tray
 
 The controller tray is the seventh tray, at the left end of the block seen from the back (the driver end). It has the
-size of a card tray, has no light pipes and is printed in three pieces:
+size of a card tray and is printed in three pieces:
 
 | Piece | STL file | Joined to the next piece by |
 | --- | --- | --- |
@@ -1317,7 +1374,9 @@ The middle and the front piece glued together are called the card part below.
 
 - **Slanted wall:** the cards of the bin lean on it. It is 2.0 mm thick, meets the bin floor at X 52.2 and leans 14.16
   degrees from vertical. The angle is derived, not chosen: it leaves 3.29 mm between a leaning card and the lid, the
-  same as over a pile of ten cards in a card tray. The head of the wall has a lip over the deck and a ledge under it.
+  clearance that a pile of ten cards had in the card tray of release 1.0.1 (the card trays now have 4.771). The
+  controller tray keeps the 30 degree lean and the card seat at Z = 10.0 of that tray for its cut, keys and card bin.
+  The head of the wall has a lip over the deck and a ledge under it.
 - **Battery pack:** one obround sleeve (37.2 x 18.9 mm in section, 66 mm long) with an insulating insert in each open
   end. The two wires lie across the insert of one end, which makes the pack 67.5 mm long there.
 - **Battery bay:** a slanted hole behind the wall, through both side walls, closed on the face toward the next tray
@@ -1581,14 +1640,16 @@ number less one. When new cards are added, change the number and reflash the con
 
 | Part | Count | Notes |
 | --- | --- | --- |
-| Printed pieces | 4 | Back body with back light pipes, front body with front light pipes (two prints). Rails are part of the bodies. |
+| Printed pieces | 2 | `tray_back_body` and `tray_front_body`. Rails are part of the bodies. |
+| Acrylic divider sheets, 63.0 x 57.2 x 3 mm | 24 | Laser cut and finished ([Acrylic divider sheets](#acrylic-divider-sheets)). |
+| Reflective foil tape | | Over the top edge (and the matt band) of each sheet. |
 | LED board, revision A | 2 | Identical. See [Before ordering the boards](#before-ordering-the-boards). |
 | Driver board, revision B | 1 | |
 | Chain connector, pin header | 1 | 1x6 right-angle pin header, 2.54 mm, through-hole. Not fitted by the factory. |
 | Chain connector, socket | 1 | 1x6 right-angle socket (female header), 2.54 mm, through-hole, 8.5 mm body. Not fitted by the factory. |
-| M2 heat-set inserts, 3.0 mm long | 16 | Measured 3.0 mm over the knurls with a 2.7 mm pilot end. 12 in the ribs (2.8 mm holes), 4 in the lugs (2.9 mm holes). |
+| M2 heat-set inserts, 3.0 mm long | 16 | Measured 3.0 mm over the knurls with a 2.7 mm pilot end. 12 under the card slots (2.8 mm holes), 4 in the lugs (2.9 mm holes). |
 | M2 x 4 mm screws | 16 | Pan or button head at most 1.6 mm high and 4.0 mm across: 6 per LED board, 4 for the driver board. Not longer than 4 mm for the LED boards. |
-| Wires | 8 | About 47 mm long, at most 0.8 mm outside diameter (the fit model uses 0.8). The run is 41 mm. |
+| Wires | 8 | About 48 mm long, at most 0.8 mm outside diameter (the fit model uses 0.8). The run is 42 mm. |
 | Solder | | For the four seam links (a solder bridge or a 3 mm piece of wire each), the wire joints and the twelve joints of the chain connectors. |
 | Glue | | For the joint of the two printed halves. |
 
@@ -1621,10 +1682,10 @@ housing) are needed; they are tools and stay outside the box.
 
 Print jobs:
 
-| Job | Files | Filaments |
+| Job | Files | Filament |
 | --- | --- | --- |
-| Back half | `mechanical/stl/tray_back_body.stl` and `mechanical/stl/tray_back_light_pipes.stl`, loaded as **one object with two parts** | Body: opaque. Pipes: translucent. |
-| Front half | `mechanical/stl/tray_front_body.stl` and `mechanical/stl/tray_front_light_pipes.stl`, loaded as one object with two parts | Body: opaque. Pipes: translucent. |
+| Back half | `mechanical/stl/tray_back_body.stl` | Opaque. |
+| Front half | `mechanical/stl/tray_front_body.stl` | Opaque. |
 | Controller tray, back piece | `mechanical/stl/controller_tray_back_body.stl` | Opaque. |
 | Controller tray, middle piece | `mechanical/stl/controller_tray_middle_body.stl` | Opaque. |
 | Controller tray, front piece | `mechanical/stl/controller_tray_front_body.stl` | Opaque. |
@@ -1651,15 +1712,12 @@ the deck on the bed); the middle and the front piece stand as in the box.
 
 The rest of this section describes the card tray.
 
-- Load the two files of one half together so that they keep their common coordinates, and assign
-  one filament to each part. Do not load the body and light pipes of the back and of the front
-  half as one object: they are in row coordinates and overlap in X.
 - **Orientation:** as exported. Each half **stands on its rails** (the back half also on its foot blocks), the same way it stands in the
-  box, so the print Z is the row Z. The floor of the tray, between the rails, is 5.6 mm above the
+  box, so the print Z is the row Z. The floor of the tray, between the rails, is 3.6 mm above the
   bed.
 - **Support.** Two surfaces are printed on support:
-  - **the underside of the floor between the rails**, at print Z 5.6, on both halves: 4405.5 mm2 on
-    the back half and 4563.7 mm2 on the front half;
+  - **the underside of the floor between the rails**, at print Z 3.6, on both halves: 4552.4 mm2 on
+    the back half and 4495.4 mm2 on the front half;
   - **the top of the wire window** on the back half, at print Z 10.0: a bridge 21.0 mm long and
     1.6 mm wide (33.6 mm2). It is longer than the 12 mm that the checks accept for an unsupported
     bridge. Below it the wire passage is open down to the bed, and the support comes out from below or
@@ -1676,14 +1734,14 @@ The rest of this section describes the card tray.
   build plate only" does not help, because the cavities are open down to the plate too, and so is
   the hollow over the wire passage (over the foot blocks it is open down to their tops at print
   Z 4.6). **Check the sliced preview before printing** that only the two surfaces carry support.
-- The widest horizontal bridge without support is the roof of the hollow (7.510 mm span, over 60.47
+- The widest horizontal bridge without support is the roof of the hollow (3.941 mm span, over 60.47
   mm width, at print Z 54.0, in the back half); the check allows up to 12 mm. The other bridges are
-  the cavity roofs (4.0 wide, at print Z 9.0, in both halves), the ends of the vertical insert
-  holes (2.8, at print Z 8.8) and the tops of the two solder reliefs (3.0, at print Z 35.95). The
+  the ends of the vertical insert holes (2.8, at print Z 6.8), the cavity roofs (1.076 wide, at print Z 5.0, in both
+  halves) and the tops of the two solder reliefs (3.0, at print Z 35.95). The
   tops of the four horizontal insert holes in the lugs are sloped overhangs between 45 degrees and
   horizontal, at most 2.05 mm wide.
 - **Standing area.** The area standing on the bed, the rails, the foot blocks and the feet of the
-  lower lugs, is 2885.8 mm2 for the back half and 951.7 mm2 for the front half. Both halves are 56.0
+  lower lugs, is 2893.5 mm2 for the back half and 944.1 mm2 for the front half. Both halves are 56.0
   mm tall. The foot blocks were added after the owner's test piece lifted from the bed in places
   (only its rails touched the bed). The front half still stands on its rails alone; on the test
   piece, bed adhesive mostly stopped the lifting.
@@ -1691,26 +1749,23 @@ The rest of this section describes the card tray.
 
   | Piece | Extent (mm) |
   | --- | --- |
-  | Back body with light pipes | 164.664 x 67.270 x 56.000 |
-  | Front body with light pipes | 150.794 x 67.270 x 56.000 |
+  | Back body | 165.793 x 67.270 x 56.000 |
+  | Front body | 147.645 x 67.270 x 56.000 |
 
   Each piece fits the plate alone. Two pieces side by side across Y need 67.27 + 10 + 67.27 =
   144.54 mm in Y (10 mm is `PRINT_PART_SPACING`) and the longer of the two in X, so they also fit
   one plate (arrange them in the slicer).
-- **Layers.** The design is tuned for 0.2 mm layers (`PRINT_LAYER_HEIGHT`). The cavity roof is at
-  print Z 9.0, the tile top at 10.0 and the light pipes occupy print Z 9.0 to 13.0, so only those
-  layers contain both filaments.
+- **Layers.** The design is tuned for 0.2 mm layers (`PRINT_LAYER_HEIGHT`).
 - **Material.** The owner prints the tray in PETG with PLA as the support material, so that the
-  supported floor comes off the support smooth; the mass figures use PETG (1.27 g/cm3). Use the
-  same kind of plastic for the body and the pipes so that they fuse where they touch. The body must
-  be opaque: light must not pass through the dividers. The pipes should be translucent.
+  supported floor comes off the support smooth; the mass figures use PETG (1.27 g/cm3). The tray must
+  be opaque.
 - **Solid volumes and masses** (from the fit report; for solid plastic, infill reduces them):
 
   | Piece | Volume | Mass |
   | --- | --- | --- |
-  | Back half: body + light pipes | 194.230 + 12.544 cm3 | 246.7 + 15.9 g |
-  | Front half: body + light pipes | 221.599 + 12.568 cm3 | 281.4 + 16.0 g |
-  | All four | 440.942 cm3 | 560.0 g |
+  | Back half | 97.107 cm3 | 123.3 g |
+  | Front half | 118.750 cm3 | 150.8 g |
+  | Both | 215.857 cm3 | 274.1 g |
 
   The masses do not include the support.
 
@@ -1723,7 +1778,7 @@ margin over the limit of their check or leave no margin to spare for printer err
 | Fit | Design value | Result in the fit report | Constant or place |
 | --- | --- | --- | --- |
 | Insert hole diameter | 2.8 vertical, 2.9 horizontal | wall around an LED hole at least 1.601 (limit 1.2); around a driver hole 1.751 (limit 1.2) | `INSERT_HOLE_DIAMETER_VERTICAL`, `INSERT_HOLE_DIAMETER_HORIZONTAL` |
-| Glue gap, joint of the halves | 0.1 along X | 0.100, also in the two side rails; smallest distance 0.065 at the key flanks | `JOINT_GAP`, `JOINT_KEY_DEPTH` |
+| Glue gap, joint of the halves | 0.1 along X | 0.100, also in the two side rails; smallest distance 0.067 at the key flanks | `JOINT_GAP`, `JOINT_KEY_DEPTH` |
 | Key flank clearance | 0.1 | engaged: a sideways move of 0.15 overlaps | `JOINT_GAP` |
 | Tray to box wall, each end | 0.3 | 0.300 | `ROW_END_CLEARANCE` |
 | Tray in its row pitch, clearance at each side (**tight**) | 0.15 | 0.151 (limit 0.150) | `TRAY_WIDTH`, `ROW_SIDE_CLEARANCE` |
@@ -1731,8 +1786,13 @@ margin over the limit of their check or leave no margin to spare for printer err
 | LED board between the rails, ends | 1.0 | 1.000 | `BOARD_COMPARTMENT_END_CLEARANCE`, `LED_BOARD_END_INSET` |
 | LED board between the rails, sides | 0.485 | 0.485 | `TRAY_WIDTH`, `LED_BOARD_WIDTH` |
 | Between LED boards A and B | 0.2 | 0.200 | `LED_BOARD_END_INSET` |
-| LED screw head to box floor | 2.4 | 2.400 | `LED_BOARD_BOTTOM_Z`, `SCREW_HEAD_HEIGHT` |
-| LED board underside above the box floor | 4.0 | 4.000 | `LED_BOARD_BOTTOM_Z` |
+| LED screw head to box floor | 0.8 (measured head, 1.2) | 0.800 | `LED_BOARD_BOTTOM_Z`, `LED_SCREW_HEAD_MEASURED_HEIGHT` |
+| LED board underside above the box floor | 2.0 | 2.000 | `LED_BOARD_BOTTOM_Z` |
+| Solder joints under the LED boards to the box floor (**tight**: joint height measured on the owner's boards) | 0.3 | 0.300 (layout) | `LED_SOLDER_JOINT_HEIGHT` |
+| Acrylic sheet in its grooves, each end | 0.235 | | `DIVIDER_SHEET_WIDTH`, `DIVIDER_GROOVE_DEPTH` |
+| Acrylic sheet in the width of its groove | 0.5 (groove 3.5, sheet 3.0 nominal; cast acrylic may differ by 10 %) | | `DIVIDER_GROOVE_WIDTH` |
+| Sheet tip below the wall tops | 0.011 | 0.011 (limit 0.100) | `DIVIDER_SHEET_LENGTH` |
+| Side wall left behind a groove | 1.9 | 1.900 | `DIVIDER_GROOVE_DEPTH` |
 | LED screw thread in the insert (**tight**) | 2.4 | 2.400 (limit 2.0) | `SCREW_LENGTH`, `LED_BOARD_THICKNESS` |
 | Driver board to side walls | 0.5 | 0.500 | |
 | Driver board to the foot blocks below | 0.5 | 0.500 | `FOOT_BLOCK_BOARD_CLEARANCE` |
@@ -1744,7 +1804,7 @@ margin over the limit of their check or leave no margin to spare for printer err
 | Wire window / rail gap width | 21.0 | 21.000 at each | `WIRE_WINDOW_HALF_WIDTH` |
 | Outermost wire to the edge of the window and of both gaps | | 1.210 (limit 0.5) | |
 | Roof of the wire window above the wires | | 2.950 (limit 0.5) | `WIRE_WINDOW_TOP_Z` |
-| Wires to the tray body / to the box floor | | 1.210 / 3.150 (limit 0.3) | |
+| Wires to the tray body / to the box floor | | 1.210 / 1.150 (limit 0.3) | |
 | Connector notch: below the body | 0.680 | 0.680 | `CHAIN_NOTCH_BOTTOM_Z` |
 | Connector notch: above the front end of the body | 0.980 | 0.980 | `CHAIN_NOTCH_TOP_Z` |
 | Connector notch: body top to the roof at the end of the notch | 0.680 | 0.680 | `CHAIN_NOTCH_END_X` |
@@ -1775,7 +1835,8 @@ margin over the limit of their check or leave no margin to spare for printer err
 Small printed holes usually come out narrower than drawn, and the first layers widen. Check on the
 first prints: that an insert fits its hole (and that the hole is not too loose), that the keys go
 into the front half, that the width of the first piece is 67.27 mm or less (item 16 of
-[Design decisions](#design-decisions-to-review)), that the driver board with its connectors slides
+[Design decisions](#design-decisions-to-review)), that an acrylic sheet slides into its grooves
+and rests on the floor, that the driver board with its connectors slides
 into the compartment, and that the connectors lie in their notches with clearance.
 
 ## Before ordering the boards
@@ -1796,8 +1857,8 @@ three files; read the notes.
 | Assembled side | front only (72 parts: 36 LEDs, 36 resistors) | front only (29 parts, 12 BOM lines) | front only (36 parts, 18 BOM lines) |
 | Number needed | 2 per card row | 1 per card row | 1 |
 
-- The LED boards were ordered at 1.6 mm, and the tray is designed for 1.6 mm. A reorder must also
-  be 1.6 mm. The white mask is the reflector under the light tiles.
+- The LED boards were ordered at 1.6 mm (and have arrived), and the tray is designed for 1.6 mm. A reorder must also
+  be 1.6 mm. The white mask reflects light inside the cavities of the tray.
 - The notes say the LED board has no edge plating and no castellations, so JLCPCB's Economic
   assembly applies. Confirm on the order form that the option you choose offers white solder
   mask.
@@ -1824,8 +1885,7 @@ three files; read the notes.
   resistors listed in `pcb/driver_board/fabrication_notes.txt`. Extended parts carry a setup fee at
   JLCPCB.
 - Any other white 0603 LED of at most 0.8 mm height could replace the LED without changing the
-  board: the cavity is 3.4 mm high, so such an LED would still be 2.6 mm below the tile (the check
-  requires 2.0). The resistor value would then have to be checked against its forward voltage.
+  board: the cavity roof is 1.4 mm above the board, so such an LED would still be 0.6 mm below it. The resistor value would then have to be checked against its forward voltage.
 - Close the address jumpers on the driver board after delivery and before it is mounted (step 4
   of the [assembly](#assembly)). They are not assembled.
 - The driver board copper was routed by the router in this project; look at the layout in KiCad
@@ -1839,10 +1899,10 @@ reason is given where it matters.
 
 1. **Glue the two halves together.** Dry-fit first: the keys of the back half go into the front
    half. Put glue on the joint faces and press the halves together on a flat surface with the
-   rails down. Keep glue off the light pipe of slot 11, which ends at the joint. The joint runs
+   rails down. Keep glue out of the grooves beside the joint. The joint runs
    through the rails too, so wipe off glue that squeezes out on the underside of the rails.
 2. **Press in the 16 heat-set inserts** with a soldering iron: twelve from below into the holes in
-   the ribs, flush with the underside; four from the back into the holes in the lugs of the driver
+   the floor under the card slots, flush with the underside; four from the back into the holes in the lugs of the driver
    compartment, flush with the lug face. The fit check assumes a tool 5 mm wide. The LED holes are
    only 0.2 mm deeper than the 3.0 mm inserts: press each insert in until it is flush with the
    underside and stop there. Plastic pushed up around an insert that stands above the underside
@@ -1858,14 +1918,14 @@ reason is given where it matters.
    SOCKET" and "J2 PIN HEADER"). This has to be done before the board is mounted, because the
    joints cannot be reached afterwards.
 4. **On the driver board, close the address jumpers** for this row (A0, A1, A2, on the back) and
-   **solder the eight wires** (cut to about 47 mm): push each wire through its J4 hole from the back
+   **solder the eight wires** (cut to about 48 mm): push each wire through its J4 hole from the back
    face and solder it on the component face. Trim each wire end so that the joint stands at most
    2.0 mm proud of the component face (the limit of step 3 for the connector tails). Do this
    before the board is mounted: the back face, where the wires enter, and the jumpers cannot be
    reached once the board is mounted.
 5. **Lay both LED boards between the rails** with the tray upside down: LEDs toward the tray, both
    with the end marked **TO DRIVER** toward the driver end, and screw each down with six M2 x 4
-   screws into the inserts in the ribs. Board A goes at the driver end.
+   screws into the inserts. Board A goes at the driver end.
 6. **Solder the four seam links** between the two boards on their back faces: each joins a TO
    FRONT pad P0 to P3 of board A to the TO DRIVER pad L0 to L3 of board B across the 0.8 mm gap.
    The other pads of board B stay unconnected.
@@ -1882,8 +1942,9 @@ reason is given where it matters.
    holes. The pads are reached from below.
 9. **Build the other five card rows the same way**, and on the far-right row leave the pin header J2 off.
    Set the address jumpers as in [The seven trays in the box](#the-seven-trays-in-the-box).
-10. **Build the controller tray** (below). Its steps include joining the seven trays and putting the battery in.
-11. **Lower the seven trays into the box** as one block. Do not lift the block by one tray.
+10. **Slide 24 finished acrylic sheets into each card tray** ([Fitting](#fitting)).
+11. **Build the controller tray** (below). Its steps include joining the seven trays and putting the battery in.
+12. **Lower the seven trays into the box** as one block. Do not lift the block by one tray.
 
 The eight wires can instead be soldered to LED board A on the bench before it is mounted
 (step 5), because nothing has to be threaded through a closed opening. Every board can be
@@ -1995,6 +2056,7 @@ Then:
 .venv\Scripts\python -m lit_card_tray.pcb.build driver_board
 .venv\Scripts\python -m lit_card_tray.pcb.build controller_board
 .venv\Scripts\python -m lit_card_tray.mechanical.build
+.venv\Scripts\python -m lit_card_tray.dividers.build
 .venv\Scripts\python -m lit_card_tray.pcb.build test_jig
 .venv\Scripts\python -m lit_card_tray.jig.build
 .venv\Scripts\python -m lit_card_tray.coupon.build
@@ -2008,11 +2070,13 @@ Then:
   also get `netlist.txt`, and the controller board build writes `test_points.csv` and `jig_pinout.md`. Every board build runs ERC and DRC and fails if either reports anything.
 - Run the board builds first. The mechanical build reads the part positions from
   `pcb/*/placement.json` and the assembled board meshes, and checks them against the tray.
-- `mechanical.build` writes `mechanical/cad/dimensions.scad`, the six STL files in `mechanical/stl/`, the
+- `mechanical.build` writes `mechanical/cad/dimensions.scad`, the five STL files in `mechanical/stl/`, the
   intermediate meshes in `build/mechanical/`, `mechanical/cad/fit_report.txt`, and the pictures in
   `mechanical/renders/`. It then stops with an error if a fit check failed. It takes about a minute and a
   half. It deletes every other `.stl` file in `mechanical/stl/`, so keep STL files of your own elsewhere;
   slicer projects (`.3mf`) saved in `mechanical/stl/` are left alone.
+- `dividers.build` writes the three DXF files to `mechanical/dxf/` and the picture
+  `mechanical/renders/divider_sheets.png`, then reads the files back and checks them.
 - `pcb.build test_jig` writes the files of the test jig PCB listed under [What is where](#what-is-where). Like the driver
   board, it applies stored routes (see below).
 - `jig.build` reads `pcb/driver_board/test_points.csv` and `placement.json`, checks the plan of the spacer, writes
@@ -2035,7 +2099,7 @@ To look at the model, open `mechanical/cad/row_assembly.scad` in OpenSCAD. Its p
 file; `show_neighbours` also draws the back piece of the tray body and the driver board with its
 chain connectors of the neighbouring rows, one row pitch to each side, so that the mated connectors
 can be looked at. To look at one printable piece, open `mechanical/cad/tray_piece.scad` and set `piece` to
-`"back"` or `"front"` and `part` to `"body"`, `"light_pipes"` or `"both"`.
+`"back"` or `"front"`.
 
 ### Driver board routing
 
@@ -2083,7 +2147,7 @@ of pour as a starved thermal. After moving parts, check that the corridors still
 
 ## Making a release
 
-The release archive has only what is needed to build the hardware: the STL files, the Gerbers, parts lists and placement
+The release archive has only what is needed to build the hardware: the STL files, the laser drawings of the sheets, the Gerbers, parts lists and placement
 files, the compiled firmware of the driver and controller boards, the test jig software with its PC tools, short instructions and the licenses. It is written to
 `dist/`, which is not in the repository. To regenerate everything and pack it:
 
@@ -2101,8 +2165,8 @@ of the test jig (`wifi_config.py`) and its key (`firmware/test_jig/local/`) are 
 The fit report groups its lines under these headings; each line is measured on the exported meshes
 or the built KiCad files and compared with a named limit or with the layout's value.
 
-- **Printed pieces (the four STL files as written):** each STL file is watertight, one solid
-  (twelve for the light pipes), with the bounding box the layout gives; widest unsupported span;
+- **Printed pieces (the two STL files as written):** each STL file is watertight, one solid,
+  with the bounding box the layout gives; widest unsupported span;
   every horizontal bridge is one the design contains; every horizontal patch is anchored; sloped
   overhangs are only the tops of the round horizontal holes; the floor underside and the top of the
   wire window are one patch each, at their places, with their areas printed on support, and the
@@ -2115,12 +2179,15 @@ or the built KiCad files and compared with a named limit or with the layout's va
   of the tray in the row pitch; the lid clearance over a pile of ten cards (at least 3.0), the
   only lid limit; the clearances over a full slot of twenty cards and over the most upright single
   card are reported as measurements; the back card of slot 0 clears the box wall.
-- **Nothing visible from the top, no bin:** sections below the wall tops against the layout's plan;
+- **Nothing visible from the top beside the card slots:** sections below the wall tops against the layout's plan;
   vertical rays over the back and front decks hit the opaque body; the plan view between the decks
-  shows only walls, divider tops and slot openings.
-- **LED boards in their compartment:** gaps to the rails; contact with the ribs; boards and the tray
+  shows only side walls, sheet grooves and the card bin; the grooves in the plane of the wall tops.
+- **Divider sheets:** one per slot; in place they overlap nothing (tray, cards, LED boards, lid); the tip of each is
+  within 0.1 of the wall top; each bottom edge rests on the ledge and on the groove ends; each slides out along the
+  lean without touching the tray or another sheet.
+- **LED boards in their compartment:** gaps to the rails; contact with the floor; boards and the tray
   do not overlap; the tray on the box floor, with the whole underside of the rails, foot blocks and lug
-  feet resting on it; LEDs and resistors against the cavity walls and the tiles; seam links touch both
+  feet resting on it; LEDs and resistors against the cavity walls and the tray above; seam links touch both
   pads; every screw and insert is at its position, with its engagement, its tip clearance, its
   head clearance to the box floor and the plastic wall around the insert; each board can be put in
   and taken out straight from below.
@@ -2171,6 +2238,9 @@ or the built KiCad files and compared with a named limit or with the layout's va
 - **Clearances and dimensions, printed parts:** the layout's values and the volumes and masses.
 - **Findings** are reported and are neither a pass nor a failure: bridges by print height, what
   needs support, and the pins in the socket with all the side slack in one gap.
+
+**Drawing checks** (`python -m lit_card_tray.dividers.build`): each DXF file is read back and checked for version,
+units, layers and colours, closed rectangles and sizes.
 
 **KiCad ERC and DRC** run in every board build. The **board checks** of the project cover, for the
 LED board: outline, LED and resistor positions, pads, vias, the 45 degree steps of the P lines,
@@ -2234,11 +2304,14 @@ this runs on the real hardware.
 
 ### What has not been verified
 
-Apart from the test print of the tray (earlier geometry, before the foot blocks), nothing on a real
-part has been tried. In particular:
+Apart from the LED boards, which the owner has powered, and the test print of the tray (earlier geometry, before the
+foot blocks), nothing on a real part has been tried. In particular:
 
-- light bleed between slots, and the brightness of a lit slot;
-- whether the light spreads evenly over the tile with the LEDs 2.8 mm below it;
+- how much light a lit sheet puts on the cards, how much reaches the neighbouring slots, and which of the two finishes
+  is better;
+- whether the acrylic sheets fit their grooves as cut (thickness and width of the cut), stand still, and whether the
+  bevel can be sanded accurately by hand;
+- whether the soldered LED boards clear the box floor with 0.3 mm under the tallest joint;
 - whether the heat-set inserts fit their holes and hold;
 - whether the printed pieces come out at the drawn size (width, the joint gap, the connector
   notches);

@@ -17,7 +17,7 @@ NEXT_ROW_PREFIX: str = "next_row_"
 
 _SOCKET = models.ChainConnectorKind.SOCKET
 _HEADER = models.ChainConnectorKind.HEADER
-_BODY_NAME: str = parts.tray_part_name(models.PieceId.BACK, mech_models.TraySelector.BODY)
+_BODY_NAME: str = parts.tray_part_name(models.PieceId.BACK)
 _ROW_PART_NAMES: tuple[str, ...] = (
     _BODY_NAME, parts.PART_DRIVER_BOARD, parts.PART_CHAIN_SOCKET, parts.PART_CHAIN_HEADER,
 )

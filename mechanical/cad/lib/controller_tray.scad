@@ -7,14 +7,13 @@
 // the holes of the two upper joint screws, the opening above the board's programming header and the pocket behind its
 // solder joints. It is printed deck down.
 //
-// The middle and the front piece are one solid, the card part, cut into two with the cut regions of the regular tray:
+// The middle and the front piece are one solid, the card part, cut into two with cut regions like those of the regular tray:
 // side walls and floor from the compartment wall on, the slanted wall on which the cards lean with its head under the
 // deck, the battery bay through both side walls with its cradle and retaining tongue, the lead notch, the inlet slots,
 // the insert bosses of the joint and the pads of the lower joint screws, and the card bin.
 
 include <../dimensions.scad>
 use <common.scad>
-use <tray.scad>
 
 // ---------------------------------------------------------------- public ---
 
@@ -43,7 +42,7 @@ module controller_tray_back_body() {
 module controller_tray_middle_body() {
     intersection() {
         controller_card_part();
-        back_region();
+        controller_back_region();
     }
 }
 
@@ -51,7 +50,7 @@ module controller_tray_middle_body() {
 module controller_tray_front_body() {
     intersection() {
         controller_card_part();
-        front_region();
+        controller_front_region();
     }
 }
 
@@ -62,7 +61,7 @@ module controller_card_part() {
             union() {
                 intersection() {
                     union() {
-                        side_walls();
+                        controller_side_walls();
                         controller_rails();
                     }
                     box_of(CONTROLLER_CARD_PART_CLIP_BOX);
@@ -81,7 +80,24 @@ module controller_card_part() {
     }
 }
 
+// Everything behind the cut surface between the middle and the front piece (the middle piece's cut, JOINT_GAP
+// behind the front's).
+module controller_back_region() {
+    loft(CONTROLLER_BACK_CUT_RINGS, CONTROLLER_CUT_LEVELS);
+}
+
+// Everything in front of that cut surface, as its own solid.
+module controller_front_region() {
+    loft(CONTROLLER_FRONT_CUT_RINGS, CONTROLLER_CUT_LEVELS);
+}
+
 // --------------------------------------------------------------- the body ---
+
+// Both long side walls of the controller tray, full length.
+module controller_side_walls() {
+    for (y_span = both_sides(INNER_HALF_WIDTH, HALF_WIDTH))
+        block([TRAY_START_X, TRAY_END_X], y_span, [CONTROLLER_BODY_BOTTOM_Z, WALL_TOP_Z]);
+}
 
 // The compartment of the controller board with its wall and lugs, and both side walls over the full length of the tray,
 // thinner beside the compartment.
@@ -91,7 +107,7 @@ module controller_back_end() {
             difference() {
                 union() {
                     box_of(CONTROLLER_BACK_BLOCK_BOX);
-                    side_walls();
+                    controller_side_walls();
                 }
                 profile_prism(CONTROLLER_COMPARTMENT_CUTTER_PROFILE,
                               -DRIVER_COMPARTMENT_HALF_WIDTH, DRIVER_COMPARTMENT_HALF_WIDTH);
@@ -106,9 +122,9 @@ module controller_back_end() {
 module controller_late_cutters() {
     for (hole = DRIVER_SCREW_HOLES)
         rod(hole, open_start = true, open_end = true);
-    block([WIRE_WINDOW[0][0] - CUTTER_EPSILON, WIRE_WINDOW[0][1] + CUTTER_EPSILON],
-          WIRE_WINDOW[1],
-          [WIRE_WINDOW[2][0] - CUTTER_EPSILON, WIRE_WINDOW[2][1]]);
+    block([CONTROLLER_WIRE_WINDOW[0][0] - CUTTER_EPSILON, CONTROLLER_WIRE_WINDOW[0][1] + CUTTER_EPSILON],
+          CONTROLLER_WIRE_WINDOW[1],
+          [CONTROLLER_WIRE_WINDOW[2][0] - CUTTER_EPSILON, CONTROLLER_WIRE_WINDOW[2][1]]);
     profile_prism(CONTROLLER_NOTCH_CUTTER_PROFILE, CONTROLLER_NOTCH_Y_SPAN[0], CONTROLLER_NOTCH_Y_SPAN[1]);
     for (relief = SOLDER_RELIEF_CUTTERS)
         box_of(relief);

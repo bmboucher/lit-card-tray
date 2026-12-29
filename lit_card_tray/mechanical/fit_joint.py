@@ -8,8 +8,8 @@ from lit_card_tray.mechanical import models as mech_models
 _STRIP_HALF_WIDTH: float = 10.0
 """Half width of the centre strip used to find the gap on the flat part of the body cut."""
 
-_FLAT_CUT_HEIGHTS: tuple[float, float] = (5.5, 8.5)
-"""Row Z range in which the body cut is a plane across the whole width (inside the ribs, below the card seat)."""
+_FLAT_CUT_HEIGHTS: tuple[float, float] = (4.0, 7.0)
+"""Row Z range in which the body cut is a plane across the whole width (in the floor, below the card seat)."""
 
 _CUT_PROBE: float = 1.0
 """Distance either side of the cut, along X, that is searched for the two faces."""

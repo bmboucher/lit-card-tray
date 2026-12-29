@@ -1,7 +1,7 @@
 """
 Entry point: ``python -m lit_card_tray.mechanical.export`` writes every file that comes straight from the OpenSCAD model.
 
-In order: validates the layout, writes ``mechanical/cad/dimensions.scad``, exports the four printed pieces of the
+In order: validates the layout, writes ``mechanical/cad/dimensions.scad``, exports the two printed pieces of the
 regular tray and the three of the controller tray to ``mechanical/stl/`` (each in its print frame) and every part of the
 two assemblies to ``build/mechanical/`` (cached; an export is skipped when the sources and the dimensions did not
 change). Files in ``mechanical/stl/`` and in the cache that no longer correspond to a part are removed; the STL of the
@@ -41,7 +41,7 @@ def export_all() -> mesh_models.ExportedMeshes:
 
 
 def write_stls(meshes: mesh_models.ExportedMeshes, stl_dir: pathlib.Path) -> list[pathlib.Path]:
-    """Write the four printed pieces of the regular tray as binary STL files; return their paths."""
+    """Write the two printed pieces of the regular tray as binary STL files; return their paths."""
     return write_named_stls(meshes.printed, stl_dir)
 
 

@@ -12,6 +12,7 @@ import pydantic
 import pytest
 
 from jig_tools import constants as jig_constants
+from lit_card_tray.dividers import plan
 from lit_card_tray.release import build, generators, instructions, manifest, models
 
 _VERSION = "1.2.3"
@@ -38,6 +39,9 @@ firmware/test_jig/jig_firmware/wifi_config.py.example
 firmware/test_jig/main.py
 firmware/test_jig/tools/deploy.py
 firmware/test_jig/tools/jig.py
+laser/divider_bevel_blank.dxf
+laser/divider_matt_band_10mm.dxf
+laser/divider_matt_band_6mm.dxf
 pcb/controller_board/bom_jlcpcb.csv
 pcb/controller_board/controller_board_gerbers.zip
 pcb/controller_board/cpl_jlcpcb.csv
@@ -59,9 +63,7 @@ print/stl/controller_tray_back_body.stl
 print/stl/controller_tray_front_body.stl
 print/stl/controller_tray_middle_body.stl
 print/stl/tray_back_body.stl
-print/stl/tray_back_light_pipes.stl
 print/stl/tray_front_body.stl
-print/stl/tray_front_light_pipes.stl
 """.split()
 _STAGED_FILES = (
     "main.py",
@@ -239,6 +241,29 @@ def test_readme_names_the_controller_connectors_of_the_board() -> None:
     assert "the headers J2 and J3 of the controller board" in readme
     assert "three J5 pads on its back" in readme
     assert "J4 holes" in readme
+
+
+def test_readme_describes_the_acrylic_sheets_and_one_material() -> None:
+    readme = " ".join(instructions.render(_VERSION, manifest.FIRMWARE_HEX_NAME, manifest.CONTROLLER_HEX_NAME).split())
+
+    for drawing in plan.build_plan().drawings:
+        assert drawing.file_name in readme
+    assert "24 sheets per card tray, 144 for the six card trays" in readme
+    assert "63.0 x 57.2 mm" in readme
+    assert "light pipe" not in readme
+    assert "translucent" not in readme
+
+
+def test_the_drawings_are_named_with_their_generator(tmp_path: pathlib.Path) -> None:
+    _make_project(tmp_path)
+    (tmp_path / "mechanical" / "dxf" / "divider_bevel_blank.dxf").unlink()
+
+    with pytest.raises(build.ReleaseError) as failure:
+        _build(tmp_path)
+
+    assert (
+        "missing: mechanical/dxf/divider_bevel_blank.dxf (generate it with: python -m lit_card_tray.dividers.build)"
+    ) in str(failure.value)
 
 
 ###### PRIVATE #######

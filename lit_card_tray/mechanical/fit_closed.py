@@ -1,5 +1,5 @@
 """Nothing is visible from above: the decks are closed over the driver board and the front block, and the plan view
-between them shows only walls, divider tops and slot openings.
+between them shows only the side walls, the grooves of the divider sheets in them and the open card bin.
 
 Vertical rays are cast from just above the wall top, down through the meshes of the assembly.
 """
@@ -30,7 +30,7 @@ MAX_EXTRA_AREA: float = 0.05
 """Largest area (mm^2) of the section that may lie outside the layout's solid plan. Measured: 0.005."""
 
 FINE_STEP: float = 0.02
-"""Spacing of the rays along a row used to measure the slot openings."""
+"""Spacing of the rays along a row used to measure the groove openings."""
 
 _RAY_START_HEIGHT: float = 1.0
 """How far above the wall top the rays start."""
@@ -44,14 +44,11 @@ _DECK_TOLERANCE: float = 1.0e-3
 _EDGE_MARGIN: float = 0.05
 """Grid points this close to the edge of an expected opening are not classified."""
 
-_OPENING_ROWS: tuple[float, ...] = (-25.0, 0.0, 25.0)
-"""Rows (Y) along which the slot openings are measured."""
-
-_OPENING_MARGIN_SHARE: float = 0.25
-"""Share of a divider's top width, on each side of a slot opening, over which the openings are measured."""
+_OPENING_MARGIN: float = 1.0
+"""How far behind and in front of a groove opening the rays that measure it reach (less than the wall between grooves)."""
 
 _OPENING_TOLERANCE: float = 0.03
-"""Largest difference between a measured slot opening and the layout's (the ray spacing is 0.02)."""
+"""Largest difference between a measured groove opening and the layout's (the ray spacing is 0.02)."""
 
 _MISS: float = -numpy.inf
 """Height recorded for a ray that hits nothing."""
@@ -98,13 +95,10 @@ def grid(x_range: solids.Range, y_range: solids.Range, step: float = GRID_STEP) 
     return numpy.array([(x_value, y_value) for x_value in xs for y_value in ys], dtype=numpy.float64)
 
 
-def slot_openings() -> list[solids.Range]:
-    """The X interval of each slot opening in the plane of the wall tops, from the layout."""
-    top = constants.WALL_TOP_Z
-    return [
-        (profile.divider_front_x(slot.index, top), profile.divider_front_x(slot.index, top) + profile.slot_floor_length())
-        for slot in profile.slots()
-    ]
+def groove_openings(row_z: float = constants.WALL_TOP_Z) -> list[solids.Range]:
+    """The X interval of each groove in the side walls in the horizontal plane at ``row_z``, from the layout."""
+    width = constants.DIVIDER_GROOVE_WIDTH
+    return [(profile.plane_x(slot, 0.0, row_z), profile.plane_x(slot, width, row_z)) for slot in range(constants.SLOTS_PER_ROW)]
 
 
 ###### PRIVATE ######
@@ -114,7 +108,7 @@ def _deck_regions() -> list[tuple[str, mech_models.Region]]:
     """Plan regions of the two decks at the wall top: from the back plane to the first slot opening, and from the last
     slot opening to the front plane, over the whole width of the tray."""
     top = constants.WALL_TOP_Z
-    back = models.Span(start=constants.TRAY_START_X, end=profile.divider_front_x(0, top))
+    back = models.Span(start=constants.TRAY_START_X, end=profile.back_face_x(0, top))
     return [
         ("back deck", _region(back, floor.half_width())),
         ("front deck", _region(profile.front_block_deck_span(), floor.half_width())),
@@ -123,7 +117,7 @@ def _deck_regions() -> list[tuple[str, mech_models.Region]]:
 
 def _section_checks(bodies: list[solids.Solid]) -> list[mech_models.CheckResult]:
     """Slice the opaque body just below the wall top and compare the section with what the layout says is solid there:
-    the whole plan of the tray, less the 24 slot openings and less the gap of the glued joint. Plastic missing from the
+    the whole plan of the tray, less the card bin, the grooves in the side walls and the gap of the glued joint. Plastic missing from the
     expected shape (a hole or slit) and plastic beyond it (an extra block) are reported separately."""
     body = solids.union(bodies)
     results: list[mech_models.CheckResult] = []
@@ -133,7 +127,7 @@ def _section_checks(bodies: list[solids.Solid]) -> list[mech_models.CheckResult]
         expected = _expected_section(row_z)
         missing = float((expected - section).area())
         extra = float((section - expected).area())
-        label = f"section {depth:g} mm below the wall top against the layout's plan (whole tray less slot openings and joint gap)"
+        label = f"section {depth:g} mm below the wall top against the layout's plan (whole tray less card bin, grooves and joint gap)"
         results.append(fit_results.at_most(f"{label}: missing area", missing, MAX_MISSING_AREA))
         results.append(fit_results.at_most(f"{label}: extra area", extra, MAX_EXTRA_AREA))
     return results
@@ -144,10 +138,11 @@ def _expected_section(row_z: float) -> manifold3d.CrossSection:
     half = floor.half_width()
     plan = _rectangle(constants.TRAY_START_X, constants.TRAY_END_X, -half, half)
     inner = floor.inner_half_width()
-    openings = [
-        _rectangle(profile.divider_front_x(index, row_z), profile.divider_back_x(index + 1, row_z), -inner, inner)
-        for index in range(constants.SLOTS_PER_ROW)
-    ]
+    start, end = _bin_span(row_z)
+    groove = floor.groove_y_span()
+    openings = [_rectangle(start, end, -inner, inner)]
+    for low, high in groove_openings(row_z):
+        openings += [_rectangle(low, high, groove.start, groove.end), _rectangle(low, high, -groove.end, -groove.start)]
     front, back = (
         [(point.x, point.y) for point in joints.split_boundary(piece, row_z)] for piece in (models.PieceId.FRONT, models.PieceId.BACK)
     )
@@ -179,20 +174,23 @@ def _deck_check(name: str, region: mech_models.Region, bodies: list[solids.Solid
     )
 
 
+def _bin_span(row_z: float) -> solids.Range:
+    """X interval of the open card bin at ``row_z``: from the back block face to the front wall of the last groove."""
+    last = constants.SLOTS_PER_ROW - 1
+    return (profile.back_face_x(0, row_z), profile.plane_x(last, constants.DIVIDER_GROOVE_WIDTH, row_z))
+
+
 def _plan_view_checks(bodies: list[solids.Solid]) -> list[mech_models.CheckResult]:
-    openings = slot_openings()
+    openings = groove_openings()
     joint = _joint_span()
-    back_end = profile.divider_front_x(0, constants.WALL_TOP_Z)
-    front_start = profile.front_block_deck_span().start
-    x_range = (back_end, front_start)
+    x_range = _bin_span(constants.WALL_TOP_Z)
     points = grid(x_range, (-floor.half_width(), floor.half_width()))
     heights = highest_surface(bodies, points)
     open_now = numpy.abs(heights - constants.WALL_TOP_Z) > _DECK_TOLERANCE
-    inner = floor.inner_half_width()
     wrong = 0
     unclear = 0
     for point, is_open in zip(points, open_now, strict=True):
-        expected = _expected_state(float(point[0]), float(point[1]), openings, inner, joint)
+        expected = _expected_state(float(point[0]), float(point[1]), openings, joint)
         if expected is None:
             unclear += 1
         elif expected != bool(is_open):
@@ -200,15 +198,15 @@ def _plan_view_checks(bodies: list[solids.Solid]) -> list[mech_models.CheckResul
     lengths = _measured_openings(bodies, openings)
     return [
         fit_results.check(
-            "plan view between the decks (1 mm sample of vertical rays) shows only side walls, divider tops and slot openings",
+            "plan view between the decks (1 mm sample of vertical rays) shows only side walls, sheet grooves and the card bin",
             wrong == 0,
             f"{len(points)} rays at {GRID_STEP:.0f} mm over X {x_range[0]:.1f} to {x_range[1]:.1f}: {wrong} differ from the layout "
-            f"(open where a wall or divider top is expected, or closed where a slot opening is), {unclear} on an edge not classified",
+            f"(open where a side wall is expected, or closed where the bin or a groove is), {unclear} on an edge not classified",
         ),
         fit_results.all_equal(
-            f"slot openings in the plane of the wall tops: {len(lengths)} slots, length along X",
+            f"sheet grooves in the plane of the wall tops: {len(lengths)} openings in the two side walls, length along X",
             lengths,
-            profile.slot_floor_length(),
+            constants.DIVIDER_GROOVE_WIDTH / profile.lean_cos(),
             _OPENING_TOLERANCE,
         ),
     ]
@@ -225,36 +223,36 @@ def _joint_span(row_z: float = constants.WALL_TOP_Z) -> solids.Range:
     return (min(xs) - constants.JOINT_GAP, max(xs) + constants.JOINT_GAP)
 
 
-def _expected_state(
-    position_x: float, position_y: float, openings: list[solids.Range], inner: float, joint: solids.Range
-) -> bool | None:
+def _expected_state(position_x: float, position_y: float, grooves: list[solids.Range], joint: solids.Range) -> bool | None:
     """Whether the layout expects the ray to see an opening (True), a closed top (False), or too near an edge or to
-    the joint line in a side wall (None)."""
-    if abs(abs(position_y) - inner) < _EDGE_MARGIN:
+    the joint line in a side wall (None). The point lies within the X interval of the card bin."""
+    inner = floor.inner_half_width()
+    outer_groove = floor.groove_y_span().end
+    across = abs(position_y)
+    if abs(across - inner) < _EDGE_MARGIN or abs(across - outer_groove) < _EDGE_MARGIN:
         return None
-    if abs(position_y) > inner and joint[0] <= position_x <= joint[1]:
+    if across < inner:
+        return True
+    if joint[0] <= position_x <= joint[1]:
         return None
-    for start, end in openings:
-        if min(abs(position_x - start), abs(position_x - end)) < _EDGE_MARGIN:
-            return None
-        if start < position_x < end:
-            return abs(position_y) < inner
-    return False
+    if across > outer_groove:
+        return False
+    if any(min(abs(position_x - start), abs(position_x - end)) < _EDGE_MARGIN for start, end in grooves):
+        return None
+    return any(start < position_x < end for start, end in grooves)
 
 
 def _measured_openings(bodies: list[solids.Solid], openings: list[solids.Range]) -> list[mech_models.Labelled]:
-    """Length along X of each opening, from rays every ``FINE_STEP`` along the rows ``_OPENING_ROWS``; the worst row counts."""
+    """Length along X of each groove opening at the wall top, from rays every ``FINE_STEP`` along the middle of the groove
+    in each side wall."""
+    groove = floor.groove_y_span()
+    row = (groove.start + groove.end) / 2
     lengths: list[mech_models.Labelled] = []
-    margin = profile.divider_thickness()
-    for index, (start, end) in enumerate(openings):
-        worst: float | None = None
-        for row in _OPENING_ROWS:
-            xs = numpy.arange(start - margin * _OPENING_MARGIN_SHARE, end + margin * _OPENING_MARGIN_SHARE, FINE_STEP)
-            points = numpy.column_stack([xs, numpy.full(len(xs), row)])
+    for side, label in ((1.0, "+Y"), (-1.0, "-Y")):
+        for index, (start, end) in enumerate(openings):
+            xs = numpy.arange(start - _OPENING_MARGIN, end + _OPENING_MARGIN, FINE_STEP)
+            points = numpy.column_stack([xs, numpy.full(len(xs), side * row)])
             heights = highest_surface(bodies, points)
             opened = numpy.abs(heights - constants.WALL_TOP_Z) > _DECK_TOLERANCE
-            length = float(opened.sum()) * FINE_STEP
-            if worst is None or abs(length - profile.slot_floor_length()) >= abs(worst - profile.slot_floor_length()):
-                worst = length
-        lengths.append(mech_models.Labelled(label=f"slot {index}", value=worst if worst is not None else 0.0))
+            lengths.append(mech_models.Labelled(label=f"{label} groove {index}", value=float(opened.sum()) * FINE_STEP))
     return lengths

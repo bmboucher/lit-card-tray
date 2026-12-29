@@ -19,7 +19,7 @@ def fabrication_notes(dump: models.BoardDump) -> str:
         f"Board thickness: {dump.thickness} mm FR4",
         "Copper weight: 1 oz",
         f"Outline: {constants.LED_BOARD_LENGTH} x {constants.LED_BOARD_WIDTH} mm, {constants.LED_BOARD_CORNER_RADIUS} mm corner radius",
-        f"Solder mask: {constants.LED_BOARD_MASK_COLOR.lower()} (it is the reflector under the translucent light tiles)",
+        f"Solder mask: {constants.LED_BOARD_MASK_COLOR.lower()} (it reflects light inside the LED cavities of the tray)",
         f"Silkscreen: {constants.LED_BOARD_SILK_COLOR.lower()}",
         "Surface finish: lead-free HASL",
         "No edge plating, no castellations (JLCPCB Economic assembly applies)",
@@ -34,7 +34,10 @@ def fabrication_notes(dump: models.BoardDump) -> str:
         "Mounting:",
         f"  {hole_count} M2 x {constants.SCREW_LENGTH:g} mm screws per board, pan or button head at most "
         f"{constants.SCREW_HEAD_HEIGHT} mm high and {constants.SCREW_HEAD_DIAMETER} mm across, go through the "
-        f"{constants.MOUNT_HOLE_DIAMETER} mm holes from the back into the heat-set inserts of the tray ribs.",
+        f"{constants.MOUNT_HOLE_DIAMETER} mm holes from the back into the heat-set inserts in the floor of the tray.",
+        f"  The tray checks assume heads about {constants.LED_SCREW_HEAD_MEASURED_HEIGHT:g} mm high, as measured, which leave "
+        f"{constants.LED_BOARD_BOTTOM_Z - constants.LED_SCREW_HEAD_MEASURED_HEIGHT:g} mm to the box floor; a "
+        f"{constants.SCREW_HEAD_HEIGHT:g} mm head leaves {constants.LED_BOARD_BOTTOM_Z - constants.SCREW_HEAD_HEIGHT:g} mm.",
         f"  The back copper is kept clear within {constants.LED_HOLE_BACK_KEEPOUT_RADIUS} mm of each hole centre "
         f"(screw head) and the front copper within {constants.LED_HOLE_FRONT_KEEPOUT_RADIUS} mm.",
         "",

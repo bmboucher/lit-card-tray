@@ -1,4 +1,10 @@
-"""Lean trigonometry, slot positions, dividers, light pipes and the solid ends of the tray (row frame, X and Z)."""
+"""Lean trigonometry, slot positions, the stations of the divider sheets and the floor and ends of the tray (row frame,
+X and Z).
+
+Station j is that of divider sheet j, which stands over LED group j. A plane parallel to the sheets is given by its
+station and by ``v``, its distance in front of the rear wall plane of the station's groove, perpendicular to the lean.
+Station -1 lies one pitch behind station 0; no sheet stands there, its front face is the leaning face of the back block.
+"""
 
 import math
 
@@ -25,34 +31,62 @@ def lean_shift(row_z: float) -> float:
     return (row_z - constants.CARD_SEAT_Z) * lean_tan()
 
 
-def slot_floor_length() -> float:
-    """Length along X of a slot floor: the slot thickness measured along X (6.928203)."""
-    return constants.SLOT_THICKNESS / lean_cos()
+def perpendicular_pitch() -> float:
+    """Distance between neighbouring stations perpendicular to the lean (8.910065)."""
+    return constants.SLOT_PITCH * lean_cos()
 
 
-def divider_foot_length() -> float:
-    """Thickness of a divider measured along X, the "foot" (3.071797)."""
-    return constants.SLOT_PITCH - slot_floor_length()
+def slot_thickness() -> float:
+    """Clear width of a slot between two sheets of nominal thickness, perpendicular to them (5.910065)."""
+    return perpendicular_pitch() - constants.DIVIDER_SHEET_THICKNESS
 
 
-def divider_thickness() -> float:
-    """Thickness of a divider perpendicular to its faces (2.660254)."""
-    return divider_foot_length() * lean_cos()
+def ledge_edge_v() -> float:
+    """``v`` of the edge of the ledge: behind it the seat plane is open down to the LED cavity (2.1)."""
+    return constants.DIVIDER_GROOVE_WIDTH - constants.DIVIDER_LEDGE_WIDTH
 
 
-def divider_top_shift() -> float:
-    """How far the top of a divider face is shifted toward -X relative to its foot (26.558112)."""
-    return lean_shift(constants.WALL_TOP_Z)
+def sheet_on_ledge() -> float:
+    """How much of the thickness of a nominal sheet's bottom edge stands on the ledge (0.9)."""
+    return constants.DIVIDER_SHEET_THICKNESS - ledge_edge_v()
 
 
 def slot_center_x(slot_index: int) -> float:
-    """Row-frame X of the centre of a slot floor; also valid for the index of the divider after the last slot."""
+    """Row-frame X of the LED group of a slot, over which the sheet of the same index stands."""
     return constants.FIRST_SLOT_CENTER_X + slot_index * constants.SLOT_PITCH
 
 
+def seat_point(station: int, v: float) -> models.ProfilePoint:
+    """The point ``v`` in front of the rear wall plane of a station, on its seat plane.
+
+    The seat plane is perpendicular to the lean and passes, at the middle of the opening under the sheet,
+    ``LED_TO_DIVIDER_GAP`` above the LED.
+    """
+    offset = v - ledge_edge_v() / 2
+    height = constants.BODY_BOTTOM_Z + constants.LED_BODY_HEIGHT + constants.LED_TO_DIVIDER_GAP
+    return models.ProfilePoint(x=slot_center_x(station) + offset * lean_cos(), z=height + offset * lean_sin())
+
+
+def plane_x(station: int, v: float, row_z: float) -> float:
+    """X at height ``row_z`` of the plane parallel to the sheets at ``v`` of a station."""
+    point = seat_point(station, v)
+    return point.x - (row_z - point.z) * lean_tan()
+
+
+def seat_ramp_end(station: int) -> models.ProfilePoint:
+    """Where the seat plane of a station meets the rear wall plane of the next station (the top of a seat ramp)."""
+    return seat_point(station, perpendicular_pitch())
+
+
 def slot_floor_start_x(slot_index: int) -> float:
-    """Row-frame X where the floor of a slot begins (its back end, F_k); the front face of divider k stands there."""
-    return slot_center_x(slot_index) - slot_floor_length() / 2
+    """X of the back-bottom corner of the rearmost card of a slot, at Z = ``CARD_SEAT_Z``: on the back block face for
+    slot 0, on the front face of sheet ``slot_index - 1`` for the others."""
+    return seat_point(slot_index - 1, constants.DIVIDER_SHEET_THICKNESS).x
+
+
+def slot_floor_length() -> float:
+    """Length along X of a slot at the seat height, between the faces behind and in front of its cards (6.633)."""
+    return slot_thickness() / lean_cos()
 
 
 def slots() -> list[models.Slot]:
@@ -67,123 +101,156 @@ def slots() -> list[models.Slot]:
     ]
 
 
-def dividers() -> list[models.Divider]:
-    """The 25 dividers D_0 to D_24; D_0 is the leaning face of the back block, D_24 the rear face of the front block."""
+def back_face_x(slot_index: int, row_z: float) -> float:
+    """X at height ``row_z`` of the face the cards of a slot lean on (vertical below the seat)."""
+    return slot_floor_start_x(slot_index) - lean_shift(max(row_z, constants.CARD_SEAT_Z))
+
+
+def cavity_top_z() -> float:
+    """Z of the roof of the LED cavities (5.0)."""
+    return constants.BODY_BOTTOM_Z + constants.LED_CAVITY_HEIGHT
+
+
+def led_top_z() -> float:
+    """Z of the tops of the LEDs (4.2)."""
+    return constants.BODY_BOTTOM_Z + constants.LED_BODY_HEIGHT
+
+
+def groove_profile(station: int, top_z: float) -> list[models.ProfilePoint]:
+    """Section of the groove of a sheet from its seat plane up to ``top_z``: rear bottom, front bottom, front top,
+    rear top."""
+    width = constants.DIVIDER_GROOVE_WIDTH
     return [
-        models.Divider(
-            index=index,
-            foot=models.Span(start=slot_floor_start_x(index) - divider_foot_length(), end=slot_floor_start_x(index)),
-        )
-        for index in range(constants.SLOTS_PER_ROW + 1)
+        seat_point(station, 0.0),
+        seat_point(station, width),
+        models.ProfilePoint(x=plane_x(station, width, top_z), z=top_z),
+        models.ProfilePoint(x=plane_x(station, 0.0, top_z), z=top_z),
     ]
 
 
-def divider_front_x(index: int, row_z: float) -> float:
-    """X of the face of divider ``index`` that the cards of slot ``index`` lean on, at height ``row_z`` (vertical below the seat)."""
-    return slot_floor_start_x(index) - lean_shift(max(row_z, constants.CARD_SEAT_Z))
+def throat_profile(station: int) -> list[models.ProfilePoint]:
+    """Section of the opening under a sheet, from the cavity roof up to the seat plane, between the rear wall plane and
+    the plane through the edge of the ledge."""
+    bottom = cavity_top_z()
+    return [
+        models.ProfilePoint(x=plane_x(station, 0.0, bottom), z=bottom),
+        models.ProfilePoint(x=plane_x(station, ledge_edge_v(), bottom), z=bottom),
+        seat_point(station, ledge_edge_v()),
+        seat_point(station, 0.0),
+    ]
 
 
-def divider_back_x(index: int, row_z: float) -> float:
-    """X of the rear face of divider ``index`` (the face away from its slot), at height ``row_z``."""
-    return divider_front_x(index, row_z) - divider_foot_length()
+def sheet_bevel_drop() -> float:
+    """How much lower, up the lean, the front face of a finished sheet ends than its rear face (5.196)."""
+    return constants.DIVIDER_SHEET_THICKNESS / math.tan(math.radians(constants.DIVIDER_BEVEL_ANGLE))
 
 
-def divider_profile(index: int) -> list[models.ProfilePoint]:
-    """Section of divider ``index`` from the card seat to the wall top: the parallelogram between its two leaning faces.
+def sheet_point(station: int, v: float, up: float) -> models.ProfilePoint:
+    """The point of a sheet in place at ``v`` in front of its rear face, ``up`` along the lean from its bottom edge."""
+    foot = seat_point(station, v)
+    return models.ProfilePoint(x=foot.x - up * lean_sin(), z=foot.z + up * lean_cos())
 
-    Points run from the bottom of the rear face, then the bottom of the front face, the top of the front face and the
-    top of the rear face.
+
+def sheet_tip(station: int) -> models.ProfilePoint:
+    """The highest point of a finished sheet in place: the rear-face corner of its bevelled top edge."""
+    return sheet_point(station, 0.0, constants.DIVIDER_SHEET_LENGTH)
+
+
+def square_sheet_top_z() -> float:
+    """Height of the highest point of a finished sheet with a square top edge (the matt band trial sheets): the front top
+    corner, which stands above the wall tops (57.35)."""
+    return sheet_point(0, constants.DIVIDER_SHEET_THICKNESS, constants.DIVIDER_SHEET_LENGTH).z
+
+
+def sheet_profile(station: int) -> list[models.ProfilePoint]:
+    """Section of a finished sheet in place: rear bottom, front bottom, front top, rear top (the bevel tip)."""
+    thickness = constants.DIVIDER_SHEET_THICKNESS
+    return [
+        sheet_point(station, 0.0, 0.0),
+        sheet_point(station, thickness, 0.0),
+        sheet_point(station, thickness, constants.DIVIDER_SHEET_LENGTH - sheet_bevel_drop()),
+        sheet_tip(station),
+    ]
+
+
+def floor_profile() -> list[models.ProfilePoint]:
+    """Section of the floor of the tray from the back block to the front end, before the cavities, throats and insert
+    holes are cut out of it.
+
+    Its top is a sawtooth: the seat plane of each station rises to the rear wall plane of the next, and that plane runs
+    down to the next seat plane. The last seat plane ends at the front wall plane of the last groove, and the floor is
+    level from there to the tray's front end.
     """
-    seat = constants.CARD_SEAT_Z
-    top = constants.WALL_TOP_Z
-    return [
-        models.ProfilePoint(x=divider_back_x(index, seat), z=seat),
-        models.ProfilePoint(x=divider_front_x(index, seat), z=seat),
-        models.ProfilePoint(x=divider_front_x(index, top), z=top),
-        models.ProfilePoint(x=divider_back_x(index, top), z=top),
+    bottom = constants.BODY_BOTTOM_Z
+    start = slot_floor_start_x(0)
+    points = [models.ProfilePoint(x=start, z=bottom), models.ProfilePoint(x=start, z=constants.CARD_SEAT_Z)]
+    for station in range(constants.SLOTS_PER_ROW):
+        points += [seat_ramp_end(station - 1), seat_point(station, 0.0)]
+    end = seat_point(constants.SLOTS_PER_ROW - 1, constants.DIVIDER_GROOVE_WIDTH)
+    return [*points, end, models.ProfilePoint(x=constants.TRAY_END_X, z=end.z), models.ProfilePoint(x=constants.TRAY_END_X, z=bottom)]
+
+
+def seat_z_at(row_x: float) -> float:
+    """Height of the top of the floor at ``row_x``, between the back block and the front end of the tray."""
+    points = floor_profile()[1:-1]
+    heights = [
+        first.z + (second.z - first.z) * (row_x - first.x) / (second.x - first.x)
+        for first, second in zip(points, points[1:])
+        if first.x != second.x and min(first.x, second.x) <= row_x <= max(first.x, second.x)
     ]
+    if not heights:
+        raise ValueError(f"X={row_x} lies outside the floor of the tray")
+    return min(heights)
 
 
 def back_block_profile() -> list[models.ProfilePoint]:
     """Section of the back block (before the hollow and the compartment are cut out of it).
 
-    Its leaning face is the front face of D_0 and its top is the back deck. Points run counter-clockwise from the
-    underside at the tray's back end.
+    Its leaning face is the one the cards of slot 0 lean on and its top is the back deck. Points run counter-clockwise
+    from the underside at the tray's back end.
     """
-    seat = constants.CARD_SEAT_Z
     top = constants.WALL_TOP_Z
     return [
         models.ProfilePoint(x=constants.TRAY_START_X, z=constants.BODY_BOTTOM_Z),
         models.ProfilePoint(x=slot_floor_start_x(0), z=constants.BODY_BOTTOM_Z),
-        models.ProfilePoint(x=slot_floor_start_x(0), z=seat),
-        models.ProfilePoint(x=divider_front_x(0, top), z=top),
+        models.ProfilePoint(x=slot_floor_start_x(0), z=constants.CARD_SEAT_Z),
+        models.ProfilePoint(x=back_face_x(0, top), z=top),
         models.ProfilePoint(x=constants.TRAY_START_X, z=top),
     ]
 
 
 def front_block_profile() -> list[models.ProfilePoint]:
-    """Section of the solid front block above the seat: from the rear face of a divider D_24 to the tray's front end.
+    """Section of the solid front block above the floor: from the front wall plane of the last groove to the tray's
+    front end.
 
-    Points run counter-clockwise from the rear face at the seat height; the top is a flat deck.
+    Points run counter-clockwise from the foot of the leaning face; the top is a flat deck.
     """
-    seat = constants.CARD_SEAT_Z
+    last = constants.SLOTS_PER_ROW - 1
+    foot = seat_point(last, constants.DIVIDER_GROOVE_WIDTH)
     top = constants.WALL_TOP_Z
-    last = constants.SLOTS_PER_ROW
     return [
-        models.ProfilePoint(x=divider_back_x(last, seat), z=seat),
-        models.ProfilePoint(x=constants.TRAY_END_X, z=seat),
+        foot,
+        models.ProfilePoint(x=constants.TRAY_END_X, z=foot.z),
         models.ProfilePoint(x=constants.TRAY_END_X, z=top),
-        models.ProfilePoint(x=divider_back_x(last, top), z=top),
+        models.ProfilePoint(x=plane_x(last, constants.DIVIDER_GROOVE_WIDTH, top), z=top),
     ]
 
 
 def front_block_deck_span() -> models.Span:
-    """X extent of the flat deck on top of the front block (257.905989 to the tray end)."""
-    return models.Span(start=divider_back_x(constants.SLOTS_PER_ROW, constants.WALL_TOP_Z), end=constants.TRAY_END_X)
+    """X extent of the flat deck on top of the front block (258.018664 to the tray end)."""
+    return models.Span(start=front_block_profile()[-1].x, end=constants.TRAY_END_X)
 
 
 def ramp_run() -> float:
-    """Horizontal extent of a seat ramp: the slot thickness times the cosine of the lean (5.196152)."""
-    return constants.SLOT_THICKNESS * lean_cos()
+    """Horizontal extent of the seat ramp of a slot between two faces: its thickness times the cosine of the lean."""
+    return slot_thickness() * lean_cos()
 
 
 def ramp_rise() -> float:
-    """Vertical extent of a seat ramp: the slot thickness times the sine of the lean (3.0)."""
-    return constants.SLOT_THICKNESS * lean_sin()
+    """Vertical extent of the seat ramp of a slot: its thickness times the sine of the lean."""
+    return slot_thickness() * lean_sin()
 
 
 def ramp_front_z() -> float:
-    """Z of the front end of a seat ramp, where it meets the rear face of the next divider (13.0)."""
+    """Z of the front end of a seat ramp, where it meets the rear face of the next sheet (9.068395)."""
     return constants.CARD_SEAT_Z + ramp_rise()
-
-
-def rib_top_z() -> float:
-    """Z of the top of the LED cavities, the ribs between them and the underside of the light tiles (9.0)."""
-    return constants.BODY_BOTTOM_Z + constants.LED_CAVITY_HEIGHT
-
-
-def light_pipe_profile(slot_index: int) -> list[models.ProfilePoint]:
-    """Section of the translucent light pipe of a slot: the tile and the seat ramp prism on top of it.
-
-    The ramp is perpendicular to the dividers. It rises from the divider behind the slot to the rear face of the divider
-    in front of it. Points run counter-clockwise from the bottom-left of the tile.
-    """
-    start = slot_floor_start_x(slot_index)
-    end = start + slot_floor_length()
-    return [
-        models.ProfilePoint(x=start, z=rib_top_z()),
-        models.ProfilePoint(x=end, z=rib_top_z()),
-        models.ProfilePoint(x=end, z=constants.CARD_SEAT_Z),
-        models.ProfilePoint(x=start + ramp_run(), z=ramp_front_z()),
-        models.ProfilePoint(x=start, z=constants.CARD_SEAT_Z),
-    ]
-
-
-def light_pipe_section_area() -> float:
-    """Area of the light pipe section (17.320508 square millimetres)."""
-    points = light_pipe_profile(0)
-    doubled_area = 0.0
-    for index, point in enumerate(points):
-        following = points[(index + 1) % len(points)]
-        doubled_area += point.x * following.z - following.x * point.z
-    return doubled_area / 2

@@ -52,7 +52,7 @@ _LEADER_END: dict[str, tuple[float, float]] = {"relpos": _TEXT_CENTER}
 _PANELS: "weakref.WeakKeyDictionary[matplotlib.axes.Axes, mech_models.PanelRecord]" = weakref.WeakKeyDictionary()
 _HATCH_BY_KIND: dict[mech_models.PartKind, str] = {
     mech_models.PartKind.BODY: "///",
-    mech_models.PartKind.LIGHT_PIPE: "",
+    mech_models.PartKind.SHEET: "",
     mech_models.PartKind.LED_BOARD: "xxx",
     mech_models.PartKind.LED: "",
     mech_models.PartKind.RESISTOR: "",

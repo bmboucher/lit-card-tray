@@ -549,9 +549,9 @@ def _card_checks(model: fit_assembly.Assembly) -> list[mech_models.CheckResult]:
     ]
     checks.append(
         fit_results.equals(
-            "rear card: gap to the lid equals that over a pile of ten cards",
+            "rear card: gap to the lid equals the controller tray's design value",
             lid_gap,
-            cards.stack_lid_clearance(constants.PILE_CARD_COUNT),
+            constants.CONTROLLER_LID_GAP,
             _LID_GAP_TOLERANCE,
         )
     )
@@ -576,8 +576,7 @@ def _measurements(model: fit_assembly.Assembly) -> list[mech_models.Measurement]
             "slanted wall: lean from vertical (degrees)", math.degrees(angle), math.degrees(controller_tray.lean_angle())
         ),
         fit_results.measurement(
-            "rear card: gap to the lid", constants.BOX_INNER_HEIGHT - extent.high[2],
-            cards.stack_lid_clearance(constants.PILE_CARD_COUNT),
+            "rear card: gap to the lid", constants.BOX_INNER_HEIGHT - extent.high[2], constants.CONTROLLER_LID_GAP
         ),
         fit_results.measurement("pile of ten cards in a regular tray: gap to the lid", cards.stack_lid_clearance(constants.PILE_CARD_COUNT)),
         *_card_edge_distances(extent.low[0]),

@@ -302,7 +302,7 @@ def _bodies_in_cavities(
     top = constants.LED_BOARD_BOTTOM_Z + led.board_thickness
     inside = 0
     side = float("inf")
-    tile = float("inf")
+    roof = float("inf")
     for part in _body_parts(led):
         box = part.fabrication
         if box is None or part.body_height is None:
@@ -317,18 +317,18 @@ def _bodies_in_cavities(
         if cavity is not None:
             inside += 1
             side = min(side, cavity.margin_around(rect))
-        tile = min(tile, profile.rib_top_z() - (top + part.body_height))
+        roof = min(roof, profile.cavity_top_z() - (top + part.body_height))
     bodies = solids.union([_row_box(led_board, part, top) for part in _body_parts(led)])
-    overlap = solids.overlap_volume(bodies, assembly.tray())
+    overlap = solids.overlap_volume(bodies, solids.union([assembly.whole_body(), assembly.sheets()]))
     wall = solids.near_gap(bodies, assembly.whole_body(), _NEAR_REACH)
     name = f"LED board {led_board.value}"
     count = len(_body_parts(led))
     checks = [
         fit_results.check(
             f"PCB {name}: every LED and resistor body of the placement file lies inside an LED cavity",
-            inside == count and side >= constants.MIN_COMPONENT_MARGIN and tile >= constants.MIN_LED_TO_TILE,
+            inside == count and min(side, roof) >= constants.MIN_COMPONENT_MARGIN,
             f"{inside} of {count} bodies inside a cavity, smallest margin to the wall {side:.3f} "
-            f"(at least {constants.MIN_COMPONENT_MARGIN}), smallest distance to the tile {tile:.3f} (at least {constants.MIN_LED_TO_TILE})",
+            f"(at least {constants.MIN_COMPONENT_MARGIN}), smallest distance to the cavity roof {roof:.3f} (at least the same)",
         ),
         fit_results.zero_volume(f"PCB {name}: bodies of the placement file against the exported tray: overlap", overlap),
         fit_results.at_least(f"PCB {name}: bodies of the placement file to the exported tray body", wall, constants.MIN_COMPONENT_MARGIN),
@@ -383,7 +383,7 @@ def _body_in_stl(vertices: numpy.typing.NDArray[numpy.float64], part: pcb_models
 
 
 def _imported_distances(assembly: fit_assembly.Assembly, imported: dict[str, solids.Solid]) -> list[mech_models.CheckResult]:
-    """The clearances of the stand-in boxes again, on the imported board meshes: back plane, box wall and light tile."""
+    """The clearances of the stand-in boxes again, on the imported board meshes: back plane, box wall and cavity roof."""
     driver_extent = solids.bounds(imported["imported driver board"])
     wall = assembly.part_bounds(parts.PART_BOX_WALL_DRIVER_END)
     checks = [
@@ -397,14 +397,15 @@ def _imported_distances(assembly: fit_assembly.Assembly, imported: dict[str, sol
             "imported driver board: tallest part to the box wall", driver_extent.low[0] - wall.high[0], constants.ROW_END_CLEARANCE
         ),
     ]
-    tiles = assembly.light_pipes()
+    body = assembly.whole_body()
+    board_top = constants.LED_BOARD_BOTTOM_Z + constants.LED_BOARD_THICKNESS
     for name, imported_solid in imported.items():
         if "LED board" in name:
             checks.append(
                 fit_results.at_least(
-                    f"{name}: smallest distance of any part to the light tile",
-                    solids.near_gap(imported_solid, tiles, _NEAR_REACH),
-                    constants.MIN_LED_TO_TILE,
+                    f"{name}: smallest distance of any part above the board to the tray",
+                    solids.near_gap(solids.clip(imported_solid, z_range=(board_top + solids.CONTACT_PROBE, solids.UNBOUNDED)), body, _NEAR_REACH),
+                    constants.MIN_COMPONENT_MARGIN,
                 )
             )
     return checks
@@ -456,7 +457,7 @@ def _imported_fit(
         (0.0, constants.BOX_INNER_HEIGHT),
     )
     obstacles = {
-        "the tray body and light pipes": assembly.tray(),
+        "the tray and the divider sheets": solids.union([assembly.whole_body(), assembly.sheets()]),
         "the screws and inserts": screws,
         "the box wall at the driver end": assembly.solid(parts.PART_BOX_WALL_DRIVER_END),
         "the space behind the tray's back plane": behind_back_plane,

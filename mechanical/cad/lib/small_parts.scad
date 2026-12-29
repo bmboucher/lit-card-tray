@@ -48,7 +48,7 @@ module screws(fasteners) {
 }
 
 // The stack of cards leaning in one slot: a box turned by the lean angle, its back face against
-// the front face of the divider behind the slot and its bottom face on the seat ramp. It is kept
+// the face behind the slot and its bottom face on the seat ramp. It is kept
 // CARD_STACK_CLEARANCE away from both so that touching faces do not read as interference.
 module card_stack(slot_index) {
     translate([SLOT_FLOOR_STARTS[slot_index], 0, CARD_SEAT_Z])

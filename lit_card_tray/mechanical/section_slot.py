@@ -16,11 +16,13 @@ from lit_card_tray.mechanical import models as mech_models
 _PLANE = mech_models.SectionPlane.XZ
 _CAVITY_ARROW_INSET: float = 0.5
 """Distance from the front end of the cavity to the arrow that dimensions its height."""
-_BODY_HINT_Z: float = 28.0
-"""Height of the hint of the tray body label: on the divider behind the pair of slots."""
+_BODY_HINT_Z: float = 5.0
+"""Height near which the hint of the tray body label picks the floor of the tray."""
 _CARD_HINT_Z: float = 19.0
-_PIPE_HINT_DX: float = 3.0
-"""Distance from the slot centre to the hint of the light pipe label."""
+_BODY_HINT_DX: float = 4.0
+"""Distance from the slot centre back to the hint of the tray body label."""
+_SHEET_HINT_Z: float = 27.0
+"""Height near which the hint of the sheet label picks the sheet."""
 _LED_HINT_DZ: float = 0.3
 """Height above the rails of the hint of the LED label."""
 _BOARD_HINT_DX: float = 4.0
@@ -31,9 +33,8 @@ _VERTICAL_TEXT_DX: float = -0.7
 _WALL_LEVEL_DZ: float = 1.5
 """Height above the rails of the arrows that dimension the walls beside the screw hole."""
 _SCREW_BOARD_HINT_DX: float = 8.0
-_RIB_HINT_DX: float = 9.0
-"""Distance from the screw axis to the hint of the rib label."""
-_RIB_HINT_Z: float = 22.0
+_FLOOR_PART_HINT_DX: float = 6.0
+"""Distance from the screw axis to the hint of the tray body label."""
 _SCREW_FLOOR_HINT_DX: float = 5.0
 _SCREW_CELL_INDEX: int = 1
 """Which cell boundary of LED board A the second panel cuts: 0 is the boundary at X 56, 1 the one at X 106 (the +Y screw there)."""
@@ -48,7 +49,7 @@ _ROW_STEP: float = 3.4
 _COLUMN_TOP_Z: float = 33.0
 _SCREW_COLUMN_TOP_Z: float = 17.0
 _PROBE_Z: float = 24.0
-"""Height at which the slot and divider thicknesses are dimensioned."""
+"""Height at which the slot and sheet thicknesses are dimensioned."""
 _ARC_RADIUS: float = 11.0
 _PITCH_LEVEL_Z: float = -4.5
 _LEAN_BASE: tuple[float, float] = (-7.0, 18.0)
@@ -120,23 +121,20 @@ def _along_normal(start: tuple[float, float], distance: float) -> tuple[float, f
     return (start[0] + distance * math.cos(lean), start[1] + distance * math.sin(lean))
 
 
-def _divider_hint(index: int, row_z: float) -> tuple[float, float]:
-    """A point in the middle of divider ``index`` at height ``row_z``."""
-    return ((profile.divider_back_x(index, row_z) + profile.divider_front_x(index, row_z)) / 2, row_z)
-
-
 def _middle_panel(axes: "matplotlib.axes.Axes", pieces: list[mesh_models.SectionPiece], boundary: float) -> None:
     first, second = _slot_numbers(boundary)
     right_x = section_draw.right_text_x(axes)
     board = _board_of(second)
     centre = profile.slot_center_x(second)
-    slot_start = (profile.divider_front_x(second, _PROBE_Z), _PROBE_Z)
-    slot_end = _along_normal(slot_start, constants.SLOT_THICKNESS)
-    divider_end = _along_normal(slot_end, profile.divider_thickness())
+    slot_start = (profile.back_face_x(second, _PROBE_Z), _PROBE_Z)
+    slot_end = _along_normal(slot_start, profile.slot_thickness())
+    sheet_end = _along_normal(slot_end, constants.DIVIDER_SHEET_THICKNESS)
+    opening = (profile.seat_point(second, 0.0), profile.seat_point(second, profile.ledge_edge_v()))
+    ledge = (opening[1], profile.seat_point(second, constants.DIVIDER_GROOVE_WIDTH))
     cavity = floor.cavities()[second].x_span
-    level = profile.rib_top_z() + _CAVITY_LEVEL_DZ
+    level = profile.cavity_top_z() + _CAVITY_LEVEL_DZ
     body = section_labels.body_name(parts.piece_of_slot(second))
-    pipes = parts.tray_part_name(parts.piece_of_slot(second), mech_models.TraySelector.LIGHT_PIPES)
+    sheet = parts.sheet_part_name(second)
     card = parts.card_part_name(second + 1)
     on_part = section_labels.point_on
     led = parts.board_part_name(mech_models.PartKind.LED, board)
@@ -144,16 +142,25 @@ def _middle_panel(axes: "matplotlib.axes.Axes", pieces: list[mesh_models.Section
     entry = section_labels.part_entry
     dimension = section_labels.dimension_entry
     entries: list[section_labels.Entry] = [
-        dimension(axes, slot_start, slot_end, f"slot {section_draw.fmt_decimal(constants.SLOT_THICKNESS)} thick, across the card"),
-        dimension(axes, slot_end, divider_end, f"divider {profile.divider_thickness():.2f} thick"),
+        dimension(axes, slot_start, slot_end, f"slot {profile.slot_thickness():.2f} thick, across the card"),
+        dimension(axes, slot_end, sheet_end, f"sheet {section_draw.fmt_decimal(constants.DIVIDER_SHEET_THICKNESS)} thick"),
+        dimension(
+            axes, (opening[0].x, opening[0].z), (opening[1].x, opening[1].z),
+            f"opening under the sheet {section_draw.fmt_decimal(profile.ledge_edge_v())}",
+        ),
+        dimension(axes, (ledge[0].x, ledge[0].z), (ledge[1].x, ledge[1].z), f"ledge {section_draw.fmt_decimal(constants.DIVIDER_LEDGE_WIDTH)}"),
+        dimension(
+            axes, (centre, profile.led_top_z()), (centre, profile.led_top_z() + constants.LED_TO_DIVIDER_GAP),
+            f"LED to sheet {section_draw.fmt_decimal(constants.LED_TO_DIVIDER_GAP)}",
+        ),
         dimension(axes, (cavity.start, level), (cavity.end, level), f"cavity {section_draw.fmt_decimal(cavity.length)} long"),
         dimension(
-            axes, (cavity.end - _CAVITY_ARROW_INSET, constants.BODY_BOTTOM_Z), (cavity.end - _CAVITY_ARROW_INSET, profile.rib_top_z()),
+            axes, (cavity.end - _CAVITY_ARROW_INSET, constants.BODY_BOTTOM_Z), (cavity.end - _CAVITY_ARROW_INSET, profile.cavity_top_z()),
             f"cavity {section_draw.fmt_decimal(constants.LED_CAVITY_HEIGHT)} high",
         ),
-        entry(axes, pieces, body, "tray body: divider, rib", _divider_hint(second + 1, _BODY_HINT_Z)),
+        entry(axes, pieces, body, "tray body: floor", on_part(axes, pieces, body, horizontal=centre - _BODY_HINT_DX, near=_BODY_HINT_Z)),
         entry(axes, pieces, card, "card, 10-card pile", on_part(axes, pieces, card, horizontal=centre, near=_CARD_HINT_Z)),
-        entry(axes, pieces, pipes, "light pipe: tile, ramp", on_part(axes, pieces, pipes, horizontal=centre + _PIPE_HINT_DX, near=constants.CARD_SEAT_Z)),
+        entry(axes, pieces, sheet, "acrylic sheet", on_part(axes, pieces, sheet, vertical=_SHEET_HINT_Z, near=centre)),
         entry(axes, pieces, led, "LED", on_part(axes, pieces, led, horizontal=centre, near=constants.BODY_BOTTOM_Z + _LED_HINT_DZ)),
         entry(axes, pieces, led_board, "LED PCB", on_part(axes, pieces, led_board, horizontal=centre + _BOARD_HINT_DX)),
         entry(axes, pieces, parts.PART_BOX_FLOOR, "box floor", on_part(axes, pieces, parts.PART_BOX_FLOOR, horizontal=centre + _BOARD_HINT_DX)),
@@ -219,7 +226,7 @@ def _screw_panel(
     ]
     entries: list[section_labels.Entry] = [
         entry(axes, pieces, screw_part, "M2 screw", on_part(axes, pieces, screw_part, vertical=screw.shaft.z_span.center, near=boundary)),
-        entry(axes, pieces, body, "tray body: rib and divider", on_part(axes, pieces, body, horizontal=boundary + _RIB_HINT_DX, near=_RIB_HINT_Z)),
+        entry(axes, pieces, body, "tray body: floor", on_part(axes, pieces, body, horizontal=boundary + _FLOOR_PART_HINT_DX, near=_BODY_HINT_Z)),
         entry(axes, pieces, parts.PART_BOX_FLOOR, "box floor", on_part(axes, pieces, parts.PART_BOX_FLOOR, horizontal=boundary + _SCREW_FLOOR_HINT_DX)),
         dimension(
             axes, (boundary + radius, level), (second_cavity.start, level),

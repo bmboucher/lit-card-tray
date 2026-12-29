@@ -1,4 +1,4 @@
-"""Driver compartment at the back of the tray, the hollow under the first divider, and what is cut and added around them."""
+"""Driver compartment at the back of the tray, the hollow under the back block, and what is cut and added around them."""
 
 import math
 
@@ -23,16 +23,18 @@ def ceiling_z(row_x: float) -> float:
     return constants.DRIVER_CEILING_Z + rise
 
 
-def driver_compartment_profile() -> list[models.ProfilePoint]:
-    """Section (X, Z) of the driver compartment, open at the back face and at the body underside.
+def driver_compartment_profile(underside_z: float | None = None) -> list[models.ProfilePoint]:
+    """Section (X, Z) of the driver compartment, open at the back face and at the underside ``underside_z`` (that of the
+    regular tray's body when not given).
 
     Points run from the underside at the back, along the underside to the wall, up the wall to the ceiling, and along the
     ceiling back to the tray's back face. The compartment is cut over |Y| <= ``DRIVER_COMPARTMENT_HALF_WIDTH``.
     """
     span = compartment_x_span()
+    underside = constants.BODY_BOTTOM_Z if underside_z is None else underside_z
     return [
-        models.ProfilePoint(x=span.start, z=constants.BODY_BOTTOM_Z),
-        models.ProfilePoint(x=span.end, z=constants.BODY_BOTTOM_Z),
+        models.ProfilePoint(x=span.start, z=underside),
+        models.ProfilePoint(x=span.end, z=underside),
         models.ProfilePoint(x=span.end, z=ceiling_z(span.end)),
         models.ProfilePoint(x=span.start, z=ceiling_z(span.start)),
     ]
@@ -43,25 +45,36 @@ def hollow_roof_z() -> float:
     return constants.WALL_TOP_Z - constants.HOLLOW_ROOF_THICKNESS
 
 
+def back_wall_rear_x(row_z: float) -> float:
+    """X at height ``row_z``, at or above the card seat, of the rear face of the printed wall behind slot 0."""
+    return profile.back_face_x(0, row_z) - constants.BACK_WALL_THICKNESS / profile.lean_cos()
+
+
+def hollow_front_x() -> float:
+    """X of the vertical front boundary of the hollow: the back end of the floor zone, or the rear face of the wall
+    behind slot 0 at seat height where that lies further back (39.752)."""
+    return min(floor.floor_zone_span().start, back_wall_rear_x(constants.CARD_SEAT_Z))
+
+
 def hollow_knee_z() -> float:
-    """Z where the front boundary of the hollow, vertical at the board rail, meets the rear face of D_0 (11.669873)."""
-    offset = profile.divider_back_x(0, constants.CARD_SEAT_Z) - floor.floor_zone_span().start
+    """Z where the vertical front boundary of the hollow meets the rear face of the wall behind slot 0."""
+    offset = back_wall_rear_x(constants.CARD_SEAT_Z) - hollow_front_x()
     return constants.CARD_SEAT_Z + offset / profile.lean_tan()
 
 
 def hollow_profile() -> list[models.ProfilePoint]:
-    """Section (X, Z) of the hollow under the first divider, open at the body underside, over |Y| <= inner half width.
+    """Section (X, Z) of the hollow under the back block, open at the body underside, over |Y| <= inner half width.
 
-    Points run counter-clockwise from the underside at the compartment wall: along the underside to the board rail's
-    back end, up to the rear face of D_0, along that face to the roof, and back along the roof.
+    Points run counter-clockwise from the underside at the compartment wall: along the underside to the front boundary,
+    up to the rear face of the wall behind slot 0, along that face to the roof, and back along the roof.
     """
     roof = hollow_roof_z()
     back_x = compartment_wall_span().end
     return [
         models.ProfilePoint(x=back_x, z=constants.BODY_BOTTOM_Z),
-        models.ProfilePoint(x=floor.floor_zone_span().start, z=constants.BODY_BOTTOM_Z),
-        models.ProfilePoint(x=floor.floor_zone_span().start, z=hollow_knee_z()),
-        models.ProfilePoint(x=profile.divider_back_x(0, roof), z=roof),
+        models.ProfilePoint(x=hollow_front_x(), z=constants.BODY_BOTTOM_Z),
+        models.ProfilePoint(x=hollow_front_x(), z=hollow_knee_z()),
+        models.ProfilePoint(x=back_wall_rear_x(roof), z=roof),
         models.ProfilePoint(x=back_x, z=roof),
     ]
 
@@ -72,8 +85,8 @@ def hollow_roof_thickness() -> float:
 
 
 def hollow_roof_length() -> float:
-    """Length along X of the printed bridge over the hollow (7.51)."""
-    return profile.divider_back_x(0, hollow_roof_z()) - compartment_wall_span().end
+    """Length along X of the printed bridge over the hollow (3.94)."""
+    return back_wall_rear_x(hollow_roof_z()) - compartment_wall_span().end
 
 
 def side_wall_thickness_at_compartment() -> float:
@@ -124,12 +137,13 @@ def driver_screw_holes() -> list[models.Cylinder]:
     ]
 
 
-def wire_window() -> models.Box:
-    """The window through the compartment wall for the driver link wires: |Y| <= 10.5, from the underside to Z = 10."""
+def wire_window(underside_z: float | None = None) -> models.Box:
+    """The window through the compartment wall for the driver link wires: |Y| <= 10.5, from the underside (that of the
+    regular tray's body when ``underside_z`` is not given) to Z = 10."""
     return models.Box(
         x_span=compartment_wall_span(),
         y_span=floor.symmetric_span(constants.WIRE_WINDOW_HALF_WIDTH),
-        z_span=models.Span(start=constants.BODY_BOTTOM_Z, end=constants.WIRE_WINDOW_TOP_Z),
+        z_span=models.Span(start=constants.BODY_BOTTOM_Z if underside_z is None else underside_z, end=constants.WIRE_WINDOW_TOP_Z),
     )
 
 

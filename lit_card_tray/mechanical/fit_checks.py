@@ -33,6 +33,7 @@ from lit_card_tray.mechanical import (
     fit_program_header,
     fit_report,
     fit_results,
+    fit_sheets,
     fit_wiring,
     mesh_models,
     paths,
@@ -40,10 +41,11 @@ from lit_card_tray.mechanical import (
 )
 from lit_card_tray.mechanical import models as mech_models
 
-HEADING_PRINTED: str = "Printed pieces (the four STL files as written)"
+HEADING_PRINTED: str = "Printed pieces (the two STL files as written)"
 HEADING_JOINTS: str = "Joints"
 HEADING_ENVELOPE: str = "Box envelope and cards"
-HEADING_CLOSED: str = "Nothing visible from the top, no bin"
+HEADING_CLOSED: str = "Nothing visible from the top beside the card slots"
+HEADING_SHEETS: str = "Divider sheets"
 HEADING_LED: str = "LED boards in their compartment"
 HEADING_DRIVER: str = "Driver board in its compartment"
 HEADING_CHAIN: str = "Chain connectors on the driver board and the openings they use"
@@ -78,6 +80,7 @@ def run(
         (HEADING_JOINTS, lambda: fit_joint.measure(assembly)),
         (HEADING_ENVELOPE, lambda: fit_envelope.measure(assembly)),
         (HEADING_CLOSED, lambda: fit_closed.measure(assembly)),
+        (HEADING_SHEETS, lambda: fit_sheets.measure(assembly)),
         (HEADING_LED, lambda: fit_led_boards.measure(assembly)),
         (HEADING_DRIVER, lambda: fit_driver.measure(assembly, pcb_dir) + fit_wiring.measure(assembly, pcb_dir)),
         (HEADING_CHAIN, lambda: fit_chain.measure_board(assembly) + fit_notches.measure(assembly)),

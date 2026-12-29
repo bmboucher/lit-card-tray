@@ -3,6 +3,8 @@
 import string
 
 from lit_card_tray import constants
+from lit_card_tray.dividers import plan
+from lit_card_tray.layout import profile
 
 _TEMPLATE = string.Template("""\
 Lit card tray insert for board games, release $version
@@ -15,14 +17,17 @@ size: check the dimensions on the project page before you make anything.
 
 Status
 ------
-This is an untested design. The LED boards have been ordered by the owner, at
-1.6 mm. The owner has printed a test piece of an earlier geometry of the card
-tray. The test jig has been ordered; it has not been assembled or used. The back
-and middle piece of an earlier version of the controller tray were test-printed
-to check their fit; the present version has not been printed. Nothing else has
-been printed, assembled or powered, and the driver board and the controller
-board have not been ordered. No firmware has run on hardware. The checks of the
-design were made by software on the generated files.
+This is an untested design. The owner has received the LED boards (1.6 mm) and
+powered them. In that first light test, with cards in a slot of the earlier tray,
+almost no light reached the top of the slot. The card tray was then changed to
+use the acrylic sheets described below. The changed tray and the sheets have not
+been made or tested. The owner has printed a test piece of an earlier geometry of
+the card tray. The test jig has been ordered; it has not been assembled or used.
+The back and middle piece of an earlier version of the controller tray were
+test-printed to check their fit; the present version has not been printed. The
+driver board and the controller board have not been ordered. No firmware has run
+on hardware. The checks of the design were made by software on the generated
+files.
 
 Source, full documentation and assembly
 ---------------------------------------
@@ -39,10 +44,13 @@ in CHANGELOG.md.
 What to make
 ------------
 The box holds six card trays and one controller tray.
-- 3D print, per card tray: the four tray_*.stl files in print/stl/.
+- 3D print, per card tray: tray_back_body.stl and tray_front_body.stl in
+  print/stl/.
+- Laser cut: $sheets_per_row sheets per card tray, $sheets_in_box for the six card trays, plus
+  spares, from the drawings in laser/ (section 2).
 - 3D print, once: the three controller_tray_*.stl files in print/stl/.
 - Boards: 2 LED boards and 1 driver board per card tray, and 1 controller board.
-- Controller tray hardware: 10 M2 heat-set inserts (3.0 mm long) and 10 M2 x 4 mm
+- Controller tray hardware: 12 M2 heat-set inserts (3.0 mm long) and 12 M2 x 4 mm
   screws.
 - The test jig is optional.
 Join all seven trays outside the box and lower them in as one block. The driver
@@ -52,25 +60,65 @@ README of the project.
 
 1. Printing
 -----------
-Each half of a card tray is ONE object with TWO parts. Load the two files of one
-half together, so that they keep their common coordinates:
+Each half of a card tray is one object, printed in one material:
+tray_back_body.stl and tray_front_body.stl. The owner prints in PETG; the tray
+must be opaque. The two halves are glued together.
 
-  back half:  tray_back_body.stl  + tray_back_light_pipes.stl
-  front half: tray_front_body.stl + tray_front_light_pipes.stl
+Print controller_tray_back_body.stl, controller_tray_middle_body.stl and
+controller_tray_front_body.stl each as one object. The back piece lies deck down
+as exported and needs support only under its two foot blocks. The middle and
+front pieces need none. The middle and front piece are glued; the back and middle
+piece are screwed together.
 
-The controller tray has no light pipes: print controller_tray_back_body.stl,
-controller_tray_middle_body.stl and controller_tray_front_body.stl each as one
-object. The back piece lies deck down as exported and needs support only under
-its two foot blocks. The middle and front pieces need none. The middle and front
-piece are glued; the back and middle piece are screwed together.
+Keep the orientation as exported (each piece stands as it does in the box, except
+the controller tray's back piece, which lies on its deck). Supports are needed
+only where the "Printing" section of the main README says so; follow it and check
+the sliced preview.
 
-Do not load the back and the front half as one object. Print the body in opaque
-PETG and the light pipes in translucent PETG. Keep the orientation as exported
-(each piece stands as it does in the box, except the controller tray's back
-piece, which lies on its deck). Supports are needed only where the
-"Printing" section of the main README says so; follow it and check the sliced preview.
+2. The acrylic divider sheets (untested)
+----------------------------------------
+The dividers between the card slots are clear $thickness mm acrylic sheets, $width x $length mm
+finished. Each stands in two grooves of the side walls over the LEDs of one slot.
+Light enters its bottom edge, travels up inside the sheet and leaves at the top
+onto the front of the pile of cards behind it (the pile toward the driver end).
+You need $sheets_per_row sheets per card tray, $sheets_in_box for the six card trays;
+order some spares.
 
-2. Ordering the boards
+Two finishes of the top edge are being tried. How well either one lights the
+cards is an estimate, not a measurement, so order a few sheets of each and try
+them in a tray before ordering all of them.
+
+  laser/$bevel_file
+    For the sanded bevel. The blank is $width x $blank_length mm: $allowance mm extra length at
+    the top edge, which sanding removes.
+$band_files
+    For a matt band: square top, $width x $length mm, with an area-engraved band of the
+    named height on one face, starting $band_inset mm below the top edge.
+    These trial sheets stand about $square_rise mm above the wall tops, which does not
+    matter: the lid is $lid_gap mm above the wall tops.
+
+Ordering (the owner's choice of supplier is Ponoko): $thickness mm clear acrylic. The files
+are AutoCAD 2007 DXF in millimetres, with the cut outline in blue on layer CUT
+and the engraving outline in gray on layer ENGRAVE_AREA. At upload, assign
+cutting to the blue colour and area engraving to the gray colour, and confirm in
+the online proof that the band is shown filled. The drawings are not compensated
+for the width of the cut: Ponoko states about 0.2 mm for $thickness mm acrylic, so the
+parts come out about 0.2 mm smaller, which the fit allows.
+
+Finishing. Leave the bottom edge as cut. The front face is the face the next
+pile leans on; the rear face is the face toward the lit pile.
+- Bevel: sand a $angle degree bevel on the top edge, sloping down from a tip at the
+  rear face to the front face, which ends $drop mm lower. The tip is $length mm above
+  the bottom edge. Cover the bevel with reflective foil tape.
+- Matt band: the band is on the front face. Cover the band and the top edge with
+  reflective foil tape.
+
+Fitting: remove any protective film. Slide each sheet down into its pair of
+grooves, bottom edge first, until it rests on the floor of the tray: the bevel
+tip toward the driver end, or the matt band facing away from the driver end.
+The last sheet stands in front of the last pile, against the front block.
+
+3. Ordering the boards
 ----------------------
 LED board, driver board and controller board (JLCPCB, with assembly): upload the
 Gerber zip, then for assembly the BOM (bom_jlcpcb.csv) and the placement file (cpl_jlcpcb.csv).
@@ -88,9 +136,9 @@ hand, plus 32 pogo pins that are bought separately (fabrication_notes.md). Measu
 a pin before printing print/jig/test_jig_spacer.stl (underside down, no
 supports): the notes say what to change if its height differs.
 
-3. Flashing the boards (untested)
+4. Flashing the boards (untested)
 ---------------------------------
-The test jig (section 4) programs and tests both boards. Without it:
+The test jig (section 5) programs and tests both boards. Without it:
 
 The driver board has an ATmega4808, programmed over UPDI at 3.3 V. Connect a
 serial UPDI adapter to header J3 (UPDI and GND; connect 3V3 only when the board
@@ -116,7 +164,7 @@ source repository.
 No fuse changes are needed. See firmware/controller/README.md in the source
 repository, also for how to set the light sensor thresholds.
 
-4. Loading the test jig software (untested)
+5. Loading the test jig software (untested)
 -------------------------------------------
 1. Download the official MicroPython .uf2 for the board RPI_PICO2_W (version
    1.29 or later recommended, 1.26.0 at least) from micropython.org. Hold BOOTSEL
@@ -155,7 +203,26 @@ which is linked into the firmware).
 
 def render(version: str, hex_name: str, controller_hex_name: str) -> str:
     """The text of README.txt for one release."""
+    drawings = plan.build_plan().drawings
+    bevel_blank = next(drawing for drawing in drawings if drawing.band_height is None)
+    band_files = (f"  laser/{drawing.file_name}" for drawing in drawings if drawing.band_height is not None)
+    sheets_in_box = constants.SLOTS_PER_ROW * (constants.ROW_COUNT - 1)
+
     return _TEMPLATE.substitute(
+        sheets_per_row=constants.SLOTS_PER_ROW,
+        sheets_in_box=sheets_in_box,
+        thickness=f"{constants.DIVIDER_SHEET_THICKNESS:g}",
+        width=f"{constants.DIVIDER_SHEET_WIDTH:.1f}",
+        length=f"{constants.DIVIDER_SHEET_LENGTH:.1f}",
+        blank_length=f"{bevel_blank.length:.1f}",
+        allowance=f"{constants.DIVIDER_SANDING_ALLOWANCE:.1f}",
+        angle=f"{constants.DIVIDER_BEVEL_ANGLE:g}",
+        drop=f"{profile.sheet_bevel_drop():.1f}",
+        band_inset=f"{constants.DIVIDER_MATT_BAND_INSET:.1f}",
+        square_rise=f"{profile.square_sheet_top_z() - constants.WALL_TOP_Z:.1f}",
+        lid_gap=f"{constants.BOX_INNER_HEIGHT - constants.WALL_TOP_Z:.1f}",
+        bevel_file=bevel_blank.file_name,
+        band_files="\n".join(band_files),
         version=version,
         hex_name=hex_name,
         controller_hex_name=controller_hex_name,

@@ -1,12 +1,16 @@
 """Pairwise interference volumes between assembly parts; each must equal its expected value (zero)."""
 
-from lit_card_tray import models
+from lit_card_tray import constants, models
 from lit_card_tray.mechanical import fit_assembly, parts, solids
 from lit_card_tray.mechanical import models as mech_models
 
+_SHEETS: str = "divider sheets"
+_TRAY: str = "tray (both bodies)"
+
 
 def measure(assembly: fit_assembly.Assembly) -> list[mech_models.Interference]:
-    """Overlap volume of every pair of part groups that must not overlap, and of every pair of card stacks."""
+    """Overlap volume of every pair of part groups that must not overlap, of every pair of card stacks and of every pair of
+    divider sheets."""
     results: list[mech_models.Interference] = []
     for pair in _pairs(assembly):
         results.append(
@@ -15,18 +19,27 @@ def measure(assembly: fit_assembly.Assembly) -> list[mech_models.Interference]:
                 second_label=pair.second_label,
                 volume_mm3=solids.overlap_volume(assembly.union(pair.first_names), assembly.union(pair.second_names)),
                 expected_mm3=pair.expected_mm3,
+                tolerance_mm3=_tolerance(pair),
             )
         )
-    results.append(_card_stacks(assembly))
+    results.append(_largest_among(assembly, assembly.card_names(), "card stack"))
+    results.append(_largest_among(assembly, assembly.sheet_names(), "divider sheet"))
     return results
 
 
 ###### PRIVATE ######
 
 
-def _card_stacks(assembly: fit_assembly.Assembly) -> mech_models.Interference:
-    """The largest overlap between two card stacks (bounding boxes that do not meet are skipped)."""
-    names = assembly.card_names()
+def _tolerance(pair: mech_models.InterferencePair) -> float:
+    """The divider sheets touch the tray on sloped faces, so their total may reach the touching limit of one sheet times the
+    number of sheets (each sheet alone is held to the limit in ``fit_sheets``); every other pair must have no overlap."""
+    if pair.first_label == _SHEETS and pair.second_label == _TRAY:
+        return constants.TOUCHING_OVERLAP_TOLERANCE_MM3 * constants.SLOTS_PER_ROW
+    return constants.INTERFERENCE_TOLERANCE_MM3
+
+
+def _largest_among(assembly: fit_assembly.Assembly, names: list[str], label: str) -> mech_models.Interference:
+    """The largest overlap between two of the named parts (bounding boxes that do not meet are skipped)."""
     worst = 0.0
     for index, first in enumerate(names):
         first_bounds = assembly.part_bounds(first)
@@ -35,7 +48,7 @@ def _card_stacks(assembly: fit_assembly.Assembly) -> mech_models.Interference:
             if all(first_bounds.low[axis] < second_bounds.high[axis] and second_bounds.low[axis] < first_bounds.high[axis] for axis in range(3)):
                 worst = max(worst, solids.overlap_volume(assembly.solid(first), assembly.solid(second)))
     return mech_models.Interference(
-        first_label="card stack", second_label="every other card stack (largest of all pairs)", volume_mm3=worst
+        first_label=label, second_label=f"every other {label} (largest of all pairs)", volume_mm3=worst
     )
 
 
@@ -68,12 +81,18 @@ def _pairs(assembly: fit_assembly.Assembly) -> list[mech_models.InterferencePair
     extras = [parts.PART_SEAM_LINKS, parts.PART_DRIVER_WIRES]
     fasteners = _fastener_names(assembly)
     cards = assembly.card_names()
+    sheets = assembly.sheet_names()
     result = [
-        _pair("tray (bodies and light pipes)", tray, "LED boards with LEDs, resistors and pads", boards),
-        _pair("tray (bodies and light pipes)", tray, "driver board, components, link pads and chain connectors (socket, pin header, solder joints)", driver),
-        _pair("tray (bodies and light pipes)", tray, "seam links and driver wires", extras),
-        _pair("tray (bodies and light pipes)", tray, "screws and inserts of the LED boards", fasteners),
-        _pair("card stacks", cards, "tray (bodies and light pipes)", tray),
+        _pair("tray (both bodies)", tray, "LED boards with LEDs, resistors and pads", boards),
+        _pair("tray (both bodies)", tray, "driver board, components, link pads and chain connectors (socket, pin header, solder joints)", driver),
+        _pair("tray (both bodies)", tray, "seam links and driver wires", extras),
+        _pair("tray (both bodies)", tray, "screws and inserts of the LED boards", fasteners),
+        _pair("card stacks", cards, "tray (both bodies)", tray),
+        _pair("divider sheets", sheets, "tray (both bodies)", tray),
+        _pair("divider sheets", sheets, "card stacks", cards),
+        _pair("divider sheets", sheets, "LED boards with LEDs, resistors and pads", boards),
+        _pair("divider sheets", sheets, "driver board, wires, links, chain connectors, screws and inserts", [*driver, *extras, *fasteners]),
+        _pair("divider sheets", sheets, "box floor, end walls and lid", _box_names(assembly)),
         _pair("card stacks", cards, "LED boards, driver board, wires, links, screws and inserts", [*boards, *driver, *extras, *fasteners]),
         _pair("box floor, end walls and lid", _box_names(assembly), "tray, boards, driver parts, wires, links and cards", [*tray, *boards, *driver, *extras, *cards]),
         _pair("LED board A with its parts", _board_names_of(assembly, models.LedBoardId.A), "LED board B with its parts", _board_names_of(assembly, models.LedBoardId.B)),
@@ -101,14 +120,4 @@ def _board_names_of(assembly: fit_assembly.Assembly, board: models.LedBoardId) -
 
 def _piece_pairs() -> list[mech_models.InterferencePair]:
     back, front = parts.pieces()
-    result: list[mech_models.InterferencePair] = []
-    for selector in mech_models.TraySelector:
-        result.append(
-            _pair(
-                f"tray {back.value} {selector.value}",
-                [parts.tray_part_name(back, selector)],
-                f"tray {front.value} {selector.value}",
-                [parts.tray_part_name(front, selector)],
-            )
-        )
-    return result
+    return [_pair(f"tray {back.value} body", [parts.tray_part_name(back)], f"tray {front.value} body", [parts.tray_part_name(front)])]

@@ -1,5 +1,7 @@
 """The allowlist of the release: every file that may be packaged, apart from extra licence texts and the jig firmware."""
 
+from lit_card_tray import constants
+from lit_card_tray.dividers import plan
 from lit_card_tray.release import models
 
 LICENSE_DIR: str = "LICENSES"
@@ -37,12 +39,13 @@ JIG_REQUIRED_FILES: tuple[str, ...] = (
 
 _TRAY_COMMAND = "python -m lit_card_tray.mechanical.build"
 _SPACER_COMMAND = "python -m lit_card_tray.jig.build"
+_SHEET_COMMAND = "python -m lit_card_tray.dividers.build"
 _BOARD_COMMAND = "python -m lit_card_tray.pcb.build"
 _FIRMWARE_COMMAND = "python firmware/tools/build.py"
 _CONTROLLER_FIRMWARE_COMMAND = "python firmware/controller/tools/build.py"
 
 _LICENSE_NAMES = ("GPL-3.0-or-later.txt", "CERN-OHL-S-2.0.txt", "CC-BY-SA-4.0.txt", "AVR-LibC.txt")
-_TRAY_STL_NAMES = ("tray_back_body.stl", "tray_back_light_pipes.stl", "tray_front_body.stl", "tray_front_light_pipes.stl")
+_TRAY_STL_NAMES = ("tray_back_body.stl", "tray_front_body.stl")
 _CONTROLLER_TRAY_STL_NAMES = (
     "controller_tray_back_body.stl", "controller_tray_middle_body.stl", "controller_tray_front_body.stl")
 _ASSEMBLED_BOARDS = ("led_board", "driver_board", "controller_board")
@@ -52,7 +55,8 @@ _JIG_BOARD_FILES = ("test_jig_gerbers.zip", "bom_digikey.csv", "fabrication_note
 
 def release_items() -> list[models.ReleaseItem]:
     """Every allowed file with a fixed name."""
-    return [*_license_items(), _changelog_item(), *_print_items(), *_board_items(), *_firmware_items()]
+    return [
+        *_license_items(), _changelog_item(), *_print_items(), *_sheet_items(), *_board_items(), *_firmware_items()]
 
 
 ###### PRIVATE #######
@@ -78,6 +82,18 @@ def _print_items() -> list[models.ReleaseItem]:
         generator=_SPACER_COMMAND,
     )
     return [*tray, spacer]
+
+
+def _sheet_items() -> list[models.ReleaseItem]:
+    """The laser cutting drawings of the acrylic divider sheets."""
+    return [
+        models.ReleaseItem(
+            source=f"mechanical/{constants.DIVIDER_DXF_DIR}/{drawing.file_name}",
+            destination=f"laser/{drawing.file_name}",
+            generator=_SHEET_COMMAND,
+        )
+        for drawing in plan.build_plan().drawings
+    ]
 
 
 def _board_items() -> list[models.ReleaseItem]:

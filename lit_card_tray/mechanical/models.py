@@ -25,7 +25,7 @@ class PartKind(enum.StrEnum):
     """Role of a part in the assembly; selects its colour and render treatment."""
 
     BODY = "body"
-    LIGHT_PIPE = "light_pipe"
+    SHEET = "sheet"
     LED_BOARD = "led_board"
     LED = "led"
     RESISTOR = "resistor"
@@ -48,16 +48,6 @@ class PartKind(enum.StrEnum):
     MODULE_COMPONENT = "module_component"
     BOX = "box"
     LID = "lid"
-
-
-class TraySelector(enum.StrEnum):
-    """Which printed part of a tray piece: the opaque body or the translucent light pipes.
-
-    The values are the ``part`` selector of tray_piece.scad and appear in the STL file names.
-    """
-
-    BODY = "body"
-    LIGHT_PIPES = "light_pipes"
 
 
 class SectionPlane(enum.StrEnum):
@@ -399,8 +389,8 @@ class BodyFit(pydantic.BaseModel):
     """Row slots whose cavity holds other than the expected number of LEDs and resistors."""
     smallest_side_clearance: float
     """Smallest distance in plan from a body to the wall of its cavity."""
-    smallest_tile_clearance: float
-    """Smallest distance from the top of a body to the light tile above it."""
+    smallest_roof_clearance: float
+    """Smallest distance from the top of a body to the cavity roof above it."""
 
 
 class BodyBox(pydantic.BaseModel):

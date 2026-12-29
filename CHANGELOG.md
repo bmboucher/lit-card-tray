@@ -2,10 +2,28 @@
 
 ## 1.1.0 (not yet released)
 
-The seventh tray, with a controller. The back and middle piece of an earlier version of the controller tray were
-test-printed to check their fit; the present version has not been printed. Nothing of it has been assembled, powered or
-ordered, and no firmware has run on hardware. The LED board (revision A), the driver board (revision B), the card tray and the test jig hardware are
-unchanged. The test jig has been ordered; it has not been assembled or used.
+The seventh tray, with a controller, and card trays with acrylic divider sheets. The back and middle piece of an earlier
+version of the controller tray were test-printed to check their fit; the present version has not been printed. Nothing of
+it has been assembled, powered or ordered, and no firmware has run on hardware. The LED board (revision A), the driver
+board (revision B) and the test jig hardware are unchanged. The test jig has been ordered; it has not been assembled or
+used. The owner has received the LED boards and powered them; in that first light test, with cards in a slot of the 1.0.1
+tray, almost no light reached the top of the slot. The changed card tray and the sheets have not been made or tested.
+
+- **Acrylic divider sheets.** The printed dividers and the translucent light pipes of the card tray are replaced by clear
+  3 mm acrylic sheets, 63.0 x 57.2 mm finished, which stand in grooves of the side walls over the three LEDs of one slot.
+  Light enters the bottom edge of a sheet and leaves at its top onto the front of the pile of cards behind it. A card tray
+  takes 24 sheets, the six card trays 144. The LED boards and the firmware are unchanged.
+- **Laser drawings.** `python -m lit_card_tray.dividers.build` writes three DXF files to `mechanical/dxf/`: a blank for a
+  sanded 30 degree bevel on the top edge, and two sheets with a square top and an engraved matt band of 6 or 10 mm. The
+  two finishes are to be tried against each other; how well either lights the cards is an estimate. `ezdxf` is a new
+  dependency.
+- **Card tray.** Two STL files in one material (`tray_back_body.stl`, `tray_front_body.stl`);
+  `tray_back_light_pipes.stl` and `tray_front_light_pipes.stl` no longer exist. The cards lean 27 degrees instead of 30.
+  The LED boards sit 2 mm lower (underside 2.0 mm above the box floor), after the owner measured the solder joints (at
+  most 1.7 mm) and screw heads (about 1.2 mm) under the soldered boards. The card seat is at 6.385 mm instead of 10.0.
+  The lid clearance over a pile of ten cards is 4.771 mm instead of 3.292, the back card of the first slot clears the box
+  wall by 1.424 mm instead of 2.036, and each slot is 5.91 mm thick instead of 6.0, so a full slot holds 19 cards instead
+  of 20. The controller tray keeps the 30 degree lean.
 
 - **Controller tray.** Three printed pieces (`controller_tray_back_body.stl`, `controller_tray_middle_body.stl`,
   `controller_tray_front_body.stl`). The back piece is printed deck down, with support only under its two foot blocks.
@@ -14,7 +32,7 @@ unchanged. The test jig has been ordered; it has not been assembled or used.
   screws in heat-set inserts: two through its mounting holes and two through the shield leg holes of its unfitted USB-A
   socket, with room between those two for the solder joints of the 5 V and ground leads. The middle piece has a
   slanted wall on which the cards lean, at an angle derived so that they clear
-  the lid like a pile of ten cards in a card tray (14.16 degrees), a slanted battery bay behind it and inlet slots. The
+  the lid like a pile of ten cards in the card tray of 1.0.1 (14.16 degrees), a slanted battery bay behind it and inlet slots. The
   two are held by four M2 x 4 screws, two along the tray and two from below; the middle and front piece are glued, and the card bin has a flat floor. The battery
   pack slides in through the outer side wall and a flat tongue with a lip holds it. Its stiffness and strain are
   calculated only. A 3.54 x 8.62 mm opening through the top of the back piece, over the programming header of the
@@ -57,8 +75,9 @@ unchanged. The test jig has been ordered; it has not been assembled or used.
 - **The seven trays are joined outside the box** and lowered in as one block. The far-right tray (seen from the back) is
   built without the pin header J2. The limit on how far the socket may stand out of a tray is now set by the header
   notch of the neighbouring row (1.845 mm) instead of by the spare width of the box (1.61 mm).
-- **Release archive:** adds the controller board order files, the three controller tray STL files and the controller
-  firmware image (`firmware/controller_board/controller_firmware.hex`). The test jig folder holds the program, the PC
+- **Release archive:** adds the controller board order files, the three controller tray STL files, the three laser
+  drawings (in `laser/`) and the controller firmware image (`firmware/controller_board/controller_firmware.hex`). The two
+  light pipe STL files are no longer in it. The test jig folder holds the program, the PC
   tools and both board images.
 - **Repository layout:** the folders `cad/`, `stl/`, `renders/` and `jig/` moved under `mechanical/`. The paths inside the
   release archive are unchanged.

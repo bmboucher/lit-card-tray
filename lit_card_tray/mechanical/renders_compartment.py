@@ -20,7 +20,7 @@ _UNDER_FIGURE: tuple[float, float] = (20.0, 15.8)
 _UNDER_ROW_RATIOS: tuple[float, float] = (5.06, 8.66)
 _COMPARTMENT_FIGURE: tuple[float, float] = (16.0, 8.0)
 _COMPARTMENT_KINDS: set[mech_models.PartKind] = {
-    mech_models.PartKind.BODY, mech_models.PartKind.LIGHT_PIPE, mech_models.PartKind.DRIVER_BOARD,
+    mech_models.PartKind.BODY, mech_models.PartKind.SHEET, mech_models.PartKind.DRIVER_BOARD,
     mech_models.PartKind.DRIVER_COMPONENT, mech_models.PartKind.CHAIN_CONNECTOR, mech_models.PartKind.INSERT, mech_models.PartKind.SCREW, mech_models.PartKind.PAD,
 }
 _HIDDEN_NAMES: tuple[str, ...] = (parts.PART_DRIVER_WIRES, parts.PART_CHAIN_JOINTS)

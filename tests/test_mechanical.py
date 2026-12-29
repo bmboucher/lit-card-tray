@@ -33,8 +33,10 @@ from lit_card_tray.mechanical import (
     fit_pcb,
     fit_plan,
     fit_print,
+    fit_screws,
     fit_report,
     fit_results,
+    fit_sheets,
     fit_sweeps,
     fit_wiring,
     mesh_models,
@@ -68,7 +70,7 @@ _KNOWN_DRIVER_COMPONENTS: dict[str, tuple[float, float, float]] = {"C1": (27.5, 
 _TOUCHING_OVERLAP: float = 0.01
 _TOUCHING_TOLERANCE: float = 0.05
 _PLAUSIBLE_MASS_G: tuple[float, float] = (100.0, 1000.0)
-_PRINTED_PIECES: int = 4
+_PRINTED_PIECES: int = 2
 _PRINT_OBJECTS: int = 2
 _SMALL_SHIFT: float = 0.05
 _PIN_SHIFT: float = 2.0
@@ -77,15 +79,15 @@ _HEADER_INTO_TRAY_SHIFT: float = 0.6
 _AXIS_SHIFT: float = 0.5
 _NOTCH_END_SHIFT: float = 0.2
 _PAD_SHIFT: float = 0.5
-_FLOOR_HOLE: tuple[tuple[float, float], tuple[float, float], tuple[float, float]] = ((100.0, 110.0), (-5.0, 5.0), (4.0, 6.0))
+_FLOOR_HOLE: tuple[tuple[float, float], tuple[float, float], tuple[float, float]] = ((100.0, 110.0), (-5.0, 5.0), (3.0, 6.0))
 _RAIL_CUT: tuple[tuple[float, float], tuple[float, float], tuple[float, float]] = ((100.0, 105.0), (32.0, 33.6), (-1.0, 1.0))
 _OVERHANG: tuple[tuple[float, float], tuple[float, float], tuple[float, float]] = ((100.0, 105.0), (-10.0, 10.0), (22.0, 23.0))
 _BAR_BEHIND_HEADER: tuple[tuple[float, float], tuple[float, float], tuple[float, float]] = ((0.3, 0.6), (-38.0, -36.0), (27.0, 29.0))
 _DRIVER_COMPONENT_COUNT: int = 29
-_PINNED_LED_TO_TILE: float = 2.8
-_PINNED_RESISTOR_TO_TILE: float = 2.95
-_PINNED_PILE_LID_CLEARANCE: float = 3.2917
-_PINNED_SCREW_HEAD_CLEARANCE: float = 2.4
+_PINNED_LED_TO_TRAY_ABOVE: float = 0.956
+_PINNED_RESISTOR_TO_TRAY_ABOVE: float = 1.085
+_PINNED_PILE_LID_CLEARANCE: float = 4.7712
+_PINNED_SCREW_HEAD_CLEARANCE: float = 0.8
 _PINNED_J4_SIDE_MARGIN: float = 0.76
 _PINNED_J4_TOP_MARGIN: float = 2.5
 _NUMBER = re.compile(r"-?\d+\.\d+")
@@ -105,7 +107,7 @@ _PILLAR_HEIGHT: float = 5.0
 _PILLAR_WIDTH: float = 5.0
 _BAR_THICKNESS: float = 0.2
 _BIG: float = 100.0
-_EXPECTED_BRIDGE_HEIGHTS: tuple[float, ...] = (8.8, 9.0, 10.0, 35.95, 54.0)
+_EXPECTED_BRIDGE_HEIGHTS: tuple[float, ...] = (5.0, 6.8, 10.0, 35.95, 54.0)
 _SPAN_TOLERANCE: float = 0.05
 _STRIP_WIDTH: float = constants.COMPARTMENT_WALL_THICKNESS
 _FLOATING_SLAB_LENGTH: float = 40.0
@@ -113,7 +115,7 @@ _FLOATING_SLAB_X: float = compartment.compartment_wall_span().end + 1.5
 """X of the back of a floating slab: 1.5 mm in front of the compartment wall, inside the hollow."""
 _FLOATING_SLABS: tuple[tuple[float, float], ...] = (
     (constants.COMPARTMENT_WALL_THICKNESS, compartment.solder_reliefs()[0].z_span.end),
-    (floor.cavities()[0].x_span.length, profile.rib_top_z()),
+    (floor.cavities()[0].x_span.length, profile.cavity_top_z()),
     (constants.INSERT_HOLE_DIAMETER_VERTICAL / 10, floor.led_insert_holes()[0].z_span.end + constants.INSERT_HOLE_DIAMETER_VERTICAL / 2),
 )
 _WEDGE_ANGLE: float = 30.0
@@ -167,7 +169,7 @@ def test_dimensions_contain_lists_and_names() -> None:
     """Spot-check the generated lists and constants."""
     text = scad_dimensions.render_dimensions(paths.PCB_DIR)
     assert "GENERATED FILE" in text
-    for name in ("SLOT_FLOOR_STARTS", "DIVIDER_PROFILES", "LIGHT_PIPE_PROFILES", "LED_SITES", "CHAIN_PIN_NETS"):
+    for name in ("SLOT_FLOOR_STARTS", "SHEET_PROFILES", "FLOOR_PROFILE", "LED_SITES", "CHAIN_PIN_NETS"):
         assert f"{name} = " in text
     assert "RIM_STRAP" not in text
 
@@ -390,16 +392,16 @@ def test_report_file_on_disk_is_the_report_of_the_build(exported: Exported) -> N
 def test_measured_values_fixed_by_the_specification(exported: Exported) -> None:
     """The distances the specification fixes are pinned to their measured values."""
     report = exported.report
-    assert _value(_check(report, "leds: smallest distance to the light tile")) == pytest.approx(_PINNED_LED_TO_TILE, abs=_FIT_TOLERANCE_MM)
-    assert _value(_check(report, "resistors: smallest distance to the light tile")) == pytest.approx(
-        _PINNED_RESISTOR_TO_TILE, abs=_FIT_TOLERANCE_MM
+    assert _value(_check(report, "leds: smallest distance to the tray above")) == pytest.approx(_PINNED_LED_TO_TRAY_ABOVE, abs=_FIT_TOLERANCE_MM)
+    assert _value(_check(report, "resistors: smallest distance to the tray above")) == pytest.approx(
+        _PINNED_RESISTOR_TO_TRAY_ABOVE, abs=_FIT_TOLERANCE_MM
     )
     assert _value(_check(report, "LED board A underside above the box floor")) == pytest.approx(constants.LED_BOARD_BOTTOM_Z)
     assert _value(_check(report, "LED board A screws: screw head to the box floor")) == pytest.approx(_PINNED_SCREW_HEAD_CLEARANCE, abs=_FIT_TOLERANCE_MM)
-    assert _value(_check(report, "tray back body with light pipes: area of the floor underside printed on support")) == pytest.approx(
+    assert _value(_check(report, "tray back body: area of the floor underside printed on support")) == pytest.approx(
         fit_plan.floor_area(models.PieceId.BACK), abs=fit_plan.AREA_TOLERANCE
     )
-    assert _value(_check(report, "tray front body with light pipes: area standing on the bed")) == pytest.approx(
+    assert _value(next(item for item in report.checks if item.name.startswith("tray front body: area standing on the bed"))) == pytest.approx(
         fit_plan.standing_area(models.PieceId.FRONT), abs=fit_plan.AREA_TOLERANCE
     )
     assert _value(_check(report, "lid clearance over a pile of ten cards (smallest)")) == pytest.approx(_PINNED_PILE_LID_CLEARANCE, abs=_FIT_TOLERANCE_MM)
@@ -429,14 +431,14 @@ def test_both_insertion_paths_are_checked(exported: Exported) -> None:
 
 
 def test_total_mass_is_plausible(exported: Exported) -> None:
-    """The four printed pieces together weigh a few hundred grams."""
-    total = next(item for item in exported.report.meshes if item.name == "all four pieces")
+    """The two printed pieces together weigh a few hundred grams."""
+    total = next(item for item in exported.report.meshes if item.name == "all printed pieces")
     assert _PLAUSIBLE_MASS_G[0] < total.mass_g < _PLAUSIBLE_MASS_G[1]
     assert len(exported.report.meshes) == _PRINTED_PIECES + 1
 
 
 def test_printed_pieces_are_the_reloaded_stl_files(exported: Exported) -> None:
-    """The checks run on the STL files as written: the four pieces are present and watertight."""
+    """The checks run on the STL files as written: the two pieces are present and watertight."""
     assert set(exported.printed) == set(parts.printed_piece_names())
     assert all(mesh.is_watertight for mesh in exported.printed.values())
 
@@ -539,7 +541,7 @@ def test_a_lug_removed_fails(exported: Exported) -> None:
     cut = solids.block(
         (lug.x_span.start, lug.x_span.end), (lug.y_span.start, lug.y_span.end), (lug.z_span.start, lug.z_span.end)
     )
-    broken = _without(exported, parts.tray_part_name(models.PieceId.BACK, mech_models.TraySelector.BODY), cut)
+    broken = _without(exported, parts.tray_part_name(models.PieceId.BACK), cut)
     failed = _failed(fit_driver.measure(broken, paths.PCB_DIR))
     assert any("each of the four lugs touches" in name for name in failed)
 
@@ -561,7 +563,7 @@ def test_a_filled_rail_joint_is_found(exported: Exported) -> None:
 
 def test_a_body_piece_moved_along_x_fails_the_joint(exported: Exported) -> None:
     """The front body moved 0.05 mm toward the back no longer has the joint gap."""
-    moved = _shifted(exported, parts.tray_part_name(models.PieceId.FRONT, mech_models.TraySelector.BODY), (-_SMALL_SHIFT, 0.0, 0.0))
+    moved = _shifted(exported, parts.tray_part_name(models.PieceId.FRONT), (-_SMALL_SHIFT, 0.0, 0.0))
     assert _failures(fit_joint.measure(moved), "body pieces: gap along X on the cut") != []
 
 
@@ -604,7 +606,10 @@ def test_the_spans_of_the_real_bridges_are_the_layouts(exported: Exported) -> No
     relief = compartment.solder_reliefs()[0]
     assert span_at(relief.z_span.end) == pytest.approx(relief.y_span.length, abs=_SPAN_TOLERANCE)
     assert span_at(compartment.hollow_roof_z()) == pytest.approx(compartment.hollow_roof_length(), abs=_SPAN_TOLERANCE)
-    assert span_at(profile.rib_top_z()) == pytest.approx(floor.cavities()[0].x_span.length, abs=_SPAN_TOLERANCE)
+    cavity = floor.cavities()[0].x_span
+    top = profile.cavity_top_z()
+    widest_strip = max(profile.plane_x(0, 0.0, top) - cavity.start, cavity.end - profile.plane_x(0, profile.ledge_edge_v(), top))
+    assert span_at(top) == pytest.approx(2 * widest_strip, abs=_SPAN_TOLERANCE)
     hole = floor.led_insert_holes()[0]
     assert span_at(hole.z_span.end) == pytest.approx(constants.INSERT_HOLE_DIAMETER_VERTICAL, abs=_SPAN_TOLERANCE)
 
@@ -623,7 +628,7 @@ def test_the_window_top_is_printed_on_support_and_named_in_the_findings(exported
 
 @pytest.mark.parametrize(("width", "height"), _FLOATING_SLABS)
 def test_a_slab_floating_in_the_hollow_is_found(exported: Exported, width: float, height: float) -> None:
-    """A slab floating in the hollow at the height of a relief top, a tile underside or a hole top is not a bridge the
+    """A slab floating in the hollow at the height of a relief top, a cavity roof or a hole top is not a bridge the
     design contains, whatever its width, and it is not anchored."""
     body = fit_print.print_objects(exported.printed)[models.PieceId.BACK]
     slab = solids.block(
@@ -638,7 +643,7 @@ def test_a_missing_cavity_ceiling_is_found(exported: Exported) -> None:
     """With one cavity of the back piece filled there is one cavity ceiling too few."""
     cavity = next(item for item in floor.cavities() if joints.body_piece_at_underside(item.x_span.center) == models.PieceId.BACK)
     filler = solids.block(
-        (cavity.x_span.start, cavity.x_span.end), (cavity.y_span.start, cavity.y_span.end), (constants.BODY_BOTTOM_Z, profile.rib_top_z())
+        (cavity.x_span.start, cavity.x_span.end), (cavity.y_span.start, cavity.y_span.end), (constants.BODY_BOTTOM_Z, profile.cavity_top_z())
     )
     body = fit_print.print_objects(exported.printed)[models.PieceId.BACK]
     failed = _failed(fit_overhang.analyse("piece", fit_print.mesh_of(solids.union([body, filler])), models.PieceId.BACK))
@@ -725,12 +730,18 @@ def test_a_mirrored_led_placement_is_found(exported: Exported) -> None:
 
 
 def test_plastic_wall_around_an_insert_hole_is_the_layouts(exported: Exported) -> None:
-    """The measured wall between an LED insert hole and the cavity beside it is the rib width minus the hole, per side."""
+    """The measured wall round an LED insert hole is the thinner of the web to the cavity beside it and, near the top of
+    the hole, which reaches above the seat ramp beside it, the plastic from the hole toward the back to the sloped seat
+    plane at the highest height that is measured."""
     hole = fasteners.led_board_fasteners()[0].hole
-    rib = next(span for span in floor.ribs() if span.start < hole.x_span.start < span.end)
-    expected = min(hole.x_span.start - rib.start, rib.end - hole.x_span.start) - hole.radius
+    station = int((hole.x_span.start - constants.FIRST_SLOT_CENTER_X) // constants.SLOT_PITCH)
+    height = hole.z_span.start + max(fit_screws._WALL_FRACTIONS) * hole.z_span.length  # pyright: ignore[reportPrivateUsage]
+    ledge = profile.seat_point(station, profile.ledge_edge_v())
+    ramp_x = ledge.x + (height - ledge.z) / profile.lean_tan()
     measured = _value(_check(exported.report, "LED board A screws: plastic wall around the insert hole"))
-    assert measured == pytest.approx(expected, abs=_FIT_TOLERANCE_MM * 2)
+    rib = next(span for span in floor.ribs() if span.start < hole.x_span.start < span.end)
+    web = min(hole.x_span.start - rib.start, rib.end - hole.x_span.start) - hole.radius
+    assert measured == pytest.approx(min(web, hole.x_span.start - hole.radius - ramp_x), abs=_FIT_TOLERANCE_MM * 2)
 
 
 def test_search_limit_becomes_a_failed_check() -> None:
@@ -789,15 +800,15 @@ def _failures(findings: mech_models.Findings, fragment: str) -> list[str]:
     return [name for name in _failed(findings) if fragment in name]
 
 
-_BACK_BODY: str = parts.tray_part_name(models.PieceId.BACK, mech_models.TraySelector.BODY)
+_BACK_BODY: str = parts.tray_part_name(models.PieceId.BACK)
 
 
 @pytest.mark.parametrize(
     ("hole", "fragment"),
     [
-        (_COMPARTMENT_WALL_HOLE, f"{_SECTION_FRAGMENT} (whole tray less slot openings and joint gap): missing area"),
-        (_SIDE_WALL_HOLE, f"{_SECTION_FRAGMENT} (whole tray less slot openings and joint gap): missing area"),
-        (_HOLLOW_SLOT, f"{_SECTION_FRAGMENT} (whole tray less slot openings and joint gap): missing area"),
+        (_COMPARTMENT_WALL_HOLE, f"{_SECTION_FRAGMENT} (whole tray less card bin, grooves and joint gap): missing area"),
+        (_SIDE_WALL_HOLE, f"{_SECTION_FRAGMENT} (whole tray less card bin, grooves and joint gap): missing area"),
+        (_HOLLOW_SLOT, f"{_SECTION_FRAGMENT} (whole tray less card bin, grooves and joint gap): missing area"),
     ],
 )
 def test_a_small_opening_in_the_top_is_found(
@@ -1262,14 +1273,14 @@ def test_a_socket_standing_out_past_its_limit_fails(exported: Exported) -> None:
 
 
 def test_a_part_moved_into_another_is_an_interference(exported: Exported) -> None:
-    """LED board A moved 1 mm up into the ribs of the tray overlaps the tray: a pair no longer has its expected overlap."""
+    """LED board A moved 1 mm up into the floor of the tray overlaps the tray: a pair no longer has its expected overlap."""
     assert all(pair.as_expected for pair in fit_interference.measure(exported.assembly))
     moved = _shifted(exported, parts.board_part_name(mech_models.PartKind.LED_BOARD, models.LedBoardId.A), (0.0, 0.0, _OFFSET))
     assert not all(pair.as_expected for pair in fit_interference.measure(moved))
 
 
-def test_a_card_stack_moved_into_a_divider_is_an_interference(exported: Exported) -> None:
-    """A card stack moved 2 mm along X goes into a divider: the pair of card stacks and tray is no longer as expected."""
+def test_a_card_stack_moved_into_a_wall_is_an_interference(exported: Exported) -> None:
+    """A card stack moved 2 mm along X goes into the wall behind it: the pair of card stacks and tray is no longer as expected."""
     moved = _shifted(exported, exported.assembly.card_names()[0], (_CARD_SHIFT, 0.0, 0.0))
     pairs = [pair for pair in fit_interference.measure(moved) if pair.first_label == "card stacks" and "tray" in pair.second_label]
     assert len(pairs) == 1 and not pairs[0].as_expected
@@ -1295,13 +1306,13 @@ def test_a_driver_board_assembly_lowered_toward_the_foot_blocks_is_found(exporte
 
 
 def test_an_imported_board_mesh_moved_into_the_tray_fails(exported: Exported) -> None:
-    """The imported mesh of LED board A moved up by 2 mm overlaps the tray body and the light tiles."""
+    """The imported mesh of LED board A moved up by 2 mm overlaps the tray."""
     name = parts.board_part_name(mech_models.PartKind.LED_BOARD, models.LedBoardId.A)
     mesh = exported.boards.whole[name].copy()
     mesh.apply_translation((0.0, 0.0, _IMPORTED_SHIFT))
     boards = exported.boards.model_copy(update={"whole": {**exported.boards.whole, name: mesh}})
     findings = fit_pcb.measure(exported.assembly, boards, paths.PCB_DIR)
-    assert _failures(findings, "imported LED board A against the tray body and light pipes") != []
+    assert _failures(findings, "imported LED board A against the tray and the divider sheets") != []
 
 
 def test_a_block_in_the_way_of_a_screwdriver_fails(exported: Exported) -> None:
@@ -1339,13 +1350,13 @@ def test_the_plastic_around_the_driver_insert_holes_is_measured(exported: Export
 
 def test_the_most_upright_card_found_on_the_meshes_matches_the_layout(exported: Exported) -> None:
     """The lean found by turning a card against the meshes is the layout's most upright lean."""
-    lean = fit_envelope.most_upright_lean(exported.assembly.tray())
+    lean = fit_envelope.most_upright_lean(solids.union([exported.assembly.whole_body(), exported.assembly.sheets()]))
     assert lean == pytest.approx(cards.most_upright_lean(), abs=fit_envelope.UPRIGHT_LEAN_TOLERANCE)
 
 
-_DIVIDER_SLIT: tuple[float, float] = (68.75, 69.35)
-"""X extent of a slit 0.6 wide cut across the whole inner width through the top of divider 5."""
-_JOINT_HOLE: tuple[tuple[float, float], tuple[float, float]] = ((137.9, 138.5), (31.0, 33.0))
+_WALL_SLIT: tuple[float, float] = (71.0, 71.6)
+"""X extent of a slit 0.6 wide cut across the +Y side wall top, between the grooves of two sheets."""
+_JOINT_HOLE: tuple[tuple[float, float], tuple[float, float]] = ((141.0, 141.6), (31.0, 33.0))
 """X and Y of a hole 0.6 x 2 in the side-wall top, in the band of the glued joint."""
 _POST: tuple[tuple[float, float], tuple[float, float], tuple[float, float]] = ((10.2, 10.5), (9.6, 10.6), (5.6, 10.0))
 """X, Y and Z of a post 0.3 thick that narrows the wire window between coarsely spaced probe positions."""
@@ -1364,7 +1375,7 @@ _INTRUDING_FOOT_BLOCK: tuple[tuple[float, float], tuple[float, float], tuple[flo
 def _cut_from_bodies(exported: Exported, cut: solids.Solid) -> fit_assembly.Assembly:
     """An assembly in which ``cut`` is removed from both body pieces."""
     items: list[mesh_models.PartMesh] = []
-    names = {parts.tray_part_name(piece, mech_models.TraySelector.BODY) for piece in parts.pieces()}
+    names = {parts.tray_part_name(piece) for piece in parts.pieces()}
     for item in exported.items:
         if item.name in names:
             mesh = solids.to_mesh(solids.difference(solids.from_mesh(item.mesh), cut))
@@ -1374,12 +1385,11 @@ def _cut_from_bodies(exported: Exported, cut: solids.Solid) -> fit_assembly.Asse
     return fit_assembly.Assembly(items)
 
 
-def test_a_slit_through_a_divider_top_and_a_hole_in_the_joint_band_are_found(exported: Exported) -> None:
-    """The sections compare the whole plan with the layout's, so a slit across a divider top and a small hole in the
+def test_a_slit_through_a_side_wall_top_and_a_hole_in_the_joint_band_are_found(exported: Exported) -> None:
+    """The sections compare the whole plan with the layout's, so a slit across a side wall top and a small hole in the
     band of the joint, which the 1 mm rays and the deck sections missed, fail the missing-area lines."""
-    inner = floor.inner_half_width()
     top = constants.WALL_TOP_Z
-    slit = solids.block(_DIVIDER_SLIT, (-inner, inner), (top - _SLIT_DEPTH, top + _DEPTH_ABOVE))
+    slit = solids.block(_WALL_SLIT, (floor.inner_half_width(), floor.half_width()), (top - _SLIT_DEPTH, top + _DEPTH_ABOVE))
     hole = solids.block(_JOINT_HOLE[0], _JOINT_HOLE[1], (top - _DECK_THICKNESS, top + _DEPTH_ABOVE))
     for cut in (slit, hole):
         failed = _failures(fit_closed.measure(_cut_from_bodies(exported, cut)), "missing area")
@@ -1420,11 +1430,11 @@ _SHIFT_OF_THE_BAD_HINT: float = 5.0
 """How far the hint of the label in the failing-label test is moved off its part."""
 _PRESENT_KINDS: dict[str, tuple[mech_models.PartKind, ...]] = {
     "row_assembly": (mech_models.PartKind.CARD, mech_models.PartKind.BODY, mech_models.PartKind.BOX),
-    "row_top_view": (mech_models.PartKind.BODY,),
+    "row_top_view": (mech_models.PartKind.BODY, mech_models.PartKind.SHEET),
     "row_exploded": (mech_models.PartKind.CARD, mech_models.PartKind.LID, mech_models.PartKind.LED, mech_models.PartKind.BOX),
     "row_underside": (mech_models.PartKind.BODY, mech_models.PartKind.LED_BOARD),
     "driver_compartment": (mech_models.PartKind.DRIVER_BOARD, mech_models.PartKind.CHAIN_CONNECTOR),
-    "tray_pieces_top": (mech_models.PartKind.BODY, mech_models.PartKind.LIGHT_PIPE),
+    "tray_pieces_top": (mech_models.PartKind.BODY,),
     "chain_connectors": (mech_models.PartKind.CHAIN_CONNECTOR, mech_models.PartKind.DRIVER_BOARD, mech_models.PartKind.BODY),
 }
 """Kinds that must be visible (and so in the legend) in a render."""
@@ -1451,20 +1461,24 @@ _LAYOUT_DIMENSIONS: list[tuple[str, str, float]] = [
     ("section_longitudinal", "lid 93", constants.BOX_INNER_HEIGHT),
     ("section_longitudinal", "back deck", section_draw.back_deck_span().length),
     ("section_longitudinal", "front deck", profile.front_block_deck_span().length),
-    ("section_longitudinal", "hollow", floor.floor_zone_span().start - compartment.compartment_wall_span().end),
-    ("section_back_end", "hollow", floor.floor_zone_span().start - compartment.compartment_wall_span().end),
+    ("section_longitudinal", "hollow", compartment.hollow_front_x() - compartment.compartment_wall_span().end),
+    ("section_back_end", "hollow", compartment.hollow_front_x() - compartment.compartment_wall_span().end),
     ("section_back_end", "roof", compartment.hollow_roof_thickness()),
     ("section_back_end", "deck top", constants.WALL_TOP_Z),
     ("section_back_end", "upper screw axis", max(hole.row_z for hole in driver.mount_hole_row_positions())),
     ("section_back_end", "lower screw axis", min(hole.row_z for hole in driver.mount_hole_row_positions())),
     ("section_back_end", "wire window", compartment.wire_window().z_span.length),
     ("section_front_end", "front deck", profile.front_block_deck_span().length),
-    ("section_slot", "divider", profile.divider_thickness()),
-    ("section_slot", "slot 6", constants.SLOT_THICKNESS),
+    ("section_slot", "sheet", constants.DIVIDER_SHEET_THICKNESS),
+    ("section_slot", "slot 5", profile.slot_thickness()),
+    ("section_slot", "opening under the sheet", profile.ledge_edge_v()),
+    ("section_slot", "ledge", constants.DIVIDER_LEDGE_WIDTH),
+    ("section_slot", "LED to sheet", constants.LED_TO_DIVIDER_GAP),
+    ("section_slot", "cavity 4.0", constants.LED_CAVITY_LENGTH),
     ("section_slot", "slot pitch", constants.SLOT_PITCH),
     ("section_slot", "card seat", constants.CARD_SEAT_Z),
     ("section_slot", "rail height", constants.BODY_BOTTOM_Z),
-    ("section_slot", "cavity 3.4", constants.LED_CAVITY_HEIGHT),
+    ("section_slot", "cavity 1.4", constants.LED_CAVITY_HEIGHT),
     ("section_cross", "side wall", constants.SIDE_WALL_THICKNESS),
     ("section_cross", "tray", constants.TRAY_WIDTH),
     ("section_cross", "cavity", constants.LED_CAVITY_WIDTH),
@@ -1579,12 +1593,12 @@ def test_the_table_of_parts_to_cut_names_only_planes_that_exist() -> None:
 
 
 def test_the_wire_plane_and_the_joint_planes_are_among_the_cut_planes() -> None:
-    """The plane through the wires (Y -1.27) and the joint planes (Z 7 and 22) are cut by the drawings."""
+    """The plane through the wires (Y -1.27) and the joint planes (Z 5 and 22) are cut by the drawings."""
     planes = sections.cut_planes()
     back = {round(position, 2) for _, position in planes["section_back_end"]}
     assert round(section_back_end.wire_plane_y(), 2) in back
     joint = {position for _, position in planes["section_joint"]}
-    assert {7.0, 22.0} <= joint
+    assert {5.0, 22.0} <= joint
 
 
 @pytest.mark.parametrize("stem", sections.SECTION_NAMES)
@@ -1635,10 +1649,97 @@ def test_a_label_whose_hint_is_off_its_part_raises(exported: Exported) -> None:
     figure, axes = pyplot.subplots()
     try:
         section_draw.setup_axes(axes, (0.0, 300.0), (-5.0, 100.0), "X", "test")
-        roof_x = (compartment.compartment_wall_span().end + profile.divider_back_x(0, compartment.hollow_roof_z())) / 2
+        roof_x = (compartment.compartment_wall_span().end + compartment.back_wall_rear_x(compartment.hollow_roof_z())) / 2
         hint = (roof_x, (compartment.hollow_roof_z() + constants.WALL_TOP_Z) / 2)
         section_labels.part_entry(axes, pieces, "tray_back_body", "good label", hint)
         with pytest.raises(ValueError, match="bad label"):
             section_labels.part_entry(axes, pieces, "tray_back_body", "bad label", (hint[0], hint[1] + _SHIFT_OF_THE_BAD_HINT))
     finally:
         pyplot.close(figure)
+
+
+###### The divider sheet checks are not vacuous ######
+
+
+_TESTED_SHEET: int = 8
+"""A sheet in the back piece with a card stack leaning on its front face."""
+_SEAT_CUT_DEPTH: float = 0.5
+_SEAT_CUT_RISE: float = 0.01
+_LENGTH_CHANGE: float = 0.5
+
+
+def test_the_divider_sheet_checks_pass_on_the_real_export(exported: Exported) -> None:
+    assert _failed(fit_sheets.measure(exported.assembly)) == []
+
+
+def _without_seat(exported: Exported, v_range: tuple[float, float], y_range: tuple[float, float]) -> fit_assembly.Assembly:
+    """An assembly in which the plastic just under one sheet is removed over ``v_range`` of its station and ``y_range``."""
+    corners = ((v_range[0], -_SEAT_CUT_DEPTH), (v_range[1], -_SEAT_CUT_DEPTH), (v_range[1], _SEAT_CUT_RISE), (v_range[0], _SEAT_CUT_RISE))
+    points = [profile.sheet_point(_TESTED_SHEET, v, up) for v, up in corners]
+    return _cut_from_bodies(exported, solids.profile_prism([(point.x, point.z) for point in points], y_range))
+
+
+def test_a_removed_ledge_under_one_sheet_is_found(exported: Exported) -> None:
+    span = floor.cavities()[0].y_span
+    altered = _without_seat(exported, (profile.ledge_edge_v(), constants.DIVIDER_GROOVE_WIDTH), (span.start, span.end))
+    assert _failed(fit_sheets.measure(altered)) == ["divider sheets: the bottom edge rests on the ledge"]
+
+
+@pytest.mark.parametrize(("side", "label"), [(1.0, "+Y"), (-1.0, "-Y")])
+def test_a_removed_groove_end_is_found(exported: Exported, side: float, label: str) -> None:
+    inner = floor.inner_half_width()
+    low, high = sorted((side * inner, side * (inner + constants.DIVIDER_GROOVE_DEPTH)))
+    altered = _without_seat(exported, (0.0, constants.DIVIDER_GROOVE_WIDTH), (low, high))
+    assert _failed(fit_sheets.measure(altered)) == [f"divider sheets: the bottom edge rests on the end of the {label} groove"]
+
+
+@pytest.mark.parametrize(
+    ("offset", "fragment"),
+    [
+        ((_SHIFT, 0.0, 0.0), "against the tray"),
+        ((_SHIFT, 0.0, 0.0), "against the card stacks"),
+        ((0.0, 0.0, -2 * _SHIFT), "against the LED boards with their parts"),
+        ((0.0, 0.0, constants.BOX_INNER_HEIGHT - constants.WALL_TOP_Z + _SHIFT), "against the lid"),
+    ],
+)
+def test_a_shifted_sheet_is_found(exported: Exported, offset: tuple[float, float, float], fragment: str) -> None:
+    name = exported.assembly.sheet_names()[_TESTED_SHEET]
+    if "LED boards" in fragment:
+        offset = (0.0, 0.0, constants.LED_BOARD_BOTTOM_Z - exported.assembly.part_bounds(name).low[2])
+    assert _failures(fit_sheets.measure(_shifted(exported, name, offset)), fragment) != []
+
+
+def test_a_missing_sheet_is_found(exported: Exported) -> None:
+    name = exported.assembly.sheet_names()[_TESTED_SHEET]
+    altered = fit_assembly.Assembly([item for item in exported.items if item.name != name])
+    assert _failures(fit_sheets.measure(altered), "one for each slot") != []
+
+
+def test_a_block_over_a_groove_stops_the_sheet_sliding_out(exported: Exported) -> None:
+    """A block on the wall top over the +Y groove leaves the sheet in place free but lies in the way out."""
+    top = constants.WALL_TOP_Z
+    x = profile.plane_x(_TESTED_SHEET, constants.DIVIDER_SHEET_THICKNESS / 2, top)
+    inner = floor.inner_half_width()
+    block = solids.block((x - _SHIFT, x + _SHIFT), (inner, inner + constants.DIVIDER_GROOVE_DEPTH), (top, top + _SHIFT))
+    findings = fit_sheets.measure(_with_added(exported, _BACK_BODY, block))
+    assert _failed(findings) == ["divider sheets: each slides out along the lean from its place to clear of the tray"]
+
+
+@pytest.mark.parametrize("change", [_LENGTH_CHANGE, -_LENGTH_CHANGE])
+def test_a_sheet_too_long_or_too_short_is_found(exported: Exported, change: float) -> None:
+    name = exported.assembly.sheet_names()[_TESTED_SHEET]
+    if change < 0:
+        cut_z = exported.assembly.part_bounds(name).high[2] + change
+        cut = solids.block(
+            (-solids.UNBOUNDED, solids.UNBOUNDED), (-solids.UNBOUNDED, solids.UNBOUNDED), (cut_z, solids.UNBOUNDED)
+        )
+        altered = _without(exported, name, cut)
+    else:
+        length = constants.DIVIDER_SHEET_LENGTH
+        below = length - profile.sheet_bevel_drop()
+        corners = ((0.0, below), (_SHIFT, below), (_SHIFT, length + change), (0.0, length + change))
+        points = [profile.sheet_point(_TESTED_SHEET, v, up) for v, up in corners]
+        half = floor.inner_half_width() / 2
+        altered = _with_added(exported, name, solids.profile_prism([(point.x, point.z) for point in points], (-half, half)))
+    assert _failures(fit_sheets.measure(altered), "distance of a tip") != []
+

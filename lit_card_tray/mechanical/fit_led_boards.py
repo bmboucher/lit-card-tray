@@ -1,4 +1,4 @@
-"""The two LED boards in the compartment between the rails: gaps, contact with the ribs and the floor, components in their cavities,
+"""The two LED boards in the compartment between the rails: gaps, contact with the underside of the tray floor, components in their cavities,
 screws, seam links and the straight-from-below insertion path."""
 
 from lit_card_tray import constants, models
@@ -10,7 +10,17 @@ MIN_SEAM_LINK_FLOOR_CLEARANCE: float = 0.5
 """Smallest distance from a seam solder link to the box floor."""
 
 MIN_RIB_CONTACT_AREA: float = 1000.0
-"""Smallest area of the top of an LED board that lies against the ribs and the walls of the tray body."""
+"""Smallest area of the top of an LED board that lies against the underside of the tray floor and the walls of the tray body."""
+
+MIN_HOLE_END_SKIN: float = 0.4
+"""Smallest thickness of plastic over the blind end of an LED board insert hole, under the seat ramp, in any
+direction."""
+
+_HOLE_END_DISC: float = 0.001
+"""Height of the thin disc at the blind end of an insert hole from which the plastic over it is measured."""
+
+_HOLE_END_REACH: float = 4.0
+"""How far around and above the blind end of an insert hole the air outside the plastic is looked for."""
 
 _CAVITY_SEARCH: float = 3.0
 """How far around a component the cavity wall is looked for."""
@@ -21,7 +31,8 @@ _LINK_TOUCH: float = 1.0e-3
 
 def measure(assembly: fit_assembly.Assembly) -> mech_models.Findings:
     """Every LED board check."""
-    result = _compartment(assembly) + _ribs_and_floor(assembly) + _components(assembly) + _seam_links(assembly)
+    result = _compartment(assembly) + _floors(assembly) + _components(assembly) + _seam_links(assembly)
+    result += _hole_ends(assembly)
     for led_board in parts.boards():
         result += _screws(assembly, led_board)
         result += insertion_path(assembly, led_board)
@@ -53,7 +64,7 @@ def screw_parts(assembly: fit_assembly.Assembly, led_board: models.LedBoardId) -
         inserts=assembly.board_name(mech_models.PartKind.INSERT, led_board),
         head_target=[parts.PART_BOX_FLOOR],
         head_target_label="the box floor",
-        head_clearance=constants.LED_BOARD_BOTTOM_Z - constants.SCREW_HEAD_HEIGHT,
+        head_clearance=constants.LED_BOARD_BOTTOM_Z - constants.LED_SCREW_HEAD_MEASURED_HEIGHT,
     )
 
 
@@ -103,7 +114,7 @@ def _compartment(assembly: fit_assembly.Assembly) -> mech_models.Findings:
     return mech_models.Findings(checks=checks)
 
 
-def _ribs_and_floor(assembly: fit_assembly.Assembly) -> mech_models.Findings:
+def _floors(assembly: fit_assembly.Assembly) -> mech_models.Findings:
     body = assembly.whole_body()
     rails = assembly.rails()
     checks: list[mech_models.CheckResult] = []
@@ -115,10 +126,10 @@ def _ribs_and_floor(assembly: fit_assembly.Assembly) -> mech_models.Findings:
         flat = solids.clip(board_solid, z_range=(top - solids.CONTACT_PROBE, top))
         touching = solids.contact_area(flat, ribs, solids.CONTACT_PROBE)
         checks += [
-            fit_results.zero_volume(f"{_names(led_board)} top against the ribs: overlap", solids.overlap_volume(board_solid, body)),
-            fit_results.at_most(f"{_names(led_board)} top against the ribs: distance", solids.min_gap(board_solid, body), fit_results.ROUND_TOLERANCE_MM),
+            fit_results.zero_volume(f"{_names(led_board)} top against the tray floor: overlap", solids.overlap_volume(board_solid, body)),
+            fit_results.at_most(f"{_names(led_board)} top against the tray floor: distance", solids.min_gap(board_solid, body), fit_results.ROUND_TOLERANCE_MM),
             fit_results.at_least(
-                f"{_names(led_board)} top against the ribs: contact area (mm^2)", touching, MIN_RIB_CONTACT_AREA
+                f"{_names(led_board)} top against the tray floor: contact area (mm^2)", touching, MIN_RIB_CONTACT_AREA
             ),
             fit_results.equals(
                 f"{_names(led_board)} underside above the box floor",
@@ -130,6 +141,10 @@ def _ribs_and_floor(assembly: fit_assembly.Assembly) -> mech_models.Findings:
     box_floor = assembly.solid(parts.PART_BOX_FLOOR)
     resting = solids.contact_area(layer, box_floor, solids.CONTACT_PROBE)
     underside = solids.plan_area(layer)
+    joints_gap = fit_results.measurement(
+        "LED boards: solder joints under the boards (measured height) to the box floor",
+        constants.LED_BOARD_BOTTOM_Z - constants.LED_SOLDER_JOINT_HEIGHT,
+    )
     checks += [
         fit_results.zero_volume("tray on the box floor: overlap", solids.overlap_volume(rails, box_floor)),
         fit_results.at_most("tray on the box floor: distance", solids.min_gap(layer, box_floor), fit_results.ROUND_TOLERANCE_MM),
@@ -145,12 +160,11 @@ def _ribs_and_floor(assembly: fit_assembly.Assembly) -> mech_models.Findings:
             fit_plan.AREA_TOLERANCE,
         ),
     ]
-    return mech_models.Findings(checks=checks)
+    return mech_models.Findings(checks=checks, measurements=[joints_gap])
 
 
 def _components(assembly: fit_assembly.Assembly) -> mech_models.Findings:
     body = assembly.whole_body()
-    tiles = assembly.light_pipes()
     margins: dict[mech_models.PartKind, list[mech_models.Labelled]] = {}
     ceilings: dict[mech_models.PartKind, list[mech_models.Labelled]] = {}
     for kind in (mech_models.PartKind.LED, mech_models.PartKind.RESISTOR):
@@ -160,11 +174,11 @@ def _components(assembly: fit_assembly.Assembly) -> mech_models.Findings:
             for index, piece in enumerate(assembly.pieces_of(assembly.board_name(kind, led_board))):
                 label = f"{_names(led_board)} {kind.value} {index}"
                 margins[kind].append(mech_models.Labelled(label=label, value=_side_margin(piece, body)))
-                ceilings[kind].append(mech_models.Labelled(label=label, value=solids.min_gap(piece, tiles)))
+                ceilings[kind].append(mech_models.Labelled(label=label, value=_gap_above(piece, body)))
     checks: list[mech_models.CheckResult] = []
     for kind in margins:
         checks.append(fit_results.smallest_at_least(f"{kind.value}s: smallest margin to the cavity wall", margins[kind], constants.MIN_COMPONENT_MARGIN))
-        checks.append(fit_results.smallest_at_least(f"{kind.value}s: smallest distance to the light tile", ceilings[kind], constants.MIN_LED_TO_TILE))
+        checks.append(fit_results.smallest_at_least(f"{kind.value}s: smallest distance to the tray above", ceilings[kind], constants.MIN_COMPONENT_MARGIN))
     return mech_models.Findings(checks=checks)
 
 
@@ -177,6 +191,41 @@ def _side_margin(piece: solids.Solid, body: solids.Solid) -> float:
         z_range=(extent.low[2], extent.high[2]),
     )
     return solids.min_gap(piece, around)
+
+
+def _gap_above(piece: solids.Solid, body: solids.Solid) -> float:
+    """Smallest distance from a component to the tray at and above the height of its top (the roof of its cavity)."""
+    top = solids.bounds(piece).high[2]
+    return solids.min_gap(piece, solids.clip(body, z_range=(top, solids.UNBOUNDED)))
+
+
+def _hole_ends(assembly: fit_assembly.Assembly) -> mech_models.Findings:
+    """The plastic left between the blind end of each insert hole and the air over the tray floor."""
+    body = assembly.whole_body()
+    skins = [
+        mech_models.Labelled(
+            label=f"hole at X {fastener.hole.x_span.start:.2f}, Y {fastener.hole.y_span.start:+.2f}",
+            value=_hole_end_skin(body, fastener.hole),
+        )
+        for fastener in fasteners.led_board_fasteners()
+    ]
+    check = fit_results.smallest_at_least(
+        "LED board screws: plastic over the blind end of the insert hole, in any direction", skins, MIN_HOLE_END_SKIN
+    )
+    return mech_models.Findings(checks=[check])
+
+
+def _hole_end_skin(body: solids.Solid, hole: models.Cylinder) -> float:
+    """Smallest distance from the blind end of a vertical hole to the air above and beside it."""
+    end = hole.z_span.end
+    x, y = hole.x_span.start, hole.y_span.start
+    disc = solids.cylinder(2, (end - _HOLE_END_DISC, end), (x, y), hole.diameter)
+    around = solids.block(
+        (x - _HOLE_END_REACH, x + _HOLE_END_REACH),
+        (y - _HOLE_END_REACH, y + _HOLE_END_REACH),
+        (end, end + _HOLE_END_REACH),
+    )
+    return solids.min_gap(disc, solids.difference(around, body))
 
 
 def _seam_links(assembly: fit_assembly.Assembly) -> mech_models.Findings:

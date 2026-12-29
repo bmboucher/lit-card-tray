@@ -32,10 +32,10 @@ def box_plan(box: models.Box) -> manifold3d.CrossSection:
     return rectangle((box.x_span.start, box.x_span.end), (box.y_span.start, box.y_span.end))
 
 
-def piece_region(piece: models.PieceId, row_z: float) -> manifold3d.CrossSection:
+def piece_region(piece: models.PieceId, row_z: float, cut: models.SplitCut | None = None) -> manifold3d.CrossSection:
     """The plan region at height ``row_z`` on the side of the cut of the given body piece that the piece occupies,
-    bounded by the cut itself (its keys included)."""
-    boundary = [(point.x, point.y) for point in joints.split_boundary(piece, row_z)]
+    bounded by the cut itself (its keys included). Without ``cut`` it is the cut of the regular tray."""
+    boundary = [(point.x, point.y) for point in joints.split_boundary(piece, row_z, cut)]
     if piece == models.PieceId.BACK:
         corners = [(-_FAR, boundary[-1][1]), (-_FAR, boundary[0][1])]
         return manifold3d.CrossSection([[*boundary, *corners]])
@@ -45,15 +45,13 @@ def piece_region(piece: models.PieceId, row_z: float) -> manifold3d.CrossSection
 
 def floor_area(piece: models.PieceId) -> float:
     """Plan area of the underside of the tray floor within one piece: the board compartment and the wire gap of the board
-    rail, less the LED cavities and the insert holes."""
+    rail and the foot of the wall behind slot 0, less the LED cavities and the insert holes."""
     return float(floor_region(piece).area())
 
 
 def floor_region(piece: models.PieceId) -> manifold3d.CrossSection:
     """Plan region of the underside of the tray floor within one piece (the region whose area is ``floor_area``)."""
-    gap = rim.rail_gaps()[0]
-    region = rectangle(_span(floor.board_compartment_span()), (-floor.inner_half_width(), floor.inner_half_width()))
-    region = region + box_plan(gap)
+    region = _floor_outline()
     cut = [box_plan_of_rect(cavity) for cavity in floor.cavities()]
     cut += [
         manifold3d.CrossSection.circle(hole.radius, CIRCLE_SEGMENTS).translate((hole.x_span.start, hole.y_span.start))
@@ -65,9 +63,7 @@ def floor_region(piece: models.PieceId) -> manifold3d.CrossSection:
 
 def floor_bounds(piece: models.PieceId) -> tuple[float, float, float, float]:
     """X low, Y low, X high and Y high of the underside of the tray floor within one piece."""
-    gap = rim.rail_gaps()[0]
-    region = rectangle(_span(floor.board_compartment_span()), (-floor.inner_half_width(), floor.inner_half_width()))
-    shape = (region + box_plan(gap)) ^ piece_region(piece, constants.BODY_BOTTOM_Z)
+    shape = _floor_outline() ^ piece_region(piece, constants.BODY_BOTTOM_Z)
     values = typing.cast(tuple[float, float, float, float], shape.bounds())  # pyright: ignore[reportUnknownMemberType]
     return values
 
@@ -122,6 +118,17 @@ def box_plan_of_rect(rect: models.Rect) -> manifold3d.CrossSection:
 
 
 ###### PRIVATE ######
+
+
+def _floor_outline() -> manifold3d.CrossSection:
+    """Plan region of the underside of the tray floor before the cavities and holes: the board compartment, the wire gap
+    of the board rail, and the foot of the wall behind slot 0, which reaches back past the board rail to the hollow and
+    is a downward face between the two foot blocks."""
+    half = floor.inner_half_width()
+    region = rectangle(_span(floor.board_compartment_span()), (-half, half))
+    foot = rectangle((compartment.hollow_front_x(), floor.floor_zone_span().start), (-half, half))
+    foot -= manifold3d.CrossSection.batch_boolean([box_plan(block) for block in rim.foot_blocks()], manifold3d.OpType.Add)
+    return region + foot + box_plan(rim.rail_gaps()[0])
 
 
 def _circle(rod: models.Cylinder) -> manifold3d.CrossSection:

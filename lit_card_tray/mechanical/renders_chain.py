@@ -13,7 +13,7 @@ ROWS_SHOWN: int = 3
 
 _ROW_SHIFTS_Y: tuple[float, ...] = (-constants.ROW_PITCH, 0.0, constants.ROW_PITCH)
 _PIECE_NAMES: tuple[str, ...] = (
-    parts.tray_part_name(parts.pieces()[0], mech_models.TraySelector.BODY),
+    parts.tray_part_name(parts.pieces()[0]),
     parts.PART_DRIVER_BOARD,
     parts.PART_DRIVER_COMPONENTS,
     parts.PART_CHAIN_SOCKET,

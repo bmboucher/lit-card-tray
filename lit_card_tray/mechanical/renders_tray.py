@@ -13,7 +13,7 @@ from lit_card_tray.layout import joints
 from lit_card_tray.mechanical import mesh_models, render_core
 from lit_card_tray.mechanical import models as mech_models
 
-_BODY_KINDS: set[mech_models.PartKind] = {mech_models.PartKind.BODY, mech_models.PartKind.LIGHT_PIPE}
+_BODY_KINDS: set[mech_models.PartKind] = {mech_models.PartKind.BODY}
 _PIECE_GAP_X: float = 30.0
 _JOINT_GAP_X: float = 22.0
 _TOP_WINDOW: tuple[int, int] = (2800, 1500)
@@ -24,7 +24,7 @@ _TOP_SCALE: float = 112.0
 _TOP_FOCAL_Z: float = 14.0
 _TOP_TITLE: str = (
     f"The two printed halves of the tray as printed, standing on their rails (front half moved {_PIECE_GAP_X:.0f} mm along X): "
-    "body with its rails, and light pipes"
+    "body with its rails (the acrylic sheets are not printed)"
 )
 _UNDER_DIRECTION: tuple[float, float, float] = (0.0, 0.12, -1.0)
 _OVERVIEW_WINDOW: tuple[int, int] = (2800, 1300)
@@ -57,7 +57,7 @@ _JOINT_ROW_RATIOS: tuple[float, float] = (1.0, 1.0)
 
 
 def render_pieces_top(items: list[mesh_models.PartMesh], path: pathlib.Path) -> mech_models.RenderRecord:
-    """The two printed halves as printed: each body (with its rails) and its light pipes, standing on the rails."""
+    """The two printed halves as printed: each body with its rails, standing on the rails."""
     scene = _print_scene(items)
     view = mech_models.View(
         focal=(_scene_center_x(scene), 0.0, _TOP_FOCAL_Z), direction=_TOP_DIRECTION, distance=_TOP_DISTANCE,
@@ -137,7 +137,7 @@ def render_joint_detail(items: list[mesh_models.PartMesh], path: pathlib.Path) -
 
 
 def _print_scene(items: list[mesh_models.PartMesh]) -> list[mesh_models.PartMesh]:
-    """Bodies and light pipes as printed (the pieces stand on their rails, Z 0 is the print bed); the front half moved along X."""
+    """Bodies as printed (the pieces stand on their rails, Z 0 is the print bed); the front half moved along X."""
     return [
         render_core.shifted(item, _PIECE_GAP_X if item.spec.piece == models.PieceId.FRONT else 0.0, 0.0)
         for item in items

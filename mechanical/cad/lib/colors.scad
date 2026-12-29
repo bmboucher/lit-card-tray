@@ -4,7 +4,7 @@
 // Include this file (not `use`), so that the variables are visible.
 
 BODY_COLOR = [0.72, 0.72, 0.76];
-LIGHT_PIPE_COLOR = [1.0, 0.95, 0.6, 0.6];
+SHEET_COLOR = [0.7, 0.88, 0.96, 0.45];
 BOARD_COLOR = [0.1, 0.5, 0.2];
 LED_COLOR = [1.0, 1.0, 1.0];
 RESISTOR_COLOR = [0.05, 0.05, 0.05];

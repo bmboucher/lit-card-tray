@@ -9,7 +9,6 @@ import math
 from lit_card_tray import constants, models
 from lit_card_tray.layout import (
     battery_bay,
-    cards,
     check_battery,
     check_grille,
     check_program_header,
@@ -90,14 +89,14 @@ def inlet_area() -> float:
 
 def _check_lean() -> list[str]:
     found = check_support.equal(
-        "lid gap of the card leaning in the controller tray against ten cards of a regular tray (CONTROLLER_FLOOR_THICKNESS)",
+        "lid gap of the card leaning in the controller tray against CONTROLLER_LID_GAP (CONTROLLER_FLOOR_THICKNESS)",
         controller_tray.card_lid_gap(),
-        cards.stack_lid_clearance(constants.PILE_CARD_COUNT),
+        constants.CONTROLLER_LID_GAP,
     )
     label = "lean angle of the controller tray in degrees (CONTROLLER_FLOOR_THICKNESS, CARD_HEIGHT)"
     degrees = math.degrees(controller_tray.lean_angle())
     found += check_support.at_least(label, degrees, _LEAN_RANGE_MINIMUM_DEGREES)
-    found += check_support.at_most(label, degrees, constants.LEAN_ANGLE)
+    found += check_support.at_most(label, degrees, constants.CONTROLLER_LEAN_ANGLE)
     return found
 
 
@@ -338,7 +337,7 @@ def _check_boss_neighbours() -> list[str]:
 
 def _check_pieces() -> list[str]:
     found: list[str] = []
-    cut = joints.split_key_x_span()
+    cut = joints.split_key_x_span(joints.controller_cut())
     for name, span in (
         ("foot of the slanted wall", models.Span(start=controller_tray.card_part_start_x(), end=constants.CONTROLLER_SLANT_FOOT_X)),
         ("front wall of the card bin", controller_tray.front_wall_box().x_span),

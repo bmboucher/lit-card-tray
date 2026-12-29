@@ -1,6 +1,6 @@
 # pyright: reportUnknownMemberType=false, reportUnknownVariableType=false, reportUnknownArgumentType=false, reportUnknownParameterType=false
 # (matplotlib, pyvista and shapely ship incomplete type information; this file only calls them)
-"""Cross-sections of the row (planes X = constant): at a cavity, at a screw rib, and in the driver compartment."""
+"""Cross-sections of the row (planes X = constant): at a cavity, at a screw boundary, and in the driver compartment."""
 
 import pathlib
 
@@ -29,8 +29,8 @@ _CARD_HINT_DZ: float = 15.0
 """Height above the card seat near which the hint of the card label picks the card."""
 _BOARD_HINT_DY: float = 4.0
 """Distance from the LED axis to the hint of the LED PCB label."""
-_RIB_HINT_DY: float = 8.0
-"""Distance from the screw axis to the hint of the rib label (the hint is half way up the rib)."""
+_FLOOR_BODY_HINT_DY: float = 8.0
+"""Distance from the screw axis to the hint of the floor label (the hint is half way up the floor)."""
 _EDGE_HINT_DY: float = 0.3
 """Distance inside the tray wall from its outer face of the hints of the side wall labels."""
 _COMPARTMENT_WALL_HINT_Z: float = 32.0
@@ -65,18 +65,18 @@ def _board_x() -> float:
 
 
 def cut_planes() -> list[tuple[mech_models.SectionPlane, float]]:
-    """The planes this drawing cuts the assembly with: a cavity, a screw rib and the driver board."""
+    """The planes this drawing cuts the assembly with: a cavity, a screw boundary and the driver board."""
     return [(_PLANE, _cavity_x()), (_PLANE, section_slot.cut_screw().hole.x_span.start), (_PLANE, _board_x())]
 
 
 def draw(items: list[mesh_models.PartMesh], path: pathlib.Path) -> mech_models.SectionRecord:
-    """Three panels: at a cavity, at a screw rib and from behind at the driver board."""
+    """Three panels: at a cavity, between two cavities at the screws and from behind at the driver board."""
     screw = section_slot.cut_screw()
     positions = [position for _, position in cut_planes()]
     cavity_at, screw_at, board_at = positions
     specs = [
         ((-_HALF_WINDOW_Y, _HALF_WINDOW_Y), _CAVITY_Z, f"At a cavity, X = {section_draw.fmt_decimal(cavity_at)}: LEDs, board, rails and card"),
-        ((-_HALF_WINDOW_Y, _HALF_WINDOW_Y), _SCREW_Z, f"At a screw rib, X = {section_draw.fmt_decimal(screw_at)}: two screws"),
+        ((-_HALF_WINDOW_Y, _HALF_WINDOW_Y), _SCREW_Z, f"At a screw boundary, X = {section_draw.fmt_decimal(screw_at)}: two screws"),
         ((_HALF_WINDOW_Y, -_HALF_WINDOW_Y), _COMPARTMENT_Z, f"Driver compartment seen from behind, cut through the driver PCB at X = {section_draw.fmt_decimal(board_at)}"),
     ]
     ratios = [(z_range[1] - z_range[0]) / (abs(y_range[1] - y_range[0]) + _LEFT_MARGIN + _RIGHT_MARGIN) for y_range, z_range, _ in specs]
@@ -133,15 +133,15 @@ def _cavity_panel(axes: "matplotlib.axes.Axes", pieces: list[mesh_models.Section
     led, resistor, led_board = (
         parts.board_part_name(kind, board) for kind in (mech_models.PartKind.LED, mech_models.PartKind.RESISTOR, mech_models.PartKind.LED_BOARD)
     )
-    pipes = parts.tray_part_name(piece_id, mech_models.TraySelector.LIGHT_PIPES)
     card = _lowest_card(pieces)
+    sheet = parts.sheet_part_name(_CAVITY_SLOT)
     side_rail = rim.side_rails()[0]
     right: list[section_labels.Entry] = [
         label(axes, pieces, body, "tray side wall", on_part(axes, pieces, body, horizontal=side, near=_WALL_HINT_Z)),
         label(axes, pieces, body, "rail of the tray (one solid with the side wall)", (side_rail.y_span.center, side_rail.z_span.center)),
         label(axes, pieces, led, "LEDs, 3 per cavity", on_part(axes, pieces, led, horizontal=led_y, near=constants.BODY_BOTTOM_Z)),
         label(axes, pieces, resistor, "resistors", on_part(axes, pieces, resistor, horizontal=led_y + constants.RESISTOR_OFFSET_Y, near=constants.BODY_BOTTOM_Z)),
-        label(axes, pieces, pipes, "light tile", on_part(axes, pieces, pipes, horizontal=led_y, near=profile.rib_top_z())),
+        label(axes, pieces, sheet, "acrylic sheet over this cavity", on_part(axes, pieces, sheet, horizontal=led_y, near=constants.CARD_SEAT_Z)),
         label(axes, pieces, card, "card (lowest cut by this plane)", on_part(axes, pieces, card, horizontal=led_y - _BOARD_HINT_DY, near=constants.CARD_SEAT_Z + _CARD_HINT_DZ)),
         label(axes, pieces, led_board, "LED PCB between the rails", on_part(axes, pieces, led_board, horizontal=led_y + _BOARD_HINT_DY)),
         label(axes, pieces, parts.PART_BOX_FLOOR, "box floor", on_part(axes, pieces, parts.PART_BOX_FLOOR, horizontal=led_y)),
@@ -176,13 +176,13 @@ def _screw_panel(axes: "matplotlib.axes.Axes", pieces: list[mesh_models.SectionP
         parts.board_part_name(kind, board) for kind in (mech_models.PartKind.SCREW, mech_models.PartKind.INSERT, mech_models.PartKind.LED_BOARD)
     )
     body = section_labels.body_name(_piece_at(x_position))
-    rib_z = (constants.BODY_BOTTOM_Z + profile.rib_top_z()) / 2
+    floor_z = (constants.BODY_BOTTOM_Z + profile.cavity_top_z()) / 2
     entries: list[section_labels.Entry] = [
         label(axes, pieces, screw_part, "M2 screws, one at each side", on_part(axes, pieces, screw_part, horizontal=screw_y, near=screw.shaft.z_span.center)),
         label(axes, pieces, insert, "heat-set inserts", on_part(axes, pieces, insert, vertical=screw.insert.z_span.center, near=screw_y + screw.insert.radius)),
-        label(axes, pieces, body, "rib of the tray body", (screw_y + _RIB_HINT_DY, rib_z)),
+        label(axes, pieces, body, "floor of the tray body", (screw_y + _FLOOR_BODY_HINT_DY, floor_z)),
         label(axes, pieces, led_board, "LED PCB", on_part(axes, pieces, led_board, horizontal=(screw_y + frames.led_board_y_span().end) / 2)),
-        label(axes, pieces, parts.PART_BOX_FLOOR, "box floor", on_part(axes, pieces, parts.PART_BOX_FLOOR, horizontal=screw_y + _RIB_HINT_DY)),
+        label(axes, pieces, parts.PART_BOX_FLOOR, "box floor", on_part(axes, pieces, parts.PART_BOX_FLOOR, horizontal=screw_y + _FLOOR_BODY_HINT_DY)),
         section_labels.dimension_entry(
             axes, (-screw_y, _SPACING_LEVEL_Z), (screw_y, _SPACING_LEVEL_Z), f"screws {section_draw.fmt_decimal(2 * screw_y)} apart"
         ),

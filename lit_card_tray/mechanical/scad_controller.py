@@ -7,7 +7,7 @@ import math
 import pathlib
 
 from lit_card_tray import constants, models
-from lit_card_tray.layout import battery_bay, compartment, controller_joint, controller_tray, floor, frames, grille, powerboost
+from lit_card_tray.layout import battery_bay, compartment, controller_joint, controller_tray, floor, frames, grille, joints, powerboost
 from lit_card_tray.mechanical import models as mech_models
 from lit_card_tray.mechanical import pcb_data
 
@@ -16,6 +16,7 @@ def derived_values(pcb_dir: pathlib.Path) -> list[mech_models.DerivedValue]:
     """Every derived list of the controller tray, in file order; the board's parts and holes are read from ``pcb_dir``."""
     return [
         *_back_values(),
+        *_cut_values(),
         *_card_part_values(),
         *_deck_model_values(),
         *_battery_values(),
@@ -94,11 +95,25 @@ def _back_values() -> list[mech_models.DerivedValue]:
     ]
 
 
+def _cut_values() -> list[mech_models.DerivedValue]:
+    cut = joints.controller_cut()
+    levels = joints.cut_levels(constants.CONTROLLER_BODY_BOTTOM_Z, cut)
+    back = [[[point.x, point.y] for point in joints.back_region_outline(level, cut)] for level in levels]
+    front = [[[point.x, point.y] for point in joints.front_region_outline(level, cut)] for level in levels]
+    window = compartment.wire_window(constants.CONTROLLER_BODY_BOTTOM_Z)
+    return [
+        _derived("Controller tray: Z levels of the cut regions of its middle and front piece.", "CONTROLLER_CUT_LEVELS", levels),
+        _derived("Controller tray: plan outlines (X, Y) of the region behind that cut, one per level.", "CONTROLLER_BACK_CUT_RINGS", back),
+        _derived("Controller tray: plan outlines (X, Y) of the region in front of that cut, one per level.", "CONTROLLER_FRONT_CUT_RINGS", front),
+        _derived("Controller tray: box of the wire window through the compartment wall.", "CONTROLLER_WIRE_WINDOW", _box(window)),
+    ]
+
+
 def _compartment_cutter() -> list[mech_models.ScadValue]:
     """The compartment of the controller board, its faces behind and below moved out by CUTTER_EPSILON."""
     front = compartment.compartment_wall_span().start
     behind = constants.TRAY_START_X - constants.CUTTER_EPSILON
-    below = constants.BODY_BOTTOM_Z - constants.CUTTER_EPSILON
+    below = constants.CONTROLLER_BODY_BOTTOM_Z - constants.CUTTER_EPSILON
     ceiling = controller_tray.ceiling_z()
     return [[behind, below], [front, below], [front, ceiling], [behind, ceiling]]
 

@@ -75,7 +75,7 @@ def _header(command: str) -> str:
 //     lower joint lugs of the controller tray's back piece, which is printed deck down;
 //   - opening downward on the bed: as the underside holes of the test jig spacer;
 //   - opening downward in the underside of the raised shelf, over support: as the holes under the LED boards in the
-//     ribs of the tray.
+//     floor of the tray.
 //
 // Frame: x along the row of diameters, y across, z = 0 on the print bed.
 // Print as exported, with the same material and settings as the tray. Support goes only under the shelf (as under
