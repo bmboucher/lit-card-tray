@@ -10,7 +10,10 @@ unchanged. The test jig has been ordered; it has not been assembled or used.
 - **Controller tray.** Three printed pieces (`controller_tray_back_body.stl`, `controller_tray_middle_body.stl`,
   `controller_tray_front_body.stl`). The back piece is printed deck down, with support only under its two foot blocks.
   It has the back compartment of the card tray under a flat ceiling, with one connector notch and a deck with a push
-  button, a light sensor, a slanted grille and an obround USB opening, over a PowerBoost 1000C on heat-set inserts. The middle piece has a slanted wall on which the cards lean, at an angle derived so that they clear
+  button, a light sensor, a slanted grille and an obround USB opening, over a PowerBoost 1000C held by four M2 x 4
+  screws in heat-set inserts: two through its mounting holes and two through the shield leg holes of its unfitted USB-A
+  socket, with room between those two for the solder joints of the 5 V and ground leads. The middle piece has a
+  slanted wall on which the cards lean, at an angle derived so that they clear
   the lid like a pile of ten cards in a card tray (14.16 degrees), a slanted battery bay behind it and inlet slots. The
   two are held by four M2 x 4 screws, two along the tray and two from below; the middle and front piece are glued, and the card bin has a flat floor. The battery
   pack slides in through the outer side wall and a flat tongue with a lip holds it. Its stiffness and strain are
@@ -44,7 +47,7 @@ unchanged. The test jig has been ordered; it has not been assembled or used.
 - **Insert holes.** The holes for the M2 heat-set inserts changed from 3.2 mm to 2.8 mm where their axis is vertical in
   the print and 2.9 mm where it is horizontal, for inserts that measure 3.0 mm over the knurls with a 2.7 mm pilot end.
   The diameters were chosen from the printed fit coupon. Vertical: the twelve LED board holes of each card tray, the two
-  lower lugs of the back piece of the controller tray and the ten holes of the jig spacer. Horizontal: the driver board
+  lower joint lugs of the back piece of the controller tray and the ten holes of the jig spacer. Horizontal: the driver board
   lugs, the controller board lugs, the PowerBoost bosses and the upper joint bosses, whose inner faces and undersides
   move with the hole (each wall keeps its thickness). `INSERT_HOLE_DIAMETER` is replaced by
   `INSERT_HOLE_DIAMETER_HORIZONTAL` and `INSERT_HOLE_DIAMETER_VERTICAL`.

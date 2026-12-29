@@ -114,7 +114,7 @@ def _middle(model: fit_assembly.Assembly) -> solids.Solid:
 
 def _pieces_meet(model: fit_assembly.Assembly) -> list[mech_models.CheckResult]:
     """The back and the middle piece do not overlap, stand the seam gap apart, and meet the back piece at the panel, on the
-    wall tops, on the ledge and under both lower lugs when moved that far."""
+    wall tops, on the ledge and under both lower joint lugs when moved that far."""
     back, middle = _back(model), _middle(model)
     gap = solids.min_gap(back, middle)
     low, high = _SEAM_GAP_RANGE
@@ -132,7 +132,7 @@ def _pieces_meet(model: fit_assembly.Assembly) -> list[mech_models.CheckResult]:
         ("-Y wall top", (0.0, 0.0, reach), solids.clip(back, x_range=(20.0, 30.0), y_range=(-half, -inner))),
         ("ledge", (0.0, 0.0, reach), solids.clip(back, x_range=(ledge.start, ledge.end), y_range=(-inner, inner))),
     ]
-    for label, lug in zip(("+Y lower lug", "-Y lower lug"), controller_joint.lower_lugs(), strict=True):
+    for label, lug in zip(("+Y lower joint lug", "-Y lower joint lug"), controller_joint.lower_lugs(), strict=True):
         region = solids.clip(
             back,
             x_range=(controller_tray.card_part_start_x(), max(point.x for point in lug.profile)),
@@ -153,7 +153,7 @@ def _pieces_meet(model: fit_assembly.Assembly) -> list[mech_models.CheckResult]:
             f"{gap:.3f} (between {low:.3f} and {high:.3f})",
         ),
         fit_results.check(
-            f"middle piece, moved {reach:g} mm, meets the back piece at the panel, on both wall tops, on the ledge and under both lower lugs",
+            f"middle piece, moved {reach:g} mm, meets the back piece at the panel, on both wall tops, on the ledge and under both lower joint lugs",
             all(volume > constants.INTERFERENCE_TOLERANCE_MM3 for _, volume in contacts),
             ", ".join(f"{label} {volume:.3f} mm^3" for label, volume in contacts),
         ),
@@ -210,6 +210,7 @@ def _slide(model: fit_assembly.Assembly) -> mech_models.Findings:
         *controller_parts.POWERBOOST_NAMES,
         controller_parts.PART_POWERBOOST_SCREWS,
         controller_parts.PART_POWERBOOST_INSERTS,
+        controller_parts.PART_POWERBOOST_JOINTS,
         controller_parts.PART_PLUG,
         controller_parts.PART_BUTTON,
         controller_parts.PART_SENSOR,

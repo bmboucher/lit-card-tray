@@ -149,9 +149,9 @@ def render_panel(items: list[mesh_models.PartMesh], path: pathlib.Path) -> mech_
     bare = _named(items, (controller_parts.PART_BACK_BODY, *_INSERT_NAMES))
     views = ((with_boards, _PANEL_FRONT), (with_boards, _PANEL_BACK), (bare, _PANEL_FRONT), (bare, _PANEL_BACK))
     titles = [
-        "Front of the panel, from below the deck: PowerBoost on its bosses; button, sensor",
+        "Front of the panel, from below the deck: PowerBoost on its bosses and lugs; button, sensor",
         "Back of the panel: controller board on its lugs, the programming header at its top edge",
-        "Front without boards: two bosses, two tenons, two lugs of the lower joint screws",
+        "Front without boards: PowerBoost bosses and lugs, two tenons, lower joint screw lugs",
         "Back of the panel without boards: lugs, screw holes, header pocket and opening",
     ]
     shots = _panel_shots(views)

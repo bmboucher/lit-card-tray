@@ -96,6 +96,12 @@ _MIN_WALL_BEHIND_BAY: float = 8.0
 _MIN_RIB: float = 1.2
 _MIN_WALL_TO_BACK: float = 1.5
 _MIN_BOSS_WALL: float = 1.5
+_MIN_LUG_WALL: float = 1.0
+"""Least wall round an insert hole of a PowerBoost lug in any direction. It is thinner than that of a boss
+only at the two 45 degree shoulders (1.096), which are cut back for the solder joints of the leads."""
+_MIN_LUG_TO_JOINT: float = 0.4
+_LUG_FACE_INSET: float = 0.05
+"""How far inside a lug face its wall is also measured, where the gusset adds nothing above the ridge."""
 _MIN_NOTCH_PLAY: float = 1.0
 _MIN_NOTCH_GAP: float = 0.5
 _MIN_NOTCH_ROOM: float = 0.5
@@ -119,6 +125,7 @@ def measure(model: fit_assembly.Assembly) -> mech_models.Findings:
         *_tongue_checks(model),
         *_lead_checks(model),
         *_powerboost_checks(model),
+        *_joint_checks(model),
         *_wall_checks(model),
     ]
     findings = mech_models.Findings(checks=checks, measurements=_measurements(model))
@@ -682,19 +689,56 @@ def _opening_checks(model: fit_assembly.Assembly) -> list[mech_models.CheckResul
     ]
 
 
+def _walls_round(back: solids.Solid, name: str, hole: models.Cylinder, position_x: float) -> list[mech_models.Labelled]:
+    """The plastic round one insert hole at ``position_x``, in every direction across the hole."""
+    start = (position_x, hole.y_span.start, hole.z_span.start)
+    walls: list[mech_models.Labelled] = []
+    for step in range(_WALL_DIRECTIONS):
+        angle = 2 * math.pi * step / _WALL_DIRECTIONS
+        direction = (0.0, math.cos(angle), math.sin(angle))
+        label = f"{name} at X {position_x:.2f}, {360 * step / _WALL_DIRECTIONS:g} degrees from +Y"
+        walls.append(mech_models.Labelled(label=label, value=_thickness(back, start, direction)))
+    return walls
+
+
 def _boss_walls(model: fit_assembly.Assembly) -> list[mech_models.Labelled]:
-    """The thinnest plastic round each insert hole of the PowerBoost bosses, over every direction across the hole, the
+    """The thinnest plastic round each insert hole of the two PowerBoost bosses, over every direction across the hole, the
     side toward the USB plug included."""
     back = _back(model)
-    walls: list[mech_models.Labelled] = []
-    for index, hole in enumerate(powerboost.insert_holes()):
-        start = (hole.x_span.center, hole.y_span.start, hole.z_span.start)
-        for step in range(_WALL_DIRECTIONS):
-            angle = 2 * math.pi * step / _WALL_DIRECTIONS
-            direction = (0.0, math.cos(angle), math.sin(angle))
-            label = f"boss {index + 1} at {360 * step / _WALL_DIRECTIONS:g} degrees from +Y"
-            walls.append(mech_models.Labelled(label=label, value=_thickness(back, start, direction)))
-    return walls
+    holes = powerboost.insert_holes()[: len(constants.POWERBOOST_HOLES)]
+    return [
+        wall
+        for index, hole in enumerate(holes)
+        for wall in _walls_round(back, f"boss {index + 1}", hole, hole.x_span.center)
+    ]
+
+
+def _lug_walls(model: fit_assembly.Assembly) -> list[mech_models.Labelled]:
+    """The same for the two PowerBoost lugs, half way along the hole and just inside the lug face."""
+    back = _back(model)
+    holes = powerboost.insert_holes()[len(constants.POWERBOOST_HOLES) :]
+    return [
+        wall
+        for index, hole in enumerate(holes)
+        for position_x in (hole.x_span.center, hole.x_span.end - _LUG_FACE_INSET)
+        for wall in _walls_round(back, f"PowerBoost lug {index + 1}", hole, position_x)
+    ]
+
+
+def _joint_checks(model: fit_assembly.Assembly) -> list[mech_models.CheckResult]:
+    """The back piece keeps clear of the solder joints on the back of the PowerBoost."""
+    back = _back(model)
+    joints = model.solid(controller_parts.PART_POWERBOOST_JOINTS)
+    return [
+        fit_results.zero_volume(
+            "solder joints on the back of the PowerBoost do not overlap the back piece", solids.overlap_volume(joints, back)
+        ),
+        fit_results.at_least(
+            "solder joints on the back of the PowerBoost: distance to the back piece",
+            solids.min_gap(joints, back),
+            _MIN_LUG_TO_JOINT,
+        ),
+    ]
 
 
 def _wall_checks(model: fit_assembly.Assembly) -> list[mech_models.CheckResult]:
@@ -714,6 +758,9 @@ def _wall_checks(model: fit_assembly.Assembly) -> list[mech_models.CheckResult]:
         fit_results.smallest_at_least(
             "controller tray: walls round the insert holes of the PowerBoost bosses", _boss_walls(model),
             _MIN_BOSS_WALL - solids.CONTACT_PROBE,
+        ),
+        fit_results.smallest_at_least(
+            "controller tray: walls round the insert holes of the PowerBoost lugs", _lug_walls(model), _MIN_LUG_WALL
         ),
     ]
 
@@ -765,7 +812,8 @@ def _battery_sweep(model: fit_assembly.Assembly) -> mech_models.Findings:
 
 
 def _powerboost_sweeps(model: fit_assembly.Assembly) -> mech_models.Findings:
-    """The PowerBoost goes onto its bosses of the back piece alone from below and from the front."""
+    """The PowerBoost goes onto its bosses and lugs of the back piece alone from below and from the front. With leads soldered
+    into it, it goes up in front of the lugs by the length of a solder joint and then straight back."""
     boxes = [powerboost.plate_box(), *powerboost.component_boxes()]
     from_below = solids.union([
         solids.block(
@@ -786,12 +834,29 @@ def _powerboost_sweeps(model: fit_assembly.Assembly) -> mech_models.Findings:
         "the controller board": _controller_board(model),
     }
     result = fit_sweeps.sweep_check("PowerBoost goes straight up into the chamber from below", from_below, obstacles)
-    return result + fit_sweeps.sweep_check("PowerBoost comes straight onto its bosses from the front", from_front, obstacles)
+    result += fit_sweeps.sweep_check("PowerBoost comes straight onto its bosses and lugs from the front", from_front, obstacles)
+    for name, path in _soldered_paths(model, from_below):
+        result += fit_sweeps.sweep_check(name, path, obstacles)
+    return result
+
+
+def _soldered_paths(model: fit_assembly.Assembly, from_below: solids.Solid) -> list[tuple[str, solids.Solid]]:
+    """The ways in of the board with the solder joints on its back: each joint drawn out toward +X, and the board with its
+    joints moved that far forward and pushed up from below."""
+    offset = constants.POWERBOOST_BACK_JOINT_LENGTH
+    rods = solids.pieces(model.solid(controller_parts.PART_POWERBOOST_JOINTS))
+    front = solids.union([_drawn_out(rod, (_DRIVER_END_X, 0.0, 0.0)) for rod in rods])
+    raised = solids.union([_drawn_out(rod, (0.0, 0.0, _FAR_BELOW)) for rod in rods])
+    below = solids.translated(solids.union([from_below, raised]), (offset, 0.0, 0.0))
+    return [
+        ("solder joints of the PowerBoost come straight back between the lugs", front),
+        (f"PowerBoost with its solder joints goes up from below {offset:g} mm in front of its seats", below),
+    ]
 
 
 def _driver_sweep(model: fit_assembly.Assembly) -> mech_models.Findings:
-    """Screw and screwdriver come from the front under the deck, on the axis of each screw of the PowerBoost; the USB plug
-    comes from above."""
+    """Screw and screwdriver come from the front under the deck, on the axis of each of the four screws of the PowerBoost;
+    the USB plug comes from above."""
     result = mech_models.Findings()
     obstacles = {"the back piece": _back(model), "the PowerBoost": _powerboost(model)}
     for index, head in enumerate(powerboost.screw_heads()):

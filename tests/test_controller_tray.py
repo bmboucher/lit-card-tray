@@ -84,6 +84,10 @@ def test_the_layout_of_the_controller_tray_has_no_problems() -> None:
         ("CONTROLLER_SLANT_FOOT_X", 50.0),
         ("CONTROLLER_SLANT_WALL_THICKNESS", 1.0),
         ("CONTROLLER_POWERBOOST_ROW_Y", 13.5),
+        ("CONTROLLER_POWERBOOST_LUG_HALF_SIZE", 2.5),
+        ("CONTROLLER_POWERBOOST_LUG_TOP_HEIGHT", 2.4),
+        ("CONTROLLER_POWERBOOST_LUG_RIDGE_HALF_WIDTH", 2.0),
+        ("POWERBOOST_BACK_JOINT_RADIUS", 1.6),
         ("CONTROLLER_SENSOR_ROW_Y", -6.0),
         ("CONTROLLER_BAY_SKIN_THICKNESS", 0.2),
         ("CONTROLLER_LIP_LENGTH", 2.5),
@@ -178,14 +182,39 @@ def test_the_controller_tray_is_three_pieces() -> None:
 
 
 def test_the_joint_and_the_powerboost_have_their_fasteners() -> None:
-    """Screws with inserts each, engaged far enough: four for the joint, two for the PowerBoost."""
+    """Screws with inserts each, engaged far enough: four for the joint, four for the PowerBoost."""
     assert len(fasteners.controller_joint_fasteners()) == 4
-    assert len(fasteners.powerboost_fasteners()) == 2
+    assert len(fasteners.powerboost_fasteners()) == 4
     assert controller_joint.insert_engagement() == pytest.approx(2.3)
     assert controller_joint.lower_insert_engagement() == pytest.approx(2.5)
     assert controller_joint.lower_head_above_floor() == pytest.approx(0.2)
     assert powerboost.insert_engagement() == pytest.approx(2.4)
     assert powerboost.iron_room() == pytest.approx(5.44)
+
+
+def test_the_lower_screws_of_the_powerboost_go_through_the_shield_leg_holes() -> None:
+    """Upper two screws first, then the two at the shield leg holes of the USB-A footprint, 13.14 apart."""
+    axes = [(hole.y_span.start, hole.z_span.start) for hole in powerboost.insert_holes()]
+    assert [value for axis in axes[2:] for value in axis] == pytest.approx([0.2475, 16.191, 13.3875, 16.191])
+    assert [hole.radius for hole in powerboost.plate_holes()] == pytest.approx([1.25, 1.25, 1.15, 1.15])
+    assert powerboost.parts_box().z_span.start == pytest.approx(powerboost.row_z(30.0))
+
+
+def test_the_lower_lugs_of_the_powerboost_leave_room_for_the_solder_joints() -> None:
+    """45 degree shoulders and gussets, walls of the insert holes, and the clearances to the joints and the wires."""
+    for lug in powerboost.lower_lugs():
+        points = lug.profile
+        for first, second in ((points[2], points[3]), (points[4], points[5])):
+            assert abs(second.row_y - first.row_y) == pytest.approx(abs(second.row_z - first.row_z))
+        assert (lug.x_span.start, lug.x_span.end) == pytest.approx((11.55, 14.75))
+    for gusset in powerboost.lower_lug_gussets():
+        wall, face, high = gusset.profile
+        assert high.z - wall.z == pytest.approx(face.x - wall.x)
+        assert gusset.y_span.length == pytest.approx(1.6)
+    assert check_battery.lug_shoulder_wall() == pytest.approx(1.0956, abs=1e-3)
+    assert check_battery.lug_joint_clearance() == pytest.approx(0.4415, abs=1e-3)
+    assert check_battery.lug_wire_room() >= 2.0
+    assert min(point.row_z for point in powerboost.lower_lugs()[0].profile) == pytest.approx(13.241)
 
 
 def test_the_controller_tray_has_no_opening_toward_the_box_wall() -> None:
@@ -586,7 +615,7 @@ def test_a_missing_pad_of_the_lower_joint_is_refused(exported: Exported) -> None
     )
     model = _changed(exported, controller_parts.PART_MIDDLE_BODY, _nothing(), removed)
     failed = [check.name for check in fit_deck.measure(model).checks if not check.passed]
-    assert any("under both lower lugs" in name for name in failed), failed
+    assert any("under both lower joint lugs" in name for name in failed), failed
 
 
 def test_lower_joint_screws_set_too_low_are_refused(exported: Exported) -> None:
@@ -611,6 +640,17 @@ def test_a_lower_lug_in_the_way_of_the_powerboost_is_refused(exported: Exported)
     model = _changed(exported, controller_parts.PART_BACK_BODY, block, _nothing())
     failed = [check.name for check in fit_battery.measure(model).checks if not check.passed]
     assert "PowerBoost goes straight up into the chamber from below" in failed
+
+
+def test_a_lower_lug_of_the_powerboost_without_shoulders_is_refused(exported: Exported) -> None:
+    """A square lug reaches into the solder joint beside it."""
+    lug = powerboost.lower_lugs()[0]
+    across = [point.row_y for point in lug.profile]
+    up = [point.row_z for point in lug.profile]
+    block = solids.block((lug.x_span.start, lug.x_span.end), (min(across), max(across)), (min(up), max(up)))
+    model = _changed(exported, controller_parts.PART_BACK_BODY, block, _nothing())
+    failed = [check.name for check in fit_battery.measure(model).checks if not check.passed]
+    assert "solder joints on the back of the PowerBoost do not overlap the back piece" in failed
 
 
 def test_a_block_in_the_way_of_the_button_is_refused(exported: Exported) -> None:

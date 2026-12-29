@@ -95,7 +95,7 @@ What exists:
 
 What was checked, and by what:
 
-- **Fit checks** (`mechanical/cad/fit_report.txt`): 582 lines marked `[PASS]`, no line marked `[FAIL]` or
+- **Fit checks** (`mechanical/cad/fit_report.txt`): 591 lines marked `[PASS]`, no line marked `[FAIL]` or
   `[WARN]`. They are
   measured on the exported STL files, on the assembly parts exported from
   OpenSCAD and on the built KiCad files. [Checks](#checks) lists what they cover.
@@ -110,7 +110,7 @@ What was checked, and by what:
 - **Spacer checks**, run by `python -m lit_card_tray.jig.build`: see [Checks](#checks).
 - **A test suite** in `tests/` for the layout rules, the mechanical model, the board generators, the release
   packaging, the test jig software and its PC tools.
-  Run it with `python -m pytest`. On the last run 1470 tests passed and 86 were skipped: 84 that need
+  Run it with `python -m pytest`. On the last run 1477 tests passed and 86 were skipped: 84 that need
   MicroPython, which was not available in that run, the full routing of the driver board (it runs only when the
   environment variable `LIT_CARD_TRAY_ROUTER_FULL` is set to 1) and a test that applies only to an unrouted board.
   `python -m pyright` reports 0 errors.
@@ -1285,8 +1285,8 @@ The middle and the front piece glued together are called the card part below.
 - **Programming pocket:** a blind pocket 1.0 mm deep in the compartment face of the panel (X 9.95 to 10.95,
   Y -10.38 to -2.30, Z 38.6 to 41.6) gives the solder joints of J3 room and leaves 0.6 mm of the panel.
 - **Open panel:** with the card part off, nothing stands in front of the panel except the deck above, the two
-  PowerBoost bosses, two small tenons at the sides and the two lugs of the lower joint screws near the floor, so both
-  faces of the panel can be reached.
+  bosses and two lugs of the PowerBoost, two small tenons at the sides and the two lugs of the lower joint screws near
+  the floor, so both faces of the panel can be reached.
 - **Deck:** 3.0 mm thick at Z 53 to 56, over the full width of the tray, from the panel to X 36.9. Its front edge is a
   45 degree bevel that goes under a lip of the slanted wall. It carries the push button (a 7.2 mm through hole at
   Y -19; room below it for a body of at most 10 mm diameter and 20 mm), the light sensor (at Y -8, in a seat 5.4 mm in
@@ -1300,9 +1300,14 @@ The middle and the front piece glued together are called the card part below.
   the sensor axis, round the USB opening, over the PowerBoost and over the joint. No straight line from above passes a
   slit. A line of sight passes only when it goes toward the front at 5.7 to 42 degrees from vertical on its way down,
   which is the view of someone who leans over the back wall of the box.
-- **PowerBoost:** it stands upright in front of the panel at Y 6.5, components toward the front, on two bosses with
-  heat-set inserts, held by two M2 x 4 screws from the front. The insert axes are 5.4 mm under the deck. The battery
-  socket faces +Y, toward the outer side wall, 4.3 mm from it for the wires to turn.
+- **PowerBoost:** it stands upright in front of the panel at Y 6.5, components toward the front, held by four M2 x 4
+  screws from the front into heat-set inserts. The upper two go through the board's mounting holes into two bosses; the
+  insert axes there are 5.4 mm under the deck. The lower two go through the two shield leg holes of the USB-A socket,
+  which is not fitted, into two lugs. The holes are 13.14 mm apart, and the solder joints of the 5 V and GND leads lie
+  between them: each lug has 45 degree shoulders on its upper side, which leave 0.44 mm round a joint taken as 2.2 mm in
+  diameter on the pads of the USB-A pins, and a 45 degree gusset over its ridge so that it prints without support. The
+  positions of the holes and pads are from Adafruit's Eagle board file of the Rev B board. The battery socket faces +Y,
+  toward the outer side wall, 4.3 mm from it for the wires to turn.
 - **Tenons:** two tabs on the front face of the panel lie inside the side walls of the middle piece and set the two
   pieces in Y. Their upper ends are cut back at 45 degrees.
 
@@ -1600,8 +1605,8 @@ One per box:
 | Controller board, revision A | 1 | |
 | Right-angle 1x6 pin header, 2.54 mm | 1 | J2, to the driver board of the card tray next to it (address 0x25). Fitted by hand. |
 | Right-angle 1x3 pin header, 2.54 mm | 1 | J3, the programming header. Fitted by hand. The fit model gives it the body and pin dimensions of the 1x6 header. |
-| M2 heat-set inserts, 3.0 mm long | 10 | 4 in the lugs of the compartment, 2 in the PowerBoost bosses, 2 in the joint bosses, 2 in the lower lugs of the back piece. The same inserts as in the card trays: 2.9 mm holes, except 2.8 mm in the two lower lugs. |
-| M2 x 4 mm screws | 10 | 4 for the controller board, 2 for the PowerBoost, 4 for the joint. Pan or button head at most 1.6 mm high and 4.0 mm across. |
+| M2 heat-set inserts, 3.0 mm long | 12 | 4 in the lugs of the compartment, 2 in the PowerBoost bosses, 2 in the PowerBoost lugs, 2 in the joint bosses, 2 in the lower joint lugs of the back piece. The same inserts as in the card trays: 2.9 mm holes, except 2.8 mm in the two lower joint lugs. |
+| M2 x 4 mm screws | 12 | 4 for the controller board, 4 for the PowerBoost, 4 for the joint. Pan or button head at most 1.6 mm high and 4.0 mm across. |
 | Momentary push button | 1 | 7 mm bush, body at most 10 mm diameter. No part has been chosen. |
 | Light dependent resistor | 1 | 5 mm, GL5528 class. No part has been bought or measured. |
 | Adafruit PowerBoost 1000C (product 2465) | 1 | Without its USB-A socket. |
@@ -1761,6 +1766,8 @@ margin over the limit of their check or leave no margin to spare for printer err
 | Controller tray: battery pack in its hole | 0.35 | 0.350 | `CONTROLLER_BAY_CLEARANCE` |
 | Controller tray: skin over the battery bay at the -Y end (**tight**). It needs thin-wall (Arachne) printing in the slicer: check that it is in the sliced preview | 0.6 | 0.600 (limit 0.6) | `CONTROLLER_BAY_SKIN_THICKNESS` |
 | Controller tray: wall round the insert holes of the joint (**tight**) | 1.4 | smallest 1.400 (limit 1.2) | `CONTROLLER_JOINT_BOSS_WALL` |
+| Controller tray: wall round the insert holes of the two PowerBoost lugs, thinnest at their 45 degree shoulders (**tight**) | 1.096 | smallest 1.096 (limit 1.0) | `CONTROLLER_POWERBOOST_LUG_TOP_HEIGHT`, `CONTROLLER_POWERBOOST_LUG_RIDGE_HALF_WIDTH` |
+| Controller tray: solder joints on the back of the PowerBoost to its lugs (**tight**: the joint size is assumed) | 0.44 | 0.441 (limit 0.4) | `POWERBOOST_BACK_JOINT_RADIUS` |
 | Controller tray: programming connector in its opening (**tight**: the housing size is assumed; measure the connector before printing) | 0.5 per side | 0.500 (limit 0.5); 2.14 above the deck (limit 1.5) | `CONTROLLER_PROGRAM_SOCKET_SIZE`, `CONTROLLER_PROGRAM_SOCKET_CLEARANCE` |
 | Controller tray: panel behind the pocket of the programming header (**tight**) | 0.6 | 0.600 (limit 0.6) | `CONTROLLER_PROGRAM_RELIEF_DEPTH` |
 | Controller tray: sheath of the USB charging plug in the deck opening (**tight**: measured on one cable) | 0.5 per side | 0.499 (limit 0.45) | `CONTROLLER_USB_PLUG_SHEATH_SIZE`, `CONTROLLER_USB_PLUG_MARGIN` |
@@ -1892,8 +1899,9 @@ which faces the tray, so they are used before the board is mounted.
 
 Nothing of this has been assembled. Do the steps in this order.
 
-1. **Press in the ten heat-set inserts** with a soldering iron. Back piece: four into the lugs of the compartment, two
-   into the PowerBoost bosses from the front, under the deck, and two into the lower lugs from below. Middle piece: two into the joint bosses from its open
+1. **Press in the twelve heat-set inserts** with a soldering iron. Back piece: four into the lugs of the compartment,
+   four into the two bosses and two lugs of the PowerBoost from the front, under the deck, and two into the lower joint
+   lugs from below. Middle piece: two into the joint bosses from its open
    back face. A straight iron reaches all of them.
 2. **Glue the middle and the front piece** at the key joint, as the two halves of a card tray in step 1 of
    [Assembly](#assembly). Check that the tongue moves freely in
@@ -1903,17 +1911,20 @@ Nothing of this has been assembled. Do the steps in this order.
      the top edge. Trim its tails so that each joint is at most 2.0 mm long behind the board. It must be on before the
      board is mounted. Program the board on the [test jig](#test-jig), or through the J5 pads on its back or through J3.
      To read the light level in the box later, solder a wire to TP2.
-   - Bring the push button in under the deck from the front, above the lower lug, push it up into its hole **from
+   - Bring the push button in under the deck from the front, above the lower joint lug, push it up into its hole **from
      below** and fit its nut **from above**. Put the light sensor into its seat from above, leads down through the lead
      hole. Solder a wire to each of their contacts, and solder wires
-     to 5V, GND, USB and Bat of the PowerBoost. Lead all wires back through the wire window.
+     to 5V, GND, USB and Bat of the PowerBoost. The two PowerBoost lugs stand behind the lower end of its
+     board: keep each solder joint on its back at most 2.0 mm long and 2.2 mm across. Lead all wires back through the
+     wire window.
    - **Solder the wires into J4 before the board is mounted:** insert each from the back and solder it on the component
      face. The PowerBoost goes to 5V, the GND beside it, USB and BAT, the button to B1 and the GND beside it, the sensor
      to LDR and the GND beside it. **Take care of the polarity of the supply: nothing protects the board against a swap.**
    - Check with a meter that 5V is not shorted to GND (the reading rises while the capacitors charge and does not stay
      near zero).
-   - Slide the board into the compartment from the back and screw it to the lugs with four M2 x 4 screws. Screw the
-     PowerBoost, connector up, to its bosses with two M2 x 4 screws.
+   - Slide the board into the compartment from the back and screw it to the lugs with four M2 x 4 screws. Bring the
+     PowerBoost, connector up, straight back onto its bosses and lugs from the front, so that its joints pass beside the
+     lugs, and screw it down with four M2 x 4 screws.
 4. **Put the pack into the card part.** Pass the plug and the lead through the hole in the +Y side wall. Hold the tongue
    down with a finger nail and slide the pack in after them, oriented as under
    [Orientation of the battery pack](#orientation-of-the-battery-pack), until the tongue comes up and its lip stands in
@@ -1925,9 +1936,9 @@ Nothing of this has been assembled. Do the steps in this order.
 6. **Close the joint.** Hold the card part about 35 mm in front of the back piece, push the plug into the socket of the
    PowerBoost from the +Y side, lay the slack of the lead behind the lower end of the pack and slide the card part
    back: the front edge of the deck goes under the lip of the slanted wall, the tenons go between the side walls and the
-   lower lugs go over the pads. No wire may lie on a wall top, on a pad or between the panel and the ends of the walls.
+   lower joint lugs go over the pads. No wire may lie on a wall top, on a pad or between the panel and the ends of the walls.
 7. **Fit the four joint screws** (M2 x 4): two from the back end, above the top edge of the controller board, and two from
-   below, through the recesses in the middle piece into the lower lugs.
+   below, through the recesses in the middle piece into the lower joint lugs.
 
 ## Firmware notes
 
@@ -2124,7 +2135,8 @@ or the built KiCad files and compared with a named limit or with the layout's va
   connector in it (at least 0.5 mm from the tray, overlapping nothing, not past the board's component face, at least 1.5 mm above the deck, at least 4.0 mm of
   pin inside it); the pin tips at least 1.0 mm below the top and the header at least 0.5 mm from the tray as the board
   slides in; the programming pocket (depth, at least 0.6 mm of panel left, reach round each hole, at least 0.5 mm from
-  the bosses, insert holes, tenons and wire window); room for the button body and the sensor wires; room for an iron over the PowerBoost inserts; the pack held in its bay,
+  the PowerBoost bosses, lugs and gussets, the insert holes, tenons and wire window); room for the button body and the sensor wires; room for an iron over the PowerBoost inserts; the walls of the two PowerBoost lugs, their room to the solder joints
+  on the back of the board and to the wires below; the pack held in its bay,
   sliding in with the tongue bent and blocked with the tongue up; the plug going into its socket with the card part slid
   forward; and the lip and the wires within the spare width of the box.
 - **Driver board in its compartment:** gaps to walls, foot blocks and ceiling; the wire passage
@@ -2262,7 +2274,7 @@ part has been tried. In particular:
   their fit; the present version has not been printed): whether the real pack fits its bay, the length of its lead and the size of its
   plug (the service step needs about 110 mm of lead from the sleeve), whether the printed tongue holds the pack and
   survives bending, whether the grille prints cleanly, whether the support under the foot blocks comes off, whether the
-  lower screws hold, and whether the card part slides off and on with the wires in place;
+  lower joint screws hold, and whether the card part slides off and on with the wires in place;
 - reflashing in place: the size of the real dupont housing (2.54 x 7.62 x 14.0 mm is assumed; measure it before
   printing), whether it goes down the opening onto J3 and can be gripped and pulled off, whether the thin wall behind the
   pocket prints, and programming through J3;
@@ -2287,6 +2299,8 @@ The fit checks assume the following (listed in the notes at the end of `mechanic
 - the tool that presses in an insert is **5.0 mm** wide and **10 mm** long (the path along the hole
   axis outside the hole);
 - the path for the screwdriver is **4.0 mm** wide;
+- each solder joint on the back of the PowerBoost, beside its two lugs, is **2.2 mm** across and stands **2.0 mm** out of
+  the board;
 - the housing of the 3-pin female connector on J3 is **2.54 x 7.62 x 14.0 mm**, and J3 has the body and pin dimensions
   of the chain's pin header;
 - the side clearance of the tray in the box is the design value (0.15 mm at each side); the seven trays are lowered in

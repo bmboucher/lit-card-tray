@@ -65,10 +65,13 @@ PART_POWERBOOST_PARTS: str = "controller_powerboost_parts"
 """Name of the parts on the PowerBoost."""
 
 PART_POWERBOOST_SCREWS: str = "controller_powerboost_screws"
-"""Name of the two screws of the PowerBoost."""
+"""Name of the four screws of the PowerBoost."""
 
 PART_POWERBOOST_INSERTS: str = "controller_powerboost_inserts"
-"""Name of the two heat-set inserts in the bosses of the PowerBoost."""
+"""Name of the four heat-set inserts in the bosses and lugs of the PowerBoost."""
+
+PART_POWERBOOST_JOINTS: str = "controller_powerboost_joints"
+"""Name of the room for the solder joints on the back of the PowerBoost."""
 
 PART_JOINT_INSERTS: str = "controller_joint_inserts"
 """Name of the two upper heat-set inserts of the joint of the back and middle piece."""
@@ -77,7 +80,7 @@ PART_JOINT_SCREWS: str = "controller_joint_screws"
 """Name of the two screws of that joint."""
 
 PART_LOWER_JOINT_INSERTS: str = "controller_lower_joint_inserts"
-"""Name of the two heat-set inserts in the lower lugs of the back piece."""
+"""Name of the two heat-set inserts in the lower joint lugs of the back piece."""
 
 PART_LOWER_JOINT_SCREWS: str = "controller_lower_joint_screws"
 """Name of the two screws from below into those inserts."""
@@ -88,7 +91,7 @@ PART_BATTERY_LEAD: str = "controller_battery_lead"
 PART_PROGRAM_SOCKET: str = "controller_program_socket"
 """Name of the programming connector plugged onto the controller board's programming header."""
 
-UNDRAWN_NAMES: tuple[str, ...] = (PART_JOINTS, PART_PROGRAM_SOCKET)
+UNDRAWN_NAMES: tuple[str, ...] = (PART_JOINTS, PART_POWERBOOST_JOINTS, PART_PROGRAM_SOCKET)
 """Parts that the 3D pictures leave out: the room for solder joints and the connector, which is plugged in only to
 reflash the controller."""
 
@@ -118,6 +121,7 @@ _KINDS: dict[str, mech_models.PartKind] = {
     PART_POWERBOOST_PARTS: mech_models.PartKind.MODULE_COMPONENT,
     PART_POWERBOOST_SCREWS: mech_models.PartKind.SCREW,
     PART_POWERBOOST_INSERTS: mech_models.PartKind.INSERT,
+    PART_POWERBOOST_JOINTS: mech_models.PartKind.CHAIN_CONNECTOR,
     PART_JOINT_INSERTS: mech_models.PartKind.INSERT,
     PART_JOINT_SCREWS: mech_models.PartKind.SCREW,
     PART_LOWER_JOINT_INSERTS: mech_models.PartKind.INSERT,

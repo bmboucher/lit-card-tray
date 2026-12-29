@@ -5,7 +5,7 @@ import math
 import shapely
 
 from lit_card_tray import constants, models
-from lit_card_tray.layout import battery_bay, check_support, controller_tray, floor, powerboost, wiring
+from lit_card_tray.layout import battery_bay, check_support, controller_joint, controller_tray, floor, powerboost, wiring
 
 _PETG_MODULUS_MPA: float = 2000.0
 """Assumed modulus of elasticity of printed PETG."""
@@ -41,13 +41,20 @@ _MIN_IRON_ROOM: float = 5.0
 _MIN_ABOVE_WIRE_WINDOW: float = 3.0
 _MIN_BOSS_WALL: float = 1.5
 _MIN_ENGAGEMENT: float = 2.0
+_MIN_LUG_WALL_BESIDE: float = 1.5
+_MIN_LUG_WALL_ABOVE: float = 1.2
+_MIN_LUG_WALL_SHOULDER: float = 1.0
+"""The shoulders of the PowerBoost lugs are cut back for the solder joints, so their wall is thinner than that of a boss."""
+_MIN_LUG_TO_JOINT: float = 0.4
+_MIN_LUG_ABOVE_WIRE_WINDOW: float = 2.0
+_MIN_LUG_TO_JOINT_LUG: float = 1.0
 _MIN_DECK_LIGAMENT: float = 1.2
 _MIN_PLUG_MARGIN: float = 0.3
 
 
 def problems() -> list[str]:
     """Every violated invariant of the battery bay, its tongue and lead notch, and the PowerBoost."""
-    return _check_bay() + _check_tongue() + _check_lead() + _check_chamber() + _check_powerboost() + _check_deck_openings()
+    return _check_bay() + _check_tongue() + _check_lead() + _check_chamber() + _check_powerboost() + _check_lower_lugs() + _check_deck_openings()
 
 
 def tongue_strain() -> float:
@@ -64,6 +71,35 @@ def tongue_stiffness() -> float:
 def release_force() -> float:
     """Force at the lip that bends it far enough to free the battery, in N."""
     return tongue_stiffness() * battery_bay.release_deflection()
+
+
+def lug_shoulder_wall() -> float:
+    """Least distance from the axis of a PowerBoost lug to a shoulder, less the radius of the insert hole."""
+    hole = powerboost.insert_holes()[-1]
+    lug = powerboost.lower_lugs()[-1]
+    axis = shapely.Point(hole.y_span.start, hole.z_span.start)
+    return shapely.Polygon([(point.row_y, point.row_z) for point in lug.profile]).exterior.distance(axis) - hole.radius
+
+
+def lug_joint_clearance() -> float:
+    """Least distance in the (Y, Z) plane from a PowerBoost lug or its gusset to the room of a solder joint on the back of the
+    board."""
+    shapes = [shapely.Polygon([(point.row_y, point.row_z) for point in lug.profile]) for lug in powerboost.lower_lugs()]
+    shapes += [
+        shapely.box(gusset.y_span.start, min(point.z for point in gusset.profile), gusset.y_span.end, max(point.z for point in gusset.profile))
+        for gusset in powerboost.lower_lug_gussets()
+    ]
+    return min(
+        shape.distance(shapely.Point(joint.y_span.start, joint.z_span.start)) - joint.radius
+        for shape in shapes
+        for joint in powerboost.back_joints()
+    )
+
+
+def lug_wire_room() -> float:
+    """Height of the undersides of the PowerBoost lugs above a wire that lies on the top of the wire window."""
+    underside = min(point.row_z for lug in powerboost.lower_lugs() for point in lug.profile)
+    return underside - constants.WIRE_WINDOW_TOP_Z - wiring.driver_wires()[0].diameter
 
 
 def outline_shape(profile: list[models.ProfilePoint]) -> shapely.Polygon:
@@ -207,6 +243,40 @@ def _check_powerboost() -> list[str]:
     )
     found += check_support.at_least("thread of a screw in its insert (SCREW_LENGTH)", powerboost.insert_engagement(), _MIN_ENGAGEMENT)
     return found
+
+
+def _check_lower_lugs() -> list[str]:
+    """Walls of the PowerBoost lugs, their room to the solder joints on its back, to the wires under them and
+    to the lugs of the lower joint screws."""
+    half = constants.CONTROLLER_POWERBOOST_LUG_HALF_SIZE
+    radius = powerboost.insert_holes()[-1].radius
+    found: list[str] = []
+    for label, value, minimum in (
+        ("wall of a PowerBoost lug beside and below its insert hole (CONTROLLER_POWERBOOST_LUG_HALF_SIZE)",
+         half - radius, _MIN_LUG_WALL_BESIDE),
+        ("wall of a PowerBoost lug above its insert hole (CONTROLLER_POWERBOOST_LUG_TOP_HEIGHT)",
+         constants.CONTROLLER_POWERBOOST_LUG_TOP_HEIGHT - radius, _MIN_LUG_WALL_ABOVE),
+        ("wall of a PowerBoost lug at its shoulders (CONTROLLER_POWERBOOST_LUG_RIDGE_HALF_WIDTH)",
+         lug_shoulder_wall(), _MIN_LUG_WALL_SHOULDER),
+        ("PowerBoost lug to a solder joint on the back of the board (CONTROLLER_POWERBOOST_LUG_TOP_HEIGHT, "
+         "CONTROLLER_POWERBOOST_LUG_RIDGE_HALF_WIDTH, POWERBOOST_BACK_JOINT_RADIUS)",
+         lug_joint_clearance(), _MIN_LUG_TO_JOINT),
+        ("PowerBoost lug above the wires of the wire window (CONTROLLER_POWERBOOST_TOP_Z)",
+         lug_wire_room(), _MIN_LUG_ABOVE_WIRE_WINDOW),
+        ("PowerBoost lug to a lower joint lug (CONTROLLER_LOWER_JOINT_SCREW_Y)",
+         _lug_to_joint_lug(), _MIN_LUG_TO_JOINT_LUG),
+    ):
+        found += check_support.at_least(label, value, minimum)
+    return found
+
+
+def _lug_to_joint_lug() -> float:
+    """Least distance between the blocks that bound a PowerBoost lug and a lower joint lug."""
+    return min(
+        check_support.box_gap(check_support.cross_prism_box(mine), check_support.prism_box(other))
+        for mine in powerboost.lower_lugs()
+        for other in controller_joint.lower_lugs()
+    )
 
 
 def _check_deck_openings() -> list[str]:

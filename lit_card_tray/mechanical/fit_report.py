@@ -59,6 +59,8 @@ _NOTES: tuple[str, ...] = (
     "far-right row (seen from the back) is built without the pin header J2 and the controller board of the seventh row",
     "without the socket J1, so no connector stands out of either outer face of the block.",
     "The insert press path assumes a tool 5.0 mm wide and 10 mm long; the screwdriver path is 4.0 mm wide.",
+    f"Each solder joint on the back of the PowerBoost, beside its two lugs, is taken as {2 * constants.POWERBOOST_BACK_JOINT_RADIUS:.1f} "
+    f"mm across and {constants.POWERBOOST_BACK_JOINT_LENGTH:.1f} mm long.",
     "The side clearance of the tray in the box is the design value: seven trays in the box leave 0.15 mm at each side",
     f"of a tray. The seven trays plugged together must fit the box; the tip of the tongue and the battery wires stand "
     f"{battery_bay.face_protrusion():.2f} mm out of",
@@ -79,7 +81,7 @@ _NOTES: tuple[str, ...] = (
     "part heights, the shape of the pack, the place and length of its lead, the plugs and the stiffness of the printed",
     "tongue are assumptions. The back and middle piece of an earlier version were test-printed to check their fit; the",
     "present version has not been printed. The insert iron is taken as 10 mm thick at the",
-    "PowerBoost bosses and 5 mm elsewhere, the screwdriver as 4 mm.",
+    "PowerBoost bosses and lugs and 5 mm elsewhere, the screwdriver as 4 mm.",
 )
 
 

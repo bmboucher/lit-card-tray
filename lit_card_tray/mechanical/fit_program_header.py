@@ -31,7 +31,8 @@ _FAB_TOLERANCE: float = 0.1
 """Largest difference between an edge of J3's fabrication outline and of the layout's header (the outline's line width)."""
 
 _MIN_POCKET_TO_NEIGHBOUR: float = 0.5
-"""Least distance from the pocket to the bosses, their insert holes, the tenons and the wire window."""
+"""Least distance from the pocket to the PowerBoost bosses, lugs and gussets, the insert holes, the tenons and the wire
+window."""
 
 _WALL_PROBE_Z: tuple[float, ...] = (53.5, 55.5)
 """Heights in the slab over the compartment at which the walls of the opening are probed."""
@@ -313,22 +314,16 @@ def _measured_pocket(body: solids.Solid) -> tuple[models.Box, list[mech_models.L
     return box, remaining
 
 
-def _prism_box(prism: models.Prism) -> models.Box:
-    """The bounding block of a prism."""
-    return models.Box(
-        x_span=models.Span(start=min(point.x for point in prism.profile), end=max(point.x for point in prism.profile)),
-        y_span=prism.y_span,
-        z_span=models.Span(start=min(point.z for point in prism.profile), end=max(point.z for point in prism.profile)),
-    )
-
-
 def _pocket_neighbours() -> list[mech_models.Labelled]:
     pocket = controller_tray.program_header_relief()
     bosses = [boss.block for boss in powerboost.bosses()]
+    lugs = [check_support.prism_box(gusset) for gusset in powerboost.lower_lug_gussets()]
+    lugs += [check_support.cross_prism_box(lug) for lug in powerboost.lower_lugs()]
     groups = {
         "PowerBoost bosses": bosses,
+        "PowerBoost lugs and their gussets": lugs,
         "their insert holes": [check_support.cylinder_box(hole) for hole in powerboost.insert_holes()],
-        "tenons": [_prism_box(tenon) for tenon in controller_tray.tenons()],
+        "tenons": [check_support.prism_box(tenon) for tenon in controller_tray.tenons()],
         "wire window": [compartment.wire_window()],
     }
     return [
@@ -371,7 +366,7 @@ def _pocket_checks(body: solids.Solid, pcb_dir: pathlib.Path) -> list[mech_model
             constants.CHAIN_RELIEF_HALF_WIDTH,
         ),
         fit_results.smallest_at_least(
-            "programming pocket: distance to the bosses, their insert holes, the tenons and the wire window",
+            "programming pocket: distance to the PowerBoost bosses, lugs and gussets, the insert holes, the tenons and the wire window",
             _pocket_neighbours(),
             _MIN_POCKET_TO_NEIGHBOUR,
         ),

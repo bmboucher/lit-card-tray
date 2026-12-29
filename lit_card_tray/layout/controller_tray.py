@@ -7,7 +7,7 @@ faces on top, the one connector notch (-Y side), the wire window, the solder rel
 down. Straight above the programming header (J3) of the board an opening goes from
 the compartment to the top, and a pocket in the panel takes its solder joints. From the panel the deck reaches forward
 over the chamber, with the grille (``grille``), the button, the light sensor and the USB opening, and the panel carries
-the bosses of the PowerBoost (``powerboost``), two locating tenons and the two lugs of the lower joint screws.
+the bosses and lugs of the PowerBoost (``powerboost``), two locating tenons and the two lugs of the lower joint screws.
 
 The middle piece is screwed to the back piece (``controller_joint``). It has the side walls and the floor from the
 panel, the slanted wall on which the cards lean with its head under the front edge of the deck, the battery bay behind

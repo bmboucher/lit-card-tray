@@ -160,13 +160,13 @@ INSERT_OUTER_DIAMETER = 3.0;
 INSERT_PILOT_DIAMETER = 2.7;
 
 // Diameter of the insert holes whose axis is horizontal when the piece is printed: the lugs of the driver board and of
-// the controller board, the PowerBoost bosses and the upper joint bosses of the controller tray. Chosen from the insert fit
+// the controller board, the PowerBoost bosses and PowerBoost lugs and the upper joint bosses of the controller tray. Chosen from the insert fit
 // coupon printed on 2026-12-28 with the inserts measured in ``INSERT_OUTER_DIAMETER`` and ``INSERT_PILOT_DIAMETER``. An
 // installed insert is modelled as a cylinder that fills its hole: the knurls of the real insert melt into the wall.
 INSERT_HOLE_DIAMETER_HORIZONTAL = 2.9;
 
 // Diameter of the insert holes whose axis is vertical when the piece is printed: the LED board holes in the tray ribs,
-// the lower lugs of the back piece of the controller tray and the test jig spacer. Chosen from the insert fit coupon
+// the lower joint lugs of the back piece of the controller tray and the test jig spacer. Chosen from the insert fit coupon
 // printed on 2026-12-28 with the inserts measured in ``INSERT_OUTER_DIAMETER`` and ``INSERT_PILOT_DIAMETER``. An installed
 // insert is modelled as a cylinder that fills its hole: the knurls of the real insert melt into the wall.
 INSERT_HOLE_DIAMETER_VERTICAL = 2.8;
@@ -773,6 +773,43 @@ POWERBOOST_HOLE_DIAMETER = 2.5;
 // Board (x, y) of the two mounting holes.
 POWERBOOST_HOLES = [[2.54, 2.54], [2.54, 20.32]];
 
+// Board (x, y) of the two shield leg holes of the USB-A footprint, which hold the lower end of the board with screws:
+// plated, 2.9 mm pads, on no net. From Adafruit's Eagle board file of the PowerBoost 1000C Rev B.
+POWERBOOST_SHIELD_HOLES = [[33.909, 5.1775], [33.909, 18.3175]];
+
+// Drill of the two shield leg holes, which an M2 screw passes. From Adafruit's Eagle board file of the PowerBoost 1000C
+// Rev B.
+POWERBOOST_SHIELD_HOLE_DIAMETER = 2.3;
+
+// Board (x, y) of the four pin holes of the USB-A footprint (5V, D-, D+, GND), whose solder joints may stand out of the
+// back face beside the lower screws. From Adafruit's Eagle board file of the PowerBoost 1000C Rev B.
+POWERBOOST_USB_A_PIN_PADS = [[31.199, 8.2475], [31.199, 10.7475], [31.199, 12.7475], [31.199, 15.2475]];
+
+// Board (x, y) of the two pads of the terminal block footprint (5V, GND), between the two shield leg holes. From
+// Adafruit's Eagle board file of the PowerBoost 1000C Rev B.
+POWERBOOST_TERMINAL_PADS = [[33.909, 10.0475], [33.909, 13.5475]];
+
+// Board (x, y) of the eight pads of the header along the edge at y = 0 (pin 7 GND, pin 8 5V are the last two). From
+// Adafruit's Eagle board file of the PowerBoost 1000C Rev B.
+POWERBOOST_HEADER_PADS = [
+    [12.827, 1.27],
+    [15.367, 1.27],
+    [17.907, 1.27],
+    [20.447, 1.27],
+    [22.987, 1.27],
+    [25.527, 1.27],
+    [28.067, 1.27],
+    [30.607, 1.27]
+];
+
+// Room round the axis of a through-hole pad for its solder joint and wire on the back face of the PowerBoost. The pad
+// positions it is used with are from Adafruit's Eagle board file of the PowerBoost 1000C Rev B.
+POWERBOOST_BACK_JOINT_RADIUS = 1.1;
+
+// How far such a solder joint stands out of the back face of the PowerBoost, taken as for the joints of the other
+// boards.
+POWERBOOST_BACK_JOINT_LENGTH = 2.0;
+
 // Board y of the middle of the micro-B connector, which is flush with the edge at x = 0.
 POWERBOOST_USB_CENTER_Y = 11.43;
 
@@ -791,8 +828,10 @@ POWERBOOST_INDUCTOR_CENTER = [24.4, 15.9];
 // Inductor: size along board x and y, and height.
 POWERBOOST_INDUCTOR_SIZE = [5.0, 5.0, 4.5];
 
-// Board x span and y span of the block that stands for all other parts.
-POWERBOOST_PARTS_AREA = [[5.6, 34.0], [3.0, 19.0]];
+// Board x span and y span of the block that stands for all other parts. It ends at x = 30: the USB-A socket and the
+// terminal block are not fitted, so nothing on the component face stands beyond x = 29.45 inside this y span, and the heads
+// of the two lower screws lie there.
+POWERBOOST_PARTS_AREA = [[5.6, 30.0], [3.0, 19.0]];
 
 // Height of that block.
 POWERBOOST_PARTS_HEIGHT = 3.0;
@@ -803,12 +842,23 @@ CONTROLLER_POWERBOOST_ROW_Y = 6.5;
 // Row-frame Z of the edge of the PowerBoost with the micro-B connector.
 CONTROLLER_POWERBOOST_TOP_Z = 50.1;
 
-// Height of the two bosses of the PowerBoost in front of the compartment wall: room for solder tails, and the depth of
-// the insert holes, which therefore end at the face of the wall and leave the compartment wall whole.
+// Height of the two bosses and the two lugs of the PowerBoost in front of the compartment wall: room for solder tails,
+// and the depth of the insert holes, which therefore end at the face of the wall and leave the compartment wall whole.
 CONTROLLER_POWERBOOST_STANDOFF = 3.2;
 
 // Half the size in Y and Z of a boss of the PowerBoost round its hole.
 CONTROLLER_BOSS_HALF_SIZE = 3.2;
+
+// Half the width in Y of a PowerBoost lug, and how far it reaches below the axis of its hole: 1.5 mm of wall
+// beside and below the insert hole.
+CONTROLLER_POWERBOOST_LUG_HALF_SIZE = 2.95;
+
+// Height of the flat ridge of a PowerBoost lug above the axis of its hole. Its two shoulders fall from the ridge to its sides
+// at 45 degrees, away from the solder joints of the pads beside it.
+CONTROLLER_POWERBOOST_LUG_TOP_HEIGHT = 2.8;
+
+// Half the width in Y of that ridge, and of the 45 degree gusset over it.
+CONTROLLER_POWERBOOST_LUG_RIDGE_HALF_WIDTH = 0.8;
 
 // Size (along X, along Y) of the plastic sheath of the micro-B plug, measured on the reference cable: a rectangle with
 // two semicircular ends.
@@ -2561,16 +2611,52 @@ CONTROLLER_PLUG_BOX = [[16.35, 22.35], [17.93, 25.93], [35.43, 43.43]];
 // Controller tray: the bosses of the PowerBoost, up to the deck.
 CONTROLLER_BOSSES = [[[11.55, 14.75], [-5.59, 0.81], [44.36, 53.0]], [[11.55, 14.75], [12.19, 18.59], [44.36, 53.0]]];
 
-// Controller tray: the insert holes in the bosses, as rods along X.
-CONTROLLER_BOSS_INSERT_HOLES = [
-    [[11.55, -2.39, 47.56], [14.75, -2.39, 47.56], 2.9],
-    [[11.55, 15.39, 47.56], [14.75, 15.39, 47.56], 2.9]
+// Controller tray: the PowerBoost lugs, each [outline (Y, Z), X span].
+CONTROLLER_POWERBOOST_LUGS = [
+    [
+        [
+            [-2.7025, 13.241],
+            [3.1975, 13.241],
+            [3.1975, 16.841],
+            [1.0475, 18.991],
+            [-0.5525, 18.991],
+            [-2.7025, 16.841]
+        ],
+        [11.55, 14.75]
+    ],
+    [
+        [
+            [10.4375, 13.241],
+            [16.3375, 13.241],
+            [16.3375, 16.841],
+            [14.1875, 18.991],
+            [12.5875, 18.991],
+            [10.4375, 16.841]
+        ],
+        [11.55, 14.75]
+    ]
 ];
 
-// PowerBoost: the inserts in its bosses, as rods along X (display model).
+// Controller tray: the 45 degree gussets over those lugs, each [outline (X, Z), Y span].
+CONTROLLER_POWERBOOST_LUG_GUSSETS = [
+    [[[11.55, 18.991], [14.75, 18.991], [11.55, 22.191]], [-0.5525, 1.0475]],
+    [[[11.55, 18.991], [14.75, 18.991], [11.55, 22.191]], [12.5875, 14.1875]]
+];
+
+// Controller tray: the insert holes in the bosses and lugs of the PowerBoost, as rods along X.
+CONTROLLER_BOSS_INSERT_HOLES = [
+    [[11.55, -2.39, 47.56], [14.75, -2.39, 47.56], 2.9],
+    [[11.55, 15.39, 47.56], [14.75, 15.39, 47.56], 2.9],
+    [[11.55, 0.2475, 16.191], [14.75, 0.2475, 16.191], 2.9],
+    [[11.55, 13.3875, 16.191], [14.75, 13.3875, 16.191], 2.9]
+];
+
+// PowerBoost: the inserts in its bosses and lugs, as rods along X (display model).
 CONTROLLER_BOSS_INSERTS = [
     [[11.75, -2.39, 47.56], [14.75, -2.39, 47.56], 2.9],
-    [[11.75, 15.39, 47.56], [14.75, 15.39, 47.56], 2.9]
+    [[11.75, 15.39, 47.56], [14.75, 15.39, 47.56], 2.9],
+    [[11.75, 0.2475, 16.191], [14.75, 0.2475, 16.191], 2.9],
+    [[11.75, 13.3875, 16.191], [14.75, 13.3875, 16.191], 2.9]
 ];
 
 // Controller tray: the inserts of the joint, as rods along X (display model).
@@ -2601,7 +2687,9 @@ POWERBOOST_PLATE_BOX = [[14.75, 16.35], [-4.93, 17.93], [14.03, 50.1]];
 // PowerBoost: the holes of its board, as rods along X.
 POWERBOOST_PLATE_HOLES = [
     [[14.75, -2.39, 47.56], [16.35, -2.39, 47.56], 2.5],
-    [[14.75, 15.39, 47.56], [16.35, 15.39, 47.56], 2.5]
+    [[14.75, 15.39, 47.56], [16.35, 15.39, 47.56], 2.5],
+    [[14.75, 0.2475, 16.191], [16.35, 0.2475, 16.191], 2.3],
+    [[14.75, 13.3875, 16.191], [16.35, 13.3875, 16.191], 2.3]
 ];
 
 // PowerBoost: its parts (display model).
@@ -2609,15 +2697,37 @@ POWERBOOST_COMPONENT_BOXES = [
     [[16.35, 19.35], [2.75, 10.25], [44.5, 50.1]],
     [[16.35, 22.35], [10.57, 17.93], [35.43, 43.43]],
     [[16.35, 20.85], [8.47, 13.47], [23.2, 28.2]],
-    [[16.35, 19.35], [-1.93, 14.07], [16.1, 44.5]]
+    [[16.35, 19.35], [-1.93, 14.07], [20.1, 44.5]]
 ];
 
-// PowerBoost: the shafts and heads of its two screws, as rods along X.
+// PowerBoost: the shafts and heads of its four screws, as rods along X.
 POWERBOOST_SCREW_RODS = [
     [[12.35, -2.39, 47.56], [16.35, -2.39, 47.56], 2.0],
     [[12.35, 15.39, 47.56], [16.35, 15.39, 47.56], 2.0],
+    [[12.35, 0.2475, 16.191], [16.35, 0.2475, 16.191], 2.0],
+    [[12.35, 13.3875, 16.191], [16.35, 13.3875, 16.191], 2.0],
     [[16.35, -2.39, 47.56], [17.95, -2.39, 47.56], 4.0],
-    [[16.35, 15.39, 47.56], [17.95, 15.39, 47.56], 4.0]
+    [[16.35, 15.39, 47.56], [17.95, 15.39, 47.56], 4.0],
+    [[16.35, 0.2475, 16.191], [17.95, 0.2475, 16.191], 4.0],
+    [[16.35, 13.3875, 16.191], [17.95, 13.3875, 16.191], 4.0]
+];
+
+// PowerBoost: the room for the solder joints on its back, as rods along X.
+POWERBOOST_JOINT_RODS = [
+    [[12.75, 3.3175, 18.901], [14.75, 3.3175, 18.901], 2.2],
+    [[12.75, 5.8175, 18.901], [14.75, 5.8175, 18.901], 2.2],
+    [[12.75, 7.8175, 18.901], [14.75, 7.8175, 18.901], 2.2],
+    [[12.75, 10.3175, 18.901], [14.75, 10.3175, 18.901], 2.2],
+    [[12.75, 5.1175, 16.191], [14.75, 5.1175, 16.191], 2.2],
+    [[12.75, 8.6175, 16.191], [14.75, 8.6175, 16.191], 2.2],
+    [[12.75, -3.66, 37.273], [14.75, -3.66, 37.273], 2.2],
+    [[12.75, -3.66, 34.733], [14.75, -3.66, 34.733], 2.2],
+    [[12.75, -3.66, 32.193], [14.75, -3.66, 32.193], 2.2],
+    [[12.75, -3.66, 29.653], [14.75, -3.66, 29.653], 2.2],
+    [[12.75, -3.66, 27.113], [14.75, -3.66, 27.113], 2.2],
+    [[12.75, -3.66, 24.573], [14.75, -3.66, 24.573], 2.2],
+    [[12.75, -3.66, 22.033], [14.75, -3.66, 22.033], 2.2],
+    [[12.75, -3.66, 19.493], [14.75, -3.66, 19.493], 2.2]
 ];
 
 // Controller board parts from pcb/controller_board/placement.json: [reference, centre x, centre y, size x, size y, height] (driver board frame).

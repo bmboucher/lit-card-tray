@@ -51,6 +51,24 @@ def cylinder_box(cylinder: models.Cylinder) -> models.Box:
     )
 
 
+def prism_box(prism: models.Prism) -> models.Box:
+    """The block that bounds a prism of an (X, Z) outline."""
+    along = [point.x for point in prism.profile]
+    up = [point.z for point in prism.profile]
+    return models.Box(
+        x_span=models.Span(start=min(along), end=max(along)), y_span=prism.y_span, z_span=models.Span(start=min(up), end=max(up))
+    )
+
+
+def cross_prism_box(prism: models.CrossPrism) -> models.Box:
+    """The block that bounds a prism of a (Y, Z) outline."""
+    across = [point.row_y for point in prism.profile]
+    up = [point.row_z for point in prism.profile]
+    return models.Box(
+        x_span=prism.x_span, y_span=models.Span(start=min(across), end=max(across)), z_span=models.Span(start=min(up), end=max(up))
+    )
+
+
 ###### PRIVATE ######
 
 

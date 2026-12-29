@@ -11,8 +11,9 @@
 //          controller_components, controller_header, controller_joints, controller_inserts, controller_screws,
 //          controller_button, controller_sensor, controller_battery, controller_battery_lead, controller_battery_plug,
 //          controller_powerboost, controller_powerboost_parts, controller_powerboost_screws,
-//          controller_powerboost_inserts, controller_joint_inserts, controller_joint_screws,
-//          controller_lower_joint_inserts, controller_lower_joint_screws, controller_program_socket
+//          controller_powerboost_inserts, controller_powerboost_joints, controller_joint_inserts,
+//          controller_joint_screws, controller_lower_joint_inserts, controller_lower_joint_screws,
+//          controller_program_socket
 
 include <dimensions.scad>
 include <lib/colors.scad>
@@ -46,6 +47,7 @@ selected("controller_powerboost_parts") color(DRIVER_COMPONENT_COLOR)
 selected("controller_powerboost_screws") color(SCREW_COLOR) for (screw_part = POWERBOOST_SCREW_RODS) rod(screw_part);
 selected("controller_powerboost_inserts") color(INSERT_COLOR)
     for (insert = CONTROLLER_BOSS_INSERTS) tube(insert, SCREW_DIAMETER);
+selected("controller_powerboost_joints") color(JOINT_COLOR) for (joint = POWERBOOST_JOINT_RODS) rod(joint);
 selected("controller_joint_inserts") color(INSERT_COLOR)
     for (insert = CONTROLLER_JOINT_INSERTS) tube(insert, SCREW_DIAMETER);
 selected("controller_joint_screws") color(SCREW_COLOR) for (screw_part = CONTROLLER_JOINT_SCREWS) rod(screw_part);
@@ -80,7 +82,7 @@ module controller_battery_lead() {
         }
 }
 
-// The board of the PowerBoost with its two mounting holes.
+// The board of the PowerBoost with its four screw holes.
 module powerboost_plate() {
     difference() {
         box_of(POWERBOOST_PLATE_BOX);

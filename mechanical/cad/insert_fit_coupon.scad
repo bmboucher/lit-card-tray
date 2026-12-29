@@ -5,10 +5,10 @@
 // Test print for choosing the diameter of the heat-set insert holes. It is sized for M2 inserts of
 // 3 mm over the knurls, a 2.7 mm smooth pilot end and 3 mm length.
 // Each column has one diameter, engraved on top, in four holes:
-//   - horizontal, in the front face: as in the lugs of the driver and controller boards and in the bosses of the
-//     controller tray;
+//   - horizontal, in the front face: as in the lugs of the driver and controller boards and in the bosses and
+//     PowerBoost lugs of the controller tray;
 //   - opening upward, in the top face: as the pocket floor holes of the test jig spacer and the two holes in the
-//     lower lugs of the controller tray's back piece, which is printed deck down;
+//     lower joint lugs of the controller tray's back piece, which is printed deck down;
 //   - opening downward on the bed: as the underside holes of the test jig spacer;
 //   - opening downward in the underside of the raised shelf, over support: as the holes under the LED boards in the
 //     ribs of the tray.

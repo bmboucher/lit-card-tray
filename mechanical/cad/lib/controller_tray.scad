@@ -3,7 +3,7 @@
 // The back piece is the back end of the regular tray up to the front face of the compartment wall: the compartment
 // under a flat ceiling of its own, lugs with their 45 degree faces on top, one connector notch with a sloped bottom,
 // the wire window, the solder reliefs and the rails beside the compartment. In front of that wall it has the deck and
-// its grille, the bosses of the PowerBoost, two locating tenons and the lugs of the two lower joint screws; through it
+// its grille, the two PowerBoost bosses and two PowerBoost lugs, two locating tenons and the two lower joint lugs; through it
 // the holes of the two upper joint screws, the opening above the board's programming header and the pocket behind its
 // solder joints. It is printed deck down.
 //
@@ -31,6 +31,7 @@ module controller_tray_back_body() {
             }
             controller_deck();
             controller_bosses();
+            controller_powerboost_lugs();
             controller_tenons();
             controller_lower_joint_lugs();
         }
@@ -144,6 +145,14 @@ module controller_bosses() {
         box_of(boss);
 }
 
+// The two PowerBoost lugs on the compartment wall, each with a 45 degree gusset over its ridge.
+module controller_powerboost_lugs() {
+    for (lug = CONTROLLER_POWERBOOST_LUGS)
+        cross_prism(lug[0], lug[1]);
+    for (gusset = CONTROLLER_POWERBOOST_LUG_GUSSETS)
+        profile_prism(gusset[0], gusset[1][0], gusset[1][1]);
+}
+
 // The two locating tenons on the compartment wall, their upper ends cut back at 45 degrees.
 module controller_tenons() {
     for (tenon = CONTROLLER_TENONS)
@@ -156,8 +165,8 @@ module controller_lower_joint_lugs() {
         profile_prism(lug[0], lug[1][0], lug[1][1]);
 }
 
-// What is cut from the back piece after it is assembled: the insert holes of the PowerBoost bosses and of the lower
-// lugs, the opening above the programming header, the pocket behind its solder joints and the holes of the upper joint
+// What is cut from the back piece after it is assembled: the insert holes of the PowerBoost bosses and lugs and of the
+// lower joint lugs, the opening above the programming header, the pocket behind its solder joints and the holes of the upper joint
 // screws.
 module controller_back_cutters() {
     for (hole = CONTROLLER_BOSS_INSERT_HOLES)

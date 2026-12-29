@@ -281,10 +281,10 @@ def _check_lower_joint() -> list[str]:
          controller_joint.lower_head_above_floor(), _MIN_LOWER_HEAD_ABOVE_FLOOR),
         ("shaft of a lower joint screw short of the end of its insert hole (SCREW_LENGTH)",
          hole.z_span.end - controller_joint.lower_screw_shafts()[0].z_span.end, 0.0),
-        ("wall of a lower lug beside its insert hole (CONTROLLER_LOWER_JOINT_LUG_HALF_WIDTH)", half - insert_radius, _MIN_LOWER_LUG_WALL),
-        ("wall of a lower lug beyond its insert hole (CONTROLLER_LOWER_JOINT_LUG_LENGTH)",
+        ("wall of a lower joint lug beside its insert hole (CONTROLLER_LOWER_JOINT_LUG_HALF_WIDTH)", half - insert_radius, _MIN_LOWER_LUG_WALL),
+        ("wall of a lower joint lug beyond its insert hole (CONTROLLER_LOWER_JOINT_LUG_LENGTH)",
          length - offset - insert_radius, _MIN_LOWER_LUG_WALL),
-        ("lower lug over the end of its insert hole (CONTROLLER_LOWER_JOINT_LUG_TIP_HEIGHT)", over_edge - hole.z_span.end, _MIN_BEYOND_INSERT_HOLE),
+        ("lower joint lug over the end of its insert hole (CONTROLLER_LOWER_JOINT_LUG_TIP_HEIGHT)", over_edge - hole.z_span.end, _MIN_BEYOND_INSERT_HOLE),
         ("pad beside the head recess of a lower joint screw (CONTROLLER_LOWER_JOINT_LUG_HALF_WIDTH)",
          half - recess_radius, _MIN_LOWER_PAD_ROUND_RECESS),
         ("pad beyond the head recess of a lower joint screw (CONTROLLER_LOWER_JOINT_LUG_LENGTH)",
@@ -300,12 +300,12 @@ def _check_lower_lug_neighbours() -> list[str]:
     parts_end = max(parts_end, powerboost.plate_box().y_span.end)
     board_hole_edge = max(hole.y_span.start - hole.radius for hole in compartment.driver_screw_holes() if hole.z_span.start < controller_tray.ceiling_z() / 2)
     found = check_support.at_least(
-        "lower lug beside the PowerBoost parts (CONTROLLER_LOWER_JOINT_SCREW_Y)",
+        "lower joint lug beside the PowerBoost parts (CONTROLLER_LOWER_JOINT_SCREW_Y)",
         screw_y - half - parts_end,
         _MIN_LOWER_LUG_TO_POWERBOOST,
     )
     found += check_support.at_least(
-        "lower lug short of the insert hole of a lower lug of the board (CONTROLLER_LOWER_JOINT_SCREW_Y)",
+        "lower joint lug short of the insert hole of a lower lug of the board (CONTROLLER_LOWER_JOINT_SCREW_Y)",
         board_hole_edge - (screw_y + half),
         _MIN_LOWER_LUG_TO_BOARD_HOLE,
     )

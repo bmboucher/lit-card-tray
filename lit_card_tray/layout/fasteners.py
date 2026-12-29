@@ -63,7 +63,8 @@ def fasteners() -> list[models.Fastener]:
 
 
 def powerboost_fasteners() -> list[models.Fastener]:
-    """The two fasteners of the PowerBoost in the controller tray: inserts in its bosses, screws from the front."""
+    """The four fasteners of the PowerBoost in the controller tray: inserts in its bosses and lugs, screws from the front,
+    the upper two first."""
     return [
         models.Fastener(purpose=models.FastenerPurpose.POWERBOOST, board=None, hole=hole, insert=insert, shaft=shaft, head=head)
         for hole, insert, shaft, head in zip(

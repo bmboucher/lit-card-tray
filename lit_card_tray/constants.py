@@ -196,13 +196,13 @@ INSERT_PILOT_DIAMETER: float = 2.7
 
 INSERT_HOLE_DIAMETER_HORIZONTAL: float = 2.9
 """Diameter of the insert holes whose axis is horizontal when the piece is printed: the lugs of the driver board and of
-the controller board, the PowerBoost bosses and the upper joint bosses of the controller tray. Chosen from the insert fit
+the controller board, the PowerBoost bosses and PowerBoost lugs and the upper joint bosses of the controller tray. Chosen from the insert fit
 coupon printed on 2026-12-28 with the inserts measured in ``INSERT_OUTER_DIAMETER`` and ``INSERT_PILOT_DIAMETER``. An
 installed insert is modelled as a cylinder that fills its hole: the knurls of the real insert melt into the wall."""
 
 INSERT_HOLE_DIAMETER_VERTICAL: float = 2.8
 """Diameter of the insert holes whose axis is vertical when the piece is printed: the LED board holes in the tray ribs,
-the lower lugs of the back piece of the controller tray and the test jig spacer. Chosen from the insert fit coupon
+the lower joint lugs of the back piece of the controller tray and the test jig spacer. Chosen from the insert fit coupon
 printed on 2026-12-28 with the inserts measured in ``INSERT_OUTER_DIAMETER`` and ``INSERT_PILOT_DIAMETER``. An installed
 insert is modelled as a cylinder that fills its hole: the knurls of the real insert melt into the wall."""
 
@@ -882,6 +882,39 @@ POWERBOOST_HOLE_DIAMETER: float = 2.5
 POWERBOOST_HOLES: tuple[tuple[float, float], ...] = ((2.54, 2.54), (2.54, 20.32))
 """Board (x, y) of the two mounting holes."""
 
+POWERBOOST_SHIELD_HOLES: tuple[tuple[float, float], ...] = ((33.909, 5.1775), (33.909, 18.3175))
+"""Board (x, y) of the two shield leg holes of the USB-A footprint, which hold the lower end of the board with screws:
+plated, 2.9 mm pads, on no net. From Adafruit's Eagle board file of the PowerBoost 1000C Rev B."""
+
+POWERBOOST_SHIELD_HOLE_DIAMETER: float = 2.3
+"""Drill of the two shield leg holes, which an M2 screw passes. From Adafruit's Eagle board file of the PowerBoost 1000C
+Rev B."""
+
+POWERBOOST_USB_A_PIN_PADS: tuple[tuple[float, float], ...] = (
+    (31.199, 8.2475),
+    (31.199, 10.7475),
+    (31.199, 12.7475),
+    (31.199, 15.2475),
+)
+"""Board (x, y) of the four pin holes of the USB-A footprint (5V, D-, D+, GND), whose solder joints may stand out of the
+back face beside the lower screws. From Adafruit's Eagle board file of the PowerBoost 1000C Rev B."""
+
+POWERBOOST_TERMINAL_PADS: tuple[tuple[float, float], ...] = ((33.909, 10.0475), (33.909, 13.5475))
+"""Board (x, y) of the two pads of the terminal block footprint (5V, GND), between the two shield leg holes. From
+Adafruit's Eagle board file of the PowerBoost 1000C Rev B."""
+
+POWERBOOST_HEADER_PADS: tuple[tuple[float, float], ...] = tuple((12.827 + 2.54 * index, 1.27) for index in range(8))
+"""Board (x, y) of the eight pads of the header along the edge at y = 0 (pin 7 GND, pin 8 5V are the last two). From
+Adafruit's Eagle board file of the PowerBoost 1000C Rev B."""
+
+POWERBOOST_BACK_JOINT_RADIUS: float = 1.1
+"""Room round the axis of a through-hole pad for its solder joint and wire on the back face of the PowerBoost. The pad
+positions it is used with are from Adafruit's Eagle board file of the PowerBoost 1000C Rev B."""
+
+POWERBOOST_BACK_JOINT_LENGTH: float = 2.0
+"""How far such a solder joint stands out of the back face of the PowerBoost, taken as for the joints of the other
+boards."""
+
 POWERBOOST_USB_CENTER_Y: float = 11.43
 """Board y of the middle of the micro-B connector, which is flush with the edge at x = 0."""
 
@@ -900,8 +933,10 @@ POWERBOOST_INDUCTOR_CENTER: tuple[float, float] = (24.4, 15.9)
 POWERBOOST_INDUCTOR_SIZE: tuple[float, float, float] = (5.0, 5.0, 4.5)
 """Inductor: size along board x and y, and height."""
 
-POWERBOOST_PARTS_AREA: tuple[tuple[float, float], tuple[float, float]] = ((5.6, 34.0), (3.0, 19.0))
-"""Board x span and y span of the block that stands for all other parts."""
+POWERBOOST_PARTS_AREA: tuple[tuple[float, float], tuple[float, float]] = ((5.6, 30.0), (3.0, 19.0))
+"""Board x span and y span of the block that stands for all other parts. It ends at x = 30: the USB-A socket and the
+terminal block are not fitted, so nothing on the component face stands beyond x = 29.45 inside this y span, and the heads
+of the two lower screws lie there."""
 
 POWERBOOST_PARTS_HEIGHT: float = 3.0
 """Height of that block."""
@@ -913,11 +948,22 @@ CONTROLLER_POWERBOOST_TOP_Z: float = 50.1
 """Row-frame Z of the edge of the PowerBoost with the micro-B connector."""
 
 CONTROLLER_POWERBOOST_STANDOFF: float = 3.2
-"""Height of the two bosses of the PowerBoost in front of the compartment wall: room for solder tails, and the depth of
-the insert holes, which therefore end at the face of the wall and leave the compartment wall whole."""
+"""Height of the two bosses and the two lugs of the PowerBoost in front of the compartment wall: room for solder tails,
+and the depth of the insert holes, which therefore end at the face of the wall and leave the compartment wall whole."""
 
 CONTROLLER_BOSS_HALF_SIZE: float = 3.2
 """Half the size in Y and Z of a boss of the PowerBoost round its hole."""
+
+CONTROLLER_POWERBOOST_LUG_HALF_SIZE: float = 2.95
+"""Half the width in Y of a PowerBoost lug, and how far it reaches below the axis of its hole: 1.5 mm of wall
+beside and below the insert hole."""
+
+CONTROLLER_POWERBOOST_LUG_TOP_HEIGHT: float = 2.8
+"""Height of the flat ridge of a PowerBoost lug above the axis of its hole. Its two shoulders fall from the ridge to its sides
+at 45 degrees, away from the solder joints of the pads beside it."""
+
+CONTROLLER_POWERBOOST_LUG_RIDGE_HALF_WIDTH: float = 0.8
+"""Half the width in Y of that ridge, and of the 45 degree gusset over it."""
 
 CONTROLLER_USB_PLUG_SHEATH_SIZE: tuple[float, float] = (5.8, 10.1)
 """Size (along X, along Y) of the plastic sheath of the micro-B plug, measured on the reference cable: a rectangle with

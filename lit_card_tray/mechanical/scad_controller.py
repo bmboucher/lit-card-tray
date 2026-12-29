@@ -295,13 +295,17 @@ def _battery_values() -> list[mech_models.DerivedValue]:
 
 def _powerboost_values() -> list[mech_models.DerivedValue]:
     bosses = [_box(boss.block) for boss in powerboost.bosses()]
+    lugs = [_cross_prism(lug) for lug in powerboost.lower_lugs()]
+    gussets = [_prism(gusset) for gusset in powerboost.lower_lug_gussets()]
     screws = [_rod(item) for item in (*powerboost.screw_shafts(), *powerboost.screw_heads())]
     joint_screws = [_rod(item) for item in (*controller_joint.screw_shafts(), *controller_joint.screw_heads())]
     lower_screws = [_rod(item) for item in (*controller_joint.lower_screw_shafts(), *controller_joint.lower_screw_heads())]
     return [
         _derived("Controller tray: the bosses of the PowerBoost, up to the deck.", "CONTROLLER_BOSSES", bosses),
-        _derived("Controller tray: the insert holes in the bosses, as rods along X.", "CONTROLLER_BOSS_INSERT_HOLES", [_rod(hole) for hole in powerboost.insert_holes()]),
-        _derived("PowerBoost: the inserts in its bosses, as rods along X (display model).", "CONTROLLER_BOSS_INSERTS", [_rod(item) for item in powerboost.inserts()]),
+        _derived("Controller tray: the PowerBoost lugs, each [outline (Y, Z), X span].", "CONTROLLER_POWERBOOST_LUGS", lugs),
+        _derived("Controller tray: the 45 degree gussets over those lugs, each [outline (X, Z), Y span].", "CONTROLLER_POWERBOOST_LUG_GUSSETS", gussets),
+        _derived("Controller tray: the insert holes in the bosses and lugs of the PowerBoost, as rods along X.", "CONTROLLER_BOSS_INSERT_HOLES", [_rod(hole) for hole in powerboost.insert_holes()]),
+        _derived("PowerBoost: the inserts in its bosses and lugs, as rods along X (display model).", "CONTROLLER_BOSS_INSERTS", [_rod(item) for item in powerboost.inserts()]),
         _derived("Controller tray: the inserts of the joint, as rods along X (display model).", "CONTROLLER_JOINT_INSERTS", [_rod(item) for item in controller_joint.inserts()]),
         _derived("Controller tray: the shafts and heads of the two joint screws, as rods along X.", "CONTROLLER_JOINT_SCREWS", joint_screws),
         _derived("Controller tray: the inserts of the lower joint, as vertical rods (display model).", "CONTROLLER_LOWER_JOINT_INSERTS", [_rod(item) for item in controller_joint.lower_inserts()]),
@@ -309,7 +313,8 @@ def _powerboost_values() -> list[mech_models.DerivedValue]:
         _derived("PowerBoost: its board (display model).", "POWERBOOST_PLATE_BOX", _box(powerboost.plate_box())),
         _derived("PowerBoost: the holes of its board, as rods along X.", "POWERBOOST_PLATE_HOLES", [_rod(hole) for hole in powerboost.plate_holes()]),
         _derived("PowerBoost: its parts (display model).", "POWERBOOST_COMPONENT_BOXES", [_box(box) for box in powerboost.component_boxes()]),
-        _derived("PowerBoost: the shafts and heads of its two screws, as rods along X.", "POWERBOOST_SCREW_RODS", screws),
+        _derived("PowerBoost: the shafts and heads of its four screws, as rods along X.", "POWERBOOST_SCREW_RODS", screws),
+        _derived("PowerBoost: the room for the solder joints on its back, as rods along X.", "POWERBOOST_JOINT_RODS", [_rod(rod) for rod in powerboost.back_joints()]),
     ]
 
 

@@ -360,7 +360,7 @@ def _button_entry(button: models.Cylinder) -> solids.Solid:
 
 def _chamber_checks(model: fit_assembly.Assembly) -> list[mech_models.CheckResult]:
     """The button and the sensor's wires go into the deck of the back piece alone, as it is assembled (the button from the
-    front, above the lower lug), and in the joined tray the sensor's wires have room down to the floor and both parts stay clear of the joint bosses and the tenons."""
+    front, above the lower joint lug), and in the joined tray the sensor's wires have room down to the floor and both parts stay clear of the joint bosses and the tenons."""
     back = model.solid(controller_parts.PART_BACK_BODY)
     board = [_board_solids(model), model.solid(controller_parts.PART_JOINTS)]
     alone = solids.union([back, *board])

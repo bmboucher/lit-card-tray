@@ -1,6 +1,7 @@
 """
 The Adafruit PowerBoost 1000C in front of the panel of the controller tray, in the tray's row frame: the board and its
-parts, the two bosses with inserts that carry it, its screws, and the obround USB opening in the deck over it.
+parts, the two upper bosses and the two lugs below them with inserts that carry it, its screws, the room for the solder joints
+on its back, and the obround USB opening in the deck over it.
 
 The board stands upright with its micro-B connector up and its components toward +X, so board x runs downward and board
 y toward +Y.
@@ -40,8 +41,27 @@ def plate_box() -> models.Box:
 
 
 def plate_holes() -> list[models.Cylinder]:
-    """The two mounting holes through the board."""
-    return [_screw_axis(constants.POWERBOOST_HOLE_DIAMETER, plate_box().x_span, hole) for hole in constants.POWERBOOST_HOLES]
+    """The holes through the board that take screws: the two mounting holes, then the two shield leg holes."""
+    x_span = plate_box().x_span
+    upper = [_screw_axis(constants.POWERBOOST_HOLE_DIAMETER, x_span, hole) for hole in constants.POWERBOOST_HOLES]
+    lower = [_screw_axis(constants.POWERBOOST_SHIELD_HOLE_DIAMETER, x_span, hole) for hole in constants.POWERBOOST_SHIELD_HOLES]
+    return upper + lower
+
+
+def screw_holes() -> list[tuple[float, float]]:
+    """Board (x, y) of the four holes with screws, the upper two first."""
+    return [*constants.POWERBOOST_HOLES, *constants.POWERBOOST_SHIELD_HOLES]
+
+
+def back_joint_pads() -> list[tuple[float, float]]:
+    """Board (x, y) of every through-hole pad near the lower screws whose solder joint may stand out of the back face."""
+    return [*constants.POWERBOOST_USB_A_PIN_PADS, *constants.POWERBOOST_TERMINAL_PADS, *constants.POWERBOOST_HEADER_PADS]
+
+
+def back_joints() -> list[models.Cylinder]:
+    """The room for those solder joints: one rod along X behind the board for each pad."""
+    span = models.Span(start=back_x() - constants.POWERBOOST_BACK_JOINT_LENGTH, end=back_x())
+    return [_screw_axis(2 * constants.POWERBOOST_BACK_JOINT_RADIUS, span, pad) for pad in back_joint_pads()]
 
 
 def usb_box() -> models.Box:
@@ -92,16 +112,53 @@ def bosses() -> list[models.Lug]:
     return result
 
 
+def lower_lugs() -> list[models.CrossPrism]:
+    """The two PowerBoost lugs on the compartment wall at the shield leg holes, as (Y, Z) outlines from the wall to the back
+    face of the board, the -Y one first: 1.5 mm of wall beside and below the insert hole, and on the side toward the deck
+    two 45 degree shoulders that leave room for the solder joints and meet a flat ridge."""
+    half = constants.CONTROLLER_POWERBOOST_LUG_HALF_SIZE
+    ridge = constants.CONTROLLER_POWERBOOST_LUG_RIDGE_HALF_WIDTH
+    top = constants.CONTROLLER_POWERBOOST_LUG_TOP_HEIGHT
+    shoulder = top - (half - ridge)
+    outline = [(-half, -half), (half, -half), (half, shoulder), (ridge, top), (-ridge, top), (-half, shoulder)]
+    x_span = models.Span(start=compartment.compartment_wall_span().end, end=back_x())
+    return [
+        models.CrossPrism(
+            profile=[models.CrossPoint(row_y=row_y(board_y) + across, row_z=row_z(board_x) + up) for across, up in outline],
+            x_span=x_span,
+        )
+        for board_x, board_y in constants.POWERBOOST_SHIELD_HOLES
+    ]
+
+
+def lower_lug_gussets() -> list[models.Prism]:
+    """The 45 degree gussets over the ridges of the PowerBoost lugs, the -Y one first, so that the lugs print without support
+    in the deck down print."""
+    wall, face = compartment.compartment_wall_span().end, back_x()
+    ridge = constants.CONTROLLER_POWERBOOST_LUG_RIDGE_HALF_WIDTH
+    result: list[models.Prism] = []
+    for board_x, board_y in constants.POWERBOOST_SHIELD_HOLES:
+        top = row_z(board_x) + constants.CONTROLLER_POWERBOOST_LUG_TOP_HEIGHT
+        profile = [
+            models.ProfilePoint(x=wall, z=top),
+            models.ProfilePoint(x=face, z=top),
+            models.ProfilePoint(x=wall, z=top + constants.CONTROLLER_POWERBOOST_STANDOFF),
+        ]
+        y_span = models.Span(start=row_y(board_y) - ridge, end=row_y(board_y) + ridge)
+        result.append(models.Prism(profile=profile, y_span=y_span))
+    return result
+
+
 def insert_holes() -> list[models.Cylinder]:
-    """The holes for the heat-set inserts in the bosses, from the boss faces to the panel."""
+    """The holes for the heat-set inserts, from the faces of the bosses and lugs to the panel, the upper two first."""
     span = models.Span(start=back_x() - constants.LED_INSERT_HOLE_DEPTH, end=back_x())
-    return [_screw_axis(constants.INSERT_HOLE_DIAMETER_HORIZONTAL, span, hole) for hole in constants.POWERBOOST_HOLES]
+    return [_screw_axis(constants.INSERT_HOLE_DIAMETER_HORIZONTAL, span, hole) for hole in screw_holes()]
 
 
 def inserts() -> list[models.Cylinder]:
-    """The two installed heat-set inserts, flush with the boss faces."""
+    """The four installed heat-set inserts, flush with the faces of the bosses and lugs."""
     span = models.Span(start=back_x() - constants.INSERT_LENGTH, end=back_x())
-    return [_screw_axis(constants.INSERT_HOLE_DIAMETER_HORIZONTAL, span, hole) for hole in constants.POWERBOOST_HOLES]
+    return [_screw_axis(constants.INSERT_HOLE_DIAMETER_HORIZONTAL, span, hole) for hole in screw_holes()]
 
 
 def insert_engagement() -> float:
@@ -110,20 +167,21 @@ def insert_engagement() -> float:
 
 
 def iron_room() -> float:
-    """Room from the axes of the inserts up to the underside of the deck, for the iron that presses them (5.44)."""
+    """Room from the axes of the upper inserts, the nearer to the deck, up to the underside of the deck, for the iron that
+    presses them (5.44)."""
     return controller_tray.deck_z_span().start - max(hole.z_span.start for hole in insert_holes())
 
 
 def screw_shafts() -> list[models.Cylinder]:
-    """The shafts of the two screws, which come from +X through the board into the bosses."""
+    """The shafts of the four screws, which come from +X through the board into the bosses and lugs."""
     span = models.Span(start=front_x() - constants.SCREW_LENGTH, end=front_x())
-    return [_screw_axis(constants.SCREW_DIAMETER, span, hole) for hole in constants.POWERBOOST_HOLES]
+    return [_screw_axis(constants.SCREW_DIAMETER, span, hole) for hole in screw_holes()]
 
 
 def screw_heads() -> list[models.Cylinder]:
-    """The heads of the two screws, against the component face."""
+    """The heads of the four screws, against the component face."""
     span = models.Span(start=front_x(), end=front_x() + constants.SCREW_HEAD_HEIGHT)
-    return [_screw_axis(constants.SCREW_HEAD_DIAMETER, span, hole) for hole in constants.POWERBOOST_HOLES]
+    return [_screw_axis(constants.SCREW_HEAD_DIAMETER, span, hole) for hole in screw_holes()]
 
 
 #### Deck ####
