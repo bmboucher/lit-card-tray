@@ -119,18 +119,19 @@ The portable modules are tested on the PC with a fake screen, touch, clock and b
 
 ## Verified and not verified
 
-Measured on 2026-12-29 on a Pico 2 W with MicroPython 1.29.0, the screen and one driver board (revision B, address 0x20):
+Measured on 2026-12-29 on a Pico 2 W with MicroPython 1.29.0, the screen and one driver board (revision B, address
+0x20), with the two 4.7 kohm pull-up resistors fitted:
 
 - The display initialises, the touch controller answers at 0x38, and the loop takes 2.6 ms per tick on average (8.9 ms at
   most) with no board attached.
 - The scan finds the board. 200 cycles of writing 24 registers and reading them back, through `hardware.open_trays()`,
   gave no error and no wrong byte; a cycle took 5.6 ms. After `blank_all()` all registers read 0.
-- The program starts from the Pico's flash after the installation above.
+- The program starts from the Pico's flash after the installation above, and the owner reported that the screen looks
+  fine.
 
 Not verified:
 
-- That every button is drawn where a touch finds it, and how the animations look. Nobody has reported on the screen yet.
-- Whether the pull-up resistors were fitted in the bus test above is not recorded, so the bus with only the Pico's
-  internal pull-ups counts as untried.
+- Each button and each animation one by one: there is no record of which were tried.
+- The bus with only the Pico's internal pull-ups.
 - More than one driver board on the bus.
 - The tick time while an animation runs and a board is written every tick.
