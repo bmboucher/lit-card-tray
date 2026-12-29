@@ -4,8 +4,8 @@ Entry point: ``python -m lit_card_tray.mechanical.export`` writes every file tha
 In order: validates the layout, writes ``mechanical/cad/dimensions.scad``, exports the two printed pieces of the
 regular tray and the three of the controller tray to ``mechanical/stl/`` (each in its print frame) and every part of the
 two assemblies to ``build/mechanical/`` (cached; an export is skipped when the sources and the dimensions did not
-change). Files in ``mechanical/stl/`` and in the cache that no longer correspond to a part are removed; the STL of the
-insert fit coupon, which its own build writes there, is kept.
+change). Files in ``mechanical/stl/`` and in the cache that no longer correspond to a part are removed; the STL files of
+the insert fit coupon and of the bevel sanding jig, which their own builds write there, are kept.
 """
 
 import pathlib
@@ -13,14 +13,22 @@ import pathlib
 import trimesh
 
 from lit_card_tray import constants
+from lit_card_tray.bevel_jig import models as bevel_jig_models
 from lit_card_tray.layout import checks
 from lit_card_tray.mechanical import controller_parts, mesh_io, mesh_models, parts, paths, scad_dimensions
 
 STL_SUFFIX: str = ".stl"
 """File extension of the printable pieces."""
 
-KEPT_STL_NAMES: frozenset[str] = frozenset({f"{constants.INSERT_COUPON_NAME}{STL_SUFFIX}"})
-"""STL files in ``mechanical/stl/`` that another build writes (the insert fit coupon) and that are left alone."""
+KEPT_STL_NAMES: frozenset[str] = frozenset(
+    f"{name}{STL_SUFFIX}"
+    for name in (
+        constants.INSERT_COUPON_NAME,
+        *(f"{constants.BEVEL_JIG_NAME}_{part.value}" for part in bevel_jig_models.Part),
+    )
+)
+"""STL files in ``mechanical/stl/`` that another build writes (the insert fit coupon and the parts of the bevel sanding
+jig) and that are left alone."""
 
 KEPT_CACHE_PREFIXES: tuple[str, ...] = ("detailed_",)
 """Cached meshes with these name prefixes belong to other steps of the build and are left alone."""

@@ -7,7 +7,9 @@ version of the controller tray were test-printed to check their fit; the present
 it has been assembled, powered or ordered, and no firmware has run on hardware. The LED board (revision A), the driver
 board (revision B) and the test jig hardware are unchanged. The test jig has been ordered; it has not been assembled or
 used. The owner has received the LED boards and powered them; in that first light test, with cards in a slot of the 1.0.1
-tray, almost no light reached the top of the slot. The changed card tray and the sheets have not been made or tested.
+tray, almost no light reached the top of the slot. On 2026-12-29 the owner had ordered ten sheets of each of
+the three drawings in 3 mm clear acrylic; they have not been received. Nothing has been cut-tested, the changed card
+tray has not been printed and no sheet has been lit.
 
 - **Acrylic divider sheets.** The printed dividers and the translucent light pipes of the card tray are replaced by clear
   3 mm acrylic sheets, 63.0 x 57.2 mm finished, which stand in grooves of the side walls over the three LEDs of one slot.
@@ -17,6 +19,10 @@ tray, almost no light reached the top of the slot. The changed card tray and the
   sanded 30 degree bevel on the top edge, and two sheets with a square top and an engraved matt band of 6 or 10 mm. The
   two finishes are to be tried against each other; how well either lights the cards is an estimate. `ezdxf` is a new
   dependency.
+- **Bevel sanding jig.** A new printed jig of five parts (`bevel_jig_*.stl`, made by
+  `python -m lit_card_tray.bevel_jig.build`) for sanding the bevel on the sheets by hand: it holds a sheet at 25, 30, 35,
+  40 or 45 degrees to sandpaper on a flat plate, with a stop for the finished length and a second, 0.3 mm deeper stop for
+  the finer paper. It takes eight M2 heat-set inserts and eight M2 x 4 mm screws. It has not been printed or used.
 - **Card tray.** Two STL files in one material (`tray_back_body.stl`, `tray_front_body.stl`);
   `tray_back_light_pipes.stl` and `tray_front_light_pipes.stl` no longer exist. The cards lean 27 degrees instead of 30.
   The LED boards sit 2 mm lower (underside 2.0 mm above the box floor), after the owner measured the solder joints (at

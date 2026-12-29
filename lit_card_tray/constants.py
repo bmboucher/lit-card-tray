@@ -391,6 +391,228 @@ DIVIDER_DXF_CUT_COLOR: int = 5
 DIVIDER_DXF_ENGRAVE_COLOR: int = 8
 """AutoCAD colour index of area engraving outlines: gray."""
 
+###### BEVEL SANDING JIG ######
+# A printed jig that holds one divider sheet at a set angle to sandpaper while its top edge is bevelled. It writes its
+# own OpenSCAD source; the frames are described in lit_card_tray/bevel_jig/models.py.
+
+BEVEL_JIG_NAME: str = "bevel_jig"
+"""Prefix of every file of the bevel sanding jig."""
+
+BEVEL_JIG_CACHE_DIR: str = "bevel_jig"
+"""Folder under ``build/`` for the 3MF files that OpenSCAD exports."""
+
+BEVEL_JIG_ANGLES: tuple[float, ...] = (25.0, 30.0, 35.0, 40.0, 45.0)
+"""Angle settings of the jig: the angle of the sheet against the paper."""
+
+BEVEL_JIG_MIDDLE_ANGLE: float = 35.0
+"""Setting at which the finished tip lies directly below the pivot."""
+
+BEVEL_JIG_ANGLE_STEP: float = 5.0
+"""Difference between neighbouring settings. The pivot is at the height at which the tip meets the paper exactly one
+step to each side of ``BEVEL_JIG_MIDDLE_ANGLE``."""
+
+BEVEL_JIG_PIVOT_TIP_DISTANCE: float = 8.0
+"""Distance from the pivot axis to the finished tip of the sheet."""
+
+BEVEL_JIG_CARRIER_PROFILE: tuple[tuple[float, float], ...] = (
+    (-14.0, 0.0), (53.0, 0.0), (56.5, -3.5), (56.5, -8.0), (54.5, -10.0), (-14.0, -10.0))
+"""Side profile of the carrier, (u, v): u along the sheet from its bottom edge toward the tip, v normal to the sheet,
+0 on the reference face, positive into the sheet."""
+
+BEVEL_JIG_CARRIER_WIDTH: float = 77.2
+"""Width of the carrier across the sheet (y). It leaves the spring bar's end blocks 6.6 wide, so that 1.0 of wall
+stays on each side of their counterbores."""
+
+BEVEL_JIG_CARRIER_SIDE_GAP: float = 0.2
+"""Gap between each side face of the carrier and its cheek before the screws are tightened."""
+
+BEVEL_JIG_LEDGE_U: tuple[float, float] = (-14.0, -8.0)
+"""Span in u of the ledge on the reference face behind the stop bar."""
+
+BEVEL_JIG_LEDGE_HEIGHT: float = 5.0
+"""Height of the ledge above the reference face."""
+
+BEVEL_JIG_STOP_BAR_LENGTH: float = 60.0
+"""Length in y of the stop bars and of the ledge."""
+
+BEVEL_JIG_STOP_BAR_HEIGHT: float = 5.0
+"""Height of the stop bars above the reference face."""
+
+BEVEL_JIG_FINE_BAR_WIDTH: float = 8.0
+"""Width in u of the FINE stop bar: its front face is at u = 0."""
+
+BEVEL_JIG_COARSE_BAR_WIDTH: float = 7.7
+"""Width in u of the COARSE stop bar, which holds the sheet 0.3 further back."""
+
+BEVEL_JIG_STOP_SCREW_U: float = -4.15
+"""Position in u of the two stop bar screws."""
+
+BEVEL_JIG_STOP_SCREW_Y: float = 22.0
+"""Distance of the two stop bar screws from the centre line."""
+
+BEVEL_JIG_INDEX_INSERT: tuple[float, float] = (-5.4, -5.0)
+"""(u, v) of the index insert in each side face of the carrier."""
+
+BEVEL_JIG_SPRING_U: float = 22.0
+"""Centre of the spring bar in u."""
+
+BEVEL_JIG_SPRING_WIDTH: float = 10.0
+"""Width of the spring bar in u."""
+
+BEVEL_JIG_SPRING_SPAN: float = 64.0
+"""Distance between the inner faces of the spring bar's end blocks, which keep the sheet centred."""
+
+BEVEL_JIG_SPRING_HEIGHT: float = 6.0
+"""Height of the spring bar above the reference face."""
+
+BEVEL_JIG_SPRING_BEAM_THICKNESS: float = 2.4
+"""Thickness of the spring bar's beam."""
+
+BEVEL_JIG_SPRING_BUMP_LENGTH: float = 20.0
+"""Length in y of the bump under the beam."""
+
+BEVEL_JIG_SPRING_BUMP_HEIGHT: float = 1.2
+"""Height of the bump under the beam."""
+
+BEVEL_JIG_SPRING_BUMP_WIDTH: float = 6.0
+"""Width in u of the bump's top; its flanks are at 45 degrees."""
+
+BEVEL_JIG_SPRING_SCREW_Y: float = 35.3
+"""Distance of the two spring bar screws from the centre line."""
+
+BEVEL_JIG_SHEET_MIN_THICKNESS: float = 2.7
+"""Thinnest sheet that the spring has to hold."""
+
+BEVEL_JIG_SHEET_MAX_THICKNESS: float = 3.3
+"""Thickest sheet that the spring has to pass."""
+
+BEVEL_JIG_CHEEK_THICKNESS: float = 6.0
+"""Thickness of each cheek of the base."""
+
+BEVEL_JIG_STRIP_X: tuple[float, float] = (-95.0, 8.0)
+"""Span in x of the bottom strip of a cheek (base frame: z = 0 on the paper, x forward, pivot at x = 0)."""
+
+BEVEL_JIG_STRIP_Z: tuple[float, float] = (1.5, 12.0)
+"""Span in z of the bottom strip of a cheek: from the belly to the top of the vertical front edge."""
+
+BEVEL_JIG_TOP_CORNER_X: float = -26.0
+"""x of the front end of a cheek's flat top edge. One straight edge slopes from there down to the top of the front edge."""
+
+BEVEL_JIG_TOP_MARGIN: float = 3.2
+"""Height of the flat top edge above the index recess, before rounding up to a whole print layer."""
+
+BEVEL_JIG_FRONT_FOOT_X: tuple[float, float] = (-4.0, 8.0)
+"""Span in x of the front foot under each cheek."""
+
+BEVEL_JIG_REAR_FOOT_X: tuple[float, float] = (-95.0, -75.0)
+"""Span in x of the rear foot under each cheek."""
+
+BEVEL_JIG_CROSS_BAR_X: tuple[float, float] = (-95.0, -85.0)
+"""Span in x of the cross bar that joins the cheeks."""
+
+BEVEL_JIG_CROSS_BAR_HEIGHT: float = 8.0
+"""Height of the cross bar, whose top is flush with the tops of the cheeks."""
+
+BEVEL_JIG_CLEARANCE_HOLE_DIAMETER: float = 2.4
+"""Clearance hole of every screw."""
+
+BEVEL_JIG_COUNTERBORE_DIAMETER: float = 4.6
+"""Counterbore of every screw head, and width of the arc-shaped recess of the index screws."""
+
+BEVEL_JIG_SCREW_FLOOR: float = 1.6
+"""Material under every screw head, at the bottom of its counterbore."""
+
+BEVEL_JIG_INSERT_HOLE_DEPTH: float = LED_INSERT_HOLE_DEPTH
+"""Depth of every insert hole."""
+
+BEVEL_JIG_TEXT_SIZE: float = 3.0
+"""Size of the engraved texts."""
+
+BEVEL_JIG_TEXT_DEPTH: float = 0.4
+"""Depth of the engraved texts."""
+
+BEVEL_JIG_ANGLE_LABEL_OFFSET: float = 6.0
+"""Distance from an index hole toward the pivot of the centre of its engraved angle."""
+
+BEVEL_JIG_SCAD_EPSILON: float = 0.01
+"""Distance by which cuts and unions in the OpenSCAD source overlap."""
+
+BEVEL_JIG_TIP_HEIGHT_LIMIT: float = 0.15
+"""Largest accepted height of the finished tip above or below the paper."""
+
+BEVEL_JIG_LENGTH_LIMIT: float = 0.3
+"""Largest accepted difference of the finished length from ``DIVIDER_SHEET_LENGTH`` with the FINE bar."""
+
+BEVEL_JIG_FINE_CUT_RANGE: tuple[float, float] = (0.10, 0.25)
+"""Accepted extra depth of cut, measured normal to the paper, of the FINE bar over the COARSE bar."""
+
+BEVEL_JIG_PAPER_CLEARANCE: float = 1.5
+"""Smallest accepted height of anything but the feet and the sheet above the paper."""
+
+BEVEL_JIG_CROSS_BAR_CLEARANCE: float = 2.0
+"""Smallest accepted gap between the carrier assembly and the cross bar."""
+
+BEVEL_JIG_INDEX_WEB: float = 1.5
+"""Smallest accepted material between neighbouring index holes."""
+
+BEVEL_JIG_CHEEK_MARGIN: float = 2.5
+"""Smallest accepted material between a hole or recess of a cheek and its outline."""
+
+BEVEL_JIG_INDEX_POSITION_TOLERANCE: float = 0.05
+"""Largest accepted offset of an index hole from the insert at its setting."""
+
+BEVEL_JIG_MIN_THREAD: float = 2.0
+"""Smallest accepted length of screw thread in an insert."""
+
+BEVEL_JIG_INSERT_WALL: float = 1.0
+"""Smallest accepted plastic around an insert hole."""
+
+BEVEL_JIG_SPRING_MARGIN: float = 0.2
+"""Smallest accepted preload gap under the bump and clearance over the beam."""
+
+BEVEL_JIG_PETG_MODULUS_MPA: float = 2000.0
+"""Approximate elastic modulus of printed PETG, for the spring estimate."""
+
+BEVEL_JIG_SPRING_STRESS_LIMIT_MPA: float = 25.0
+"""Largest accepted estimated bending stress in the spring."""
+
+BEVEL_JIG_SHEET_PLAY_RANGE: tuple[float, float] = (0.3, 0.7)
+"""Accepted play of the sheet at each side between the spring blocks."""
+
+BEVEL_JIG_MIN_FOOT_WIDTH: float = 85.0
+"""Smallest accepted width over the feet."""
+
+BEVEL_JIG_TOP_CLEARANCE: float = 3.0
+"""Smallest accepted material between the index recess and the flat top edge."""
+
+BEVEL_JIG_PIVOT_MARGIN: float = 5.0
+"""Smallest accepted material around the pivot counterbore."""
+
+BEVEL_JIG_COUNTERBORE_WALL: float = 1.0
+"""Smallest accepted wall beside a counterbore."""
+
+BEVEL_JIG_RADIAL_PLAY: float = (BEVEL_JIG_CLEARANCE_HOLE_DIAMETER - SCREW_DIAMETER) / 2
+"""Play of a screw in its clearance hole. The holes in the cheeks are this much higher than the pivot and the settings, so
+that the screws rest on the bottoms of their holes, with the carrier pressed down, at the planned positions."""
+
+BEVEL_JIG_DRIVER_LENGTH: float = 40.0
+"""Length of the clear path checked outward from a screw head, for the screwdriver."""
+
+BEVEL_JIG_CONTACT_PROBE: float = 0.05
+"""How far the mesh check lowers a cheek screw's shank to show that it rests on the bottom of its hole."""
+
+BEVEL_JIG_PROBE_TOLERANCE_MM3: float = 0.002
+"""Largest accepted difference between the measured and the computed volume of a screw or insert probe."""
+
+BEVEL_JIG_PROBE_INSET: float = 0.05
+"""Distance by which a probe keeps off the faces that it must not count."""
+
+BEVEL_JIG_OVERHANG_LIMIT: float = 45.0
+"""Steepest accepted overhang of the base as it is printed, in degrees from the vertical."""
+
+BEVEL_JIG_MESH_TOLERANCE: float = 0.05
+"""Largest accepted difference between an exported mesh's bounds and the planned size."""
+
 ###### SPLIT OF THE TRAY INTO PRINTED PIECES ######
 
 SPLIT_DIVIDER_INDEX: int = 12

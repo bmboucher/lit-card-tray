@@ -20,9 +20,12 @@ Status
 This is an untested design. The owner has received the LED boards (1.6 mm) and
 powered them. In that first light test, with cards in a slot of the earlier tray,
 almost no light reached the top of the slot. The card tray was then changed to
-use the acrylic sheets described below. The changed tray and the sheets have not
-been made or tested. The owner has printed a test piece of an earlier geometry of
-the card tray. The test jig has been ordered; it has not been assembled or used.
+use the acrylic sheets described below. On 2026-12-29 the owner had ordered ten
+sheets of each of the three drawings in 3 mm clear acrylic, due in about two
+weeks; they have not been received. Nothing has been cut-tested, the changed tray
+has not been printed and no sheet has been lit. The owner has printed a test
+piece of an earlier geometry of the card tray. The test jig has been ordered; it
+has not been assembled or used.
 The back and middle piece of an earlier version of the controller tray were
 test-printed to check their fit; the present version has not been printed. The
 driver board and the controller board have not been ordered. No firmware has run
@@ -49,6 +52,9 @@ The box holds six card trays and one controller tray.
 - Laser cut: $sheets_per_row sheets per card tray, $sheets_in_box for the six card trays, plus
   spares, from the drawings in laser/ (section 2).
 - 3D print, once: the three controller_tray_*.stl files in print/stl/.
+- 3D print, once, for the sanded bevel: the five bevel_jig_*.stl files in
+  print/bevel_jig/ (section 2), with 8 M2 heat-set inserts (3.0 mm long) and
+  8 M2 x 4 mm screws.
 - Boards: 2 LED boards and 1 driver board per card tray, and 1 controller board.
 - Controller tray hardware: 12 M2 heat-set inserts (3.0 mm long) and 12 M2 x 4 mm
   screws.
@@ -112,6 +118,36 @@ pile leans on; the rear face is the face toward the lit pile.
   the bottom edge. Cover the bevel with reflective foil tape.
 - Matt band: the band is on the front face. Cover the band and the top edge with
   reflective foil tape.
+
+Bevel sanding jig (untested). It holds one sheet at 25, 30, 35, 40 or 45 degrees
+to the sandpaper and stops the cut at the finished length.
+Print the five files of print/bevel_jig/ as exported; none needs support. The
+base lies upside down, the flat tops of its sides and its cross bar on the bed.
+Each screw seat of the spring bar is a ring 1.1 mm wide that the printer bridges
+over the 4.6 mm counterbore.
+Press two inserts into each side face of the carrier and four into its flat face.
+First screw the spring bar and one stop bar (COARSE or FINE) onto the flat face.
+Then put the carrier between the two sides of the base, that face down, and fit
+two screws at the pivot and two at the wanted angle. The stop bar can be changed
+later without taking anything apart. The spring bar screws are 3.5 mm from the
+inner face of the sides: reaching them in the assembled jig needs a precision
+screwdriver with a thin shaft.
+To set the angle, remove the two screws beside the engraved angles, loosen the
+two pivot screws, tilt the carrier until the insert shows in the wanted hole,
+refit, press the carrier down and tighten all four. Press it down: the screws
+have 0.2 mm of play in their holes, and the jig is designed for the carrier at
+the bottom of that play. A carrier tightened in the middle of it stands 0.2 mm
+higher and the sheets come out up to about 0.5 mm longer, which does no harm:
+such a sheet only stands that much higher against the wall tops.
+To sand, lay wet-and-dry paper at least 100 mm wide on a flat plate and wet it.
+Slide a sheet in from the front, under the spring bar, until it meets the stop
+bar. The face against the carrier becomes the rear face, the one with the tip.
+Stroke until the front feet touch and the paper stops cutting. Sand all sheets
+with the COARSE bar and coarse paper first, then all with the FINE bar and finer
+paper. With the carrier pressed down, the expected tip is $length mm above the
+bottom edge within about 0.4 mm and the angle within about 1 degree. The feet
+ride on the paper and wear slowly; wear of the rear feet changes the angle only
+slightly, and the base can be reprinted.
 
 Fitting: remove any protective film. Slide each sheet down into its pair of
 grooves, bottom edge first, until it rests on the floor of the tray: the bevel

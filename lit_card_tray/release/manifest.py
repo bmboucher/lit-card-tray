@@ -1,6 +1,8 @@
 """The allowlist of the release: every file that may be packaged, apart from extra licence texts and the jig firmware."""
 
 from lit_card_tray import constants
+from lit_card_tray.bevel_jig import build as bevel_jig_build
+from lit_card_tray.bevel_jig import models as bevel_jig_models
 from lit_card_tray.dividers import plan
 from lit_card_tray.release import models
 
@@ -40,6 +42,7 @@ JIG_REQUIRED_FILES: tuple[str, ...] = (
 _TRAY_COMMAND = "python -m lit_card_tray.mechanical.build"
 _SPACER_COMMAND = "python -m lit_card_tray.jig.build"
 _SHEET_COMMAND = "python -m lit_card_tray.dividers.build"
+_BEVEL_JIG_COMMAND = "python -m lit_card_tray.bevel_jig.build"
 _BOARD_COMMAND = "python -m lit_card_tray.pcb.build"
 _FIRMWARE_COMMAND = "python firmware/tools/build.py"
 _CONTROLLER_FIRMWARE_COMMAND = "python firmware/controller/tools/build.py"
@@ -56,7 +59,8 @@ _JIG_BOARD_FILES = ("test_jig_gerbers.zip", "bom_digikey.csv", "fabrication_note
 def release_items() -> list[models.ReleaseItem]:
     """Every allowed file with a fixed name."""
     return [
-        *_license_items(), _changelog_item(), *_print_items(), *_sheet_items(), *_board_items(), *_firmware_items()]
+        *_license_items(), _changelog_item(), *_print_items(), *_sheet_items(), *_bevel_jig_items(), *_board_items(),
+        *_firmware_items()]
 
 
 ###### PRIVATE #######
@@ -93,6 +97,18 @@ def _sheet_items() -> list[models.ReleaseItem]:
             generator=_SHEET_COMMAND,
         )
         for drawing in plan.build_plan().drawings
+    ]
+
+
+def _bevel_jig_items() -> list[models.ReleaseItem]:
+    """The printed parts of the jig that bevels the sheets."""
+    return [
+        models.ReleaseItem(
+            source=f"mechanical/stl/{bevel_jig_build.stl_name(part)}",
+            destination=f"print/bevel_jig/{bevel_jig_build.stl_name(part)}",
+            generator=_BEVEL_JIG_COMMAND,
+        )
+        for part in bevel_jig_models.Part
     ]
 
 
