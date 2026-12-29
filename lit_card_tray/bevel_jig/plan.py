@@ -3,7 +3,7 @@
 import math
 
 from lit_card_tray import constants
-from lit_card_tray.bevel_jig import models
+from lit_card_tray.bevel_jig import geometry, models
 
 
 def build_plan() -> models.JigPlan:
@@ -29,6 +29,7 @@ def build_plan() -> models.JigPlan:
         base=_base(_top_z(index_holes)),
         index_insert=constants.BEVEL_JIG_INDEX_INSERT,
         index_holes=index_holes,
+        angle_labels=_angle_labels(index_holes),
         insert_holes=_insert_holes(pivot),
         screws=_screws(pivot),
     )
@@ -49,6 +50,19 @@ def _index_hole(pivot: models.PlanePoint, pivot_height: float, angle: float) -> 
     return models.IndexHole(angle=angle, x=x, z=z + constants.BEVEL_JIG_RADIAL_PLAY)
 
 
+def _angle_labels(index_holes: list[models.IndexHole]) -> list[models.AngleLabel]:
+    """Each number with its leader, which runs straight toward its hole's centre and ends where it meets the recess."""
+    recess = geometry.recess([(hole.x, hole.z) for hole in index_holes], constants.BEVEL_JIG_COUNTERBORE_DIAMETER / 2)
+    return [
+        models.AngleLabel(
+            angle=hole.angle, number=number, start=start, end=geometry.first_meeting(start, (hole.x, hole.z), recess)
+        )
+        for hole, number, start in zip(
+            index_holes, constants.BEVEL_JIG_ANGLE_NUMBERS, constants.BEVEL_JIG_ANGLE_LEADER_STARTS, strict=True
+        )
+    ]
+
+
 def _stop_bar(grit: models.Grit, width: float) -> models.StopBar:
     return models.StopBar(
         grit=grit,
@@ -58,6 +72,7 @@ def _stop_bar(grit: models.Grit, width: float) -> models.StopBar:
         length=constants.BEVEL_JIG_STOP_BAR_LENGTH,
         screw_u=constants.BEVEL_JIG_STOP_SCREW_U,
         screw_y=constants.BEVEL_JIG_STOP_SCREW_Y,
+        text_height=constants.BEVEL_JIG_BAR_TEXT_LAYERS * constants.PRINT_LAYER_HEIGHT,
     )
 
 

@@ -48,6 +48,8 @@ _COLORS: dict[models.Part, str] = {
     models.Part.STOP_BAR_COARSE: "#c2453d",
     models.Part.STOP_BAR_FINE: "#3f9b57",
     models.Part.SPRING_BAR: "#5b79c4",
+    models.Part.STOP_BAR_COARSE_TEXT: "#f4f1e8",
+    models.Part.STOP_BAR_FINE_TEXT: "#f4f1e8",
 }
 _CARRIER_OPACITY: float = 0.3
 """Opacity of the carrier in the assembled picture, so that the sheet and the spring bar under it can be seen."""
@@ -58,10 +60,14 @@ _NORMAL_PULL: dict[models.Part, float] = {
     models.Part.STOP_BAR_FINE: 28.0,
     models.Part.STOP_BAR_COARSE: 28.0,
     models.Part.SPRING_BAR: 28.0,
+    models.Part.STOP_BAR_COARSE_TEXT: 28.0,
+    models.Part.STOP_BAR_FINE_TEXT: 28.0,
 }
 """Distance of each part from the carrier's reference face in the exploded picture."""
 _SCREW_PULL: float = 18.0
 """Distance by which each screw is drawn back from its part in the exploded picture."""
+_BAR_SCREW_PULL: float = 8.0
+"""The same for the stop bar screws, less, so that they do not hide the word on the bar."""
 _COARSE_ASIDE: float = 24.0
 """Offset of the COARSE bar from the FINE bar against u in the exploded picture, so that neither hides the other."""
 
@@ -89,8 +95,9 @@ def render_all(plan: models.JigPlan, meshes: dict[models.Part, trimesh.Trimesh],
         _exploded_items(plan, meshes),
         (-0.55, -1.0, 0.85),
         exploded_path,
-        "Bevel sanding jig upside down, as for assembly: five printed parts (one stop bar is fitted at a time)\n"
-        "gray base, orange carrier, red COARSE bar, green FINE bar, blue spring bar, eight M2 x 4 screws",
+        "Bevel sanding jig upside down, as for assembly; the words on the bars print in a second colour\n"
+        "gray base, orange carrier, red COARSE and green FINE bar (one is fitted), blue spring bar, "
+        "eight M2 x 4 screws",
     )
     return [assembled_path, exploded_path]
 
@@ -99,7 +106,10 @@ def render_all(plan: models.JigPlan, meshes: dict[models.Part, trimesh.Trimesh],
 
 
 def _assembled_items(plan: models.JigPlan, meshes: dict[models.Part, trimesh.Trimesh]) -> list[_Item]:
-    parts = (models.Part.BASE, models.Part.CARRIER, models.Part.STOP_BAR_FINE, models.Part.SPRING_BAR)
+    parts = (
+        models.Part.BASE, models.Part.CARRIER, models.Part.STOP_BAR_FINE, models.Part.STOP_BAR_FINE_TEXT,
+        models.Part.SPRING_BAR,
+    )
     items = [
         _Item(
             mesh=assembly.placed(plan, part, meshes[part], _PICTURE_ANGLE),
@@ -126,7 +136,8 @@ def _exploded_items(plan: models.JigPlan, meshes: dict[models.Part, trimesh.Trim
         mesh.apply_translation(_pulled(plan, part))
         items.append(_Item(mesh=mesh, color=_COLORS[part]))
     for screw in plan.screws:
-        mesh = _screw(plan, screw, _PICTURE_ANGLE, _SCREW_PULL)
+        pull = _BAR_SCREW_PULL if screw.name.startswith("stop bar") else _SCREW_PULL
+        mesh = _screw(plan, screw, _PICTURE_ANGLE, pull)
         mesh.apply_translation(_pulled(plan, _screw_part(screw)))
         items.append(_Item(mesh=mesh, color=_SCREW_COLOR))
 
@@ -141,7 +152,8 @@ def _pulled(plan: models.JigPlan, part: models.Part) -> npt.NDArray[numpy.float6
     if part == models.Part.BASE:
         return numpy.zeros(3)
     along, normal = assembly.carrier_to_base(plan, _PICTURE_ANGLE)[:3, :2].T
-    aside = -_COARSE_ASIDE * along if part == models.Part.STOP_BAR_COARSE else numpy.zeros(3)
+    coarse = part in (models.Part.STOP_BAR_COARSE, models.Part.STOP_BAR_COARSE_TEXT)
+    aside = -_COARSE_ASIDE * along if coarse else numpy.zeros(3)
     return numpy.array([0.0, 0.0, -_CARRIER_LIFT]) + _NORMAL_PULL[part] * normal + aside
 
 

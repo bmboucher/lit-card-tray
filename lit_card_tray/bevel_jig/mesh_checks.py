@@ -8,7 +8,7 @@ import numpy
 import trimesh
 
 from lit_card_tray import constants
-from lit_card_tray.bevel_jig import assembly, checks, hole_checks, models, scad
+from lit_card_tray.bevel_jig import angle_checks, assembly, checks, hole_checks, label_checks, models, reference, scad
 from lit_card_tray.mechanical import solids
 
 _BELOW_PAPER: float = -0.001
@@ -18,19 +18,23 @@ _FIRST_LAYERS_Z: float = 0.1
 """Height above the bed at which the printed base is sectioned to see that its cross bar lies on the bed."""
 
 
-def check_all(plan: models.JigPlan, meshes: dict[models.Part, trimesh.Trimesh]) -> list[models.CheckResult]:
-    """Every check of the meshes."""
+def check_all(
+    plan: models.JigPlan, meshes: dict[models.Part, trimesh.Trimesh], shapes: reference.Shapes
+) -> list[models.CheckResult]:
+    """Every check of the meshes; ``shapes`` are the references of the texts."""
     return [
         check_parts(plan, meshes),
         check_assembly(plan, meshes),
         check_print_orientation(plan, meshes),
         hole_checks.check_cheek_holes(plan, meshes),
         hole_checks.check_screws_and_inserts(plan, meshes),
+        label_checks.check_labels(plan, meshes, shapes),
+        angle_checks.check_angle_labels(plan, meshes, shapes),
     ]
 
 
 def expected_bounds(plan: models.JigPlan, part: models.Part) -> models.Box:
-    """Bounding box of a part in its print frame."""
+    """Bounding box of a part in its print frame; not for the words, whose size depends on the font."""
     base, spring = plan.base, plan.spring
     if part == models.Part.BASE:
         half = base.outer_width / 2
@@ -45,17 +49,23 @@ def expected_bounds(plan: models.JigPlan, part: models.Part) -> models.Box:
         us = [u for u, _ in plan.carrier_profile]
         half = plan.carrier_width / 2
         return models.Box(low=(min(us), -half, 0.0), high=(max(us), half, offset + plan.ledge.vertical[1]))
+    if part.is_text:
+        raise ValueError(f"{part.value} has no planned bounds")
     bar = plan.stop_bar(models.Grit.COARSE if part == models.Part.STOP_BAR_COARSE else models.Grit.FINE)
     return models.Box(low=(bar.back_u, -bar.length / 2, 0.0), high=(bar.front_u, bar.length / 2, bar.height))
 
 
 def check_parts(plan: models.JigPlan, meshes: dict[models.Part, trimesh.Trimesh]) -> models.CheckResult:
-    """Each STL is one closed solid with the planned bounding box."""
+    """Each STL is closed; each part is one solid with the planned bounding box (the words: see their own check)."""
     problems: list[str] = []
     sizes: list[str] = []
     for part, mesh in meshes.items():
         if not mesh.is_watertight:
             problems.append(f"{part.value} is not closed")
+            continue
+        extent = " x ".join(f"{float(size):.2f}" for size in mesh.extents)
+        sizes.append(f"{part.value} {extent}")
+        if part.is_text:
             continue
         count = len(solids.pieces(solids.from_mesh(mesh)))
         if count != 1:
@@ -65,8 +75,6 @@ def check_parts(plan: models.JigPlan, meshes: dict[models.Part, trimesh.Trimesh]
             for axis, actual, wanted in zip("xyz", actual_corner, wanted_corner, strict=True):
                 if abs(float(actual) - wanted) > constants.BEVEL_JIG_MESH_TOLERANCE:
                     problems.append(f"{part.value}: bound {axis} is {float(actual):.3f}, expected {wanted:.3f}")
-        extent = " x ".join(f"{float(size):.2f}" for size in mesh.extents)
-        sizes.append(f"{part.value} {extent}")
     missing = [part.value for part in models.Part if part not in meshes]
     problems += [f"{name} was not exported" for name in missing]
     return models.CheckResult(name="12 printed parts", problems=problems, detail="; ".join(sizes))
@@ -126,10 +134,11 @@ def check_print_orientation(plan: models.JigPlan, meshes: dict[models.Part, trim
         problems.append(f"the first layers of the base are {loops} outlines: the cross bar is not on the bed")
     detail = (
         "base upside down (flat tops and cross bar on the bed, one connected outline there), carrier on its back, stop "
-        f"bars text up, spring bar on its outer face. Computed: steepest overhang of the base's cheek outline "
-        f"{steepest:.1f} degrees from vertical (limit {limit:g}). Not computed, printed as bridges: the holes and "
-        "counterbores through the base's cheeks, the carrier's side insert holes, and the spring bar's two screw seats "
-        f"(a ring {ring:g} wide over a {constants.BEVEL_JIG_COUNTERBORE_DIAMETER:g} counterbore)"
+        "bars on their backs with the raised words on top, spring bar on its outer face. Computed: steepest overhang "
+        f"of the base's cheek outline {steepest:.1f} degrees from vertical (limit {limit:g}). Not computed, printed "
+        "as bridges: the holes and counterbores through the base's cheeks, the carrier's side insert holes, and the "
+        f"spring bar's two screw seats (a ring {ring:g} wide over a {constants.BEVEL_JIG_COUNTERBORE_DIAMETER:g} "
+        "counterbore)"
     )
     return models.CheckResult(name="14 print orientation", problems=problems, detail=detail)
 
@@ -149,5 +158,7 @@ def _overlaps(
         excess = abs(solids.overlap_volume(first, second) - expected)
         worst = max(worst, excess)
         if excess > constants.TOUCHING_OVERLAP_TOLERANCE_MM3:
-            problems.append(f"{where}: {first_name} and {second_name} overlap by {excess:.4f} mm3 more or less than planned")
+            problems.append(
+                f"{where}: {first_name} and {second_name} overlap by {excess:.4f} mm3 more or less than planned"
+            )
     return worst

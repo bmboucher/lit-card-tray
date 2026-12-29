@@ -22,7 +22,10 @@ tray has not been printed and no sheet has been lit.
 - **Bevel sanding jig.** A new printed jig of five parts (`bevel_jig_*.stl`, made by
   `python -m lit_card_tray.bevel_jig.build`) for sanding the bevel on the sheets by hand: it holds a sheet at 25, 30, 35,
   40 or 45 degrees to sandpaper on a flat plate, with a stop for the finished length and a second, 0.3 mm deeper stop for
-  the finer paper. It takes eight M2 heat-set inserts and eight M2 x 4 mm screws. It has not been printed or used.
+  the finer paper. It takes eight M2 heat-set inserts and eight M2 x 4 mm screws.
+  The words COARSE and FINE on the two stop bars are raised parts of their own (`bevel_jig_stop_bar_*_text.stl`), for a
+  second colour. The angles are engraved large on both sides of the base, each joined to its hole by a line. It has not
+  been printed or used.
 - **Card tray.** Two STL files in one material (`tray_back_body.stl`, `tray_front_body.stl`);
   `tray_back_light_pipes.stl` and `tray_front_light_pipes.stl` no longer exist. The cards lean 27 degrees instead of 30.
   The LED boards sit 2 mm lower (underside 2.0 mm above the box floor), after the owner measured the solder joints (at

@@ -2,8 +2,9 @@
 // GENERATED FILE. Do not edit it; change lit_card_tray/bevel_jig/ or the BEVEL SANDING JIG constants and run
 //     .venv\Scripts\python -m lit_card_tray.bevel_jig.build
 //
-// Sanding jig for the bevel on the top edge of a divider sheet. It has five printed parts; choose one with
-// -D part="base" (or "carrier", "stop_bar_coarse", "stop_bar_fine", "spring_bar"). Each part is in its print frame.
+// Sanding jig for the bevel on the top edge of a divider sheet. It has five printed parts and, in a second colour,
+// the words on the two stop bars. Choose with -D part="base" (or "carrier", "stop_bar_coarse", "stop_bar_fine",
+// "spring_bar", "stop_bar_coarse_text", "stop_bar_fine_text"). Each is in its print frame; a word is in its bar's.
 // Hardware: eight M2 x 4 screws and eight M2 heat-set inserts.
 // ---- Parameters (mm) ----
 part = "base";
@@ -35,10 +36,14 @@ bump_length = 20;
 clearance_diameter = 2.4;
 counterbore_diameter = 4.6;
 screw_floor = 1.6;
-text_size = 3;
+angle_text_size = 8.6;
+leader_width = 0.8;
 text_depth = 0.4;
+bar_text_size = 5.756;
+bar_text_height = 0.6;
 circle_segments = 48;
 epsilon = 0.01;
+text_font = "Liberation Sans:style=Bold";
 
 strip_x = [-95, 8];
 strip_z = [1.5, 12];
@@ -54,13 +59,13 @@ bump_section = [[17.79, 2.39], [26.21, 2.39], [25, 3.6], [19, 3.6]];  // (x, z)
 index_holes = [[-53.23259, 31.27854], [-51.01594, 35.83013], [-48.41104, 40.1712], [-45.43769, 44.26873], [-42.11854, 48.09151]];  // (x, z)
 side_inserts = [[52.61139, 3.44678], [-5.4, 5]];  // (x, z)
 face_inserts = [[-4.15, 22], [22, 35.3]];  // (x, distance from the centre line)
-// One engraved angle per index hole: [x, z, rotation on the -y face, rotation on the +y face, text]
+// One engraved angle per index hole: [x, z, text, leader start (x, z), leader end (x, z)]
 angle_labels = [
-    [-47.72882, 28.88928, -23.46631, 23.46631, "25"],
-    [-45.74136, 32.97028, -28.46631, 28.46631, "30"],
-    [-43.40577, 36.86252, -33.46631, 33.46631, "35"],
-    [-40.73985, 40.5364, -38.46631, 38.46631, "40"],
-    [-37.76386, 43.96395, -43.46631, 43.46631, "45"],
+    [-71, 12.4, "25", [-63.9, 14.3], [-54.45614, 29.3311]],
+    [-71, 29.3, "30", [-63.9, 32.5], [-53.9424, 35.07373]],
+    [-85.2, 30.4, "35", [-85.7, 35.6], [-51.30632, 39.81627]],
+    [-71, 43.8, "40", [-63.8, 43], [-48.42927, 44.06203]],
+    [-85.2, 45.4, "45", [-82.2, 50.6], [-45.00751, 48.27232]],
 ];
 
 // ---- Helpers ----
@@ -115,14 +120,19 @@ module cheek_openings(side) {
         }
 }
 
-// The angles, engraved in the outer face beside their holes and read from outside.
+// The angles, engraved in the outer face and read from outside, each joined to its hole by a line.
 module angle_labels(side) {
-    for (label = angle_labels)
-        translate([label[0], cheek_outer(side) - side * text_depth, label[1]])
-            rotate([90, 0, side > 0 ? 180 : 0])
-                linear_extrude(height = text_depth + epsilon, convexity = 4)
-                    rotate(side > 0 ? label[3] : label[2])
-                        text(label[4], size = text_size, halign = "center", valign = "center");
+    face_y = cheek_outer(side) - side * text_depth;
+    for (label = angle_labels) {
+        translate([label[0], face_y, label[1]]) rotate([90, 0, side > 0 ? 180 : 0])
+            linear_extrude(height = text_depth + epsilon, convexity = 4)
+                text(label[2], size = angle_text_size, font = text_font, halign = "center", valign = "center",
+                     $fn = circle_segments);
+        hull() {
+            y_cylinder(label[3][0], label[3][1], face_y, cheek_outer(side) + side * epsilon, leader_width);
+            y_cylinder(label[4][0], label[4][1], face_y, cheek_outer(side) + side * epsilon, leader_width);
+        }
+    }
 }
 
 module base() {
@@ -161,15 +171,20 @@ module carrier() {
 }
 
 // ---- Stop bars: x = u, y = -(carrier y), z = v (exposed face up) ----
-module stop_bar(front_u, label) {
+module stop_bar(front_u) {
     difference() {
         translate([bar_back_u, -bar_length / 2, 0]) cube([front_u - bar_back_u, bar_length, bar_height]);
         for (side = [1, -1])
             screw_hole(bar_screw_u, side * bar_screw_y, screw_floor, bar_height + epsilon, 0);
-        translate([(bar_back_u + front_u) / 2, 0, bar_height - text_depth]) rotate([0, 0, 90])
-            linear_extrude(height = text_depth + epsilon, convexity = 4)
-                text(label, size = text_size, halign = "center", valign = "center");
     }
+}
+
+// The word on a stop bar, raised from its exposed face, in the bar's frame: printed in a second colour.
+module stop_bar_text(front_u, label) {
+    translate([(bar_back_u + front_u) / 2, 0, bar_height]) rotate([0, 0, 90])
+        linear_extrude(height = bar_text_height, convexity = 4)
+            text(label, size = bar_text_size, font = text_font, halign = "center", valign = "center",
+                 $fn = circle_segments);
 }
 
 // ---- Spring bar: x = u, y = carrier y, z = spring_height - v (outer face on the bed) ----
@@ -194,6 +209,8 @@ module spring_bar() {
 // Half a turn about x: the print frame of the base.
 if (part == "base") translate([0, 0, top_z]) rotate([180, 0, 0]) base();
 if (part == "carrier") carrier();
-if (part == "stop_bar_coarse") stop_bar(coarse_front_u, "COARSE");
-if (part == "stop_bar_fine") stop_bar(fine_front_u, "FINE");
+if (part == "stop_bar_coarse") stop_bar(coarse_front_u);
+if (part == "stop_bar_fine") stop_bar(fine_front_u);
+if (part == "stop_bar_coarse_text") stop_bar_text(coarse_front_u, "COARSE");
+if (part == "stop_bar_fine_text") stop_bar_text(fine_front_u, "FINE");
 if (part == "spring_bar") spring_bar();

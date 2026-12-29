@@ -62,7 +62,9 @@ print/bevel_jig/bevel_jig_base.stl
 print/bevel_jig/bevel_jig_carrier.stl
 print/bevel_jig/bevel_jig_spring_bar.stl
 print/bevel_jig/bevel_jig_stop_bar_coarse.stl
+print/bevel_jig/bevel_jig_stop_bar_coarse_text.stl
 print/bevel_jig/bevel_jig_stop_bar_fine.stl
+print/bevel_jig/bevel_jig_stop_bar_fine_text.stl
 print/jig/test_jig_spacer.stl
 print/stl/controller_tray_back_body.stl
 print/stl/controller_tray_front_body.stl
@@ -261,7 +263,7 @@ def test_readme_describes_the_acrylic_sheets_and_one_material() -> None:
 
 def test_readme_describes_the_bevel_jig() -> None:
     readme = " ".join(instructions.render(_VERSION, manifest.FIRMWARE_HEX_NAME, manifest.CONTROLLER_HEX_NAME).split())
-    assert "five bevel_jig_*.stl files in print/bevel_jig/" in readme
+    assert "seven bevel_jig_*.stl files in print/bevel_jig/" in readme
     assert "25, 30, 35, 40 or 45 degrees" in readme
     assert "8 M2 heat-set inserts" in readme
     assert "COARSE bar and coarse paper first" in readme
@@ -269,7 +271,7 @@ def test_readme_describes_the_bevel_jig() -> None:
 
 def test_the_bevel_jig_files_are_generated_by_its_build() -> None:
     sources = [item for item in manifest.release_items() if "bevel_jig" in item.source]
-    assert len(sources) == 5
+    assert len(sources) == 7
     assert {item.generator for item in sources} == {"python -m lit_card_tray.bevel_jig.build"}
 
 

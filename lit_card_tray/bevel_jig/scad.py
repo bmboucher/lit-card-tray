@@ -1,6 +1,4 @@
-"""Writes the OpenSCAD source of the five parts from the plan: header, named parameters and modules."""
-
-import math
+"""Writes the OpenSCAD source of the five parts and two words from the plan: header, named parameters and modules."""
 
 from lit_card_tray import constants
 from lit_card_tray.bevel_jig import models
@@ -59,14 +57,19 @@ module cheek_openings(side) {
         }
 }
 
-// The angles, engraved in the outer face beside their holes and read from outside.
+// The angles, engraved in the outer face and read from outside, each joined to its hole by a line.
 module angle_labels(side) {
-    for (label = angle_labels)
-        translate([label[0], cheek_outer(side) - side * text_depth, label[1]])
-            rotate([90, 0, side > 0 ? 180 : 0])
-                linear_extrude(height = text_depth + epsilon, convexity = 4)
-                    rotate(side > 0 ? label[3] : label[2])
-                        text(label[4], size = text_size, halign = "center", valign = "center");
+    face_y = cheek_outer(side) - side * text_depth;
+    for (label = angle_labels) {
+        translate([label[0], face_y, label[1]]) rotate([90, 0, side > 0 ? 180 : 0])
+            linear_extrude(height = text_depth + epsilon, convexity = 4)
+                text(label[2], size = angle_text_size, font = text_font, halign = "center", valign = "center",
+                     $fn = circle_segments);
+        hull() {
+            y_cylinder(label[3][0], label[3][1], face_y, cheek_outer(side) + side * epsilon, leader_width);
+            y_cylinder(label[4][0], label[4][1], face_y, cheek_outer(side) + side * epsilon, leader_width);
+        }
+    }
 }
 
 module base() {
@@ -105,15 +108,20 @@ module carrier() {
 }
 
 // ---- Stop bars: x = u, y = -(carrier y), z = v (exposed face up) ----
-module stop_bar(front_u, label) {
+module stop_bar(front_u) {
     difference() {
         translate([bar_back_u, -bar_length / 2, 0]) cube([front_u - bar_back_u, bar_length, bar_height]);
         for (side = [1, -1])
             screw_hole(bar_screw_u, side * bar_screw_y, screw_floor, bar_height + epsilon, 0);
-        translate([(bar_back_u + front_u) / 2, 0, bar_height - text_depth]) rotate([0, 0, 90])
-            linear_extrude(height = text_depth + epsilon, convexity = 4)
-                text(label, size = text_size, halign = "center", valign = "center");
     }
+}
+
+// The word on a stop bar, raised from its exposed face, in the bar's frame: printed in a second colour.
+module stop_bar_text(front_u, label) {
+    translate([(bar_back_u + front_u) / 2, 0, bar_height]) rotate([0, 0, 90])
+        linear_extrude(height = bar_text_height, convexity = 4)
+            text(label, size = bar_text_size, font = text_font, halign = "center", valign = "center",
+                 $fn = circle_segments);
 }
 
 // ---- Spring bar: x = u, y = carrier y, z = spring_height - v (outer face on the bed) ----
@@ -138,8 +146,10 @@ module spring_bar() {
 // Half a turn about x: the print frame of the base.
 if (part == "base") translate([0, 0, top_z]) rotate([180, 0, 0]) base();
 if (part == "carrier") carrier();
-if (part == "stop_bar_coarse") stop_bar(coarse_front_u, "COARSE");
-if (part == "stop_bar_fine") stop_bar(fine_front_u, "FINE");
+if (part == "stop_bar_coarse") stop_bar(coarse_front_u);
+if (part == "stop_bar_fine") stop_bar(fine_front_u);
+if (part == "stop_bar_coarse_text") stop_bar_text(coarse_front_u, "COARSE");
+if (part == "stop_bar_fine_text") stop_bar_text(fine_front_u, "FINE");
 if (part == "spring_bar") spring_bar();"""
 
 
@@ -167,8 +177,9 @@ def _header(command: str) -> str:
 // GENERATED FILE. Do not edit it; change lit_card_tray/bevel_jig/ or the BEVEL SANDING JIG constants and run
 //     {command}
 //
-// Sanding jig for the bevel on the top edge of a divider sheet. It has five printed parts; choose one with
-// -D part="base" (or "carrier", "stop_bar_coarse", "stop_bar_fine", "spring_bar"). Each part is in its print frame.
+// Sanding jig for the bevel on the top edge of a divider sheet. It has five printed parts and, in a second colour,
+// the words on the two stop bars. Choose with -D part="base" (or "carrier", "stop_bar_coarse", "stop_bar_fine",
+// "spring_bar", "stop_bar_coarse_text", "stop_bar_fine_text"). Each is in its print frame; a word is in its bar's.
 // Hardware: eight M2 x {number(constants.SCREW_LENGTH)} screws and eight M2 heat-set inserts."""
 
 
@@ -203,13 +214,17 @@ def _parameters(plan: models.JigPlan) -> str:
         "clearance_diameter": constants.BEVEL_JIG_CLEARANCE_HOLE_DIAMETER,
         "counterbore_diameter": constants.BEVEL_JIG_COUNTERBORE_DIAMETER,
         "screw_floor": constants.BEVEL_JIG_SCREW_FLOOR,
-        "text_size": constants.BEVEL_JIG_TEXT_SIZE,
+        "angle_text_size": constants.BEVEL_JIG_ANGLE_TEXT_SIZE,
+        "leader_width": constants.BEVEL_JIG_LEADER_WIDTH,
         "text_depth": constants.BEVEL_JIG_TEXT_DEPTH,
+        "bar_text_size": constants.BEVEL_JIG_BAR_TEXT_SIZE,
+        "bar_text_height": bar.text_height,
         "circle_segments": constants.ROUND_FACETS,
         "epsilon": constants.BEVEL_JIG_SCAD_EPSILON,
     }
     lines = ["// ---- Parameters (mm) ----", 'part = "base";']
     lines += [f"{name} = {number(value)};" for name, value in values.items()]
+    lines.append(f'text_font = "{constants.BEVEL_JIG_TEXT_FONT}";')
     return "\n".join(lines) + "\n"
 
 
@@ -236,9 +251,9 @@ def _lists(plan: models.JigPlan) -> str:
     lines.append(f"side_inserts = {_points(side_inserts)};  // (x, z)")
     face_inserts = [(plan.stop_bar_fine.screw_u, plan.stop_bar_fine.screw_y), (plan.spring.center_u, plan.spring.screw_y)]
     lines.append(f"face_inserts = {_points(face_inserts)};  // (x, distance from the centre line)")
-    lines.append("// One engraved angle per index hole: [x, z, rotation on the -y face, rotation on the +y face, text]")
+    lines.append("// One engraved angle per index hole: [x, z, text, leader start (x, z), leader end (x, z)]")
     lines.append("angle_labels = [")
-    lines += [f"    {_label(plan, hole)}," for hole in plan.index_holes]
+    lines += [f"    {_label(label)}," for label in plan.angle_labels]
     lines.append("];")
     return "\n".join(lines) + "\n"
 
@@ -255,15 +270,9 @@ def _bump_section(spring: models.Spring) -> list[models.PlanePoint]:
     ]
 
 
-def _label(plan: models.JigPlan, hole: models.IndexHole) -> str:
-    """Position and rotations of a hole's label: on the line from the hole to the pivot, the text along that line."""
-    toward_x, toward_z = -hole.x, plan.pivot_hole_height - hole.z
-    distance = math.hypot(toward_x, toward_z)
-    offset = constants.BEVEL_JIG_ANGLE_LABEL_OFFSET / distance
-    x, z = hole.x + toward_x * offset, hole.z + toward_z * offset
-    from_front = math.degrees(math.atan2(toward_z, toward_x))
-    from_back = math.degrees(math.atan2(-toward_z, toward_x))
-    return f'[{number(x)}, {number(z)}, {number(from_front)}, {number(from_back)}, "{hole.angle:g}"]'
+def _label(label: models.AngleLabel) -> str:
+    x, z = label.number
+    return f'[{number(x)}, {number(z)}, "{label.angle:g}", {_point(label.start)}, {_point(label.end)}]'
 
 
 def _point(point: tuple[float, float]) -> str:

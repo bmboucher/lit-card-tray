@@ -93,7 +93,7 @@ What exists:
 | Driver board, revision B | `pcb/driver_board/` | Generated. KiCad ERC and DRC report no violations. Not ordered. The two chain connectors are not part of the factory assembly. |
 | Controller board, revision A | `pcb/controller_board/` | Generated. KiCad ERC and DRC report no violations. Not ordered. The two pin headers, wire holes, pogo pads and test pads are not part of the factory assembly. |
 | Test jig PCB, revision B | `pcb/test_jig/` | Generated. KiCad ERC and DRC report no violations. Ordered; not assembled or used. Every part is through-hole: the board is ordered bare and soldered by hand. The Digi-Key parts list is `bom_digikey.csv`. |
-| Bevel sanding jig, five STL files | `mechanical/stl/` | Generated. The checks of its build pass. Not printed or used. |
+| Bevel sanding jig, seven STL files (five parts, two words) | `mechanical/stl/` | Generated. The checks of its build pass. Not printed or used. |
 | Test jig spacer | `mechanical/jig/` | Generated: `test_jig_spacer.stl` and its OpenSCAD source. Its checks pass. Not printed. |
 | Fit model, report and pictures | `mechanical/cad/`, `mechanical/renders/` | Generated. |
 | Firmware for the driver board | `firmware/` | Written and built. Has not run on hardware. See `firmware/README.md`. |
@@ -118,7 +118,7 @@ What was checked, and by what:
 - **Spacer checks**, run by `python -m lit_card_tray.jig.build`: see [Checks](#checks).
 - **A test suite** in `tests/` for the layout rules, the mechanical model, the board generators, the release
   packaging, the test jig software and its PC tools.
-  Run it with `python -m pytest`. On the last run 1575 tests passed and 86 were skipped: 84 that need
+  Run it with `python -m pytest`. On the last run 1588 tests passed and 86 were skipped: 84 that need
   MicroPython, which was not available in that run, the full routing of the driver board (it runs only when the
   environment variable `LIT_CARD_TRAY_ROUTER_FULL` is set to 1) and a test that applies only to an unrouted board.
   `python -m pyright` reports 0 errors.
@@ -311,7 +311,7 @@ to print.
 | `pcb/test_jig/` | The test jig PCB: KiCad project, Gerbers (`test_jig_gerbers.zip`), `bom_digikey.csv` (the Digi-Key order), `fabrication_notes.md`, `jig_pinout.md` (the Pico pins and the multiplexer channels, for the test software), `netlist.txt`, `placement.json`, STEP and STL of the assembled board (the pogo pins are in the STL only: their model is VRML, which KiCad cannot put in a STEP file), ERC and DRC reports in `reports/`, pictures in `renders/`. |
 | `mechanical/jig/` | The printed spacer of the test jig: `test_jig_spacer.stl`, its generated OpenSCAD source `test_jig_spacer.scad` and two pictures in `renders/`. |
 | `mechanical/stl/insert_fit_coupon.stl`, `mechanical/cad/insert_fit_coupon.scad` | The fit coupon for the heat-set inserts and its generated OpenSCAD source. Two pictures of it are in `mechanical/renders/`. |
-| `mechanical/stl/bevel_jig_*.stl`, `mechanical/cad/bevel_jig_parts.scad` | The five parts of the [bevel sanding jig](#bevel-sanding-jig) and their generated OpenSCAD source. Three pictures of it are in `mechanical/renders/`. |
+| `mechanical/stl/bevel_jig_*.stl`, `mechanical/cad/bevel_jig_parts.scad` | The five parts of the [bevel sanding jig](#bevel-sanding-jig), the words of its stop bars and their generated OpenSCAD source. Three pictures of it are in `mechanical/renders/`. |
 | `pcb/lib/` | The KiCad symbol and footprint libraries the four boards use, and `lit_card_tray.3dshapes/`, the 3D model of the pogo pin that the test jig build writes from its dimensions. |
 | `firmware/` | Firmware for the driver board and its tools, with its own [README](firmware/README.md). |
 | `firmware/controller/` | Firmware for the controller board, with its own [README](firmware/controller/README.md). |
@@ -715,15 +715,22 @@ software only.
 
 ![Sections at 25, 30 and 45 degrees](mechanical/renders/bevel_jig_section.png)
 
-**Print** five parts (`mechanical/stl/bevel_jig_*.stl`, `print/bevel_jig/` in a release), each as exported. One of the
-two stop bars is fitted at a time.
+**Print** five parts and the words of the two stop bars (`mechanical/stl/bevel_jig_*.stl`, `print/bevel_jig/` in a
+release), each as exported. One of the two stop bars is fitted at a time.
 
 | File | Part | Printed |
 | --- | --- | --- |
 | `bevel_jig_base.stl` | Two sides joined at the back, with four feet. | Upside down, as exported: the flat tops of the sides and the cross bar on the bed. No support. |
 | `bevel_jig_carrier.stl` | The plate that the sheet lies against. | Back on the bed, no support. |
-| `bevel_jig_stop_bar_coarse.stl`, `bevel_jig_stop_bar_fine.stl` | Depth stops, marked COARSE and FINE. | Text up, no support. |
+| `bevel_jig_stop_bar_coarse.stl`, `bevel_jig_stop_bar_fine.stl` | Depth stops, with a flat exposed face. | That face up, no support. |
+| `bevel_jig_stop_bar_coarse_text.stl`, `bevel_jig_stop_bar_fine_text.stl` | The words COARSE and FINE, raised 0.6 from the face of their bar, capitals 5.5 high. | With their bar, in a second colour: see below. |
 | `bevel_jig_spring_bar.stl` | Holds the sheet against the carrier. | Outer face on the bed, no support. Each screw seat is a ring 1.1 wide that the printer bridges over the 4.6 counterbore. |
+
+**Second colour:** load each bar and its `_text` file together as **one object with two parts**, so that they keep their
+common coordinates. Then either assign a second filament to the `_text` part, or, on a printer with one filament,
+change filament after the last layer of the bar and before the first layer of the text: with 0.2 layers the bar ends with
+the layer that tops out at 5.0, and the text is the three layers above it, up to 5.6 (put nothing taller than the bars on
+that plate). The colour is only for reading the label: the bars work without the words.
 
 **Hardware:** eight M2 heat-set inserts (3.0 mm long) and eight M2 x 4 mm screws. Press two inserts into each side face
 of the carrier and four into its flat face. First screw the spring bar and one stop bar onto the flat face. Then put the
@@ -731,9 +738,10 @@ carrier between the two sides of the base with that face down, and fit two screw
 angle. The stop bar can be changed later without taking anything apart. The spring bar screws are 3.5 from the inner
 face of the sides: reaching them in the assembled jig needs a precision screwdriver with a thin shaft.
 
-**Set the angle** (25, 30, 35, 40 or 45 degrees, engraved beside the holes): remove the two screws at the engraved
-angles, loosen the two pivot screws, tilt the carrier until the insert shows in the wanted hole, refit the screws, press
-the carrier down and tighten all four. **Press it down**: the screws have 0.2 of play in their holes, and the jig is
+**Set the angle** (25, 30, 35, 40 or 45 degrees): each side of the base has the numbers engraved large behind the
+arc-shaped recess, and a line joins each number to its hole. Remove the two screws in the recesses, loosen the two pivot
+screws, tilt the carrier until the insert shows in the wanted hole, refit the screws, press the carrier down and tighten
+all four. **Press it down**: the screws have 0.2 of play in their holes, and the jig is
 designed for the carrier resting at the bottom of that play. A carrier tightened in the middle of it stands 0.2 higher,
 and the sheets come out up to about 0.5 longer. That does no harm, because such a sheet only stands that much higher
 against the wall tops.
@@ -2144,7 +2152,7 @@ Then:
   (`insert_fit_coupon_top.png` and `insert_fit_coupon_bottom.png`) in `mechanical/renders/`. The coupon is a small test print with insert holes of 2.6 to 3.1 mm in the four
   orientations in which the printed parts have them. It stops with an error if a check failed.
 - `bevel_jig.build` checks the plan of the [bevel sanding jig](#bevel-sanding-jig), writes
-  `mechanical/cad/bevel_jig_parts.scad`, exports the five `mechanical/stl/bevel_jig_*.stl` with OpenSCAD, checks the
+  `mechanical/cad/bevel_jig_parts.scad`, exports the seven `mechanical/stl/bevel_jig_*.stl` with OpenSCAD, checks the
   meshes and draws `bevel_jig.png`, `bevel_jig_exploded.png` and `bevel_jig_section.png` in `mechanical/renders/`. It
   prints one PASS or FAIL line per check and stops with an error if one failed.
 - `python -m pytest` runs the tests. Most tests of the mechanical model need the STL files of the LED, driver and
@@ -2351,17 +2359,21 @@ plastic, and within 5 mm3 of the planned volume.
 The **bevel sanding jig checks** (`python -m lit_card_tray.bevel_jig.build`) cover, at every angle setting: the finished
 tip within 0.15 of the paper and the finished length within 0.3 of 57.2; the COARSE pass 0.10 to 0.25 shallower than the
 FINE pass; everything but the feet and the sheet at least 1.5 above the paper; the carrier clear of the cross bar; the
-material between and around the index holes; at least 2.0 of screw thread in every insert;
-at least 1.0 of plastic around every insert hole; the spring's preload, clearance and estimated bending stress; the play
-of the blank between the spring blocks; the width over the feet; at least 1.0 of wall beside every counterbore; and the
-tip and length are those of a carrier pressed down, and the length with the carrier left centred in its screw holes is
-printed for information. On the exported meshes: five closed single solids of the planned size; in the assembled jig
-with a blank no overlap other than the spring's designed deflection, and nothing below the paper except the part of the
-blank to be sanded away; the cross bar on the print bed and no edge of the base's side outline overhanging more than 45
-degrees from the vertical (the holes and the spring bar's screw seats are printed as bridges and are not measured); the
-holes of the sides measured where the insert and the pivot need them; and for every screw a clear path for its shank,
+material between and around the index holes; at least 2.0 of screw thread in every insert; at least 1.0 of plastic
+around every insert hole; the spring's preload, clearance and estimated bending stress; the play of the blank between
+the spring blocks; the width over the feet; and at least 1.0 of wall beside every counterbore. The tip and length are
+those of a carrier pressed down, and the length with the carrier left centred in its screw holes is printed for
+information. On the exported meshes: closed solids, one of the planned size for each of the five parts; in the assembled
+jig with a blank no overlap other than the spring's designed deflection, and nothing below the paper except the part of
+the blank to be sanded away; the cross bar on the print bed and no edge of the base's side outline overhanging more than
+45 degrees from the vertical (the holes and the spring bar's screw seats are printed as bridges and are not measured);
+the holes of the sides measured where the insert and the pivot need them; for every screw a clear path for its shank,
 head and screwdriver, solid material under its head, the cheek screws resting on the bottoms of their holes, and every
-insert hole empty and open.
+insert hole empty and open. The words of the stop bars, seen from above their faces, are compared with plain references
+of COARSE and FINE, and must stand on the faces, centred within 0.5, inside their margins and with capitals 5.5 high. On
+both sides of the base every engraved number, seen from outside, is compared with a plain reference of it, and must be
+joined by its line to its own hole; the depth of the engraving, the width of the lines, the digit height and the margins
+are measured.
 
 `tests/test_jig_micropython.py` runs the Pico program of the test jig, unmodified, under a real MicroPython against the
 same simulated boards as the CPython tests, and compares the reports of the two. It needs the `unix` or `windows` port of

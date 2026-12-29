@@ -44,7 +44,7 @@ def check_cheek_holes(plan: models.JigPlan, meshes: dict[models.Part, trimesh.Tr
         for angle, (hole_x, hole_z) in zip(plan.angles, holes.index, strict=True):
             wanted = plan.to_base(angle, *plan.index_insert)
             offsets.append(math.dist((hole_x, hole_z - plan.hole_lift), wanted))
-        top_margins.append(holes.outline_top - holes.recess_top)
+        top_margins.append(max(z for _, z in holes.outline) - max(z for _, z in holes.recess))
 
     limit = constants.BEVEL_JIG_INDEX_POSITION_TOLERANCE
     if offsets and max(offsets) > limit:
@@ -83,8 +83,8 @@ def measure_cheek(plan: models.JigPlan, base: trimesh.Trimesh, side: float) -> m
     return models.CheekHoles(
         pivot=(float(pivot[0]), float(pivot[1])),
         index=[(float(center[0]), float(center[1])) for center in sorted(index, key=lambda center: float(center[1]))],
-        recess_top=float(above[1][:, 1].max()),
-        outline_top=float(above[0][:, 1].max()),
+        recess=[(float(x), float(z)) for x, z in above[1]],
+        outline=[(float(x), float(z)) for x, z in above[0]],
     )
 
 

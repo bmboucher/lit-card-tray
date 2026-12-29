@@ -2,6 +2,9 @@
 # (shapely ships incomplete type information; this file only calls it)
 """Side view outlines of the jig as shapely geometry, shared by the checks and the section picture."""
 
+import itertools
+import math
+
 import shapely
 import shapely.geometry.base
 import shapely.geometry.polygon
@@ -26,12 +29,25 @@ def cheek_outline(plan: models.JigPlan) -> shapely.Polygon:
     return shapely.geometry.polygon.orient(outline)
 
 
+def recess(centers: list[models.PlanePoint], radius: float) -> shapely.geometry.base.BaseGeometry:
+    """The arc-shaped slot through hole centres: the union of the hulls of neighbouring discs."""
+    discs = [disc(center, radius) for center in centers]
+    return shapely.union_all([shapely.union(first, second).convex_hull for first, second in itertools.pairwise(discs)])
+
+
 def index_recess(plan: models.JigPlan, radius: float) -> shapely.geometry.base.BaseGeometry:
-    """The arc-shaped recess: the hulls of the counterbores of neighbouring index holes."""
-    discs = [disc((hole.x, hole.z), radius) for hole in plan.index_holes]
-    return shapely.union_all(
-        [shapely.GeometryCollection([first, second]).convex_hull for first, second in zip(discs, discs[1:])]
-    )
+    """The recess of the index screws in a cheek."""
+    return recess([(hole.x, hole.z) for hole in plan.index_holes], radius)
+
+
+def first_meeting(
+    start: models.PlanePoint, toward: models.PlanePoint, area: shapely.geometry.base.BaseGeometry
+) -> models.PlanePoint:
+    """Where the straight line from a point outside an area toward a point inside it first meets the area."""
+    shared = shapely.LineString([start, toward]).intersection(area)
+    points = shapely.get_coordinates(shared)
+    nearest = min(((float(x), float(z)) for x, z in points), key=lambda point: math.dist(point, start))
+    return nearest
 
 
 def posed(plan: models.JigPlan, angle: float, points: list[models.PlanePoint]) -> list[models.PlanePoint]:
@@ -46,6 +62,8 @@ def assembly_outlines(plan: models.JigPlan) -> dict[str, list[models.PlanePoint]
         "ledge": plan.ledge.corners,
         "coarse stop bar": plan.stop_bar_coarse.outline.corners,
         "fine stop bar": plan.stop_bar_fine.outline.corners,
+        "coarse label": plan.stop_bar_coarse.text_outline.corners,
+        "fine label": plan.stop_bar_fine.text_outline.corners,
         "spring bar": plan.spring.outline.corners,
         "spring bump": plan.spring.bump_outline,
     }

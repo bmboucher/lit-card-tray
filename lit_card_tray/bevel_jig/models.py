@@ -23,7 +23,8 @@ type Triple = tuple[float, float, float]
 
 
 class Part(enum.StrEnum):
-    """The five printed parts; the value is the OpenSCAD ``part`` selector."""
+    """The five printed parts and the words of the two stop bars, printed in a second colour; the value is the OpenSCAD
+    ``part`` selector."""
 
     BASE = "base"
     """The two cheeks, feet and cross bar; printed upside down, the flat tops and the cross bar on the bed."""
@@ -31,6 +32,15 @@ class Part(enum.StrEnum):
     STOP_BAR_COARSE = "stop_bar_coarse"
     STOP_BAR_FINE = "stop_bar_fine"
     SPRING_BAR = "spring_bar"
+    STOP_BAR_COARSE_TEXT = "stop_bar_coarse_text"
+    """The raised word COARSE, in the print frame of its bar."""
+    STOP_BAR_FINE_TEXT = "stop_bar_fine_text"
+    """The raised word FINE, in the print frame of its bar."""
+
+    @property
+    def is_text(self) -> bool:
+        """Whether this is the word of a stop bar."""
+        return self in (Part.STOP_BAR_COARSE_TEXT, Part.STOP_BAR_FINE_TEXT)
 
 
 class Grit(enum.StrEnum):
@@ -43,6 +53,16 @@ class Grit(enum.StrEnum):
     def part(self) -> Part:
         """The stop bar of this pass."""
         return Part.STOP_BAR_COARSE if self == Grit.COARSE else Part.STOP_BAR_FINE
+
+    @property
+    def text_part(self) -> Part:
+        """The word on the stop bar of this pass."""
+        return Part.STOP_BAR_COARSE_TEXT if self == Grit.COARSE else Part.STOP_BAR_FINE_TEXT
+
+    @property
+    def label(self) -> str:
+        """The word on the stop bar."""
+        return self.value.upper()
 
 
 class Rect(pydantic.BaseModel):
@@ -84,6 +104,13 @@ class StopBar(pydantic.BaseModel):
     """Position of the two screws in u."""
     screw_y: float
     """Distance of the two screws from the centre line."""
+    text_height: float
+    """Height of the raised word above the bar's exposed face."""
+
+    @property
+    def text_outline(self) -> Rect:
+        """Side view of the space over the face that the raised word lies in."""
+        return Rect(horizontal=(self.back_u, self.front_u), vertical=(self.height, self.height + self.text_height))
 
     @property
     def front_u(self) -> float:
@@ -190,14 +217,28 @@ class IndexHole(pydantic.BaseModel):
     """Centre of the clearance hole: the radial play above the screw's axis with the carrier pressed down."""
 
 
+class AngleLabel(pydantic.BaseModel):
+    """The engraving for one setting on the outer face of each cheek, (x, z): the number and the line to its hole."""
+
+    angle: float
+    number: PlanePoint
+    """Centre of the number."""
+    start: PlanePoint
+    """End of the leader line beside the number."""
+    end: PlanePoint
+    """End of the leader line on the edge of the recess at the angle's hole."""
+
+
 class CheekHoles(pydantic.BaseModel):
     """The holes of one cheek as measured on the exported base, (x, z)."""
 
     pivot: PlanePoint
     index: list[PlanePoint]
     """In the order of the angles."""
-    recess_top: float
-    outline_top: float
+    recess: list[PlanePoint]
+    """Edge of the arc-shaped recess of the index holes."""
+    outline: list[PlanePoint]
+    """Edge of the cheek."""
 
 
 class HoleFace(enum.StrEnum):
@@ -278,6 +319,7 @@ class JigPlan(pydantic.BaseModel):
     base: Base
     index_insert: PlanePoint
     index_holes: list[IndexHole]
+    angle_labels: list[AngleLabel]
     insert_holes: list[InsertHole]
     screws: list[Screw]
 
@@ -306,6 +348,55 @@ class ProbeDeviations(pydantic.BaseModel):
     """Plastic in or in front of an insert hole."""
     contact: float = 0.0
     """Difference of a lowered cheek shank's overlap from the computed one."""
+
+
+class LabelMeasure(pydantic.BaseModel):
+    """A stop bar's word as measured on the exported meshes, in the bar's print frame."""
+
+    letters: int
+    """Number of separate solids."""
+    cap_height: float
+    edge_margin: float
+    """Smallest distance to a long edge of the bar."""
+    screw_margin: float
+    """Smallest distance to a counterbore."""
+    bottom: float
+    top: float
+    face: float
+    """Height of the bar's exposed face."""
+    overlap: float
+    """Volume shared with the bar, mm3."""
+    gap: float
+    """Largest distance of a letter from the bar."""
+    mismatch: float
+    """Difference from the word's reference, as a fraction of the reference's area."""
+    off_along: float
+    """Offset of the word's centre from the middle between the counterbores, along the bar."""
+    off_across: float
+    """Offset of the word's centre from the bar's centre line."""
+
+
+class EngravingMeasure(pydantic.BaseModel):
+    """The engraved angles of one cheek as measured on the exported base; lengths in mm."""
+
+    wrong: list[str]
+    """Numbers that are not joined to their own holes."""
+    mismatch: float
+    """Largest difference of a number from its reference, as a fraction of the reference's area."""
+    narrowest_leader: float
+    widest_leader: float
+    nearer: float
+    """Smallest amount by which a leader's start is nearer to its own number than to any other."""
+    digit_height: float
+    outline: float
+    belly: float
+    between_numbers: float
+    between_leaders: float
+    leader_to_number: float
+    leader_to_hole: float
+    number_to_recess: float
+    reach: float
+    """Largest distance from a leader's start to the nearest engraved line of its number."""
 
 
 class CheckResult(pydantic.BaseModel):

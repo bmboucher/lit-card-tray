@@ -65,8 +65,8 @@ def sheet_solid(plan: models.JigPlan, grit: models.Grit, angle: float) -> solids
 def assembled(
     plan: models.JigPlan, meshes: dict[models.Part, trimesh.Trimesh], grit: models.Grit, angle: float
 ) -> dict[models.Part, solids.Solid]:
-    """The base, the carrier, the stop bar of the pass and the spring bar as solids in the base frame."""
-    parts = (models.Part.BASE, models.Part.CARRIER, grit.part, models.Part.SPRING_BAR)
+    """The base, the carrier, the stop bar of the pass with its word and the spring bar as solids in the base frame."""
+    parts = (models.Part.BASE, models.Part.CARRIER, grit.part, grit.text_part, models.Part.SPRING_BAR)
     return {part: solids.from_mesh(placed(plan, part, meshes[part], angle)) for part in parts}
 
 

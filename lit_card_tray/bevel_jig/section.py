@@ -29,6 +29,7 @@ _ZOOM_X: tuple[float, float] = (-9.0, 9.0)
 _ZOOM_Z: tuple[float, float] = (-5.0, 10.0)
 _CARRIER_COLOR: str = "#e0a84b"
 _BAR_COLOR: str = "#3f9b57"
+_LABEL_COLOR: str = "#f4f1e8"
 _SPRING_COLOR: str = "#5b79c4"
 _SHEET_COLOR: str = "#bfe6f7"
 _REMOVED_COLOR: str = "#e2574c"
@@ -45,9 +46,10 @@ def render(plan: models.JigPlan, render_dir: pathlib.Path) -> pathlib.Path:
         _draw(rows[1][column], plan, angle, _ZOOM_X, _ZOOM_Z, f"{angle:g} degrees, at the tip")
         _annotate_tip(rows[1][column], plan, angle)
     figure.suptitle(
-        "Bevel sanding jig, sections through the middle (FINE stop bar). Orange: carrier; green: stop bar; blue: spring "
-        "bar, unloaded;\nlight blue: sheet; red: sanded away; thick line: paper; dashed: cheek and feet, behind the "
-        "section. Dimensions in mm.",
+        "Bevel sanding jig, sections through the middle (FINE stop bar). Orange: carrier; green: stop bar, white: its "
+        "raised word; "
+        "blue: spring bar, unloaded;\nlight blue: sheet; red: sanded away; thick line: paper; dashed: cheek and feet, "
+        "behind the section. Dimensions in mm.",
         fontsize=12,
     )
     figure.tight_layout(rect=(0.0, 0.0, 1.0, 0.94), h_pad=2.5)
@@ -77,6 +79,7 @@ def _draw(
     _patch(axes, geometry.posed(plan, angle, plan.carrier_profile), _CARRIER_COLOR)
     _patch(axes, geometry.posed(plan, angle, plan.ledge.corners), _CARRIER_COLOR)
     _patch(axes, geometry.posed(plan, angle, plan.stop_bar_fine.outline.corners), _BAR_COLOR)
+    _patch(axes, geometry.posed(plan, angle, plan.stop_bar_fine.text_outline.corners), _LABEL_COLOR)
     _patch(axes, geometry.posed(plan, angle, plan.spring.beam_outline.corners), _SPRING_COLOR)
     _patch(axes, geometry.posed(plan, angle, plan.spring.bump_outline), _SPRING_COLOR)
 

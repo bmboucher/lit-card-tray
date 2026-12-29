@@ -52,9 +52,9 @@ The box holds six card trays and one controller tray.
 - Laser cut: $sheets_per_row sheets per card tray, $sheets_in_box for the six card trays, plus
   spares, from the drawings in laser/ (section 2).
 - 3D print, once: the three controller_tray_*.stl files in print/stl/.
-- 3D print, once, for the sanded bevel: the five bevel_jig_*.stl files in
-  print/bevel_jig/ (section 2), with 8 M2 heat-set inserts (3.0 mm long) and
-  8 M2 x 4 mm screws.
+- 3D print, once, for the sanded bevel: the seven bevel_jig_*.stl files in
+  print/bevel_jig/ (section 2; five parts and the words of the two stop bars),
+  with 8 M2 heat-set inserts (3.0 mm long) and 8 M2 x 4 mm screws.
 - Boards: 2 LED boards and 1 driver board per card tray, and 1 controller board.
 - Controller tray hardware: 12 M2 heat-set inserts (3.0 mm long) and 12 M2 x 4 mm
   screws.
@@ -121,10 +121,19 @@ pile leans on; the rear face is the face toward the lit pile.
 
 Bevel sanding jig (untested). It holds one sheet at 25, 30, 35, 40 or 45 degrees
 to the sandpaper and stops the cut at the finished length.
-Print the five files of print/bevel_jig/ as exported; none needs support. The
+Print the files of print/bevel_jig/ as exported; none needs support. The
 base lies upside down, the flat tops of its sides and its cross bar on the bed.
 Each screw seat of the spring bar is a ring 1.1 mm wide that the printer bridges
 over the 4.6 mm counterbore.
+The words COARSE and FINE are separate files, bevel_jig_stop_bar_*_text.stl,
+raised 0.6 mm from the bars, in a second colour. Load each bar and its _text file
+together as one object with two parts, so that they keep their common
+coordinates. With a multi-material printer assign the second filament to the
+_text part; with one filament, change filament after the last layer of the bar
+and before the first layer of the text: with 0.2 mm layers the bar ends with the
+layer that tops out at 5.0 mm, and the text is the three layers above it, up to
+5.6 mm. Keep anything taller than the bars off that plate. The colour is only
+for reading the label: the bars work without the words.
 Press two inserts into each side face of the carrier and four into its flat face.
 First screw the spring bar and one stop bar (COARSE or FINE) onto the flat face.
 Then put the carrier between the two sides of the base, that face down, and fit
@@ -132,7 +141,8 @@ two screws at the pivot and two at the wanted angle. The stop bar can be changed
 later without taking anything apart. The spring bar screws are 3.5 mm from the
 inner face of the sides: reaching them in the assembled jig needs a precision
 screwdriver with a thin shaft.
-To set the angle, remove the two screws beside the engraved angles, loosen the
+To set the angle, use the numbers engraved on each side of the base: a line joins
+each to its hole. Remove the two screws in the arc-shaped recesses, loosen the
 two pivot screws, tilt the carrier until the insert shows in the wanted hole,
 refit, press the carrier down and tighten all four. Press it down: the screws
 have 0.2 mm of play in their holes, and the jig is designed for the carrier at

@@ -3,18 +3,28 @@
 # pyright: reportUnknownMemberType=false, reportUnknownArgumentType=false, reportUnknownVariableType=false
 # (manifold3d and trimesh ship incomplete type information)
 
-import ast
 import math
 import pathlib
 import re
 from collections.abc import Callable
 
-import numpy
 import pytest
 import trimesh
 
 from lit_card_tray import constants
-from lit_card_tray.bevel_jig import assembly, build, checks, hole_checks, mesh_checks, models, plan, scad
+from lit_card_tray.bevel_jig import (
+    angle_checks,
+    assembly,
+    build,
+    checks,
+    hole_checks,
+    label_checks,
+    mesh_checks,
+    models,
+    plan,
+    reference,
+    scad,
+)
 from lit_card_tray.mechanical import export, openscad, paths, scad_dimensions, solids
 
 _ANGLES = (25.0, 30.0, 35.0, 40.0, 45.0)
@@ -27,12 +37,20 @@ def jig() -> models.JigPlan:
 
 @pytest.fixture(scope="module")
 def meshes(jig: models.JigPlan, tmp_path_factory: pytest.TempPathFactory) -> dict[models.Part, trimesh.Trimesh]:
-    """The five parts as OpenSCAD exports them."""
+    """The five parts and the two words as OpenSCAD exports them."""
     if not openscad.is_available():
         pytest.skip("OpenSCAD is not installed")
     root = tmp_path_factory.mktemp("bevel_jig")
     dirs = build.OutputDirs(cad=root / "cad", stl=root / "stl", renders=root / "renders", cache=root / "cache")
     return build.export_parts(build.write_scad(jig, dirs.cad), dirs)
+
+
+@pytest.fixture(scope="module")
+def shapes() -> reference.Shapes:
+    """The plain references of the texts, against which the checks compare them."""
+    if not openscad.is_available():
+        pytest.skip("OpenSCAD is not installed")
+    return reference.export_shapes()
 
 
 ###### Plan ######
@@ -67,7 +85,8 @@ def test_stop_bars_and_spring(jig: models.JigPlan) -> None:
 
 def test_base_outline(jig: models.JigPlan) -> None:
     assert jig.base.top_z == pytest.approx(53.6)
-    assert jig.base.top_z / constants.PRINT_LAYER_HEIGHT == pytest.approx(round(jig.base.top_z / constants.PRINT_LAYER_HEIGHT))
+    layers = jig.base.top_z / constants.PRINT_LAYER_HEIGHT
+    assert layers == pytest.approx(round(layers))
     corners = [(-95.0, 1.5), (8.0, 1.5), (8.0, 12.0), (-26.0, 53.6), (-95.0, 53.6)]
     for actual, expected in zip(jig.base.cheek_corners, corners, strict=True):
         assert actual == pytest.approx(expected)
@@ -219,7 +238,7 @@ def test_source_has_parameters_parts_and_labels(jig: models.JigPlan) -> None:
     for part in models.Part:
         assert f'if (part == "{part.value}")' in source
     for angle in _ANGLES:
-        assert f'"{angle:g}"],' in source
+        assert f'"{angle:g}", [' in source
 
 
 def test_outputs_lie_beside_the_other_parts() -> None:
@@ -259,8 +278,10 @@ def test_the_base_is_exported_upside_down(jig: models.JigPlan, meshes: dict[mode
     assert assembled.bounds[:, 2] == pytest.approx((0.0, jig.base.top_z))
 
 
-def test_mesh_checks_pass(jig: models.JigPlan, meshes: dict[models.Part, trimesh.Trimesh]) -> None:
-    assert [result.line for result in mesh_checks.check_all(jig, meshes) if not result.passed] == []
+def test_mesh_checks_pass(
+    jig: models.JigPlan, meshes: dict[models.Part, trimesh.Trimesh], shapes: reference.Shapes
+) -> None:
+    assert [result.line for result in mesh_checks.check_all(jig, meshes, shapes) if not result.passed] == []
 
 
 def test_part_check_reports_a_wrong_or_split_part(
@@ -314,23 +335,123 @@ def test_the_holes_are_where_the_plan_needs_them(
             assert center == pytest.approx((screw_x, screw_z + 0.2), abs=1e-3)
 
 
-def test_each_engraved_angle_is_nearest_its_own_hole(
-    jig: models.JigPlan, meshes: dict[models.Part, trimesh.Trimesh]
+def test_each_leader_joins_its_number_to_its_hole(
+    jig: models.JigPlan, meshes: dict[models.Part, trimesh.Trimesh], shapes: reference.Shapes) -> None:
+    base = assembly.placed(jig, models.Part.BASE, meshes[models.Part.BASE], 35.0)
+    for side in (1.0, -1.0):
+        holes = hole_checks.measure_cheek(jig, base, side)
+        assert holes is not None
+        depth = angle_checks.engraving_depth(base, side)
+        assert depth is not None and depth == pytest.approx(0.4, abs=0.001)
+        found = angle_checks.measure_engraving(jig, base, side, holes, depth, shapes)
+        assert not isinstance(found, str), found
+        assert found.wrong == []
+        assert found.mismatch < 0.01
+        assert found.narrowest_leader == pytest.approx(0.8, abs=0.1) and found.nearer > 0.0
+        assert found.digit_height >= 7.0
+        assert found.outline >= 2.5 and found.belly >= 2.5
+        assert found.between_numbers >= 1.5 and found.between_leaders >= 1.0
+        assert found.leader_to_number >= 1.0 and found.leader_to_hole >= 1.0
+        assert found.reach <= 1.5
+
+
+def test_swapped_angle_labels_are_reported(
+    jig: models.JigPlan,
+    tmp_path: pathlib.Path,
+    meshes: dict[models.Part, trimesh.Trimesh],
+    shapes: reference.Shapes,
 ) -> None:
-    source = scad.render_source(jig, build.BUILD_COMMAND)
-    assert _label_problems(jig, source, meshes[models.Part.BASE]) == []
+    labels = list(jig.angle_labels)
+    labels[0], labels[4] = (
+        labels[0].model_copy(update={"angle": labels[4].angle}),
+        labels[4].model_copy(update={"angle": labels[0].angle}),
+    )
+    problems = _angle_problems(jig.model_copy(update={"angle_labels": labels}), tmp_path, meshes, shapes)
+    assert any("25 is joined to the hole of 45" in problem for problem in problems)
 
 
-def test_swapped_angle_labels_are_reported(jig: models.JigPlan, tmp_path: pathlib.Path) -> None:
-    source = scad.render_source(jig, build.BUILD_COMMAND)
-    swapped = source.replace('"25"]', '"##"]').replace('"45"]', '"25"]').replace('"##"]', '"45"]')
-    base = _export(swapped, tmp_path)[models.Part.BASE]
-    problems = _label_problems(jig, swapped, base)
-    assert any("25 is nearest the hole of 45" in problem for problem in problems)
+@pytest.mark.parametrize(
+    ("old", "new", "wording"),
+    [
+        ('"45", [', '"25", [', "the number at the place of 45 does not read as 45"),
+        ("text(label[2],", "scale([side > 0 ? -1 : 1, 1, 1]) text(label[2],", "+y cheek: the number at the place of"),
+        ("side * text_depth;", "side * (text_depth + 0.2);", "not at the planned depth: 0.600"),
+        ("leader_width = 0.8;", "leader_width = 0.2;", "leaders 0.20 to 0.20 wide"),
+    ],
+)
+def test_a_wrong_engraving_is_reported(
+    jig: models.JigPlan,
+    tmp_path: pathlib.Path,
+    old: str,
+    new: str,
+    wording: str,
+    meshes: dict[models.Part, trimesh.Trimesh],
+    shapes: reference.Shapes,
+) -> None:
+    broken = _broken(jig, lambda source: source.replace(old, new), tmp_path, meshes, models.Part.BASE)
+    problems = angle_checks.check_angle_labels(jig, broken, shapes).problems
+    assert any(wording in problem for problem in problems), problems
+    if old == "text(label[2],":
+        assert not any(problem.startswith("-y") for problem in problems), problems
 
 
-def test_a_base_without_cheek_openings_is_reported(jig: models.JigPlan, tmp_path: pathlib.Path) -> None:
-    broken = _broken(jig, lambda source: source.replace("            cheek_openings(side);\n", ""), tmp_path)
+@pytest.mark.parametrize(
+    ("old", "new", "wording"),
+    [
+        ("text(label, size", "mirror([1, 0, 0]) text(label, size", "does not read as"),
+        ('stop_bar_text(coarse_front_u, "COARSE")', 'stop_bar_text(coarse_front_u, "SCARCE")', "does not read as"),
+        ("front_u) / 2, 0, bar_height]) rotate", "front_u) / 2, 2.2, bar_height]) rotate", "off centre by"),
+    ],
+)
+def test_a_word_read_or_placed_wrongly_is_reported(
+    jig: models.JigPlan,
+    tmp_path: pathlib.Path,
+    old: str,
+    new: str,
+    wording: str,
+    meshes: dict[models.Part, trimesh.Trimesh],
+    shapes: reference.Shapes,
+) -> None:
+    words = (models.Part.STOP_BAR_COARSE_TEXT, models.Part.STOP_BAR_FINE_TEXT)
+    broken = _broken(jig, lambda source: source.replace(old, new), tmp_path, meshes, *words)
+    problems = label_checks.check_labels(jig, broken, shapes).problems
+    assert any(problem.startswith("COARSE") and wording in problem for problem in problems), problems
+
+
+def test_crossing_leaders_are_reported(
+    jig: models.JigPlan,
+    tmp_path: pathlib.Path,
+    meshes: dict[models.Part, trimesh.Trimesh],
+    shapes: reference.Shapes,
+) -> None:
+    labels = list(jig.angle_labels)
+    labels[1], labels[2] = (
+        labels[1].model_copy(update={"start": labels[2].start}),
+        labels[2].model_copy(update={"start": labels[1].start}),
+    )
+    problems = _angle_problems(jig.model_copy(update={"angle_labels": labels}), tmp_path, meshes, shapes)
+    assert any("4 separate leaders" in problem and "cross" in problem for problem in problems)
+
+
+def test_a_number_near_the_outline_is_reported(
+    jig: models.JigPlan,
+    tmp_path: pathlib.Path,
+    meshes: dict[models.Part, trimesh.Trimesh],
+    shapes: reference.Shapes,
+) -> None:
+    labels = list(jig.angle_labels)
+    labels[2] = labels[2].model_copy(update={"number": (-87.6, labels[2].number[1])})
+    problems = _angle_problems(jig.model_copy(update={"angle_labels": labels}), tmp_path, meshes, shapes)
+    assert any("margin to the cheek outline only" in problem for problem in problems)
+
+
+def test_a_base_without_cheek_openings_is_reported(
+    jig: models.JigPlan, tmp_path: pathlib.Path, meshes: dict[models.Part, trimesh.Trimesh]
+) -> None:
+    def no_openings(source: str) -> str:
+        return source.replace("            cheek_openings(side);\n", "")
+
+    broken = _broken(jig, no_openings, tmp_path, meshes, models.Part.BASE)
     problems = hole_checks.check_screws_and_inserts(jig, broken).problems
     for screw in ("pivot screw", "index screw"):
         assert any(screw in problem and "shank meets the base" in problem for problem in problems)
@@ -340,13 +461,15 @@ def test_a_base_without_cheek_openings_is_reported(jig: models.JigPlan, tmp_path
                hole_checks.check_cheek_holes(jig, broken).problems)
 
 
-def test_counterbores_cut_from_the_inner_face_are_reported(jig: models.JigPlan, tmp_path: pathlib.Path) -> None:
+def test_counterbores_cut_from_the_inner_face_are_reported(
+    jig: models.JigPlan, tmp_path: pathlib.Path, meshes: dict[models.Part, trimesh.Trimesh]
+) -> None:
     def from_inside(source: str) -> str:
         source = source.replace("floor_y = cheek_inner(side) + side * screw_floor;",
                                 "floor_y = cheek_outer(side) - side * screw_floor;")
         return source.replace("floor_y, open_y, counterbore_diameter", "floor_y, through_y, counterbore_diameter")
 
-    broken = _broken(jig, from_inside, tmp_path)
+    broken = _broken(jig, from_inside, tmp_path, meshes, models.Part.BASE)
     problems = hole_checks.check_screws_and_inserts(jig, broken).problems
     for screw in ("pivot screw", "index screw"):
         assert any(screw in problem and "head and driver meets the base" in problem for problem in problems)
@@ -354,21 +477,25 @@ def test_counterbores_cut_from_the_inner_face_are_reported(jig: models.JigPlan, 
     assert not any("stop bar screw" in problem or "spring bar screw" in problem for problem in problems)
 
 
-def test_a_carrier_without_insert_holes_is_reported(jig: models.JigPlan, tmp_path: pathlib.Path) -> None:
+def test_a_carrier_without_insert_holes_is_reported(
+    jig: models.JigPlan, tmp_path: pathlib.Path, meshes: dict[models.Part, trimesh.Trimesh]
+) -> None:
     def no_inserts(source: str) -> str:
         return re.sub(r"(side_inserts|face_inserts) = \[.*\];", r"\1 = [];", source)
 
-    broken = _broken(jig, no_inserts, tmp_path)
+    broken = _broken(jig, no_inserts, tmp_path, meshes, models.Part.CARRIER)
     problems = hole_checks.check_screws_and_inserts(jig, broken).problems
     for hole in jig.insert_holes:
         assert any(hole.name in problem and "of plastic in it" in problem for problem in problems)
     assert any("shank meets the carrier" in problem for problem in problems)
 
 
-def test_holes_not_raised_by_the_play_are_reported(jig: models.JigPlan, tmp_path: pathlib.Path) -> None:
+def test_holes_not_raised_by_the_play_are_reported(
+    jig: models.JigPlan, tmp_path: pathlib.Path, meshes: dict[models.Part, trimesh.Trimesh]
+) -> None:
     lowered = [hole.model_copy(update={"z": hole.z - 0.2}) for hole in jig.index_holes]
     centred = jig.model_copy(update={"hole_lift": 0.0, "index_holes": lowered})
-    broken = _export(scad.render_source(centred, build.BUILD_COMMAND), tmp_path)
+    broken = _export(scad.render_source(centred, build.BUILD_COMMAND), tmp_path, meshes, models.Part.BASE)
     problems = hole_checks.check_screws_and_inserts(jig, broken).problems
     assert any("does not rest on the bottom of its hole" in problem for problem in problems)
     measured = hole_checks.check_cheek_holes(jig, broken).problems
@@ -376,69 +503,90 @@ def test_holes_not_raised_by_the_play_are_reported(jig: models.JigPlan, tmp_path
     assert any("pivot hole" in problem for problem in measured)
 
 
-def test_a_low_top_and_a_raised_cross_bar_are_reported(jig: models.JigPlan, tmp_path: pathlib.Path) -> None:
+def test_a_low_top_and_a_raised_cross_bar_are_reported(
+    jig: models.JigPlan, tmp_path: pathlib.Path, meshes: dict[models.Part, trimesh.Trimesh]
+) -> None:
     low = jig.model_copy(update={"base": jig.base.model_copy(update={"top_z": 53.0})})
-    broken = _export(scad.render_source(low, build.BUILD_COMMAND), tmp_path / "low")
+    broken = _export(scad.render_source(low, build.BUILD_COMMAND), tmp_path / "low", meshes, models.Part.BASE)
     assert any("flat top edge" in problem for problem in hole_checks.check_cheek_holes(low, broken).problems)
 
     bar = models.Rect(horizontal=jig.base.cross_bar.horizontal, vertical=(1.5, 9.5))
     moved = jig.model_copy(update={"base": jig.base.model_copy(update={"cross_bar": bar})})
-    broken = _export(scad.render_source(moved, build.BUILD_COMMAND), tmp_path / "bar")
+    broken = _export(scad.render_source(moved, build.BUILD_COMMAND), tmp_path / "bar", meshes, models.Part.BASE)
     problems = mesh_checks.check_print_orientation(moved, broken).problems
     assert any("cross bar is not on the bed" in problem for problem in problems)
+
+
+###### Words of the stop bars ######
+
+
+def test_the_bars_are_flat_and_the_words_stand_on_them(
+    meshes: dict[models.Part, trimesh.Trimesh], shapes: reference.Shapes
+) -> None:
+    for grit in models.Grit:
+        bar, words = meshes[grit.part], meshes[grit.text_part]
+        assert bar.bounds[:, 2] == pytest.approx((0.0, 5.0))
+        assert words.bounds[:, 2] == pytest.approx((5.0, 5.6))
+        measured = label_checks.measure_label(bar, words, shapes[grit.label])
+        assert measured is not None
+        assert measured.letters == len(grit.label)
+        assert measured.mismatch < 0.01 and max(measured.off_along, measured.off_across) <= 0.5
+        assert measured.cap_height == pytest.approx(5.5, abs=0.3)
+        assert measured.edge_margin >= 0.8 and measured.screw_margin >= 1.0
+
+
+@pytest.mark.parametrize(
+    ("old", "new", "wording"),
+    [
+        ("bar_text_size = 5.756;", "bar_text_size = 8.5;", "from a long edge"),
+        ("front_u) / 2, 0, bar_height]) rotate", "front_u) / 2, 0, bar_height - 0.3]) rotate", "sunk into the bar"),
+        ("front_u) / 2, 0, bar_height]) rotate", "front_u) / 2, 0, bar_height + 0.3]) rotate", "floats 0.300"),
+    ],
+)
+def test_a_wrong_word_is_reported(
+    jig: models.JigPlan,
+    tmp_path: pathlib.Path,
+    old: str,
+    new: str,
+    wording: str,
+    meshes: dict[models.Part, trimesh.Trimesh], shapes: reference.Shapes) -> None:
+    broken = _broken(jig, lambda source: source.replace(old, new), tmp_path, meshes, models.Part.STOP_BAR_COARSE_TEXT,
+                     models.Part.STOP_BAR_FINE_TEXT)
+    problems = label_checks.check_labels(jig, broken, shapes).problems
+    for grit in models.Grit:
+        assert any(problem.startswith(grit.label) and wording in problem for problem in problems)
 
 
 ###### Helpers ######
 
 
-def _export(source: str, folder: pathlib.Path) -> dict[models.Part, trimesh.Trimesh]:
-    """The five parts of a source text as OpenSCAD exports them."""
-    if not openscad.is_available():
-        pytest.skip("OpenSCAD is not installed")
+def _export(
+    source: str, folder: pathlib.Path, good: dict[models.Part, trimesh.Trimesh], *changed: models.Part
+) -> dict[models.Part, trimesh.Trimesh]:
+    """The good meshes with the ``changed`` parts replaced by those of a source text, as OpenSCAD exports them."""
     dirs = build.OutputDirs(cad=folder, stl=folder / "stl", renders=folder / "renders", cache=folder / "cache")
     (folder / "stl").mkdir(parents=True)
     scad_path = folder / build.SCAD_NAME
     scad_path.write_text(source, encoding="utf-8")
-    return build.export_parts(scad_path, dirs)
+    return {**good, **build.export_parts(scad_path, dirs, changed)}
 
 
 def _broken(
-    jig: models.JigPlan, spoil: Callable[[str], str], folder: pathlib.Path
+    jig: models.JigPlan,
+    spoil: Callable[[str], str],
+    folder: pathlib.Path,
+    good: dict[models.Part, trimesh.Trimesh],
+    *changed: models.Part,
 ) -> dict[models.Part, trimesh.Trimesh]:
     source = scad.render_source(jig, build.BUILD_COMMAND)
     spoiled = spoil(source)
     assert spoiled != source
-    return _export(spoiled, folder)
+    return _export(spoiled, folder, good, *changed)
 
 
-def _label_problems(jig: models.JigPlan, source: str, base_mesh: trimesh.Trimesh) -> list[str]:
-    """Where the angles are engraved, from the exported base (the faces at the bottom of the engraving), which angle is
-    written there, from the generated label list, and which measured index hole is nearest."""
-    listed = re.search(r"angle_labels = \[\n(.*?)\n\];", source, re.DOTALL)
-    assert listed is not None
-    labels = [ast.literal_eval(line.strip().rstrip(",")) for line in listed.group(1).splitlines()]
-    base = assembly.placed(jig, models.Part.BASE, base_mesh, 35.0)
-    centers = base.triangles_center
-    problems: list[str] = []
-    for side in (1.0, -1.0):
-        holes = hole_checks.measure_cheek(jig, base, side)
-        assert holes is not None
-        hole_centers = holes.index
-        depth_y = side * (jig.base.outer_width / 2 - constants.BEVEL_JIG_TEXT_DEPTH)
-        engraved = numpy.abs(centers[:, 1] - depth_y) < 1e-3
-        points = centers[engraved][:, [0, 2]]
-        weights = base.area_faces[engraved]
-        positions = numpy.array([(label[0], label[1]) for label in labels])
-        distances = numpy.linalg.norm(points[:, None, :] - positions[None, :, :], axis=2)
-        if distances.min(axis=1).max() > 1.5 * constants.BEVEL_JIG_TEXT_SIZE:
-            problems.append("engraving away from every label")
-        for index, label in enumerate(labels):
-            mine = distances.argmin(axis=1) == index
-            if not mine.any():
-                problems.append(f"{label[4]} is not engraved")
-                continue
-            middle = numpy.average(points[mine], axis=0, weights=weights[mine])
-            nearest = min(range(len(_ANGLES)), key=lambda hole: math.dist(middle, hole_centers[hole]))
-            if f"{_ANGLES[nearest]:g}" != label[4]:
-                problems.append(f"{label[4]} is nearest the hole of {_ANGLES[nearest]:g}")
-    return problems
+def _angle_problems(
+    spoiled: models.JigPlan, folder: pathlib.Path, good: dict[models.Part, trimesh.Trimesh], shapes: reference.Shapes
+) -> list[str]:
+    """What the check of the engraved angles reports for the base of a spoiled plan."""
+    broken = _export(scad.render_source(spoiled, build.BUILD_COMMAND), folder, good, models.Part.BASE)
+    return angle_checks.check_angle_labels(spoiled, broken, shapes).problems

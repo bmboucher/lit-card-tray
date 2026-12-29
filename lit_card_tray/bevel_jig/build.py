@@ -2,7 +2,8 @@
 Entry point: ``python -m lit_card_tray.bevel_jig.build`` regenerates the bevel sanding jig's outputs in ``mechanical/``.
 
 In order: the plan, the plan checks, the OpenSCAD source (``mechanical/cad/bevel_jig_parts.scad``), the export of the
-five parts by OpenSCAD (3MF files in ``build/bevel_jig/``, converted to ``mechanical/stl/bevel_jig_*.stl``), the mesh
+five parts and the two stop bar words by OpenSCAD (3MF files in ``build/bevel_jig/``, converted to
+``mechanical/stl/bevel_jig_*.stl``), a second export of plain references of the texts to a temporary folder, the mesh
 checks and three pictures in ``mechanical/renders/``. The build raises after writing everything if a check fails.
 """
 
@@ -12,7 +13,7 @@ import pydantic
 import trimesh
 
 from lit_card_tray import constants
-from lit_card_tray.bevel_jig import checks, mesh_checks, models, plan, render, scad, section
+from lit_card_tray.bevel_jig import checks, mesh_checks, models, plan, reference, render, scad, section
 from lit_card_tray.mechanical import mesh_io, openscad, paths
 from lit_card_tray.mechanical import models as mech_models
 
@@ -53,7 +54,7 @@ def build_all(dirs: OutputDirs | None = None) -> models.JigPlan:
     _report(results)
 
     meshes = export_parts(write_scad(jig, dirs.cad), dirs)
-    mesh_results = mesh_checks.check_all(jig, meshes)
+    mesh_results = mesh_checks.check_all(jig, meshes, reference.export_shapes())
     _report(mesh_results)
     for part, mesh in meshes.items():
         print(f"{stl_name(part)}: bounds {mesh.bounds.round(3).tolist()}, volume {mesh.volume:.0f} mm3")
@@ -74,15 +75,17 @@ def write_scad(jig: models.JigPlan, cad_dir: pathlib.Path) -> pathlib.Path:
     return path
 
 
-def export_parts(scad_path: pathlib.Path, dirs: OutputDirs) -> dict[models.Part, trimesh.Trimesh]:
-    """Export every part with OpenSCAD, write the STL files and return the meshes."""
+def export_parts(
+    scad_path: pathlib.Path, dirs: OutputDirs, parts: tuple[models.Part, ...] = tuple(models.Part)
+) -> dict[models.Part, trimesh.Trimesh]:
+    """Export the parts (all, unless given) with OpenSCAD, write the STL files and return the meshes."""
     jobs = {
         part: mech_models.ExportJob(
             scad_file=scad_path,
             output=dirs.cache / f"{constants.BEVEL_JIG_NAME}_{part.value}.3mf",
             defines={"part": f'"{part.value}"'},
         )
-        for part in models.Part
+        for part in parts
     }
     openscad.run_jobs(list(jobs.values()), scad_path.parent)
     meshes: dict[models.Part, trimesh.Trimesh] = {}

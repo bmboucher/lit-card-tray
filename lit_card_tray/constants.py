@@ -525,14 +525,76 @@ BEVEL_JIG_SCREW_FLOOR: float = 1.6
 BEVEL_JIG_INSERT_HOLE_DEPTH: float = LED_INSERT_HOLE_DEPTH
 """Depth of every insert hole."""
 
-BEVEL_JIG_TEXT_SIZE: float = 3.0
-"""Size of the engraved texts."""
-
 BEVEL_JIG_TEXT_DEPTH: float = 0.4
-"""Depth of the engraved texts."""
+"""Depth of the engraved angles."""
 
-BEVEL_JIG_ANGLE_LABEL_OFFSET: float = 6.0
-"""Distance from an index hole toward the pivot of the centre of its engraved angle."""
+BEVEL_JIG_TEXT_FONT: str = "Liberation Sans:style=Bold"
+"""Font of the engraved angles and of the raised words on the stop bars: the bold style of OpenSCAD's default font."""
+
+BEVEL_JIG_BAR_CAP_HEIGHT: float = 5.5
+"""Wanted height of the capital letters on the stop bars."""
+
+BEVEL_JIG_BAR_TEXT_SIZE: float = 5.756
+"""OpenSCAD text size that gives the wanted capital height; the mesh check measures the result."""
+
+BEVEL_JIG_BAR_TEXT_LAYERS: int = 3
+"""Print layers of the raised words, which are printed in a second colour."""
+
+BEVEL_JIG_BAR_CAP_TOLERANCE: float = 0.3
+"""Largest accepted difference between the measured and the wanted capital height."""
+
+BEVEL_JIG_BAR_TEXT_EDGE_MARGIN: float = 0.8
+"""Smallest accepted distance from a word to a long edge of its bar's face."""
+
+BEVEL_JIG_BAR_TEXT_SCREW_MARGIN: float = 1.0
+"""Smallest accepted distance from a word to a screw counterbore."""
+
+BEVEL_JIG_ANGLE_TEXT_SIZE: float = 8.6
+"""OpenSCAD size of the engraved angles, in ``BEVEL_JIG_TEXT_FONT``; the mesh check measures the digits."""
+
+BEVEL_JIG_ANGLE_NUMBERS: tuple[tuple[float, float], ...] = (
+    (-71.0, 12.4), (-71.0, 29.3), (-85.2, 30.4), (-71.0, 43.8), (-85.2, 45.4),
+)
+"""(x, z) of the centre of each angle's number on a cheek, in the order of the angles. They stand behind the arc of index
+holes, staggered so that every leader line passes between the other numbers and holes."""
+
+BEVEL_JIG_ANGLE_LEADER_STARTS: tuple[tuple[float, float], ...] = (
+    (-63.9, 14.3), (-63.9, 32.5), (-85.7, 35.6), (-63.8, 43.0), (-82.2, 50.6),
+)
+"""(x, z) where each number's leader line begins, beside its number. The line runs from there toward its index hole and
+ends at the edge of the arc-shaped recess."""
+
+BEVEL_JIG_LEADER_WIDTH: float = 0.8
+"""Width of the engraved leader lines."""
+
+BEVEL_JIG_DIGIT_HEIGHT: float = 7.0
+"""Smallest accepted height of the engraved digits."""
+
+BEVEL_JIG_LABEL_OUTLINE_MARGIN: float = 2.5
+"""Smallest accepted distance from a number or leader to the outline of the cheek and to its belly."""
+
+BEVEL_JIG_NUMBER_GAP: float = 1.5
+"""Smallest accepted distance between two of the engraved angles."""
+
+BEVEL_JIG_LEADER_CLEARANCE: float = 1.0
+"""Smallest accepted distance from a leader to another leader and to another angle's number and hole, and from a number
+to the recess."""
+
+BEVEL_JIG_LEADER_REACH: float = 1.5
+"""Largest accepted distance from a leader's start to the nearest engraved line of its number."""
+
+BEVEL_JIG_LEADER_WIDTH_TOLERANCE: float = 0.1
+"""Largest accepted difference between the measured and the wanted width of a leader."""
+
+BEVEL_JIG_ENGRAVING_DEPTH_TOLERANCE: float = 0.05
+"""Largest accepted difference between the measured and the wanted depth of the engraving."""
+
+BEVEL_JIG_SHAPE_MISMATCH_LIMIT: float = 0.05
+"""Largest accepted area in which a number or word differs from its reference, as a fraction of the reference's area."""
+
+BEVEL_JIG_BAR_TEXT_CENTER_TOLERANCE: float = 0.5
+"""Largest accepted offset of a stop bar's word from the middle between the counterbores and from the bar's centre
+line."""
 
 BEVEL_JIG_SCAD_EPSILON: float = 0.01
 """Distance by which cuts and unions in the OpenSCAD source overlap."""
