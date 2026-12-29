@@ -15,15 +15,15 @@ It has not run on hardware; see "Not verified" at the end.
 
 ## Wiring
 
-**The power pins of the tray bus carry 5 V, and SDA and SCL are 3.3 V logic.** Do not connect 5 V to GP2, GP3 or the
+**The power pins of the tray bus carry 5 V, and SDA and SCL are 3.3 V logic.** Do not connect 5 V to GP10, GP11 or the
 3V3 pin.
 
 | Driver board J1 or J2 pin | Signal | Pico 2 W |
 |---|---|---|
-| 1 (or 6) | GND | pin 3 (GND) |
+| 1 (or 6) | GND | pin 13 (GND) |
 | 2 (or 5) | 5 V | pin 40 (VBUS, the 5 V of the USB cable) |
-| 3 | SDA, 3.3 V logic | pin 4 (GP2) |
-| 4 | SCL, 3.3 V logic | pin 5 (GP3) |
+| 3 | SDA, 3.3 V logic | pin 14 (GP10) |
+| 4 | SCL, 3.3 V logic | pin 15 (GP11) |
 
 The driver board has no pull-up resistors fitted, so fit two: 4.7 kohm from SDA to 3V3 (Pico pin 36) and 4.7 kohm from
 SCL to 3V3. The test jig has the same resistors, and that is the only bus arrangement that has worked on hardware. The

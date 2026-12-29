@@ -43,10 +43,10 @@ TOUCH_I2C_HZ = 400_000
 
 TRAY_I2C_ID = 1
 """I2C block of the driver boards."""
-PIN_TRAY_SDA = 2
-"""SDA of the driver boards (Pico pin 4)."""
-PIN_TRAY_SCL = 3
-"""SCL of the driver boards (Pico pin 5)."""
+PIN_TRAY_SDA = 10
+"""SDA of the driver boards (Pico pin 14)."""
+PIN_TRAY_SCL = 11
+"""SCL of the driver boards (Pico pin 15)."""
 TRAY_I2C_HZ = 100_000
 """Bus clock."""
 TRAY_I2C_TIMEOUT_US = 50_000
