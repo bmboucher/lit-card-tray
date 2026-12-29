@@ -339,13 +339,16 @@ the last byte of a write and left the abort flag of the Pico's I2C controller se
 a NACK of an earlier byte was counted one byte late. `hardware.py` now reads the abort registers of that controller
 after every transfer, returns the number of acknowledged bytes and clears the flag.
 
+With an empty pocket and the supply switched on, the 3V3 contact reads about 2.3 V instead of 0 V. The enabled input
+buffers of GP4 and GP5 feed it through R5 and R6 (erratum E9). Measured: 2.28 V as switched on, 2.22 V with the buffer
+of GP4 off, 0.02 V with both off. With both on again it stayed at 0.02 V until V_SW was measured before it, then read
+2.28 V again. A board in the pocket holds the line at 3.3 V, and the buffers are off while the board is switched off.
+
 Besides the limits, these still rest on data sheets, sources and simulation only:
 
 - everything for the controller board: its identification, with the reading of P15 on the first real board (leakage at
   the ADC pin could shift it and refuse a good board), the serial reception of its debug output, its timing on the jig,
   and `machine.I2CTarget` at 400 kHz;
-- erratum E9 and the input buffers that are switched off while the board is unpowered. With an empty pocket and the
-  supply switched on, the 3V3 contact read 2.28 V instead of 0 V; the cause was not measured;
 - the rollback of an update, maintenance mode, the watchdog stop used by `deploy.py` (the addresses match the Pico SDK
   headers; the Pico was new, so no watchdog was running), the program's load time against the watchdog and WiFi
   reconnection;
