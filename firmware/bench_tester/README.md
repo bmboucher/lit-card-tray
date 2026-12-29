@@ -4,7 +4,7 @@ A MicroPython program for a Raspberry Pi Pico 2 W with a touch screen. The Pico 
 driver boards, so that an assembled card tray can be tested without the controller board. On the screen you switch
 single slots on and off, set the brightness and play animations.
 
-It has not run on hardware; see "Not verified" at the end.
+On 2026-12-29 it ran on the Pico with the screen and one driver board; see "Verified and not verified" at the end.
 
 ## Parts
 
@@ -117,8 +117,20 @@ The portable modules are tested on the PC with a fake screen, touch, clock and b
 
 `lcd.py`, `touch.py` and `hardware.py` use the hardware of the Pico and have no tests.
 
-## Not verified
+## Verified and not verified
 
-- This program has not run on hardware: not on a Pico, not with this screen and not with a driver board.
-- The bus with only the Pico's internal pull-ups is untried.
-- The time a tick takes on the Pico, and so how smooth the animations are, is not known.
+Measured on 2026-12-29 on a Pico 2 W with MicroPython 1.29.0, the screen and one driver board (revision B, address 0x20):
+
+- The display initialises, the touch controller answers at 0x38, and the loop takes 2.6 ms per tick on average (8.9 ms at
+  most) with no board attached.
+- The scan finds the board. 200 cycles of writing 24 registers and reading them back, through `hardware.open_trays()`,
+  gave no error and no wrong byte; a cycle took 5.6 ms. After `blank_all()` all registers read 0.
+- The program starts from the Pico's flash after the installation above.
+
+Not verified:
+
+- That every button is drawn where a touch finds it, and how the animations look. Nobody has reported on the screen yet.
+- Whether the pull-up resistors were fitted in the bus test above is not recorded, so the bus with only the Pico's
+  internal pull-ups counts as untried.
+- More than one driver board on the bus.
+- The tick time while an animation runs and a board is written every tick.
