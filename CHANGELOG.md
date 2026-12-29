@@ -11,6 +11,9 @@ tray, almost no light reached the top of the slot. On 2026-12-29 the owner had o
 the three drawings in 3 mm clear acrylic; they have not been received. Nothing has been cut-tested, the changed card
 tray has not been printed and no sheet has been lit.
 
+- **Bench tester.** A new MicroPython program (`firmware/bench_tester/`) for a Pico 2 W with a 480x320 touch screen,
+  which is the I2C master of one or more driver boards: single slots on and off, brightness and animations. It has been
+  tested on the PC against simulated boards only; it has not run on hardware.
 - **Acrylic divider sheets.** The printed dividers and the translucent light pipes of the card tray are replaced by clear
   3 mm acrylic sheets, 63.0 x 57.2 mm finished, which stand in grooves of the side walls over the three LEDs of one slot.
   Light enters the bottom edge of a sheet and leaves at its top onto the front of the pile of cards behind it. A card tray

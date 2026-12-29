@@ -98,6 +98,7 @@ These match MicroPython's `i2c.writeto_mem(0x20, 0, data)` and `i2c.readfrom_mem
 | `tools/build.py` | Builds the firmware with avr-gcc directly. |
 | `tools/check_pin_map.py` | Compares `src/board.h` with the board design. |
 | `platformio.ini` | PlatformIO project (the build is tested, the upload is not). |
+| `bench_tester/` | Program of a Pico 2 W with a touch screen that drives one or more driver boards without the controller board, with its own [README](bench_tester/README.md). |
 | `test_jig/` | Software of the Pico 2 W of the test jig, for this board and the controller board, with its own [README](test_jig/README.md). |
 
 ## Building

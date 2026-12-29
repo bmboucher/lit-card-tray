@@ -31,13 +31,14 @@ dev = ["pytest", "pyright", "pymupdf"]
 include = ["lit_card_tray*"]
 
 [tool.pytest.ini_options]
-pythonpath = [".", "firmware/test_jig", "firmware/test_jig/tools"]
+pythonpath = [".", "firmware/test_jig", "firmware/test_jig/tools", "firmware/bench_tester"]
 
 [tool.pyright]
 typeCheckingMode = "strict"
-include = ["lit_card_tray", "tests", "firmware/test_jig/jig_firmware", "firmware/test_jig/tools"]
+include = ["lit_card_tray", "tests", "firmware/test_jig/jig_firmware", "firmware/test_jig/tools",
+           "firmware/bench_tester/tester_firmware"]
 # The package of the test jig runs on the Pico from its own root; deploy.py is imported by the tests.
-extraPaths = ["firmware/test_jig", "firmware/test_jig/tools"]
+extraPaths = ["firmware/test_jig", "firmware/test_jig/tools", "firmware/bench_tester"]
 # worker.py runs under KiCad's bundled Python and imports pcbnew, which ships no type stubs.
 # hardware.py, network_link.py and app.py import machine, rp2 or network, which have no type stubs here.
 exclude = [
@@ -45,6 +46,10 @@ exclude = [
     "firmware/test_jig/jig_firmware/hardware.py",
     "firmware/test_jig/jig_firmware/network_link.py",
     "firmware/test_jig/jig_firmware/app.py",
+    # lcd.py, touch.py and hardware.py of the bench tester import machine, rp2 or framebuf, the same way.
+    "firmware/bench_tester/tester_firmware/lcd.py",
+    "firmware/bench_tester/tester_firmware/touch.py",
+    "firmware/bench_tester/tester_firmware/hardware.py",
 ]
 venvPath = "."
 venv = ".venv"
