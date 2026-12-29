@@ -33,7 +33,8 @@ This project contains:
 - test software for the Raspberry Pi Pico 2 W of the test jig in `firmware/test_jig/`, with its own
   [README](firmware/test_jig/README.md).
 
-No firmware has run on hardware. No controller board has been made. The back and middle piece of an earlier version of
+The driver board firmware has run on one driver board, on the test jig; the controller firmware has not run on
+hardware. No controller board has been made. The back and middle piece of an earlier version of
 the controller tray were test-printed to check their fit; the present version has not been printed.
 
 ![One row in the box](mechanical/renders/row_assembly.png)
@@ -77,9 +78,10 @@ tray (printed dividers and translucent light pipes), almost no light reached the
 changed for this reason: the dividers are now clear acrylic sheets that carry the light up. **On 2026-12-29 the owner had
 ordered ten trial sheets of each of the three drawings in 3 mm clear acrylic, due in about two weeks; they have not been
 received. Nothing has been cut-tested, the changed tray has not been printed and no sheet has been lit.** The owner has printed a test piece of an earlier geometry of the card tray. The
-test jig has been ordered; it has not been assembled or used. The back and middle piece of an earlier version of the
-controller tray were test-printed to check their fit; the present version has not been printed. The driver board and
-the controller board have not been ordered. Everything below that is called checked was checked by software on the
+test jig has been assembled, and on 2026-12-29 one driver board (revision B) was programmed on it and passed all 96
+checks of the jig; no LED boards were connected. The back and middle piece of an earlier version of the
+controller tray were test-printed to check their fit; the present version has not been printed. The controller board
+has not been ordered. Everything below that is called checked was checked by software on the
 generated files, not on a physical part.
 
 What exists:
@@ -96,9 +98,9 @@ What exists:
 | Bevel sanding jig, seven STL files (five parts, two words) | `mechanical/stl/` | Generated. The checks of its build pass. Not printed or used. |
 | Test jig spacer | `mechanical/jig/` | Generated: `test_jig_spacer.stl` and its OpenSCAD source. Its checks pass. Not printed. |
 | Fit model, report and pictures | `mechanical/cad/`, `mechanical/renders/` | Generated. |
-| Firmware for the driver board | `firmware/` | Written and built. Has not run on hardware. See `firmware/README.md`. |
+| Firmware for the driver board | `firmware/` | Written and built. Has run on one driver board on the test jig, where it passed all checks of the jig; not yet with LED boards or a controller. See `firmware/README.md`. |
 | Firmware for the controller board | `firmware/controller/` | Written and built (8117 bytes of flash); the portable code has host tests against a model of the board. Has not run on hardware. See `firmware/controller/README.md`. |
-| Software of the test jig | `firmware/test_jig/` | Written for the driver board and the controller board; tested against simulated boards. Has not run on hardware. See `firmware/test_jig/README.md`. |
+| Software of the test jig | `firmware/test_jig/` | Written for the driver board and the controller board; tested against simulated boards. Has run on one jig, where it programmed and tested one driver board; the part for the controller board has not run on hardware. See `firmware/test_jig/README.md`. |
 
 What was checked, and by what:
 
@@ -134,11 +136,12 @@ What is not done:
   geometry, before the foot blocks) and a test print of the back and middle piece of an earlier version of the
   controller tray, made to check their fit, nothing has been printed, glued, soldered or put in a box. The changed card
   tray and the present controller tray have not been made. Trial acrylic sheets have been ordered and not yet received;
-  none has been cut-tested or lit. The driver board and the controller board
-  have not been ordered; the test jig has been ordered and has not been assembled or used. No firmware has run on
-  hardware.
-- The test jig software (`firmware/test_jig/`) has not run on a Pico, a jig or a board, and several of its
-  limits are estimates.
+  none has been cut-tested or lit. The controller board has not been ordered.
+  The test jig has been assembled, and one driver board (revision B) has been programmed and tested on it
+  (2026-12-29), without LED boards. The driver board firmware has run on that board only; the controller firmware
+  has not run on hardware.
+- The test jig software (`firmware/test_jig/`) has run on one jig with one driver board. Its part for the
+  controller board has not run on hardware, and several of its limits are estimates.
 - The power source is a one-cell lithium-ion pack on an Adafruit PowerBoost 1000C (see [Battery and charger](#battery-and-charger)).
   Nothing of it has been tried. The 5 V input of the controller board has no protection of its own.
 - The card bin of the controller tray is one open space. Dividers for it are not designed.
@@ -1230,8 +1233,8 @@ microcontroller are fixed tracks (`fixed_tracks.py`) and are not part of this ch
 ## Test jig
 
 The test jig programs the driver board and tests it before the board goes into the tray. It does the same for the
-[controller board](#programming-and-testing-on-the-jig), which has its pads at the same places. The jig has been
-ordered; it has not been assembled or used. This is revision B of the
+[controller board](#programming-and-testing-on-the-jig), which has its pads at the same places. One jig has been
+assembled; one driver board has been programmed and tested on it, and no controller board. This is revision B of the
 jig. A jig fits only boards of its own revision once J1 and J2 are fitted; a bare board of the other revision seats but its
 TP1 and TP2 miss the pogo pins and the tests of PF3 and PF4 fail, so check the revision printed on the board before testing.
 Revision B differs
@@ -2066,8 +2069,8 @@ Nothing of this has been assembled. Do the steps in this order.
 
 ## Firmware notes
 
-The firmware for the ATmega4808 is in `firmware/`, with its own `firmware/README.md`. Nothing in
-it has run on hardware. The controller board talks to the drivers over I2C; its firmware is in `firmware/controller/`,
+The firmware for the ATmega4808 is in `firmware/`, with its own `firmware/README.md`. It
+has run on one driver board, on the test jig only. The controller board talks to the drivers over I2C; its firmware is in `firmware/controller/`,
 with its own [README](firmware/controller/README.md), which also has its flashing command. The firmware README of the driver describes the register map, the I2C protocol and the scan timing; this file does
 not repeat them. This section lists what the hardware fixes, and the pin tables were compared
 with the board design by `firmware/tools/check_pin_map.py` (see [Status](#status)).

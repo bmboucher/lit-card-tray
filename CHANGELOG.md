@@ -4,9 +4,9 @@
 
 The seventh tray, with a controller, and card trays with acrylic divider sheets. The back and middle piece of an earlier
 version of the controller tray were test-printed to check their fit; the present version has not been printed. Nothing of
-it has been assembled, powered or ordered, and no firmware has run on hardware. The LED board (revision A), the driver
-board (revision B) and the test jig hardware are unchanged. The test jig has been ordered; it has not been assembled or
-used. The owner has received the LED boards and powered them; in that first light test, with cards in a slot of the 1.0.1
+it has been assembled, powered or ordered, and the controller firmware has not run on hardware. The LED board (revision A), the driver
+board (revision B) and the test jig hardware are unchanged. The test jig has been assembled, and on
+2026-12-29 one driver board was programmed on it and passed all 96 checks (see "First driver board on the jig" below). The owner has received the LED boards and powered them; in that first light test, with cards in a slot of the 1.0.1
 tray, almost no light reached the top of the slot. On 2026-12-29 the owner had ordered ten sheets of each of
 the three drawings in 3 mm clear acrylic; they have not been received. Nothing has been cut-tested, the changed card
 tray has not been printed and no sheet has been lit.
@@ -80,6 +80,11 @@ tray has not been printed and no sheet has been lit.
   `INSERT_HOLE_DIAMETER_HORIZONTAL` and `INSERT_HOLE_DIAMETER_VERTICAL`.
 - **Driver firmware I2C commands:** a mask command (one bit per slot, full or off), a fill command (one brightness for
   all 24 slots) and the address 0x30, which every driver board answers. The test jig checks all three.
+- **First driver board on the jig (2026-12-29).** The jig program was installed on a new Pico 2 W with MicroPython
+  1.29.0 and updated over WiFi. One revision B driver board was programmed and passed all 96 checks. Three register
+  checks failed at first although the board was right: `machine.I2C.writeto` did not report a NACK of the last byte
+  of a write and left the abort flag of the Pico's I2C controller set, which made the next write time out. The jig
+  now reads the abort registers of that controller after every transfer.
 - **Image markers:** both firmwares carry a text that names their board; the jig and its tools check it.
 - **The seven trays are joined outside the box** and lowered in as one block. The far-right tray (seen from the back) is
   built without the pin header J2. The limit on how far the socket may stand out of a tray is now set by the header

@@ -52,7 +52,8 @@ class DriverClient:
 
     def write(self, register: int, values: bytes) -> None:
         """Write registers starting at ``register``; raises OSError when any byte is not acknowledged."""
-        # On the RP2350 a NACKed data byte raises nothing; only the returned number of ACKs shows it.
+        # On the RP2350 a NACKed data byte raises nothing; only the number of acknowledged bytes that the bus returns
+        # shows it.
         data = bytes((register,)) + values
         acknowledged = self._bus.writeto(self.address, data)
         if acknowledged < len(data):

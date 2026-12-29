@@ -22,6 +22,12 @@ TICKS_PERIOD = 1 << 30
 """MicroPython's millisecond and microsecond counters wrap after this many counts."""
 INPUT_ENABLE_CLEAR_GPIO0 = 0x4003B004
 """Address of the pad register of GPIO0 in the atomic clear alias."""
+I2C_RAW_INTR_STAT = 0x40090034
+"""Address of the raw interrupt status of I2C0."""
+I2C_CLR_TX_ABRT = 0x40090054
+"""Address of the register of I2C0 whose read clears a transmit abort."""
+I2C_TX_ABRT_SOURCE = 0x40090080
+"""Address of the transmit abort reason of I2C0."""
 
 
 def wrapped(count: int) -> int:
@@ -74,6 +80,24 @@ class Board:
         self.wifi_connected = False
         self.rssi = -50
         self.address = "192.168.1.2"
+        self.i2c_raw_intr = 0
+        """Raw interrupt status of I2C0."""
+        self.i2c_abort_source = 0
+        """Transmit abort reason of I2C0, with the flush count in bits 31:23."""
+        self.i2c_count: int | None = None
+        """What the next ``writeto`` returns; None is the length of the data."""
+        self.i2c_left_raw_intr = 0
+        """``i2c_raw_intr`` after the next transfer."""
+        self.i2c_left_abort_source = 0
+        """``i2c_abort_source`` after the next transfer."""
+        self.i2c_error: OSError | None = None
+        """Raised by the next transfer."""
+
+    def i2c_transfer(self) -> None:
+        """End an I2C transfer as configured; the SDK's restart of the controller drops what the last one left."""
+        self.i2c_raw_intr, self.i2c_abort_source = self.i2c_left_raw_intr, self.i2c_left_abort_source
+        if self.i2c_error is not None:
+            raise self.i2c_error
 
     def powered(self) -> bool:
         return self.levels.get(PWR_EN) == 1
@@ -199,6 +223,18 @@ def _peripherals(board: Board) -> dict[str, object]:
             board.log.append(("i2c", number, settings))
             board.modes[4] = board.modes[5] = "i2c"
 
+        def readfrom(self, address: int, count: int) -> bytes:
+            board.i2c_transfer()
+            return bytes(count)
+
+        def writeto(self, address: int, data: bytes) -> int:
+            board.i2c_transfer()
+            return len(data) if board.i2c_count is None else board.i2c_count
+
+        def readfrom_mem(self, address: int, register: int, count: int) -> bytes:
+            board.i2c_transfer()
+            return bytes(count)
+
     class I2CTarget:
         def __init__(self, number: int, **settings: object) -> None:
             board.log.append(("i2c_target", number, settings))
@@ -212,6 +248,19 @@ def _peripherals(board: Board) -> dict[str, object]:
 
 def _system(board: Board) -> dict[str, object]:
     class Memory:
+        def __getitem__(self, address: int) -> int:
+            if address == I2C_RAW_INTR_STAT:
+                return board.i2c_raw_intr
+            if address == I2C_TX_ABRT_SOURCE:
+                # mem32 returns a signed number.
+                source = board.i2c_abort_source
+                return source - (1 << 32) if source >= 1 << 31 else source
+            assert address == I2C_CLR_TX_ABRT
+            board.i2c_raw_intr &= ~0x40
+            board.i2c_abort_source = 0
+            board.log.append(("i2c_clear_abort", 0, None))
+            return 0
+
         def __setitem__(self, address: int, value: int) -> None:
             assert value == 0x40
             number, remainder = divmod(address - INPUT_ENABLE_CLEAR_GPIO0, 4)

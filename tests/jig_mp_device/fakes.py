@@ -49,6 +49,8 @@ class Board:
         """Raise KeyboardInterrupt at this many calls of sleep_ms."""
         self.on_sleep = None
         self.on_reset = None
+        self.registers = {}
+        """What a read of mem32 returns at an address; 0 without an entry."""
 
     def powered(self):
         return self.levels.get(PWR_EN) == 1
@@ -110,8 +112,19 @@ def UART(number, **settings):
     return Peripheral("uart", number, settings)
 
 
+class I2CController(Peripheral):
+    def writeto(self, address, data):
+        return len(data)
+
+    def readfrom(self, address, count):
+        return bytes(count)
+
+    def readfrom_mem(self, address, register, count):
+        return bytes(count)
+
+
 def I2C(number, **settings):
-    return Peripheral("i2c", number, settings)
+    return I2CController("i2c", number, settings)
 
 
 def I2CTarget(number, **settings):
@@ -119,6 +132,9 @@ def I2CTarget(number, **settings):
 
 
 class Mem32:
+    def __getitem__(self, address):
+        return BOARD.registers.get(address, 0)
+
     def __setitem__(self, address, value):
         BOARD.log.append(("mem32", address, value))
 

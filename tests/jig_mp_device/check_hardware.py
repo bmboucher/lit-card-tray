@@ -45,7 +45,13 @@ def run():
 
     jig.open_updi_serial()
     jig.close_updi_serial()
-    jig.open_i2c()
+    bus = jig.open_i2c()
+    assert bus.writeto(0x20, b"\x00\x01") == 2
+    assert bus.readfrom(0x20, 1) == b"\x00" and bus.readfrom_mem(0x20, 0, 2) == b"\x00\x00"
+    # A NACK of the last byte: TX_ABRT pending with ABRT_TXDATA_NOACK.
+    board.registers.update({0x40090034: 0x40, 0x40090080: 0x08})
+    assert bus.writeto(0x20, b"\x00\x01") == 1
+    board.registers.clear()
     jig.close_i2c()
     jig.set_bias(True)
     jig.release_bias()

@@ -28,6 +28,17 @@ _INPUTS_OFF_WHEN_OFF = _RELEASED_WHEN_OFF
 _PADS_CLEAR_GPIO0 = 0x40038000 + 0x3000 + 0x04
 _PAD_REGISTER_BYTES = 4
 _PAD_INPUT_ENABLE = 0x40
+# I2C0 registers (i2c.h, addressmap.h of the Pico SDK; DW_apb_i2c). Measured: writeto of the SDK misses a NACK of the
+# last byte and leaves TX_ABRT set, which breaks the next transfers, and counts the byte queued after an earlier NACK.
+_I2C0_BASE = 0x40090000
+_I2C_RAW_INTR_STAT = _I2C0_BASE + 0x34
+_I2C_CLR_TX_ABRT = _I2C0_BASE + 0x54
+_I2C_TX_ABRT_SOURCE = _I2C0_BASE + 0x80
+_I2C_INTR_TX_ABRT = 0x40
+_I2C_ABRT_TXDATA_NOACK = 0x08
+_I2C_TX_FLUSH_COUNT_SHIFT = 23
+# Applied after the shift: mem32 returns a negative number when bit 31 is set.
+_I2C_TX_FLUSH_COUNT_MASK = 0x1FF
 _U16_FULL_SCALE = 65535
 _SAMPLES_PER_WORD = 2
 _DMA_SIZE_WORD = 2
@@ -214,8 +225,8 @@ class JigHardware:
     def open_i2c(self):
         """I2C0 to the board under test."""
         self._require_power()
-        return machine.I2C(0, sda=machine.Pin(pins.SDA), scl=machine.Pin(pins.SCL), freq=limits.I2C_HZ,
-                           timeout=limits.I2C_TIMEOUT_US)
+        return _I2cBus(machine.I2C(0, sda=machine.Pin(pins.SDA), scl=machine.Pin(pins.SCL), freq=limits.I2C_HZ,
+                                   timeout=limits.I2C_TIMEOUT_US))
 
     def close_i2c(self) -> None:
         """Release SDA and SCL."""
@@ -498,6 +509,51 @@ class JigHardware:
             self._dma = rp2.DMA()
             return
         raise RuntimeError("no free PIO state machine")
+
+
+class _I2cBus:
+    """``machine.I2C`` of I2C0; ``writeto`` returns the number of acknowledged bytes and no abort stays pending."""
+
+    def __init__(self, bus) -> None:
+        self._bus = bus
+
+    def readfrom(self, address: int, count: int) -> bytes:
+        """Read ``count`` bytes."""
+        try:
+            return self._bus.readfrom(address, count)
+        finally:
+            _clear_i2c_abort()
+
+    def writeto(self, address: int, data: bytes) -> int:
+        """Write ``data``; returns the number of acknowledged bytes."""
+        try:
+            count = self._bus.writeto(address, data)
+            source = machine.mem32[_I2C_TX_ABRT_SOURCE]
+            if count < len(data):
+                # A NACK seen one byte late: the SDK also counted the bytes that were flushed.
+                return max(count - (source >> _I2C_TX_FLUSH_COUNT_SHIFT & _I2C_TX_FLUSH_COUNT_MASK), 0)
+            if _i2c_abort_pending() and source & _I2C_ABRT_TXDATA_NOACK:
+                return len(data) - 1
+            return count
+        finally:
+            _clear_i2c_abort()
+
+    def readfrom_mem(self, address: int, register: int, count: int) -> bytes:
+        """Read ``count`` bytes starting at ``register``."""
+        try:
+            return self._bus.readfrom_mem(address, register, count)
+        finally:
+            _clear_i2c_abort()
+
+
+def _i2c_abort_pending() -> bool:
+    return bool(machine.mem32[_I2C_RAW_INTR_STAT] & _I2C_INTR_TX_ABRT)
+
+
+def _clear_i2c_abort() -> None:
+    """Clear a pending TX_ABRT of I2C0 and its reason."""
+    if _i2c_abort_pending():
+        _ = machine.mem32[_I2C_CLR_TX_ABRT]  # reading the register clears them
 
 
 def _release(number: int) -> None:

@@ -2,7 +2,7 @@
 
 Firmware for the ATmega4808 on the LED driver board. It is plain C (avr-gcc) with no Arduino framework.
 
-Nothing here has run on hardware. See "Not verified" at the end.
+On hardware it has run on one driver board (revision B), on the test jig only, where it passed all checks of the jig on 2026-12-29. See "Not verified" at the end.
 
 The firmware of the controller board, the master of the bus, is in [controller/](controller/README.md).
 
@@ -159,10 +159,8 @@ It reads the tables in `src/board.h`, converts the board design's microcontrolle
 
 ## Not verified
 
-- Nothing has run on hardware.
-- Timing has been checked only on the host model and by reading the disassembly. The cycle counts of the edge routine and the timer handler are estimates from the AVRxt instruction timings.
+- On hardware the firmware has run on one board, on the test jig only: the outputs loaded with 10 kohm, no LED boards, no other board on the bus, the address jumpers open. There the NACK of pointer 24 and of a data byte past register 23, and a write to the second address 0x30, behaved as written.
+- Timing has been checked on the host model and by reading the disassembly; on the jig only the frame period (33.2 ms) and the duty of three slots at three brightness values were measured, and were inside the jig's limits. The cycle counts of the edge routine and the timer handler are estimates from the AVRxt instruction timings.
 - The I2C client logic has no host test for the TWI register sequence. Only the register map is tested; the TWI interrupt handler was written from the data sheet.
 - The PlatformIO upload and the `pymcuprog` command are untested. (The PlatformIO build is tested.)
-- The NACK of an out-of-range pointer or of a data byte past register 23 has not been seen on a bus. The handler reads SDATA before it writes the NACK command, which the data sheet says is correct with Smart mode off.
-- The second address (0x30, through SADDRMASK) has not been tried on hardware.
 - DRV8833 propagation delay may distort the shortest pulses and gaps.

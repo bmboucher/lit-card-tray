@@ -406,6 +406,69 @@ def test_debug_capture_starts_before_the_guard_time_and_stops_with_the_power(boa
     assert len(board.machines) == 1
 
 
+def _open_i2c(board: jig_fakes.Board) -> typing.Any:
+    jig = _new_jig(board)
+    jig.power_on()
+    return jig.open_i2c()
+
+
+def _assert_no_abort_left(board: jig_fakes.Board) -> None:
+    assert not board.i2c_raw_intr & 0x40 and board.i2c_abort_source == 0
+
+
+def test_i2c_write_returns_the_length_when_every_byte_is_acknowledged(board: jig_fakes.Board) -> None:
+    bus = _open_i2c(board)
+    assert bus.writeto(0x20, bytes((0, 1, 2))) == 3
+    _assert_no_abort_left(board)
+    assert not any(entry[0] == "i2c_clear_abort" for entry in board.log)
+
+
+@pytest.mark.parametrize(("data", "returned", "flushed", "acknowledged"), [
+    ((24, 0), 1, 1, 0),
+    ((23, 1, 2, 3), 3, 1, 2),
+    # Bit 31 of the source register is set.
+    ((23, 1, 2, 3), 1, 256, 0),
+])
+def test_i2c_write_subtracts_the_flushed_bytes(
+        board: jig_fakes.Board, data: tuple[int, ...], returned: int, flushed: int, acknowledged: int) -> None:
+    bus = _open_i2c(board)
+    board.i2c_count = returned
+    board.i2c_left_abort_source = flushed << 23
+    assert bus.writeto(0x20, bytes(data)) == acknowledged
+
+
+@pytest.mark.parametrize("data", [(24,), (23, 1, 2)])
+def test_i2c_write_notices_a_nack_of_the_last_byte(board: jig_fakes.Board, data: tuple[int, ...]) -> None:
+    bus = _open_i2c(board)
+    board.i2c_left_raw_intr, board.i2c_left_abort_source = 0x40, 0x08
+    assert bus.writeto(0x20, bytes(data)) == len(data) - 1
+    _assert_no_abort_left(board)
+
+
+def test_i2c_abort_is_cleared_when_a_write_raises(board: jig_fakes.Board) -> None:
+    bus = _open_i2c(board)
+    board.i2c_left_raw_intr, board.i2c_left_abort_source = 0x40, 0x08
+    board.i2c_error = OSError(110)
+    with pytest.raises(OSError):
+        bus.writeto(0x20, bytes((0, 1)))
+    _assert_no_abort_left(board)
+
+
+@pytest.mark.parametrize("error", [None, OSError(5)])
+@pytest.mark.parametrize(("method", "arguments"), [("readfrom", (0x20, 1)), ("readfrom_mem", (0x20, 0, 1))])
+def test_i2c_abort_is_cleared_after_a_read(
+        board: jig_fakes.Board, method: str, arguments: tuple[int, ...], error: OSError | None) -> None:
+    bus = _open_i2c(board)
+    board.i2c_left_raw_intr, board.i2c_left_abort_source = 0x40, 0x08
+    board.i2c_error = error
+    if error is None:
+        assert getattr(bus, method)(*arguments) == bytes(1)
+    else:
+        with pytest.raises(OSError):
+            getattr(bus, method)(*arguments)
+    _assert_no_abort_left(board)
+
+
 def test_i2c_target_is_closed_by_power_off(board: jig_fakes.Board) -> None:
     jig = _new_jig(board)
     with pytest.raises(RuntimeError):

@@ -3,8 +3,8 @@
 One MicroPython program for the Raspberry Pi Pico 2 W of the test jig. It programs and tests a driver board or a
 controller board, keeps the report of the last run in memory, and is controlled over WiFi with `tools/jig.py`.
 
-**Not verified on hardware.** The jig has been ordered; it has not been assembled or used. Nothing here has run on a
-Pico, a jig or a board. It has been tested on the PC against simulated boards. See
+**Verified on hardware in part.** On 2026-12-29 one jig programmed one revision B driver board and passed it on all
+96 checks. The part for the controller board has only been tested on the PC against simulated boards. See
 [Not verified on hardware](#not-verified-on-hardware).
 
 All commands here are run from the project folder.
@@ -330,18 +330,29 @@ answer to a signed request is signed too. **Signed, not encrypted.**
 
 ## Not verified on hardware
 
-Besides the limits, these rest on data sheets, sources and simulation only:
+On 2026-12-29 one jig ran this program under MicroPython 1.29.0. It was installed over USB on a new Pico and updated
+three times over WiFi. One revision B driver board was programmed and passed all 96 checks, and passed again in a run
+without programming. A run with an empty pocket, and one started with START, aborted at the supply checks as intended.
 
-- identification: holding the chip in reset over UPDI, the driver outputs floating while the drivers sleep, the drop of
-  D1 at microamps, the timed reads of GP15 and GP2, erratum E9;
-- on the first real board, the reading of P15: leakage at the ADC pin could shift it and refuse a good board;
-- the UPDI sequences, sampling and serial reception with PIO and DMA, sharing the PIO with the WiFi driver;
-- the controller's timing on the jig, and `machine.I2CTarget` at 400 kHz;
-- the I2C behaviour on a refused byte, and the start-up pulse;
-- the watchdog stop used by `deploy.py` (the addresses match the Pico SDK headers), renaming over a file, room for two
-  slots, the program's load time against the watchdog, WiFi reconnection and the `.local` name;
+On that day three register checks failed although the board was right: `machine.I2C.writeto` did not report a NACK of
+the last byte of a write and left the abort flag of the Pico's I2C controller set, which made the next write time out;
+a NACK of an earlier byte was counted one byte late. `hardware.py` now reads the abort registers of that controller
+after every transfer, returns the number of acknowledged bytes and clears the flag.
+
+Besides the limits, these still rest on data sheets, sources and simulation only:
+
+- everything for the controller board: its identification, with the reading of P15 on the first real board (leakage at
+  the ADC pin could shift it and refuse a good board), the serial reception of its debug output, its timing on the jig,
+  and `machine.I2CTarget` at 400 kHz;
+- erratum E9 and the input buffers that are switched off while the board is unpowered. With an empty pocket and the
+  supply switched on, the 3V3 contact read 2.28 V instead of 0 V; the cause was not measured;
+- the rollback of an update, maintenance mode, the watchdog stop used by `deploy.py` (the addresses match the Pico SDK
+  headers; the Pico was new, so no watchdog was running), the program's load time against the watchdog and WiFi
+  reconnection;
+- the `.local` name: on the owner's PC it did not resolve in two of ten requests; `--host` with the address worked;
 - memory: under a 64-bit MicroPython on a PC the modules take about 150 KB and the `App` object 52 KB, and a driver run
-  fails with a 384 KB heap and passes with 512 KB. Objects are smaller on the Pico, but its margin is unmeasured.
+  fails with a 384 KB heap and passes with 512 KB. On the Pico `status` showed 230 to 258 KB free between runs; the
+  least free memory during a run was not measured.
 
 ## Files
 
