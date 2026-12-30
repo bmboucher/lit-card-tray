@@ -58,6 +58,8 @@ The box holds six card trays and one controller tray.
 - Boards: 2 LED boards and 1 driver board per card tray, and 1 controller board.
 - Controller tray hardware: 12 M2 heat-set inserts (3.0 mm long) and 12 M2 x 4 mm
   screws.
+- The solder jig for the chain connectors is optional: print/solder_jig/solder_jig.stl,
+  with 8 M2 heat-set inserts (3.0 mm long) and 8 M2 x 4 mm screws (section 3).
 - The test jig is optional.
 Join all seven trays outside the box and lower them in as one block. The driver
 board of the far-right card tray (seen from the back of the box) has no pin
@@ -175,6 +177,21 @@ capacitor C1 of the controller board can overheat. The chain connectors J1 and
 J2 of the driver board and the headers J2 and J3 of the controller board are not
 assembled; fit them by hand. The wires of the controller board (supply, button,
 light sensor) are soldered by hand into its J4 holes.
+
+Solder jig for the chain connectors (optional; not printed or used). It holds two
+driver boards component side down, as far apart as in two neighbouring trays,
+while J1 and J2 are soldered from the back. Print it as exported, base down,
+without support. Press an M2 heat-set insert into the top of each of the eight
+posts, flush with the post top (an insert that stands proud lifts the board off
+its posts), and screw the boards down through their mounting holes. The controller
+board has the same outline and fits it too. With the engraved names upright:
+- Sockets J1 first, two boards at a time: set each socket on its pedestal with its
+  leads up, lower the board onto the posts so that the leads pass through its
+  holes, screw it down and solder.
+- Then each pin header J2: screw a board with a soldered socket onto the left
+  posts, plug the header into that socket with its leads up, lower its board onto
+  the right posts, screw it down and solder. The header has no pedestal: the
+  socket holds it.
 
 Test jig board (optional): order it bare from test_jig_gerbers.zip with the
 settings in fabrication_notes.md, and solder the parts of bom_digikey.csv by

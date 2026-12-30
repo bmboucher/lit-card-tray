@@ -43,6 +43,7 @@ _TRAY_COMMAND = "python -m lit_card_tray.mechanical.build"
 _SPACER_COMMAND = "python -m lit_card_tray.jig.build"
 _SHEET_COMMAND = "python -m lit_card_tray.dividers.build"
 _BEVEL_JIG_COMMAND = "python -m lit_card_tray.bevel_jig.build"
+_SOLDER_JIG_COMMAND = "python -m lit_card_tray.solder_jig.build"
 _BOARD_COMMAND = "python -m lit_card_tray.pcb.build"
 _FIRMWARE_COMMAND = "python firmware/tools/build.py"
 _CONTROLLER_FIRMWARE_COMMAND = "python firmware/controller/tools/build.py"
@@ -85,7 +86,12 @@ def _print_items() -> list[models.ReleaseItem]:
         destination="print/jig/test_jig_spacer.stl",
         generator=_SPACER_COMMAND,
     )
-    return [*tray, spacer]
+    solder_jig = models.ReleaseItem(
+        source=f"mechanical/stl/{constants.SOLDER_JIG_NAME}.stl",
+        destination=f"print/solder_jig/{constants.SOLDER_JIG_NAME}.stl",
+        generator=_SOLDER_JIG_COMMAND,
+    )
+    return [*tray, spacer, solder_jig]
 
 
 def _sheet_items() -> list[models.ReleaseItem]:

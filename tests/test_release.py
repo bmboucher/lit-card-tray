@@ -66,6 +66,7 @@ print/bevel_jig/bevel_jig_stop_bar_coarse_text.stl
 print/bevel_jig/bevel_jig_stop_bar_fine.stl
 print/bevel_jig/bevel_jig_stop_bar_fine_text.stl
 print/jig/test_jig_spacer.stl
+print/solder_jig/solder_jig.stl
 print/stl/controller_tray_back_body.stl
 print/stl/controller_tray_front_body.stl
 print/stl/controller_tray_middle_body.stl
@@ -273,6 +274,17 @@ def test_the_bevel_jig_files_are_generated_by_its_build() -> None:
     sources = [item for item in manifest.release_items() if "bevel_jig" in item.source]
     assert len(sources) == 7
     assert {item.generator for item in sources} == {"python -m lit_card_tray.bevel_jig.build"}
+
+
+def test_readme_describes_the_solder_jig() -> None:
+    readme = " ".join(instructions.render(_VERSION, manifest.FIRMWARE_HEX_NAME, manifest.CONTROLLER_HEX_NAME).split())
+    assert "print/solder_jig/solder_jig.stl, with 8 M2 heat-set inserts" in readme
+    assert "Sockets J1 first" in readme
+
+
+def test_the_solder_jig_is_generated_by_its_build() -> None:
+    sources = [item for item in manifest.release_items() if "solder_jig" in item.source]
+    assert [item.generator for item in sources] == ["python -m lit_card_tray.solder_jig.build"]
 
 
 def test_the_drawings_are_named_with_their_generator(tmp_path: pathlib.Path) -> None:

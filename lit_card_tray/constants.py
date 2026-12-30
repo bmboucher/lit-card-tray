@@ -297,6 +297,86 @@ INSERT_COUPON_MESH_TOLERANCE: float = 0.05
 INSERT_COUPON_SCAD_EPSILON: float = 0.01
 """Distance by which cuts in the coupon's OpenSCAD source run past the faces they open, so that no skin is left."""
 
+###### SOLDER JIG ######
+# A printed fixture that holds two driver boards component side down, one row pitch apart, while their chain connectors
+# are soldered. Frame: x along the two boards, y across, z up with z = 0 on the print bed. Board position 0 is at low x
+# and position 1 at high x. A driver board frame point (bx, by) of the board in position i lies at
+# x = SOLDER_JIG_BASE_MARGIN + i * ROW_PITCH + DRIVER_BOARD_WIDTH - bx and y = SOLDER_JIG_BASE_MARGIN + by, and the
+# component face of both boards is at z = SOLDER_JIG_BASE_THICKNESS + SOLDER_JIG_POST_HEIGHT.
+
+SOLDER_JIG_NAME: str = "solder_jig"
+"""File stem of the solder jig's OpenSCAD source, STL and pictures."""
+
+SOLDER_JIG_CACHE_DIR: str = "solder_jig"
+"""Folder under build/ that holds the solder jig's export cache. Its source, STL and pictures lie in mechanical/cad,
+mechanical/stl and mechanical/renders, beside those of the other printed parts."""
+
+SOLDER_JIG_BOARD_COUNT: int = 2
+"""Driver boards the jig holds side by side."""
+
+SOLDER_JIG_BASE_THICKNESS: float = 3.0
+"""Thickness of the base plate."""
+
+SOLDER_JIG_BASE_MARGIN: float = 5.0
+"""Distance by which the base plate reaches beyond the outline of the two boards on every side."""
+
+SOLDER_JIG_BASE_CORNER_RADIUS: float = 3.0
+"""Radius of the corners of the base plate, seen from above."""
+
+SOLDER_JIG_POST_HEIGHT: float = 20.0
+"""Height of the posts above the base plate, which is the free height under the boards: the component face of a board
+lies on the tops of its posts."""
+
+SOLDER_JIG_POST_TOP_DIAMETER: float = 6.0
+"""Diameter of a post at its top."""
+
+SOLDER_JIG_POST_BASE_DIAMETER: float = 9.5
+"""Diameter of a post where it stands on the base plate; its side is straight from there to the top."""
+
+SOLDER_JIG_INSERT_HOLE_DEPTH: float = 8.0
+"""Depth of the blind insert hole in the top of a post: room for the insert, for the plastic it displaces and for a
+screw longer than ``SCREW_LENGTH``. The hole has the diameter ``INSERT_HOLE_DIAMETER_VERTICAL``."""
+
+SOLDER_JIG_PEDESTAL_GAP: float = 0.0
+"""Distance between the top of a pedestal and the body of the socket when the board lies on the posts. Zero, so that the
+socket is pressed flat against the board. Raise it if a printed pedestal keeps a board off its posts; make it
+negative, which makes the pedestal taller, if a printed pedestal does not reach its socket."""
+
+SOLDER_JIG_PEDESTAL_GAP_MIN: float = -0.3
+"""Lower end of the range within which ``SOLDER_JIG_PEDESTAL_GAP`` may be tuned after a test print. A lower value keeps
+the board off its posts."""
+
+SOLDER_JIG_PEDESTAL_GAP_MAX: float = 0.3
+"""Upper end of that range. A larger value leaves the socket loose."""
+
+SOLDER_JIG_PEDESTAL_CHAMFER: float = 0.5
+"""Size of the 45 degree chamfer round the top of a pedestal, so that a socket that hangs loose in its holes slides onto
+the pedestal. The flat top lies this far inside the outline of the socket body."""
+
+SOLDER_JIG_HEADER_LABEL_INSET: float = 9.0
+"""Distance along x from the edge of a board that carries the pin header to the centre of the label "J2"."""
+
+SOLDER_JIG_SOCKET_LABEL_GAP: float = 2.0
+"""Distance along x between the label "J1" and its pedestal, by the estimated width of the label."""
+
+SOLDER_JIG_TEXT_SIZE: float = 4.0
+"""Letter height of the engraved labels."""
+
+SOLDER_JIG_TEXT_DEPTH: float = 0.4
+"""Depth of the engraved labels."""
+
+SOLDER_JIG_TEXT_WIDTH_PER_SIZE: float = 0.8
+"""Estimated width of one engraved character as a share of the text size (generous for capitals and digits)."""
+
+SOLDER_JIG_PROBE_SIZE: float = 0.2
+"""Edge of the small cube with which the mesh check looks for material."""
+
+SOLDER_JIG_MESH_TOLERANCE: float = 0.05
+"""Largest accepted difference between the exported jig's bounds and the designed size."""
+
+SOLDER_JIG_SCAD_EPSILON: float = 0.01
+"""Distance by which solids of the jig's OpenSCAD source overlap, and cuts run past the faces they open."""
+
 ###### ACRYLIC DIVIDER SHEETS ######
 # The dividers between the slots are clear acrylic sheets, laser cut. A sheet stands in a groove over the LEDs of one
 # slot: its bottom edge takes the light in, and its top throws it onto the card fronts of the pile behind it.

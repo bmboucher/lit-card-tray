@@ -30,6 +30,11 @@ tray has not been printed and no sheet has been lit.
   The words COARSE and FINE on the two stop bars are raised parts of their own (`bevel_jig_stop_bar_*_text.stl`), for a
   second colour. The angles are engraved large on both sides of the base, each joined to its hole by a line. It has not
   been printed or used.
+- **Solder jig for the chain connectors.** A new printed jig (`solder_jig.stl`, made by
+  `python -m lit_card_tray.solder_jig.build`) that holds two driver boards, or a driver board and the controller board,
+  component side down and one row pitch apart while their chain connectors are soldered: eight posts for M2 heat-set
+  inserts, 20 mm high, and a pedestal under each socket. A pin header is soldered while it is plugged into the socket of
+  the other board. It takes eight M2 heat-set inserts and eight M2 x 4 mm screws. It has not been printed or used.
 - **Card tray.** Two STL files in one material (`tray_back_body.stl`, `tray_front_body.stl`);
   `tray_back_light_pipes.stl` and `tray_front_light_pipes.stl` no longer exist. The cards lean 27 degrees instead of 30.
   The LED boards sit 2 mm lower (underside 2.0 mm above the box floor), after the owner measured the solder joints (at

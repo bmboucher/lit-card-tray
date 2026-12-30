@@ -22,10 +22,11 @@ REGENERATE_COMMAND: str = r".venv\Scripts\python.exe -m lit_card_tray.mechanical
 
 _SECTION_PATTERN: re.Pattern[str] = re.compile(r"^###### (.+?) ######$")
 _EXCLUDED_SECTION_PREFIXES: tuple[str, ...] = (
-    "PCB ", "3D PRINTING", "TEST JIG", "INSERT FIT COUPON", "BEVEL SANDING JIG")
+    "PCB ", "3D PRINTING", "TEST JIG", "INSERT FIT COUPON", "SOLDER JIG",
+    "BEVEL SANDING JIG")
 """Sections of constants.py that the tray's OpenSCAD sources never use. The test jig spacer writes its own
 self-contained OpenSCAD file, so its constants stay out of dimensions.scad (and out of the tray's export hash); the
-insert fit coupon and the bevel sanding jig do the same."""
+insert fit coupon, the solder jig and the bevel sanding jig do the same."""
 _PYTHON_ONLY_NAMES: frozenset[str] = frozenset(
     {
         "PETG_DENSITY_G_PER_CM3",

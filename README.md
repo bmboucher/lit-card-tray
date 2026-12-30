@@ -97,6 +97,7 @@ What exists:
 | Test jig PCB, revision B | `pcb/test_jig/` | Generated. KiCad ERC and DRC report no violations. Ordered; not assembled or used. Every part is through-hole: the board is ordered bare and soldered by hand. The Digi-Key parts list is `bom_digikey.csv`. |
 | Bevel sanding jig, seven STL files (five parts, two words) | `mechanical/stl/` | Generated. The checks of its build pass. Not printed or used. |
 | Test jig spacer | `mechanical/jig/` | Generated: `test_jig_spacer.stl` and its OpenSCAD source. Its checks pass. Not printed. |
+| Solder jig for the chain connectors, one STL file | `mechanical/stl/` | Generated. The checks of its build pass. Not printed or used. |
 | Fit model, report and pictures | `mechanical/cad/`, `mechanical/renders/` | Generated. |
 | Firmware for the driver board | `firmware/` | Written and built. Has run on one driver board on the test jig, where it passed all checks of the jig; not yet with LED boards or a controller. See `firmware/README.md`. |
 | Firmware for the controller board | `firmware/controller/` | Written and built (8117 bytes of flash); the portable code has host tests against a model of the board. Has not run on hardware. See `firmware/controller/README.md`. |
@@ -314,6 +315,7 @@ to print.
 | `pcb/test_jig/` | The test jig PCB: KiCad project, Gerbers (`test_jig_gerbers.zip`), `bom_digikey.csv` (the Digi-Key order), `fabrication_notes.md`, `jig_pinout.md` (the Pico pins and the multiplexer channels, for the test software), `netlist.txt`, `placement.json`, STEP and STL of the assembled board (the pogo pins are in the STL only: their model is VRML, which KiCad cannot put in a STEP file), ERC and DRC reports in `reports/`, pictures in `renders/`. |
 | `mechanical/jig/` | The printed spacer of the test jig: `test_jig_spacer.stl`, its generated OpenSCAD source `test_jig_spacer.scad` and two pictures in `renders/`. |
 | `mechanical/stl/insert_fit_coupon.stl`, `mechanical/cad/insert_fit_coupon.scad` | The fit coupon for the heat-set inserts and its generated OpenSCAD source. Two pictures of it are in `mechanical/renders/`. |
+| `mechanical/stl/solder_jig.stl`, `mechanical/cad/solder_jig.scad` | The [solder jig for the chain connectors](#solder-jig-for-the-chain-connectors) and its generated OpenSCAD source. Three pictures of it are in `mechanical/renders/`. |
 | `mechanical/stl/bevel_jig_*.stl`, `mechanical/cad/bevel_jig_parts.scad` | The five parts of the [bevel sanding jig](#bevel-sanding-jig), the words of its stop bars and their generated OpenSCAD source. Three pictures of it are in `mechanical/renders/`. |
 | `pcb/lib/` | The KiCad symbol and footprint libraries the four boards use, and `lit_card_tray.3dshapes/`, the 3D model of the pogo pin that the test jig build writes from its dimensions. |
 | `firmware/` | Firmware for the driver board and its tools, with its own [README](firmware/README.md). |
@@ -1230,6 +1232,63 @@ revision raised the ground path of U5 from about 7 to 36 milliohm without any DR
 the check was added because of it. The paths and limits are in `lit_card_tray/pcb/driver_board/supply.py`. The paths of the
 microcontroller are fixed tracks (`fixed_tracks.py`) and are not part of this check.
 
+### Solder jig for the chain connectors
+
+A printed fixture for soldering J1 and J2 by hand (`mechanical/stl/solder_jig.stl`). It holds two driver boards
+component side down, back face up, one row pitch (67.57) apart, which is how they lie in two neighbouring trays. The
+controller board has the same outline and mounting holes and fits it too. The jig has not been printed or used.
+
+![The solder jig](mechanical/renders/solder_jig.png)
+
+*The jig: eight posts and the two pedestals for the sockets.*
+
+![The solder jig with two boards](mechanical/renders/solder_jig_in_use.png)
+
+*With two boards screwed down. Of the boards only the outline, the mounting holes and the chain connectors are drawn.*
+
+![Cut through the junction](mechanical/renders/solder_jig_junction.png)
+
+*Cut through the front contact at the junction of the two boards: the socket of the left board lies on its pedestal and
+holds the pin header of the right board.*
+
+| Dimension | mm |
+| --- | --- |
+| Base plate | 139.97 x 50.0 x 3.0, reaching 5.0 beyond the two boards |
+| Height over all | 23.0 |
+| Posts | 20.0 high, 6.0 across at the top and 9.5 at the base plate |
+| Insert holes | 2.8 across, 8.0 deep |
+| Pedestals | 8.51 x 15.24, 17.46 high above the base plate, with a 0.5 chamfer round the top |
+
+- **Posts.** One under each mounting hole. An M2 heat-set insert goes into the top of each, and an M2 x 4 screw holds the
+  board on it. The tops are flat and nothing stands up into the board holes, so a board can be slid across them. The
+  boards' parts hang in the 20 mm below; the tallest, the 5.7 capacitors of the controller board, are clear of the posts.
+- **Pedestals.** A socket J1 rests on the pedestal of its board position, which is as high as the underside of the socket
+  body when the board lies on the posts, so the socket is pressed flat against the board. The pin header J2 has no
+  pedestal: it is soldered while it is plugged into the socket of the other board, so that the socket alone sets its
+  height, as it does in the trays.
+- **Positions.** With the engraved names upright, each board has its pin header at its left edge and its socket at its
+  right edge. Both positions take a socket. A pin header can be soldered on the right board only, plugged into the socket
+  of the left board. The left board's header points out past the end of the jig and nothing holds it.
+
+Use:
+
+1. Press the eight inserts into the posts from above, flush with the post tops.
+2. Solder the sockets first, two boards at a time. Set each socket on its pedestal with its leads up, lower the board
+   onto the posts so that the leads pass through its J1 holes, screw it down and solder. The socket can also be put into
+   the board first and held there while the board is turned over onto the posts.
+3. Then solder the pin headers, one at a time. Screw a board with a soldered socket onto the left posts, plug the header
+   into that socket with its leads up, lower its board onto the right posts so that the leads enter the J2 holes, screw it
+   down and solder.
+
+For six driver boards and the controller board: three loads of sockets, then six loads of headers. The driver board of
+the far-right card tray gets no pin header, and the controller board gets no socket; the controller board's header is
+soldered with the controller board on the right.
+
+The heights rest on the connector dimensions in `lit_card_tray/constants.py`; the 2.54 mm height of the connector bodies
+was not measured. `SOLDER_JIG_PEDESTAL_GAP` (0.0) is the value to change if a printed pedestal turns out too high (the
+board does not reach its posts: raise it) or too low (the socket is loose: make it negative). The checks accept -0.3 to
+0.3. Run the build again after changing it.
+
 ## Test jig
 
 The test jig programs the driver board and tests it before the board goes into the tray. It does the same for the
@@ -1756,6 +1815,9 @@ Print jobs:
 | Controller tray, middle piece | `mechanical/stl/controller_tray_middle_body.stl` | Opaque. |
 | Controller tray, front piece | `mechanical/stl/controller_tray_front_body.stl` | Opaque. |
 
+The [solder jig](#solder-jig-for-the-chain-connectors) (`mechanical/stl/solder_jig.stl`, optional) is printed as
+exported, base down, without support.
+
 The controller tray pieces are printed as exported. The back piece lies deck down (turned half a turn about X, the top of
 the deck on the bed); the middle and the front piece stand as in the box.
 
@@ -1982,7 +2044,10 @@ reason is given where it matters.
    long behind the board, so that it fits the solder relief. The socket goes on the left edge and
    the pin header on the right edge as seen from the component side (the silkscreen says "J1
    SOCKET" and "J2 PIN HEADER"). This has to be done before the board is mounted, because the
-   joints cannot be reached afterwards.
+   joints cannot be reached afterwards. The [solder jig](#solder-jig-for-the-chain-connectors) holds
+   two boards for this at the spacing of two neighbouring trays, with the sockets on pedestals and
+   each pin header plugged into the socket of the other board. Without it, hold the header at height
+   as described above.
 4. **On the driver board, close the address jumpers** for this row (A0, A1, A2, on the back) and
    **solder the eight wires** (cut to about 48 mm): push each wire through its J4 hole from the back
    face and solder it on the component face. Trim each wire end so that the joint stands at most
@@ -2126,6 +2191,7 @@ Then:
 .venv\Scripts\python -m lit_card_tray.pcb.build test_jig
 .venv\Scripts\python -m lit_card_tray.jig.build
 .venv\Scripts\python -m lit_card_tray.coupon.build
+.venv\Scripts\python -m lit_card_tray.solder_jig.build
 .venv\Scripts\python -m lit_card_tray.bevel_jig.build
 .venv\Scripts\python firmware\controller\tools\build.py
 .venv\Scripts\python -m pytest
@@ -2154,6 +2220,10 @@ Then:
   `mechanical/stl/insert_fit_coupon.stl` with OpenSCAD, checks the plan and the mesh and draws two pictures
   (`insert_fit_coupon_top.png` and `insert_fit_coupon_bottom.png`) in `mechanical/renders/`. The coupon is a small test print with insert holes of 2.6 to 3.1 mm in the four
   orientations in which the printed parts have them. It stops with an error if a check failed.
+- `solder_jig.build` reads `placement.json` of the driver board and the controller board, checks the plan of the
+  [solder jig](#solder-jig-for-the-chain-connectors), writes `mechanical/cad/solder_jig.scad`, exports
+  `mechanical/stl/solder_jig.stl` with OpenSCAD, checks the mesh and draws `solder_jig.png`, `solder_jig_in_use.png` and
+  `solder_jig_junction.png` in `mechanical/renders/`. It stops with an error if a check failed.
 - `bevel_jig.build` checks the plan of the [bevel sanding jig](#bevel-sanding-jig), writes
   `mechanical/cad/bevel_jig_parts.scad`, exports the seven `mechanical/stl/bevel_jig_*.stl` with OpenSCAD, checks the
   meshes and draws `bevel_jig.png`, `bevel_jig_exploded.png` and `bevel_jig_section.png` in `mechanical/renders/`. It
@@ -2358,6 +2428,18 @@ deeper than its screw reaches, at least as deep as the insert and with 0.7 mm at
 watertight mesh of the planned size. The tests also probe the exported STL: it must be open at every guide hole, every
 insert hole and the J4 wire slot, closed at the end of every insert hole, solid at a list of points that must hold
 plastic, and within 5 mm3 of the planned volume.
+
+The **solder jig checks** (`python -m lit_card_tray.solder_jig.build`) cover: at least 1.0 of post wall round every
+insert hole, a hole deep enough for the insert and the screw, and at least 1.0 of plastic below it; posts and pedestals on
+the base plate, the posts clear of each other and 1.0 clear of the pedestals; `SOLDER_JIG_PEDESTAL_GAP` between -0.3 and
+0.3; each pedestal top that gap below the underside of the socket body, its flat top inside the body's outline, and 0.5
+clear of the neighbouring board's pin header body; the header pins on the axes of the neighbouring socket and as deep in
+it as in two trays; every part with a height on the component face of a driver board or a controller board, the
+controller board's programming header J3 among them, in either position, 1.0 clear of every post and at least 0.5 clear
+above any pedestal under it; at least 5.0 more free height than the driver board's part height; and the engraved names on
+the base, 1.0 clear of posts and pedestals (their widths are estimated). On the exported mesh: one watertight solid of
+the planned size; in every post a wall and a blind insert hole, empty just above its planned bottom; the height of both
+pedestals, measured to within 0.05; and empty space under the middle of each board.
 
 The **bevel sanding jig checks** (`python -m lit_card_tray.bevel_jig.build`) cover, at every angle setting: the finished
 tip within 0.15 of the paper and the finished length within 0.3 of 57.2; the COARSE pass 0.10 to 0.25 shallower than the

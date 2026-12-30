@@ -3,6 +3,7 @@
 from lit_card_tray import constants
 from lit_card_tray.mechanical import controller_parts
 from lit_card_tray.mechanical import models as mech_models
+from lit_card_tray.solder_jig import models as solder_jig_models
 
 KIND_COLORS: dict[mech_models.PartKind, tuple[float, float, float]] = {
     mech_models.PartKind.BODY: (0.62, 0.62, 0.67),
@@ -65,6 +66,9 @@ PART_COLORS: dict[str, tuple[float, float, float]] = {
     controller_parts.PART_MIDDLE_BODY: (0.55, 0.68, 0.80),
     controller_parts.PART_BATTERY_LEAD: (1.0, 0.45, 0.0),
     controller_parts.PART_JOINTS: (0.95, 0.6, 0.1),
+    solder_jig_models.ScenePartName.JIG: (0.62, 0.62, 0.67),
+    solder_jig_models.ScenePartName.SOCKET: (0.0, 0.7, 0.75),
+    solder_jig_models.ScenePartName.HEADER: (0.95, 0.55, 0.1),
 }
 """RGB colour of the parts that are told apart from the others of their kind."""
 
@@ -73,6 +77,9 @@ PART_LABELS: dict[str, str] = {
     controller_parts.PART_MIDDLE_BODY: "middle piece",
     controller_parts.PART_BATTERY_LEAD: "battery wires",
     controller_parts.PART_JOINTS: "room for solder joints",
+    solder_jig_models.ScenePartName.JIG: "solder jig",
+    solder_jig_models.ScenePartName.SOCKET: "socket J1 and its leads",
+    solder_jig_models.ScenePartName.HEADER: "pin header J2 and its leads",
 }
 """Legend text of the parts that have their own colour."""
 

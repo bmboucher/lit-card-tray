@@ -5,7 +5,7 @@ In order: validates the layout, writes ``mechanical/cad/dimensions.scad``, expor
 regular tray and the three of the controller tray to ``mechanical/stl/`` (each in its print frame) and every part of the
 two assemblies to ``build/mechanical/`` (cached; an export is skipped when the sources and the dimensions did not
 change). Files in ``mechanical/stl/`` and in the cache that no longer correspond to a part are removed; the STL files of
-the insert fit coupon and of the bevel sanding jig, which their own builds write there, are kept.
+the insert fit coupon, of the solder jig and of the bevel sanding jig, which their own builds write there, are kept.
 """
 
 import pathlib
@@ -24,11 +24,12 @@ KEPT_STL_NAMES: frozenset[str] = frozenset(
     f"{name}{STL_SUFFIX}"
     for name in (
         constants.INSERT_COUPON_NAME,
+        constants.SOLDER_JIG_NAME,
         *(f"{constants.BEVEL_JIG_NAME}_{part.value}" for part in bevel_jig_models.Part),
     )
 )
-"""STL files in ``mechanical/stl/`` that another build writes (the insert fit coupon and the parts of the bevel sanding
-jig) and that are left alone."""
+"""STL files in ``mechanical/stl/`` that another build writes (the insert fit coupon, the solder jig and the parts of the
+bevel sanding jig) and that are left alone."""
 
 KEPT_CACHE_PREFIXES: tuple[str, ...] = ("detailed_",)
 """Cached meshes with these name prefixes belong to other steps of the build and are left alone."""
